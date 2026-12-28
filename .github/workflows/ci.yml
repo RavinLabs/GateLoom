@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server & CLI/TUI tests (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install server dependencies
+        run: npm --prefix server ci
+
+      - name: Compile & run server test suite
+        run: npm --prefix server test
+
+      - name: Check desktop launcher & main process syntax
+        run: |
+          node --check desktop/main.cjs
+          node --check desktop/preload.cjs
+          chmod +x desktop/bin/gateloom
+          desktop/bin/gateloom --help > /dev/null
+          desktop/bin/gateloom doctor
+
+  web:
+    name: Web tests & production build (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        run: npm --prefix web ci
+
+      - name: Run web Vitest suite
+        run: npm --prefix web test
+
+      - name: Build web production bundle
+        run: npm --prefix web run build
+
+  hygiene:
+    name: Security & repo hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify notices generator script syntax
+        run: node --check scripts/generate-third-party-notices.mjs
+
+      - name: Verify no tracked secrets or build caches
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$|node_modules/|dist/|__pycache__|\.pytest_cache|runs\.json$'; then
+            echo "Found forbidden tracked files!"
+            exit 1
+          fi
+          echo "Repo hygiene clean."
+
+      - name: Validate SVG brand assets
+        run: |
+          python3 -c '
+          import glob, xml.etree.ElementTree as ET
+          files = sorted(glob.glob("assets/*.svg") + glob.glob("web/public/*.svg"))
+          assert files, "No SVG files found"
+          for f in files:
+              ET.parse(f)
+              print("OK:", f)
+          '
