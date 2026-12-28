@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 /* ==========================================================================
    Gateloom Marketing Site — Design Tokens
    Mirrors web/src/styles.css exactly so the site feels like the product.
@@ -179,6 +183,54 @@ button {
   color: var(--muted);
   line-height: 1.7;
 }
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  transition: color var(--transition);
+}
+.footer-link:hover { color: var(--accent); }
+
+.form-control {
+  width: 100%;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 8px;
+  background: rgba(0,0,0,.24);
+  color: var(--text);
+  padding: 11px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.form-control::placeholder { color: var(--faint); }
+.form-control:focus { border-color: rgba(125,211,252,.55); box-shadow: 0 0 0 3px rgba(125,211,252,.1); outline: none; }
+.form-control option { background: #111113; color: var(--text); }
+
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after {
+  content: '+';
+  float: right;
+  margin-left: 16px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  line-height: 1.2;
+}
+.faq-item[open] summary::after { content: '−'; }
 
 .grid {
   display: grid;
@@ -364,6 +416,11 @@ button {
   transition-delay: 400ms;
 }
 
+html:not(.js-enabled) .reveal {
+  opacity: 1;
+  transform: none;
+}
+
 /* ==========================================================================
    Layout utilities (composable, Tailwind-flavored names)
    ========================================================================== */
@@ -467,6 +524,46 @@ button {
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.45; }
+}
+
+.hero-grid {
+  background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(to bottom, black, transparent 88%);
+}
+
+.hero-glow {
+  background: radial-gradient(ellipse at 68% 30%, rgba(56,189,248,.14), transparent 44%), radial-gradient(ellipse at 28% 42%, rgba(34,197,94,.07), transparent 38%);
+}
+
+.flow-dash {
+  stroke-dasharray: 6 8;
+  animation: flow 1.8s linear infinite;
+}
+
+@keyframes flow {
+  to { stroke-dashoffset: -28; }
+}
+
+.mobile-nav-enter {
+  animation: nav-in 180ms ease-out both;
+}
+
+@keyframes nav-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 640px) {
+  .section { padding: 68px 0; }
+  .section-header { margin-bottom: 36px; }
+  .section-header h2 { font-size: 30px; }
+  .container { padding-left: 20px; padding-right: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-dash, .mobile-nav-enter { animation: none !important; }
+  .reveal { opacity: 1; transform: none; }
 }
 
 /* Accessibility: skip link */

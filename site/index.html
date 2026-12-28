@@ -2,175 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Gateloom — Cross-file CI/CD & container risk correlation. Verify GitHub Actions workflows, Dockerfiles and Compose files together, generate verified patches and SHA-256 audit receipts." />
     <meta name="theme-color" content="#0a0a0b" />
-    <meta property="og:title" content="Gateloom — Cross-File CI/CD & Container Risk Graph" />
-    <meta property="og:description" content="Connect the dots across your CI/CD workflows, Dockerfiles and Compose files. Deterministic verification, verified patches, SHA-256 audit receipts." />
+    <meta name="description" content="GateLoom connects GitHub Actions, Dockerfiles and Compose configuration to find cross-file CI/CD and container risks. Inspect verified patches and SHA-256 audit receipts." />
+    <meta property="og:title" content="GateLoom — Trace risk across CI and containers" />
+    <meta property="og:description" content="Connect workflow, Dockerfile and Compose evidence. Deterministic findings, re-checked patches and inspectable audit receipts." />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://gateloom.dev" />
     <meta property="og:image" content="/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="preconnect" href="https://api.github.com" />
-    <title>Gateloom — Cross-File CI/CD & Container Risk Graph</title>
-    <style>
-      /* Critical CSS for initial view - matches the design tokens */
-      :root {
-        color-scheme: dark;
-        --bg: #0a0a0b;
-        --text: #ededed;
-        --muted: #a1a1aa;
-        --accent: #7dd3fc;
-      }
-      body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; }
-      .skip-link { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; z-index: 9999; }
-      .skip-link:focus { position: fixed; top: 12px; left: 12px; width: auto; height: auto; padding: 10px 16px; background: var(--accent); color: #00151f; border-radius: 6px; font-weight: 700; z-index: 10000; }
-      .container { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 24px; }
-      .section { padding: 48px 0; }
-      .section-header { text-align: center; max-width: 720px; margin: 0 auto 32px; }
-      .section-header .kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
-      .section-header h2 { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 16px; color: var(--text); }
-      .section-header p { font-size: 16px; color: var(--muted); line-height: 1.7; }
-      .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; font-weight: 600; font-size: 14px; padding: 10px 20px; border: 1px solid transparent; transition: all 200ms ease; cursor: pointer; white-space: nowrap; }
-      .btn-primary { background: var(--accent); color: #00151f; box-shadow: 0 0 0 1px rgba(255,255,255,0.06); }
-      .btn-primary:hover { background: #38bdf8; transform: translateY(-1px); box-shadow: 0 10px 24px rgba(125,211,252,0.25); }
-      .card { background: #111113; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 24px; margin: 16px 0; }
-      .reveal { opacity: 1; transform: none; transition: none; }
-      /* Reduced motion */
-      @media (prefers-reduced-motion: reduce) { * { transition-duration: 0s !important; } }
-
-      /* ============================================================
-         CRITICAL MARKETING CONTENT - Visible even without JS
-         ============================================================ */
-      .critical-hero {
-        min-height: 300px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        padding: 20px;
-      }
-      .critical-hero h1 { font-size: 32px; font-weight: 700; color: var(--text); margin-bottom: 16px; }
-      .critical-hero p { font-size: 16px; color: var(--muted); margin-bottom: 24px; max-width: 600px; margin-left: auto; margin-right: auto; }
-      .critical-features { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 32px; }
-      .critical-feature { background: #17171a; border-radius: 8px; padding: 20px; text-align: center; }
-      .critical-feature h3 { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
-      .critical-feature p { font-size: 14px; color: var(--muted); }
-
-      /* ============================================================
-         CRITICAL FOOTER - Visible even without JS
-         ============================================================ */
-      .critical-footer {
-        border-top: 1px solid rgba(255,255,255,0.08);
-        padding: 24px 0;
-        margin-top: 48px;
-        color: var(--muted);
-        font-size: 13px;
-      }
-      .critical-footer a { color: var(--accent); text-decoration: underline; }
-    </style>
+    <title>GateLoom — Cross-file CI/CD and container verification</title>
   </head>
   <body>
-    <!-- Skip link for accessibility -->
-    <a class="skip-link" href="#main-content">Skip to main content</a>
-
-    <main id="main-content">
-      <!-- Critical Hero - visible even without JavaScript -->
-      <section class="critical-hero" style="background: var(--bg);">
-        <div class="container">
-          <h1>Cross-file CI/CD &amp; container risk correlation</h1>
-          <p>GateLoom joins your GitHub Actions workflows, Dockerfiles and Compose files into one deterministic graph — finding compound risks single-file scanners miss, proposing verified patches, and sealing every result with a SHA-256 audit receipt.</p>
-          <div class="critical-features">
-            <div class="critical-feature">
-              <h3>Deterministic</h3>
-              <p>Parsed, not LLM-generated</p>
-            </div>
-            <div class="critical-feature">
-              <h3>Verified patches</h3>
-              <p>Re-parsed &amp; re-scanned to prove 0 regressions</p>
-            </div>
-            <div class="critical-feature">
-              <h3>SHA-256 audit</h3>
-              <p>Hash-chained tamper-evident receipts</p>
-            </div>
-          </div>
-          <div style="margin-top: 24px;">
-            <a href="/download" class="btn btn-primary">Download Gateloom</a>
-            <a href="https://github.com/RavinLabs/GateLoom" target="_blank" rel="noopener noreferrer" style="color: var(--accent); text-decoration: underline;">View on GitHub</a>
-          </div>
-        </div>
-      </section>
-
-      <!-- Critical Features Section -->
-      <section class="section" style="background: #111113;">
-        <div class="container">
-          <div class="section-header">
-            <span class="kicker">Platform</span>
-            <h2>One engine, every surface</h2>
-            <p>CLI, TUI, Desktop, Web — same deterministic pipeline wherever you work.</p>
-          </div>
-          <div class="critical-features" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
-            <div class="critical-feature">
-              <h3>CLI + TUI</h3>
-              <p>Terminal scan &amp; interactive UI</p>
-            </div>
-            <div class="critical-feature">
-              <h3>Desktop App</h3>
-              <p>Electron with system tray</p>
-            </div>
-            <div class="critical-feature">
-              <h3>Web Dashboard</h3>
-              <p>React + React Flow interface</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Critical Download Section -->
-      <section class="section" style="background: #17171a;">
-        <div class="container">
-          <div class="section-header">
-            <span class="kicker">Download</span>
-            <h2>Get Gateloom in one click</span></h2>
-          </div>
-          <p class="mb-8">Install the CLI/TUI or the Electron desktop app. All builds link directly to GitHub releases.</p>
-          <div style="display: grid; grid-template-columns: 1fr; gap: 16px; max-width: 400px; margin: 0 auto;">
-            <a href="https://github.com/RavinLabs/GateLoom/releases/latest" style="background: #111113; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 16px; text-align: center; color: #ededed; text-decoration: none;">
-              <div style="font-size: 24px; margin-bottom: 8px;">↓</div>
-              <div>CLI + TUI</div>
-            </a>
-            <a href="https://github.com/RavinLabs/GateLoom/releases/latest" style="background: #17171a; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 16px; text-align: center; color: #ededed; text-decoration: none;">
-              <div style="font-size: 24px; margin-bottom: 8px;">📦</div>
-              <div>Desktop App</div>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <!-- Critical Footer -->
-      <footer class="critical-footer">
-        <div class="container">
-          <p>© 2026 RavinLabs · GateLoom — MIT Licensed · <a href="https://github.com/RavinLabs/GateLoom" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="/faq">FAQ</a></p>
-        </div>
-      </footer>
-    </main>
-
-    <!-- Hydration root - React takes over after this -->
     <div id="root"></div>
-
-    <!-- React hydration -->
-    <script type="module">
-      // Don't remount if already hydrated
-      if (typeof window.__GATELOOM_HYDRATED__ === 'undefined') {
-        window.__GATELOOM_HYDRATED__ = true;
-        // Import the React app after the critical content is visible
-        import('/src/main.tsx').then(() => {
-          // Hydration complete - critical content remains visible
-        }).catch(err => {
-          console.error('React hydration failed:', err);
-        });
-      }
-    </script>
+    <noscript>
+      <main style="max-width:760px;margin:12vh auto;padding:24px;color:#ededed;font:16px/1.7 system-ui,sans-serif">
+        <h1>GateLoom</h1>
+        <p>GateLoom connects GitHub Actions, Dockerfiles and Compose configuration to find risks that cross file boundaries. This site needs JavaScript to display its pages.</p>
+        <p><a style="color:#7dd3fc" href="https://github.com/RavinLabs/GateLoom">View source on GitHub</a> · <a style="color:#7dd3fc" href="https://github.com/RavinLabs/GateLoom/releases/latest">Open latest release</a></p>
+      </main>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

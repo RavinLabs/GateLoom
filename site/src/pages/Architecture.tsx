@@ -1,16 +1,5 @@
-import { Link, useOutletContext } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Layers, ShieldCheck, Github, ArrowRight, Terminal, Code, Play, Zap } from 'lucide-react';
-
-interface LayoutContext {
-  observe: (el: HTMLElement | null, id: string) => void;
-  revealed: Set<string>;
-  setRevealed: (v: Set<string>) => void;
-}
-
-const observe = (delay: number) => (el: HTMLElement | null) => {
-  const ctx = useOutletContext<LayoutContext>();
-  if (ctx) ctx.observe(el, `arch-${delay}`);
-};
 
 export function ArchitecturePage() {
   return (
@@ -58,7 +47,7 @@ export function ArchitecturePage() {
                 </li>
                 <li className="flex items-center gap-3">
                   <Zap size={16} className="text-amber-400 flex-shrink-0" />
-                  <span>Bounded 2-attempt patch verify loop: re-parse, re-scan, prove zero regressions.</span>
+                  <span>Bounded two-attempt patch loop: re-parse, re-scan, and check the target rule plus newly triggered configured rules.</span>
                 </li>
               </ul>
               <div className="mt-8 p-4 rounded-lg border border-white/10 bg-black/20">
@@ -95,7 +84,7 @@ export function ArchitecturePage() {
         <div className="container">
           <div className="section-header">
             <span className="kicker">Agent pipeline</span>
-            <h2>One request, six verified stages</h2>
+            <h2>One request, six pipeline stages</h2>
             <p>Every stage is a registered tool emitting typed step events into the audit log.</p>
           </div>
 
@@ -137,10 +126,9 @@ export function ArchitecturePage() {
                 desc: 'Builds the blast-radius graph and seals every step in a SHA-256 hash-chained receipt.',
                 icon: <Layers size={18} />,
               },
-            ].map((stage, i) => (
+            ].map((stage) => (
               <div
                 key={stage.title}
-                ref={observe(i + 1)}
                 className={`reveal card p-6 hover:border-accent/50 transition-all`}
               >
                 <div className="flex items-center gap-3 mb-5">
@@ -185,15 +173,14 @@ export function ArchitecturePage() {
               {
                 title: 'Desktop app',
                 icon: <Code size={20} />,
-                desc: 'Electron shell bundling server + web UI with system tray and unsigned cross-OS installers.',
-                link: 'https://github.com/RavinLabs/GateLoom/releases/latest',
-                label: 'Download',
-                external: true,
+                desc: 'Electron shell bundling the server and web UI. Check the release page for currently attached platform installers.',
+                link: '/download',
+                label: 'Release files',
+                external: false,
               },
-            ].map((surf, i) => (
+            ].map((surf) => (
               <div
                 key={surf.title}
-                ref={observe(i + 10)}
                 className={`reveal card p-6 hover:border-accent/50`}
               >
                 <div className="flex items-center gap-3 mb-5">{surf.icon}</div>
@@ -230,7 +217,7 @@ export function ArchitecturePage() {
           <div className="section-header">
             <span className="kicker">Rule catalog</span>
             <h2>Deterministic security rules</h2>
-            <p>Curated, documented, high-signal OWASP/CIS-aligned rules — never misrepresented as full enterprise SAST.</p>
+            <p>A focused configuration ruleset for CI workflows and container deployment files. GateLoom is not source-code SAST or a CVE database.</p>
           </div>
 
           <div className="grid grid-3 gap-4">
@@ -265,8 +252,7 @@ export function ArchitecturePage() {
           <div className="reveal card p-10 md:p-16 text-center">
             <h2 className="text-3xl font-bold text-text mb-4">Try the architecture yourself</h2>
             <p className="text-muted mb-8 leading-relaxed">
-              Scan any public GitHub repo in seconds — no signup, no API key,
-              zero setup. Get a verified patch and a SHA-256 audit receipt.
+              Run the CLI against a public GitHub repo without an LLM key. Inspect the finding, review the candidate diff, and export the audit receipt.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link to="/download" className="btn btn-primary px-8 py-3">

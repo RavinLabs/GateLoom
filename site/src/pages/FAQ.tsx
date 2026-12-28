@@ -1,142 +1,82 @@
-import { useState } from 'react';
-import { Link, useOutletContext } from 'react-router-dom';
-import { ChevronDown, ChevronUp, Github, HelpCircle, Zap } from 'lucide-react';
+import { ArrowRight, HelpCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { issuesUrl } from '../lib/github';
 
-interface LayoutContext {
-  observe: (el: HTMLElement | null, id: string) => void;
-  revealed: Set<string>;
-  setRevealed: (v: Set<string>) => void;
-}
-
-const observe = (delay: number) => (el: HTMLElement | null) => {
-  const ctx = useOutletContext<LayoutContext>();
-  if (ctx) ctx.observe(el, `faq-${delay}`);
-};
-
-interface FAQItem {
-  q: string;
-  a: string;
-}
+const questions = [
+  {
+    question: 'What does GateLoom do?',
+    answer: 'GateLoom reads GitHub Actions workflow files, Dockerfiles and Docker Compose configuration together. It looks for configured risks whose evidence crosses those files, then presents findings, candidate patches, a graph, a diff and an audit receipt.',
+  },
+  {
+    question: 'Who is GateLoom for? Does everyone on a team need to join?',
+    answer: 'It is for developers and security or release engineers responsible for CI pipelines and container builds. One person can use the CLI, terminal UI or desktop interface; a team can run a shared server. Other people do not need to join for an individual scan.',
+  },
+  {
+    question: 'How is it different from GitHub Actions or a workflow linter?',
+    answer: 'GitHub Actions runs workflows, and workflow linters inspect workflow files. GateLoom focuses on connecting workflow settings to Dockerfile and Compose configuration, then re-checking candidate patches. It complements single-file scanners, image vulnerability scanners and runtime monitoring.',
+  },
+  {
+    question: 'Does GateLoom need an AI model or API key?',
+    answer: 'No. The deterministic scanner runs without an LLM key. If a provider is configured, its model can explain or advise on findings, but it does not decide the rule result or suppress a finding. Any context sent to that provider is subject to that provider’s terms and data policy.',
+  },
+  {
+    question: 'What does “verified patch” mean?',
+    answer: 'GateLoom re-parses and re-scans the proposed configuration in memory. It checks that syntax is valid, the targeted configured rule cleared, and no new configured rule was triggered. That does not prove that the application runs correctly or that the system is fully secure; review the diff and run your own tests.',
+  },
+  {
+    question: 'Does GateLoom execute repository code?',
+    answer: 'No. Repository configuration is read and parsed statically. Local-path access on a server is opt-in. The scan does not clone a repository and execute its code.',
+  },
+  {
+    question: 'Can I scan a private repository?',
+    answer: 'Yes, through supported GitHub access. The web interface accepts a read-only token for a request or can use the GitHub CLI connection. The project documentation describes which credentials are used by each interface.',
+  },
+  {
+    question: 'Are native desktop installers available?',
+    answer: 'Installer files are published by a separate desktop release workflow and may not be attached to every release. The Downloads page checks GitHub and lists only assets that are actually present. You can also build the desktop app from source.',
+  },
+  {
+    question: 'Is GateLoom a hosted scanning service?',
+    answer: 'GateLoom is open-source software. This marketing site does not run scans. Use the CLI or desktop app locally, or deploy the server yourself; the repository includes deployment instructions and a Render blueprint.',
+  },
+  {
+    question: 'How do I report a bug or suggest something?',
+    answer: 'Use the feedback form on the home page or open a GitHub issue. The form fills a draft in GitHub; you can review it there before submitting.',
+  },
+];
 
 export function FAQPage() {
-  const [open, setOpen] = useState<Set<number>>(new Set([0]));
-
-  const faqs: FAQItem[] = [
-    {
-      q: 'What is GateLoom?',
-      a: 'GateLoom is an open-source (MIT) cross-file CI/CD and container risk verifier. It joins GitHub Actions workflows, Dockerfiles, and Compose files into one deterministic graph, finds compound risks single-file scanners miss, proposes verified patches, and seals every result with a SHA-256 audit receipt.',
-    },
-    {
-      q: 'How is it different from `gh`, Zizmor, or Hadolint?',
-      a: '`gh` manages GitHub (PRs, Actions, repos). Zizmor and Hadolint scan single files well. GateLoom is different because it correlates across files — linking workflow permissions and build-args to the Dockerfile that consumes them — then re-verifies every patch and produces a tamper-evident audit receipt.',
-    },
-    {
-      q: 'What surfaces does GateLoom run on?',
-      a: 'CLI + TUI (terminal), Electron desktop app, web dashboard, and MCP server. All share the same deterministic pipeline.',
-    },
-    {
-      q: 'Does it require an LLM or API key?',
-      a: 'No. GateLoom runs in deterministic_fallback mode with zero external keys. The LLM is advisory only and never decides validity or suppresses findings.',
-    },
-    {
-      q: 'How do I download GateLoom?',
-      a: 'Grab the CLI/TUI or desktop app directly from the GitHub Releases page (linked from the Download button), or build from source. All binaries are unsigned cross-OS packages.',
-    },
-    {
-      q: 'Can I donate to support the project?',
-      a: 'Yes. GateLoom is MIT-licensed and free. Use the GitHub Sponsors link on the site or in the footer to fund CI/CD time, releases, and continued research.',
-    },
-    {
-      q: 'Is my code executed or scanned at runtime?',
-      a: 'No. GateLoom statically parses configuration files via GitHub\'s public API. It never clones or executes repository code, and never runs untrusted code.',
-    },
-    {
-      q: 'Where can I report issues or contribute?',
-      a: 'Open issues on GitHub, browse the docs, or contribute via pull requests. See CONTRIBUTING.md and CODE_OF_CONDUCT.md in the repository.',
-    },
-  ];
-
   return (
-    <div className="space-y-16">
-      <section className="pt-24 pb-16 px-4">
-        <div className="container max-w-3xl mx-auto text-center">
-          <span className="reveal reveal-delay-1 inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-black/30 text-xs font-bold text-accent uppercase tracking-wider">
-            <HelpCircle size={14} /> FAQ
-          </span>
-          <h1 className="reveal reveal-delay-2 text-4xl md:text-5xl font-bold text-text leading-tight mt-4 mb-6">
-            Frequently asked <br />
-            questions
-          </h1>
-          <p className="reveal reveal-delay-3 text-lg text-muted leading-relaxed max-w-xl mx-auto">
-            Everything you need to know about installing, using, and supporting
-            GateLoom.
-          </p>
+    <>
+      <section className="relative overflow-hidden border-b border-white/[.06] py-20 sm:py-24">
+        <div className="hero-glow pointer-events-none absolute inset-0 -z-10" />
+        <div className="container max-w-4xl">
+          <span className="kicker"><HelpCircle size={14} /> Frequently asked questions</span>
+          <h1 className="reveal mt-4 text-5xl font-semibold tracking-[-.045em] sm:text-6xl">Clear answers before you install.</h1>
+          <p className="reveal reveal-delay-1 mt-5 max-w-2xl text-lg leading-8 text-muted">What GateLoom checks, who can use it, how the AI fits, and what its verification can and cannot tell you.</p>
         </div>
       </section>
 
-      <section className="section" id="faq-list">
-        <div className="container max-w-3xl mx-auto">
-          <div className="space-y-3">
-            {faqs.map((item, i) => {
-              const isOpen = open.has(i);
-              return (
-                <div
-                  key={i}
-                  ref={observe(i + 1)}
-                  className={`reveal card overflow-hidden transition-all ${isOpen ? 'border-accent/50 shadow-[0_0_0_1px_rgba(125,211,252,0.15)]' : ''}`}
-                >
-                  <button
-                    onClick={() => {
-                      if (isOpen) setOpen((prev) => { const n = new Set(prev); n.delete(i); return n; });
-                      else setOpen((prev) => { const n = new Set(prev); n.add(i); return n; });
-                    }}
-                    className="w-full flex items-center justify-between p-6 text-left text-text font-medium hover:bg-white/5 transition-colors"
-                    aria-expanded={isOpen}
-                    aria-controls={`faq-${i}`}
-                  >
-                    <div className="flex items-center gap-3 flex-1">
-                      <span className={`flex-shrink-0 w-6 h-6 rounded-full border border-white/10 flex items-center justify-center text-xs font-bold ${
-                        isOpen ? 'text-accent border-accent' : 'text-faint'
-                      }`}>{i + 1}</span>
-                      {item.q}
-                    </div>
-                    {isOpen ? <ChevronUp size={18} className="text-muted" /> : <ChevronDown size={18} className="text-muted" />}
-                  </button>
-                  {isOpen && (
-                    <div className="border-t border-white/10 pt-4 pb-6 text-sm text-muted leading-relaxed">
-                      {item.a}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+      <section className="section">
+        <div className="container max-w-3xl">
+          <div className="grid gap-3">
+            {questions.map((item, index) => (
+              <details key={item.question} className="faq-item reveal card border-white/10 p-0" open={index === 0}>
+                <summary className="cursor-pointer list-none px-5 py-5 font-medium text-text sm:px-6">{item.question}</summary>
+                <p className="border-t border-white/[.07] px-5 py-5 text-sm leading-7 text-muted sm:px-6">{item.answer}</p>
+              </details>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="section bg-black/20" id="get-help">
-        <div className="container max-w-2xl mx-auto text-center">
-          <div className="reveal card p-10 md:p-16 text-center">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <Zap size={20} className="text-accent" />
-              <span className="text-xs font-bold uppercase tracking-wider text-faint">Still have questions?</span>
-            </div>
-            <h2 className="text-3xl font-bold text-text mb-4">Need help?</h2>
-            <p className="text-muted mb-8 leading-relaxed">
-              Browse the docs, open an issue, or join the discussion on
-              GitHub. All support is community-driven and open.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a href="https://github.com/RavinLabs/GateLoom/issues" target="_blank" rel="noopener noreferrer" className="btn btn-outline px-8 py-3">
-                Open an issue <Github size={18} className="ml-1" />
-              </a>
-              <Link to="/docs" className="btn btn-ghost px-8 py-3">
-                Read the docs
-              </Link>
-            </div>
-          </div>
+      <section className="section border-t border-white/[.06] bg-[#0c0d0f]">
+        <div className="container max-w-3xl text-center">
+          <h2 className="text-3xl font-semibold">Still have a question?</h2>
+          <p className="mx-auto mt-3 max-w-xl leading-7 text-muted">Read the setup notes or ask in the public issue tracker.</p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3"><Link className="btn btn-primary" to="/docs">Read the docs <ArrowRight size={15} /></Link><a className="btn btn-ghost" href={issuesUrl} target="_blank" rel="noopener noreferrer">Open GitHub issues <ArrowRight size={15} /></a></div>
         </div>
       </section>
-    </div>
+    </>
   );
 }

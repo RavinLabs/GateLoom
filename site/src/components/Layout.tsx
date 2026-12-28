@@ -1,66 +1,51 @@
-import { useEffect, useRef, useState } from 'react';
-import { Outlet } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Topbar } from './Topbar';
+import { useEffect } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Footer } from './Footer';
+import { Topbar } from './Topbar';
 
-/**
- * Shell shared by every page: sticky topbar, scroll-reveal observer, and
- * framer-motion route transitions. Scroll restoration keeps the user at the
- * top of each new page.
- */
+/** Shared site shell: navigation, accessible scroll reveals, page motion and footer. */
 export function Layout() {
-  const [revealed, setRevealed] = useState<Set<string>>(new Set());
-  const observerRef = useRef<IntersectionObserver | null>(null);
+  const { pathname } = useLocation();
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    const revealItems = document.querySelectorAll<HTMLElement>('.reveal');
+
+    if (reduceMotion || !('IntersectionObserver' in window)) {
+      revealItems.forEach((item) => item.classList.add('visible'));
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setRevealed((prev) => {
-              const next = new Set(prev);
-              next.add(entry.target.id);
-              return next;
-            });
-            observer.unobserve(entry.target);
-          }
+          entry.target.classList.toggle('visible', entry.isIntersecting);
         });
       },
-      { threshold: 0.12, rootMargin: '0px 0px -10% 0px' },
+      { threshold: 0.1, rootMargin: '0px 0px -7% 0px' },
     );
-    observerRef.current = observer;
+
+    revealItems.forEach((item) => observer.observe(item));
     return () => observer.disconnect();
-  }, []);
-
-  const observe = (el: HTMLElement | null, id: string) => {
-    if (!el || revealed.has(id)) return;
-    observerRef.current?.observe(el);
-  };
-
-  // Scroll to top on route change
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+  }, [pathname, reduceMotion]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-black text-text selection:bg-accent selection:text-black">
+    <div className="min-h-screen flex flex-col bg-black text-text">
+      <a className="skip-link" href="#content">Skip to content</a>
       <Topbar />
-
       <main className="flex-1" id="content">
-        <AnimatePresence mode="wait">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.45, ease: 'circOut' }}
-            className="relative min-h-[calc(100vh-4rem)]"
-          >
-            <Outlet context={{ observe, revealed, setRevealed }} />
-          </motion.div>
-        </AnimatePresence>
+        <motion.div
+          key={pathname}
+          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.35, ease: 'easeOut' }}
+          className="min-h-[65vh]"
+        >
+          <Outlet />
+        </motion.div>
       </main>
-
       <Footer />
     </div>
   );

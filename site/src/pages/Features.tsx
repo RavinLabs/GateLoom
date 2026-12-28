@@ -1,16 +1,5 @@
-import { Link, useOutletContext } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Zap, ShieldCheck, Terminal, Layers, Code, Github, Play, Lock, FileText, BarChart3, Bug, RefreshCw } from 'lucide-react';
-
-interface LayoutContext {
-  observe: (el: HTMLElement | null, id: string) => void;
-  revealed: Set<string>;
-  setRevealed: (v: Set<string>) => void;
-}
-
-const observe = (delay: number) => (el: HTMLElement | null) => {
-  const ctx = useOutletContext<LayoutContext>();
-  if (ctx) ctx.observe(el, `feat-${delay}`);
-};
 
 export function FeaturesPage() {
   return (
@@ -51,13 +40,13 @@ export function FeaturesPage() {
               {
                 title: 'Verified patch loop',
                 icon: <RefreshCw size={20} className="text-green-400" />,
-                desc: 'Every proposed patch is re-parsed and re-scanned in memory to prove zero new regressions before delivery.',
+                desc: 'Every candidate patch is checked for valid syntax, a cleared target rule, and newly triggered configured rules. Runtime behavior remains outside this check.',
                 badge: 'Re-verified',
               },
               {
                 title: 'SHA-256 audit receipts',
                 icon: <Lock size={20} className="text-amber-400" />,
-                desc: 'Hash-chained, tamper-evident proof of every scan, patch attempt, and verification — downloadable as JSON.',
+                desc: 'Hash-chained, tamper-evident records of scan steps, patch attempts and verification results; downloadable as JSON.',
                 badge: 'Audited',
               },
               {
@@ -72,8 +61,8 @@ export function FeaturesPage() {
                 desc: 'Interactive visualization of cross-file risk chains and blast-radius impact across your pipeline.',
                 badge: 'Visual',
               },
-            ].map((f, i) => (
-              <div key={f.title} ref={observe(i + 1)} className="reveal card p-6 hover:border-accent/50">
+            ].map((f) => (
+              <div key={f.title} className="reveal card p-6 hover:border-accent/50">
                 <div className="w-10 h-10 rounded-lg flex items-center justify-center mb-5 bg-white/5 border border-white/10">
                   {f.icon}
                 </div>
@@ -98,22 +87,22 @@ export function FeaturesPage() {
           <div className="grid grid-3 gap-6">
             {[
               {
-                title: 'Gateloom CLI',
+                title: 'GateLoom CLI',
                 icon: <Terminal size={20} className="text-accent" />,
                 desc: 'Scan any path or GitHub URL from the terminal. `--json` for scripting, `--tui` for the interactive UI. Exit codes 0/1/2.',
                 install: 'node dist/src/cli/index.js scan <path|url>',
               },
               {
-                title: 'Gateloom TUI',
+                title: 'GateLoom TUI',
                 icon: <Play size={20} className="text-green-400" />,
                 desc: 'Full-screen terminal chat with mouse support, live model discovery, 31 providers, workspace sessions, and settings overlay.',
                 install: 'node dist/src/cli/index.js tui',
               },
               {
-                title: 'Gateloom Desktop',
+                title: 'GateLoom Desktop',
                 icon: <Code size={20} className="text-amber-400" />,
-                desc: 'Electron shell bundling the server + web UI, with system tray. AppImage · .dmg · .exe installers.',
-                install: 'GitHub Releases',
+                desc: 'Electron shell bundling the server and web UI with a system tray. Installer availability depends on the files attached to the latest release.',
+                install: 'Check current release assets',
               },
               {
                 title: 'Web dashboard',
@@ -127,8 +116,8 @@ export function FeaturesPage() {
                 desc: 'Expose scan tools to AI clients over stdio or Streamable HTTP with optional bearer auth.',
                 install: 'npm run mcp',
               },
-            ].map((surf, i) => (
-              <div key={surf.title} ref={observe(i + 10)} className="reveal card p-6 hover:border-accent/50">
+            ].map((surf) => (
+              <div key={surf.title} className="reveal card p-6 hover:border-accent/50">
                 <div className="flex items-center gap-3 mb-4">{surf.icon}</div>
                 <h3 className="font-bold text-text mb-2">{surf.title}</h3>
                 <p className="text-sm text-muted leading-relaxed mb-4">{surf.desc}</p>
@@ -146,8 +135,8 @@ export function FeaturesPage() {
         <div className="container">
           <div className="section-header">
             <span className="kicker">Honest comparison</span>
-            <h2>Why GateLoom with GitHub CI</h2>
-            <p>`gh` and GitHub Actions manage pipelines. GateLoom verifies them — across files, with proof.</p>
+            <h2>What GateLoom adds to the toolchain</h2>
+            <p>Keep workflow, image and runtime tools for their strengths. GateLoom adds a connected view of CI and container configuration.</p>
           </div>
 
           <div className="overflow-x-auto">
@@ -155,33 +144,31 @@ export function FeaturesPage() {
               <thead>
                 <tr className="border-b border-white/10">
                   <th className="pb-4 text-left text-faint font-semibold uppercase tracking-wider">Capability</th>
-                  <th className="pb-4 text-center text-faint font-semibold uppercase tracking-wider">gh CLI</th>
-                  <th className="pb-4 text-center text-faint font-semibold uppercase tracking-wider">GitHub Actions</th>
-                  <th className="pb-4 text-center text-faint font-semibold uppercase tracking-wider">GateLoom</th>
+                  <th className="pb-4 text-left text-faint font-semibold uppercase tracking-wider">Single-file checks</th>
+                  <th className="pb-4 text-left text-faint font-semibold uppercase tracking-wider">Image / runtime tools</th>
+                  <th className="pb-4 text-left text-accent font-semibold uppercase tracking-wider">GateLoom</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10">
                 {[
-                  ['Parse workflows + Dockerfile + Compose together', false, false, true],
-                  ['Exact AST line citations', false, false, true],
-                  ['Cross-file risk chains (CF-001–003)', false, false, true],
-                  ['Re-parse & re-scan patches (0 regressions)', false, false, true],
-                  ['Honest manual_review for external SHAs', false, false, true],
-                  ['SHA-256 hash-chained audit receipt', false, false, true],
-                  ['Unified git diff output', false, false, true],
-                  ['Blast-radius graph visualization', false, false, true],
-                  ['CLI + TUI + Desktop + MCP', true, false, true],
-                ].map((row, i) => (
+                  ['Inspect workflow or container config', 'Often the main scope', 'Varies by tool', 'Yes'],
+                  ['Connect risk across workflow, Dockerfile and Compose', 'Usually separate checks', 'Not the main scope', 'Yes · CF-001–003'],
+                  ['Find OS and package CVEs in images', 'Varies by tool', 'Common focus', 'No'],
+                  ['Monitor runtime or CI network behavior', 'No', 'Some tools do', 'No'],
+                  ['Re-check a candidate config patch against rules', 'Tool-dependent', 'Not the primary job', 'Yes · configured rules'],
+                  ['Export a hash-chained audit receipt', 'Tool-dependent', 'Tool-dependent', 'Yes'],
+            ].map((row, i) => (
                   <tr key={i} className="reveal">
                     <td className="py-5 text-text font-medium">{row[0]}</td>
-                    <td className="py-5 text-center">{row[1] ? <span className="text-green-400">✓</span> : <span className="text-faint">—</span>}</td>
-                    <td className="py-5 text-center">{row[2] ? <span className="text-green-400">✓</span> : <span className="text-faint">—</span>}</td>
-                    <td className="py-5 text-center"><span className="text-accent font-bold">✓</span></td>
+                    <td className="py-5 text-muted">{row[1]}</td>
+                    <td className="py-5 text-muted">{row[2]}</td>
+                    <td className="py-5 font-medium text-accent">{row[3]}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          <p className="mt-4 text-xs leading-6 text-faint">This compares tool categories, not every product’s complete feature set. GateLoom is a static configuration checker, not a CVE database or runtime monitor.</p>
         </div>
       </section>
 
@@ -189,14 +176,13 @@ export function FeaturesPage() {
       <section className="section" id="get-started">
         <div className="container max-w-2xl mx-auto text-center">
           <div className="reveal card p-10 md:p-16 text-center">
-            <h2 className="text-3xl font-bold text-text mb-4">Start verifying in one command</h2>
+            <h2 className="text-3xl font-bold text-text mb-4">Start checking your first repository.</h2>
             <p className="text-muted mb-8 leading-relaxed">
-              Clone, build, and scan any repo. No Docker required — or grab the
-              desktop app from GitHub Releases.
+              Clone and scan a repository without Docker. Check the Downloads page for current release assets and desktop installer availability.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link to="/download" className="btn btn-primary px-8 py-3">
-                Download Gateloom
+                Download GateLoom
               </Link>
               <a href="https://github.com/RavinLabs/GateLoom" target="_blank" rel="noopener noreferrer" className="btn btn-ghost px-8 py-3">
                 View source on GitHub

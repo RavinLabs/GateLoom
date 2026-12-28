@@ -1,179 +1,69 @@
-import { Link, useOutletContext } from 'react-router-dom';
-import { Download, Github, Terminal, Code, ArrowRight, Star } from 'lucide-react';
-import { releasesUrl, repoUrl, sponsorsUrl } from '../lib/github';
-
-interface LayoutContext {
-  observe: (el: HTMLElement | null, id: string) => void;
-  revealed: Set<string>;
-  setRevealed: (v: Set<string>) => void;
-}
-
-const observe = (delay: number) => (el: HTMLElement | null) => {
-  const ctx = useOutletContext<LayoutContext>();
-  if (ctx) ctx.observe(el, `dl-${delay}`);
-};
+import { ArrowRight, ArrowUpRight, Check, Github, Terminal } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ReleaseDownloads } from '../components/ReleaseDownloads';
+import { latestReleaseUrl, repoUrl } from '../lib/github';
 
 export function DownloadPage() {
   return (
-    <div className="space-y-16">
-      <section className="pt-24 pb-16 px-4">
-        <div className="container max-w-3xl mx-auto text-center">
-          <span className="reveal reveal-delay-1 inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-black/30 text-xs font-bold text-accent uppercase tracking-wider">
-            <Download size={14} /> Downloads
-          </span>
-          <h1 className="reveal reveal-delay-2 text-4xl md:text-5xl font-bold text-text leading-tight mt-4 mb-6">
-            Get Gateloom
-          </h1>
-          <p className="reveal reveal-delay-3 text-lg text-muted leading-relaxed max-w-xl mx-auto">
-            All builds link directly to GitHub Releases. MIT-licensed, free to
-            use, no signup required.
-          </p>
+    <>
+      <section className="relative overflow-hidden border-b border-white/[.06] py-20 sm:py-24">
+        <div className="hero-glow pointer-events-none absolute inset-0 -z-10" />
+        <div className="container max-w-4xl">
+          <span className="kicker"><Terminal size={14} /> Download GateLoom</span>
+          <h1 className="reveal mt-4 text-5xl font-semibold tracking-[-.045em] sm:text-6xl">Start with the files GitHub has published.</h1>
+          <p className="reveal reveal-delay-1 mt-5 max-w-2xl text-lg leading-8 text-muted">The list below reads the latest public GitHub release and links to its actual assets. No account is needed for public downloads.</p>
         </div>
       </section>
 
-      <section className="section" id="downloads">
-        <div className="container">
-          <div className="grid grid-1 md:grid-2 gap-6">
-            {[
-              {
-                title: 'Gateloom CLI + TUI',
-                subtitle: 'Terminal scan tool — Linux, Windows, macOS',
-                icon: <Terminal size={24} className="text-accent" />,
-                href: `${releasesUrl}/latest`,
-                external: true,
-                platforms: ['Linux', 'Windows', 'macOS'],
-                cmd: 'node dist/src/cli/index.js scan <path|url>',
-              },
-              {
-                title: 'Gateloom Desktop',
-                subtitle: 'Electron app — AppImage · .dmg · .exe',
-                icon: <Code size={24} className="text-amber-400" />,
-                href: `${releasesUrl}/latest`,
-                external: true,
-                platforms: ['Linux', 'Windows', 'macOS'],
-              },
-              {
-                title: 'Source code',
-                subtitle: 'MIT-licensed repository on GitHub',
-                icon: <Github size={24} className="text-text" />,
-                href: repoUrl,
-                external: true,
-                platforms: ['Git'],
-              },
-            ].map((card, i) => (
-              <div key={card.title} ref={observe(i + 1)} className="reveal card p-8 hover:border-accent/50">
-                <div className="flex items-center gap-4 mb-6">{card.icon}</div>
-                <h3 className="text-xl font-bold text-text mb-1">{card.title}</h3>
-                <p className="text-sm text-muted mb-4">{card.subtitle}</p>
-                <div className="flex gap-2 mb-6">
-                  {card.platforms.map((p) => (
-                    <span key={p} className="text-xs font-mono text-faint bg-white/5 border border-white/10 px-2 py-1 rounded">
-                      {p}
-                    </span>
-                  ))}
-                </div>
-
-                {card.cmd ? (
-                  <div className="p-3 rounded bg-black/30 border border-white/10 font-mono text-xs text-faint mb-6 break-all">
-                    {card.cmd}
-                  </div>
-                ) : null}
-                <a
-                  href={card.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-primary w-full flex items-center justify-center gap-2"
-                >
-                  Download <ArrowRight size={18} />
-                </a>
-              </div>
-            ))}
-          </div>
+      <section className="section">
+        <div className="container max-w-5xl">
+          <ReleaseDownloads />
+          <p className="mt-5 text-xs leading-6 text-faint">Release files are hosted by GitHub. Verify downloads against the SHA-256 checksum file included with the release where available.</p>
         </div>
       </section>
 
-      <section className="section bg-black/20" id="install">
+      <section className="section border-y border-white/[.06] bg-[#0c0d0f]">
         <div className="container">
           <div className="section-header">
-            <span className="kicker">Install from source</span>
-            <h2>Build GateLoom yourself</h2>
-            <p>One Node codebase. No Docker required to run the tests.</p>
+            <span className="kicker">Build from source</span>
+            <h2>Run the CLI without a packaged installer.</h2>
+            <p>GateLoom uses Node.js 22. The CLI compiles the server before it runs.</p>
           </div>
-
-          <div className="grid grid-2 gap-8">
-            <div className="reveal reveal-delay-1 card p-6">
-              <h4 className="font-bold text-text mb-3">Server + CLI + TUI</h4>
-              <div className="p-4 rounded-lg border border-white/10 bg-black/30 font-mono text-sm text-text mb-4">
-                git clone https://github.com/RavinLabs/GateLoom.git<br />
-                cd GateLoom/server<br />
-                npm install<br />
-                npm test
-              </div>
-              <p className="text-sm text-muted mb-4">Runs all 160 server tests, then gives you the CLI/TUI.</p>
-              <div className="p-4 rounded-lg border border-white/10 bg-black/30 font-mono text-sm text-text">
-                node dist/src/cli/index.js scan https://github.com/RavinLabs/GateLoom
-              </div>
-            </div>
-
-            <div className="reveal reveal-delay-2 card p-6">
-              <h4 className="font-bold text-text mb-3">Electron Desktop</h4>
-              <div className="p-4 rounded-lg border border-white/10 bg-black/30 font-mono text-sm text-text mb-4">
-                cd desktop<br />
-                npm install<br />
-                npm start
-              </div>
-              <p className="text-sm text-muted mb-4">Launches a standalone GateLoom window with embedded server + tray.</p>
-              <p className="text-xs text-faint">
-                Unsigned cross-OS packaging: Linux (.deb, .rpm, .AppImage),
-                Windows (.exe NSIS + portable), macOS (.dmg, .zip).
-              </p>
-            </div>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <article className="card border-white/10 bg-[#111215] p-6 sm:p-8">
+              <h3 className="flex items-center gap-2 text-lg font-semibold"><Terminal size={18} className="text-accent" /> CLI + TUI</h3>
+              <pre className="mt-5 overflow-x-auto rounded-xl border border-white/[.07] bg-black/40 p-4 font-mono text-xs leading-7 text-muted"><code>{'git clone https://github.com/RavinLabs/GateLoom.git\ncd GateLoom/server\nnpm ci\nnpm run gate -- scan https://github.com/owner/repo'}</code></pre>
+              <p className="mt-4 text-xs leading-6 text-faint">Replace the sample URL with a public repository. Private repository access uses your GitHub CLI credentials or supported token flow.</p>
+            </article>
+            <article className="card border-white/10 bg-[#111215] p-6 sm:p-8">
+              <h3 className="flex items-center gap-2 text-lg font-semibold"><Github size={18} className="text-accent" /> Desktop from source</h3>
+              <pre className="mt-5 overflow-x-auto rounded-xl border border-white/[.07] bg-black/40 p-4 font-mono text-xs leading-7 text-muted"><code>{'git clone https://github.com/RavinLabs/GateLoom.git\ncd GateLoom\nnpm --prefix server ci\nnpm --prefix web ci\nnpm --prefix desktop ci\nnpm --prefix desktop run prepare:app\nnpm --prefix desktop start'}</code></pre>
+              <p className="mt-4 text-xs leading-6 text-faint">The desktop release workflow builds platform installers separately. A packaged installer is available only when its files are attached to a GitHub release.</p>
+            </article>
           </div>
         </div>
       </section>
 
-      <section className="section" id="verify">
-        <div className="container max-w-3xl mx-auto text-center">
-          <div className="reveal card p-10 md:p-16 text-center">
-            <h2 className="text-3xl font-bold text-text mb-4">Verify your first repo</h2>
-            <p className="text-muted mb-8 leading-relaxed">
-              Scan any public GitHub repo in seconds. Get exact line citations,
-              cross-file risk chains, a verified patch, and a SHA-256 audit
-              receipt.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a href={`${releasesUrl}/latest`} target="_blank" rel="noopener noreferrer" className="btn btn-primary px-8 py-3">
-                Download from GitHub <Download size={18} className="ml-1" />
-              </a>
-              <Link to="/architecture" className="btn btn-ghost px-8 py-3">
-                Learn the architecture
-              </Link>
-            </div>
-          </div>
+      <section className="section">
+        <div className="container grid gap-5 md:grid-cols-3">
+          <InfoCard title="No key for core checks" text="Deterministic parsing and configured rules run without an LLM provider key." />
+          <InfoCard title="Review before applying" text="A verified patch has a defined rule-check scope. Review the diff and test your application before deployment." />
+          <InfoCard title="Source and release notes" text="Inspect the code, release history, licensing and issues in the public repository." />
         </div>
       </section>
 
-      <section className="section bg-black/20" id="sponsor">
-        <div className="container max-w-3xl mx-auto text-center">
-          <div className="reveal card p-10 md:p-16 text-center relative overflow-hidden">
-            <div className="absolute inset-0 -z-10 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIwLjAzIiBkPSJNMCAwdjQwaDQwVjB6TTQwIDQwSDBoLTQweiIvPjwvc3ZnPg==')] opacity-10" />
-            <div className="flex items-center justify-center gap-2 mb-4">
-              <Star size={20} className="text-amber-400 animate-pulse" />
-              <span className="text-xs font-bold uppercase tracking-wider text-faint">Sponsor the project</span>
-            </div>
-            <h2 className="text-2xl font-bold text-text mb-3">Keep GateLoom open</h2>
-            <p className="text-muted mb-6">GateLoom is MIT-licensed and free. Sponsor on GitHub to fund CI/CD time, releases, and research.</p>
-            <a
-              href={sponsorsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-outline px-8 py-3 flex items-center justify-center gap-2"
-            >
-              <Star size={18} /> Sponsor on GitHub
-            </a>
+      <section className="pb-20">
+        <div className="container">
+          <div className="reveal flex flex-col gap-5 rounded-2xl border border-white/10 bg-white/[.025] p-7 sm:flex-row sm:items-center sm:justify-between sm:p-9">
+            <div><h2 className="text-2xl font-semibold">Need a different install path?</h2><p className="mt-2 text-sm text-muted">Read the setup notes or open the current release page directly.</p></div>
+            <div className="flex flex-wrap gap-3"><Link to="/docs" className="btn btn-ghost">Setup docs <ArrowRight size={15} /></Link><a className="btn btn-outline" href={latestReleaseUrl} target="_blank" rel="noopener noreferrer">GitHub Releases <ArrowUpRight size={15} /></a><a className="btn btn-outline" href={`${repoUrl}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">MIT license <Check size={14} /></a></div>
           </div>
         </div>
       </section>
-    </div>
+    </>
   );
+}
+
+function InfoCard({ title, text }: { title: string; text: string }) {
+  return <article className="reveal card border-white/10 p-5"><h3 className="font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-muted">{text}</p></article>;
 }

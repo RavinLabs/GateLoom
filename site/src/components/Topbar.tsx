@@ -1,120 +1,98 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Download, Github, Menu, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Github, Download } from 'lucide-react';
 import { GitHubStars } from './GitHubStars';
+import { repoUrl } from '../lib/github';
 
-const NAV: { href: string; label: string }[] = [
-  { href: '/', label: 'Home' },
-  { href: '/architecture', label: 'Architecture' },
+const NAV = [
   { href: '/features', label: 'Features' },
-  { href: '/faq', label: 'FAQ' },
+  { href: '/architecture', label: 'Architecture' },
   { href: '/docs', label: 'Docs' },
+  { href: '/faq', label: 'FAQ' },
+  { href: '/about', label: 'About' },
 ];
 
 export function Topbar() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
-  const active = (href: string) => location.pathname === href || (href !== '/' && location.pathname.startsWith(href));
+  const active = (href: string) => location.pathname === href || location.pathname.startsWith(`${href}/`);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [open]);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b border-white/10 bg-black/40 backdrop-blur-md" style={{ backdropFilter: 'blur(12px)' }}>
-      <div className="container flex items-center justify-between h-16 px-4">
-        <a className="skip-link text-accent font-bold px-3 py-2 underline" href="#content">
-          Skip to content
-        </a>
-
-        <Link
-          to="/"
-          className="flex items-center gap-2"
-          aria-label="Gateloom home"
-        >
-          <img src="/logo.svg" alt="" width="32" height="32" className="flex-shrink-0 drop-shadow-lg" />
-          <span className="font-bold text-xl tracking-tight text-text">Gateloom</span>
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0a0a0b]/90 backdrop-blur-xl">
+      <div className="container flex h-[68px] items-center justify-between gap-5">
+        <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="GateLoom home">
+          <img src="/logo.svg" alt="" width="30" height="30" />
+          <span className="text-[19px] font-semibold tracking-tight text-text">GateLoom</span>
+          <span className="hidden rounded border border-white/10 px-1.5 py-0.5 font-mono text-[10px] text-faint sm:inline">OSS</span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
+        <nav className="hidden items-center gap-6 lg:flex" aria-label="Main navigation">
           {NAV.map((item) => (
             <Link
               key={item.href}
               to={item.href}
-              className={`text-sm font-medium transition-colors ${
-                active(item.href)
-                  ? 'text-accent'
-                  : 'text-muted hover:text-text'
-              }`}
+              aria-current={active(item.href) ? 'page' : undefined}
+              className={`text-sm transition-colors ${active(item.href) ? 'text-accent' : 'text-muted hover:text-text'}`}
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="flex items-center gap-3">
-          <Link
-            to="/"
-            className="hidden sm:inline-flex items-center gap-2 btn btn-outline btn-sm"
-          >
-            <Download size={16} /> Download
+        <div className="flex items-center gap-2.5">
+          <GitHubStars className="hidden xl:flex" />
+          <a href={repoUrl} target="_blank" rel="noopener noreferrer" className="hidden h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-muted transition hover:border-white/20 hover:text-text md:flex" aria-label="GateLoom source code on GitHub">
+            <Github size={17} />
+          </a>
+          <Link to="/download" className="btn btn-primary hidden py-2.5 sm:inline-flex">
+            <Download size={15} /> Get GateLoom
           </Link>
           <button
-            onClick={() => setOpen(true)}
-            className="md:hidden p-2 text-muted hover:text-text transition-colors rounded"
-            aria-label="Open menu"
+            type="button"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-muted lg:hidden"
+            onClick={() => setOpen((value) => !value)}
+            aria-label={open ? 'Close navigation' : 'Open navigation'}
             aria-expanded={open}
+            aria-controls="mobile-navigation"
           >
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile drawer */}
       {open && (
-        <div
-          className="fixed inset-0 z-40 flex flex-col"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation"
-          onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
-        >
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-          <div className="relative z-10 w-full max-w-xs bg-panel border border-white/10 shadow-lg flex flex-col">
-            <div className="flex items-center justify-between p-4 border-b border-white/10">
-              <span className="font-bold text-lg">Menu</span>
-              <button onClick={() => setOpen(false)} className="p-1 text-muted hover:text-text" aria-label="Close menu">
-                <X size={20} />
-              </button>
-            </div>
-            <nav className="flex-1 p-4 space-y-2">
-              {NAV.map((item) => (
-                <Link
-                  key={item.href}
-                  to={item.href}
-                  onClick={() => setOpen(false)}
-                  className={`block px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                    active(item.href)
-                      ? 'bg-white/5 text-accent border border-white/10'
-                      : 'text-muted hover:text-text hover:bg-white/5'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-            <div className="p-4 border-t border-white/10">
-              <div className="mb-3 flex items-center gap-2 text-xs font-mono text-muted">
-                <Github size={14} className="text-muted" />
-                <a href={repoUrl()} target="_blank" rel="noopener noreferrer" className="hover:text-accent transition-colors">
-                  GitHub repo
-                </a>
-              </div>
-              <GitHubStars className="w-full" />
-            </div>
-          </div>
+        <div id="mobile-navigation" className="mobile-nav-enter border-t border-white/10 bg-[#0a0a0b] p-4 lg:hidden">
+          <nav className="container grid gap-1" aria-label="Mobile navigation">
+            {NAV.map((item) => (
+              <Link
+                key={item.href}
+                to={item.href}
+                aria-current={active(item.href) ? 'page' : undefined}
+                className={`rounded-lg px-4 py-3 text-sm ${active(item.href) ? 'bg-white/5 text-accent' : 'text-muted hover:bg-white/5 hover:text-text'}`}
+              >
+                {item.label}
+              </Link>
+            ))}
+            <Link to="/download" className="btn btn-primary mt-2 w-full">
+              <Download size={15} /> Download latest release
+            </Link>
+            <div className="mt-3 flex justify-center"><GitHubStars /></div>
+          </nav>
         </div>
       )}
     </header>
   );
-}
-
-function repoUrl() {
-  return 'https://github.com/RavinLabs/GateLoom';
 }

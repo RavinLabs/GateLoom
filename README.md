@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React_Flow-12-22d3ee?style=for-the-badge" alt="React Flow" />
-  <img src="https://img.shields.io/badge/tests-160%20server%20%2B%2068%20web%20%2B%204%20desktop%20%2B%20E2E-10b981?style=for-the-badge" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/tests-160%20server%20%2B%2068%20web%20%2B%204%20desktop%20%2B%204%20site%20%2B%20E2E-10b981?style=for-the-badge" alt="Tests Passing" />
   <img src="https://img.shields.io/badge/execution-static_only-f59e0b?style=for-the-badge" alt="Static Only" />
 </p>
 
@@ -15,6 +15,25 @@
   <strong>Cross-file CI/CD &amp; container risk correlation — built fresh for the Zyrelyx Global AI Hackathon.</strong><br/>
   Links <code>.github/workflows/*.yml</code> ↔ <code>Dockerfile</code> (+ optional <code>docker-compose*.yml</code>), re-verifies patches deterministically, and seals a SHA-256 audit receipt.
 </p>
+
+---
+
+## Project Website
+
+The standalone product site is in [`site/`](./site/README.md). It contains the
+home, features, architecture, docs, FAQ, download and about pages. The download
+view reads the current public GitHub release assets, and the feedback form opens
+a prefilled GitHub issue draft. The static site does not store form submissions.
+
+```bash
+cd site
+npm ci
+npm run dev       # local preview on port 5174
+npm run build     # production files in site/dist/
+```
+
+Deploy `site/dist/` to a static host configured to fall back to `index.html` for
+client-side routes. See [`site/docs/DEPLOYMENT.md`](./site/docs/DEPLOYMENT.md).
 
 ---
 

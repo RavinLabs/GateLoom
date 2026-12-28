@@ -42,4 +42,28 @@ describe('github lib', () => {
     const data = await getRepoData();
     expect(data).toBeNull();
   });
+
+  it('getLatestRelease returns the published asset download URLs', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: vi.fn().mockResolvedValue({
+        tag_name: 'v1.2.3',
+        name: 'GateLoom v1.2.3',
+        html_url: 'https://github.com/RavinLabs/GateLoom/releases/tag/v1.2.3',
+        published_at: '2026-12-28T00:00:00Z',
+        assets: [{
+          name: 'gateloom-v1.2.3-bundle.zip',
+          browser_download_url: 'https://github.com/RavinLabs/GateLoom/releases/download/v1.2.3/gateloom-v1.2.3-bundle.zip',
+          size: 2048,
+          download_count: 7,
+          content_type: 'application/zip',
+        }],
+      }),
+    });
+
+    const { getLatestRelease } = await import('../lib/github');
+    const release = await getLatestRelease();
+    expect(release?.tag_name).toBe('v1.2.3');
+    expect(release?.assets[0]?.browser_download_url).toContain('/releases/download/v1.2.3/');
+  });
 });
