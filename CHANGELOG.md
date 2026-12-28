@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.6.0](./changelog/v0.6.0.md)** (2026-12-28) — feat(agent): add interactive permissions, live command output streaming, auto-compaction
 - **[v0.5.0](./changelog/v0.5.0.md)** (2026-12-28) — feat(composer): add live SSE streaming, thinking blocks, 15 autonomous tools, invalid-JS
 - **[v0.4.2](./changelog/v0.4.2.md)** (2026-12-28) — ci: parallelize server tests (unit/integration/e2e) and web test/build into 6 jobs
 - **[v0.4.1](./changelog/v0.4.1.md)** (2026-12-28) — fix(ci): prevent gh-login hang in tests and reject non-map workflow YAML
