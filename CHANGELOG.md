@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.11.0](./changelog/v0.11.0.md)** (2026-12-28) — feat(desktop): add custom frameless GateLoom title bar with native window controls
 - **[v0.10.1](./changelog/v0.10.1.md)** (2026-12-28) — fix(workspace): never auto-assign a local folder path by default (GitHub-first)
 - **[v0.10.0](./changelog/v0.10.0.md)** (2026-12-28) — feat(qa,security): add zero-dependency OS keychain helper, desktop smoke tests, and sync
 - **[v0.9.0](./changelog/v0.9.0.md)** (2026-12-28) — feat(security): enforce 0700/0600 local data permissions and add Open Data Folder / Clea
