@@ -86,7 +86,7 @@ export interface ScanRun {
   sourceRef: string;
   llmMode: string;
   createdAt: string;
-  files: Array<{ path: string; kind: string; syntaxValid: boolean }>;
+  files: Array<{ path: string; kind: string; content: string; patchedContent?: string; syntaxValid: boolean }>;
   findings: Finding[];
   chains: CrossFileChain[];
   graph: { nodes: GraphNodeData[]; edges: GraphEdgeData[] };

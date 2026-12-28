@@ -18,6 +18,7 @@ import { DiffPanel } from './components/DiffPanel.tsx';
 import { FindingsList } from './components/FindingsList.tsx';
 import { HistoryPanel } from './components/HistoryPanel.tsx';
 import { KpiGrid } from './components/KpiGrid.tsx';
+import { RightSidebar } from './components/RightSidebar.tsx';
 import { McpPanel } from './components/McpPanel.tsx';
 import { ScanInput } from './components/ScanInput.tsx';
 import { SettingsPanel } from './components/SettingsPanel.tsx';
@@ -41,6 +42,8 @@ export default function App() {
   const [run, setRun] = useState<ScanRun | null>(null);
   const [view, setView] = useState<AppView>('overview');
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
+  const [rightOpen, setRightOpen] = useState(true);
+  const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [settings, setSettings] = useState<GateLoomSettings>(() => loadSettings());
   const [llmKey, setLlmKey] = useState<string>(() => loadApiKey());
 
@@ -110,8 +113,8 @@ export default function App() {
   }
 
   return (
-    <div className="layout">
-      <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} hasRun={run !== null} profileName={settings.profileName} />
+    <div className={`layout ${rightOpen ? 'layout-right-open' : ''}`}>
+      <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} hasRun={run !== null} profileName={settings.profileName} rightOpen={rightOpen} onToggleRight={() => setRightOpen((v) => !v)} />
 
       <main className="main">
         {view === 'composer' && (
@@ -177,7 +180,15 @@ export default function App() {
         )}
 
         {run && view === 'findings' && (
-          <FindingsList run={run} selectedId={selectedFindingId} onSelect={setSelectedFindingId} />
+          <FindingsList
+            run={run}
+            selectedId={selectedFindingId}
+            onSelect={(id) => {
+              setSelectedFindingId(id);
+              const f = id ? run.findings.find((x) => x.id === id) : undefined;
+              if (f) setPreviewPath(f.filePath);
+            }}
+          />
         )}
 
         {run && view === 'graph' && (
@@ -191,6 +202,14 @@ export default function App() {
         {run && view === 'diff' && <DiffPanel run={run} />}
         {run && view === 'audit' && <AuditPanel run={run} />}
       </main>
+
+      <RightSidebar
+        run={run}
+        open={rightOpen}
+        onClose={() => setRightOpen(false)}
+        previewPath={previewPath}
+        onSelectFile={setPreviewPath}
+      />
     </div>
   );
 }

@@ -17,6 +17,7 @@ One component per file, props in, JSX out. No fetching inside components.
 | `McpPanel.tsx` | Integrations view: MCP server config snippet + tool list |
 | `SettingsPanel.tsx` | Settings page: profile/general, provider presets + API key, model discovery/selection, data deletion |
 | `ComposerPanel.tsx` | Natural-language composer: chat transcript, workspace selector (GitHub/connected repos/local path), current-scan files, history, terminal log (`composer.css` alongside) |
+| `RightSidebar.tsx` | Docking right sidebar with tabs: Files (workspace tree) · Preview (file viewer with finding-line highlights) · Terminal (scan activity log) · Details (metadata + GitHub link) (`rightSidebar.css` alongside) |
 | `statusClass.ts` | Shared status → CSS badge class mapping |
 
 New views (History, detail drawer) get their own files here — `App.tsx` must stay a thin shell.

@@ -1,4 +1,4 @@
-import { BarChart3, Blocks, FileSearch, GitBranch, History, ListChecks, MessagesSquare, ScrollText, Settings } from 'lucide-react';
+import { BarChart3, Blocks, FileSearch, GitBranch, History, ListChecks, MessagesSquare, PanelRight, ScrollText, Settings } from 'lucide-react';
 
 export type AppView = 'overview' | 'composer' | 'findings' | 'graph' | 'diff' | 'audit' | 'history' | 'integrations' | 'settings';
 
@@ -20,9 +20,11 @@ interface SidebarProps {
   llmMode: string | undefined;
   hasRun: boolean;
   profileName?: string;
+  rightOpen: boolean;
+  onToggleRight: () => void;
 }
 
-export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName }: SidebarProps) {
+export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName, rightOpen, onToggleRight }: SidebarProps) {
   return (
     <aside className="sidebar">
       <div className="brand sidebar-brand">
@@ -48,6 +50,14 @@ export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName }: Side
         })}
       </nav>
       <div className="sidebar-foot">
+        <button
+          className={`nav-btn ${rightOpen ? 'nav-btn-active' : ''}`}
+          onClick={onToggleRight}
+          aria-pressed={rightOpen}
+          title="Toggle right sidebar (files / preview / terminal / details)"
+        >
+          <PanelRight size={16} /> Right panel
+        </button>
         {profileName && <span className="sidebar-profile">{profileName}</span>}
         <span className={`status-dot ${llmMode === 'live_llm' ? 'status-dot-live' : ''}`} />
         <span className={`badge ${llmMode === 'live_llm' ? 'badge-green' : 'badge-slate'}`}>
