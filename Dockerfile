@@ -19,12 +19,13 @@ FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8787
+ENV GATELOOM_DATA_DIR=/app/data
 COPY --from=server-build /app/server/package*.json ./server/
 COPY --from=server-build /app/server/node_modules ./server/node_modules
 COPY --from=server-build /app/server/dist ./server/dist
 COPY --from=web-build /app/web/dist ./web/dist
 
-RUN addgroup -S gateloom && adduser -S gateloom -G gateloom && chown -R gateloom:gateloom /app
+RUN mkdir -p /app/data && addgroup -S gateloom && adduser -S gateloom -G gateloom && chown -R gateloom:gateloom /app
 USER gateloom
 
 EXPOSE 8787
