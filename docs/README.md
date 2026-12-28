@@ -3,6 +3,8 @@
 | Document | Purpose |
 |---|---|
 | `UPGRADE_PLAN.md` | Full build plan: agentic backend, LLM providers, frontend shell, milestones M0–M7 |
+| `COMPOSER_AND_WORKSPACE.md` | `GitHub ↔ Local` toggle, structured `workspaceContext`, `linkedRepo` guardrail, streaming agent loop & TUI parity |
+| `DESKTOP_AND_INSTALLERS.md` | Frameless title bar, OS data/cache/keychain storage, Windows NSIS `PATH` installer & unsigned cross-OS matrix |
 | `ENGINEERING.md` | Coding standards: file size, folder tree, typing, errors, tests, commits |
 | `IDEA_AND_VISION.md` | Problem, users, why GateLoom, honest scope |
 | `ARCHITECTURE.md` | System architecture, rule catalog, API surface (update when code changes) |

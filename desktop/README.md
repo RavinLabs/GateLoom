@@ -6,6 +6,7 @@ and embedded local GateLoom server — no separate UI implementation.
 ## Architecture
 - `main.cjs` — Electron main process:
   - Single-instance lock, dark loading splash screen, GateLoom icon, native menus (`File → Open Local Folder…`, `Help → Install "gateloom" CLI Command…`).
+  - **Custom frameless title bar:** runs with `frame: false` and IPC window controls powering `web/src/components/TitleBar.tsx`. See [`docs/DESKTOP_AND_INSTALLERS.md`](../docs/DESKTOP_AND_INSTALLERS.md) for OS storage paths, permissions, and Windows NSIS details.
   - **Embedded server:** spawns bundled `server/dist/src/index.js` (`ELECTRON_RUN_AS_NODE=1`) on a free `127.0.0.1` port with `GATELOOM_ALLOW_LOCAL_PATHS=1`, `GATELOOM_STATIC_DIR`, and `GATELOOM_DATA_DIR` (`server/data` when unpacked; OS `userData/data` when packaged).
   - **System Tray background mode:** closing the window hides GateLoom to the tray so SSE streams, MCP `/mcp`, and background work keep running; `Quit GateLoom Completely` shuts down cleanly.
   - **CLI/TUI pass-through:** launching with `tui`, `--tui`, `scan`, `doctor`, `history`, `explain`, `mcp`, `help`, `--help`, `-h`, `--version`, or `-v` runs `server/dist/src/cli/index.js` directly in the caller's terminal without opening a GUI window.

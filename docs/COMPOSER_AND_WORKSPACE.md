@@ -1,0 +1,66 @@
+# Composer & Dual-Side Workspace Guide
+
+GateLoom is **GitHub-first**, with **strictly opt-in local repository support**. Local folders are never auto-assigned on startup (`GET /api/workspace/status` returns `defaultRoot: undefined`, and `useWorkspaceFiles` starts empty).
+
+---
+
+## 1. Animated `GitHub ↔ Local` Mode Toggle
+
+In `web/src/components/ComposerDock.tsx`, users can switch between two workspace modes with a sliding pill toggle:
+
+- **`GitHub` (default):** Targets the selected remote GitHub repository directly with zero conflict against local files.
+- **`Local`:** Works on an explicitly chosen local repository folder **and** automatically links it to its exact GitHub `origin` remote (`owner/repo`) and active branch.
+
+## 2. Automatic Git Remote, Dirty State & Account Check
+
+`GET /api/workspace/git-remote?path=<localPath>` in `server/src/routes/workspace.ts` runs read-only, shell-free `git` / `gh` commands to return:
+
+| Field | Source | Purpose |
+| :--- | :--- | :--- |
+| `githubSlug` | `git remote get-url origin` | Parses both HTTPS and SSH GitHub URLs into exact `owner/repo` |
+| `branch` | `git branch --show-current` | Active local branch name |
+| `dirty` | `git status --porcelain` | `true` if the working tree has uncommitted changes (`dirty` vs `clean` in the toggle tooltip) |
+| `ghLogin` | `gh api user --jq .login` | Currently authenticated GitHub CLI username (or `null`) |
+| `accountMatches` | `ghLogin` vs `githubSlug` owner | Case-insensitive check; Composer logs a warning if your `gh` account does not match the repo owner before mutating PRs or Actions |
+
+## 3. Structured `workspaceContext` (Clean Chat History)
+
+Instead of prefixing `[Active mode: ...]` directly into the user's message string, `ComposerPanel.tsx` sends a structured JSON object on `POST /api/composer/stream`:
+
+```json
+{
+  "workspaceContext": {
+    "mode": "local",
+    "localPath": "/path/to/repo",
+    "linkedRepo": "owner/repo",
+    "branch": "main",
+    "dirty": false
+  }
+}
+```
+
+`server/src/app.ts` sanitizes this payload and passes it into `runComposerAgentLoop` (`server/src/composer/agentLoop.ts`), which injects it into the **system prompt** — keeping user messages and history clean while guaranteeing the model sees the exact active mode, folder, linked repo, and branch.
+
+## 4. `linkedRepo` Hard Guardrail Inside GitHub Tools
+
+Inside `server/src/composer/agentTools.ts`, `resolveScopedRepo()` enforces the linked repository on:
+- `gateloom_list_prs`
+- `gateloom_list_actions`
+- `gateloom_rerun_action`
+- `gateloom_dispatch_workflow`
+
+Behavior when `workspaceContext.linkedRepo` is set:
+1. **Omitted `repo`:** Automatically defaults to `workspaceContext.linkedRepo`.
+2. **Mismatched `repo`:** Rejects the tool call immediately rather than operating on a different or hallucinated repository.
+
+## 5. Streaming Agent Loop & Parity Features
+
+| Feature | Implementation |
+| :--- | :--- |
+| **Live SSE Streaming** | `POST /api/composer/stream` emits `reasoning`, `tool_start`, `tool_output`, `tool_done`, `text`, `usage`, and `compacted` events |
+| **15 Real Tools** | 10 GateLoom/GitHub tools + 5 gated local workspace/git tools (`GATELOOM_ALLOW_LOCAL_PATHS=1`, secret-file blocklist, live `spawn` stdout streaming) |
+| **Interactive Permissions** | `server/src/composer/permissions.ts` + `POST /api/composer/permission` (`Allow`, `Always allow`, `Deny`, 60s safe-deny timeout) |
+| **Auto-Compaction** | `server/src/composer/compact.ts` deterministically summarizes older turns when history exceeds budget |
+| **Interleaved Timeline** | Chronological `parts[]` rendering (`Thinking → Tool → Text → Tool → Answer`) in `ComposerMessage.tsx` |
+| **Streaming Markdown** | Zero-dependency, XSS-safe `MarkdownText.tsx` rendering tokens live as they arrive |
+| **TUI Parity** | `server/src/cli/tui.ts` streams through the same `runComposerAgentLoop` with `y`/`a`/`n` permission keys |

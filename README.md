@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React_Flow-12-22d3ee?style=for-the-badge" alt="React Flow" />
-  <img src="https://img.shields.io/badge/tests-152%20server%20%2B%2068%20web%20%2B%204%20desktop-10b981?style=for-the-badge" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/tests-154%20server%20%2B%2068%20web%20%2B%204%20desktop-10b981?style=for-the-badge" alt="Tests Passing" />
   <img src="https://img.shields.io/badge/execution-static_only-f59e0b?style=for-the-badge" alt="Static Only" />
 </p>
 
@@ -78,7 +78,7 @@
 
 | Check | Command | Result |
 | :--- | :--- | :--- |
-| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **152 / 152 passed** (`0` failures — includes SSE streaming agent loop, 15 tools, interactive permissions, auto-compaction, OS keychain helper, TUI keyboard/sessions/settings, MCP, E2E CLI & server) |
+| **Server Unit, Integration & E2E Tests** | `node --test dist/test/unit/*.test.js` · `dist/test/integration/*.test.js dist/test/e2e/*.test.js` | **154 / 154 passed** (`114` unit in `1.11s` + `40` integration/E2E in `25.43s`, `0` failures — includes `workspaceGuardrail`, SSE streaming agent loop, 15 tools, interactive permissions, auto-compaction, OS keychain helper, TUI keyboard/sessions/settings, MCP, E2E CLI & server) |
 | **Web Unit & Component Tests** | `cd web && npx vitest run --coverage` | **68 / 68 passed** across `14` test files (`2.65s`, `0` failures; Markdown streaming renderer, interleaved parts timeline, React Testing Library + jsdom + V8 coverage) |
 | **Desktop Packaging & IPC Smoke Tests** | `cd desktop && npm test` | **4 / 4 passed** (`package.json`, assets, BMPs, `installer.nsh`, IPC channels & Electron isolation) |
 | **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded (`2.29s`, 0 errors) |
@@ -93,7 +93,7 @@
 
 ```bash
 cd "server"
-npm install && npm test        # Compiles TypeScript & runs all 152 automated server tests
+npm install && npm test        # Compiles TypeScript & runs all 154 automated server tests
 npm run start:local            # Serves API + built React UI on http://localhost:8787 (with local folder browsing enabled)
 ```
 
@@ -155,7 +155,10 @@ in-app Integrations view for client config.
 | `GET /api/github/gh-status` / `GET /api/github/activity` | Native `gh` CLI detection & real GraphQL contribution calendar heatmap |
 | `GET /api/github/pulls` / `GET /api/github/actions/*` | GitHub PRs, workflows, runs, workflow dispatch & rerun |
 | `POST /api/github/validate` / `GET /api/github/repos` | GitHub token validation + your repo list (token per-request, never stored) |
-| `GET/POST/DELETE /api/workspace/projects` | Durable local workspace registry (tree + file preview when `GATELOOM_ALLOW_LOCAL_PATHS=1`) |
+| `GET/POST/DELETE /api/workspace/projects` | Durable local workspace registry (tree + file preview when `GATELOOM_ALLOW_LOCAL_PATHS=1`; `defaultRoot: undefined`) |
+| `GET /api/workspace/git-remote` | Read-only `origin` GitHub slug, branch, `dirty` status, `ghLogin`, and `accountMatches` check |
+| `POST /api/composer/stream` | Live SSE agent loop with structured `workspaceContext` and `linkedRepo` GitHub tool guardrail |
+| `POST /api/composer/permission` | Interactive permission prompt resolution (`allow` / `always` / `deny`) for mutating tools |
 | `POST /api/scans` | Run scan from GitHub `repoUrl` (+ optional token), opt-in `localPath`, or pasted `files[]` |
 | `GET /api/scans` / `DELETE /api/scans` | Recent scan history (`runs.json`) + clear history |
 | `GET /api/scans/:id` | Full run payload (chains, findings, graph, patch attempts, audit trail) |
@@ -245,6 +248,8 @@ file/folder, build+test gate before commit): [docs/ENGINEERING.md](./docs/ENGINE
 | [HACKATHON_RULES.md](./HACKATHON_RULES.md) | Official rules, deadlines, judging weights & compliance checklist |
 | [docs/IDEA_AND_VISION.md](./docs/IDEA_AND_VISION.md) | Problem framing, prior-art positioning & v0.1 honest limits |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | System architecture, Mermaid diagram, rules, schema & API |
+| [docs/COMPOSER_AND_WORKSPACE.md](./docs/COMPOSER_AND_WORKSPACE.md) | `GitHub ↔ Local` toggle, structured `workspaceContext`, `linkedRepo` guardrail, streaming agent loop & TUI parity |
+| [docs/DESKTOP_AND_INSTALLERS.md](./docs/DESKTOP_AND_INSTALLERS.md) | Custom frameless title bar, OS data/cache/keychain storage, Windows NSIS `PATH` installer & unsigned cross-OS matrix |
 | [docs/REQUIREMENTS.md](./docs/REQUIREMENTS.md) | Deliverables, rubric alignment (`35/25/25/15`) & security constraints |
 | [docs/IMPLEMENTATION_PLAN.md](./docs/IMPLEMENTATION_PLAN.md) | Dec 28–31 build plan, testing gates & demo script |
 
