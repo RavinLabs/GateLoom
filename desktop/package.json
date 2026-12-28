@@ -1,6 +1,6 @@
 {
   "name": "gateloom-desktop",
-  "version": "0.11.0",
+  "version": "0.13.0",
   "description": "GateLoom desktop app — cross-file CI/CD and container risk verification",
   "author": "RavinLabs",
   "homepage": "https://github.com/RavinLabs/GateLoom",
