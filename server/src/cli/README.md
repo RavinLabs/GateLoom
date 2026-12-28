@@ -48,7 +48,7 @@ Zero-arg commands execute on the **first `Enter`**. `@file` autocompletes files 
 
 ## Mouse & Keyboard Controls
 - **Top Tab Bar:** Click any tab (`1: …`, `2: …`) to switch · click **`+`** for a new tab · `Ctrl+N` / `Ctrl+W` / `Alt+1–9`
-- **Prompt Card:** Click `tab effort` or `ctrl+m models` · `Tab` cycle effort · `Ctrl+M` live model picker
+- **Prompt Card:** Click `tab effort` or `ctrl+p models` · `Tab` cycle effort · `Ctrl+P` live model picker · `F1` shortcuts help
 - **Bottom Status Bar:** Click `ctrl+, settings`, `ctrl+o context`, or `ctrl+c quit`
-- **Menus & Transcript:** Mouse wheel scrolls menu selection when open, or transcript otherwise · `↑↓` / `j k` · `PgUp`/`PgDn` · `Esc`
+- **Menus & Transcript:** Mouse wheel scrolls menu selection when open, or transcript otherwise · `↑↓` (`j`/`k` in pickers) · `PgUp`/`PgDn` · `Esc`
 - **No escape-sequence leak:** `inputStream` passes through a `PassThrough` filter that strips `\x1b[<\d+;\d+;\d+[Mm]` **before** `readline.emitKeypressEvents` parses keys.

@@ -74,7 +74,7 @@ export function hitTestPromptMeta(col: number, cardStartCol: number, cardWidth: 
   const rel = col - (cardStartCol + 1); // after ┃
   if (rel < 0 || rel >= innerW) return null;
   const effortLabel = 'tab effort';
-  const modelsLabel = 'ctrl+m models';
+  const modelsLabel = 'ctrl+p models';
   const modelsStart = innerW - modelsLabel.length - 1;
   const effortStart = modelsStart - 2 - effortLabel.length;
   if (rel >= effortStart && rel < effortStart + effortLabel.length) return 'effort';

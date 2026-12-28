@@ -31,7 +31,7 @@ test('hitTestPromptMeta detects effort and models clicks', () => {
   const cardW = 78;
   const cardStart = 10;
   const innerW = cardW - 4;
-  const modelsStart = cardStart + 1 + innerW - 'ctrl+m models'.length - 1;
+  const modelsStart = cardStart + 1 + innerW - 'ctrl+p models'.length - 1;
   const effortStart = modelsStart - 2 - 'tab effort'.length;
   assert.equal(hitTestPromptMeta(modelsStart + 2, cardStart, cardW), 'models');
   assert.equal(hitTestPromptMeta(effortStart + 2, cardStart, cardW), 'effort');

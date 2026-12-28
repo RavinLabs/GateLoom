@@ -14,6 +14,17 @@ import {
 } from './settings.js';
 import { loadTuiSession, newTuiSession, saveTuiSession, sessionTitle, type TuiMessage } from './sessionStore.js';
 import { renderTui, type TuiMenuState, type TuiSettingsOverlay } from './tuiRender.js';
+import {
+  backspace as lineBackspace,
+  clearLine,
+  deleteForward,
+  deleteWordBack,
+  insertAtCursor,
+  killToEnd,
+  sanitizePaste,
+  wordJumpLeft,
+  wordJumpRight,
+} from './lineEdit.js';
 import { buildContextLines, buildSettingsOverlay, buildTuiMenu, SLASH_COMMANDS } from './tuiMenus.js';
 import { hitTestPromptMeta, hitTestStatusBar, hitTestTabBar, parseSgrMouseEvents } from './tuiMouse.js';
 import { CLI_PROVIDERS } from './providers.js';
@@ -128,6 +139,10 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
   let modelBusy = false;
   let providerPickerOpen = false;
   let settingsOpen = false;
+  let helpOpen = false;
+  let cancelRequested = false;
+  let histIdx = -1;
+  let histStash = '';
   let settingsSel = 0;
   let settingsEditing = false;
   let editBuffer = '';
@@ -180,6 +195,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       contextLines: contextLines(),
       menu: settingsOpen ? null : currentMenu(),
       settingsOverlay: settingsOverlay(),
+      helpOpen,
       tabs: tabs.map((t, i) => ({ title: sessionTitle(t.messages), active: i === activeTabIdx })),
       width,
       height,
@@ -293,7 +309,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
         ...messages,
         {
           role: 'assistant',
-          text: `GateLoom Commands:\n${list}\n\nShortcuts: Ctrl+M models · Ctrl+, settings · Ctrl+O context · Tab effort · Ctrl+N new · Ctrl+C quit`,
+          text: `GateLoom Commands:\n${list}\n\nShortcuts: Ctrl+P models · Ctrl+, settings · Ctrl+O context · Tab effort · Ctrl+N new · Ctrl+C quit`,
           ts: Date.now(),
         },
       ];
@@ -327,7 +343,12 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
     draw();
     try {
       const res = await sendChatMessage(text, { store, settings, sessionId: session.id });
-      messages = [...messages, { role: 'assistant', text: res.reply, ts: Date.now() }];
+      if (cancelRequested) {
+        cancelRequested = false;
+        messages = [...messages, { role: 'assistant', text: 'Cancelled by user. (The scan may still complete in the background — check History.)', ts: Date.now() }];
+      } else {
+        messages = [...messages, { role: 'assistant', text: res.reply, ts: Date.now() }];
+      }
       if (res.scan) lastRun = res.scan;
     } catch (err) {
       messages = [
@@ -464,7 +485,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           continue;
         }
 
-        // Prompt card bottom metadata row ("tab effort" / "ctrl+m models")
+        // Prompt card bottom metadata row ("tab effort" / "ctrl+p models")
         if (!isHome && ev.row === height - 1) {
           const hit = hitTestPromptMeta(ev.col, cardStart, cardW);
           if (hit === 'effort') {
@@ -484,12 +505,29 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       if (key?.sequence && key.sequence.startsWith('\x1b[<')) return;
       void (async () => {
         if (key.ctrl && key.name === 'c') {
+          if (busy && !cancelRequested) {
+            cancelRequested = true;
+            messages = [...messages, { role: 'assistant', text: 'Cancelling… (press Ctrl+C again to quit)', ts: Date.now() }];
+            persist();
+            draw();
+            return;
+          }
           cleanup();
           resolve();
           return;
         }
         if (settingsOpen) {
           handleSettingsKey(key);
+          draw();
+          return;
+        }
+        if (key.name === 'f1') {
+          helpOpen = !helpOpen;
+          draw();
+          return;
+        }
+        if (helpOpen && key.name === 'escape') {
+          helpOpen = false;
           draw();
           return;
         }
@@ -551,7 +589,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
             settings = { ...settings, baseUrl: p.baseUrl, model: '' };
             saveCliSettings(settings, opts.homeDir);
             providerPickerOpen = false;
-            messages = [...messages, { role: 'assistant', text: `Provider set to ${p.label}${p.baseUrl ? ` (${p.baseUrl})` : ''}. Use /settings (Ctrl+,) to set API key, then /models (Ctrl+M) to discover models.`, ts: Date.now() }];
+            messages = [...messages, { role: 'assistant', text: `Provider set to ${p.label}${p.baseUrl ? ` (${p.baseUrl})` : ''}. Use /settings (Ctrl+,) to set API key, then /models (Ctrl+P) to discover models.`, ts: Date.now() }];
             persist();
           }
           draw();
@@ -582,12 +620,12 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           return;
         }
         if (menu && !menuDismissed) {
-          if (key.name === 'up' || key.name === 'k') {
+          if (key.name === 'up') {
             menuHi = (menuHi - 1 + menu.items.length) % menu.items.length;
             draw();
             return;
           }
-          if (key.name === 'down' || key.name === 'j') {
+          if (key.name === 'down') {
             menuHi = (menuHi + 1) % menu.items.length;
             draw();
             return;
@@ -604,7 +642,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
                 const needsArg = item.label === '/scan' || item.label === '/explain' || item.label === '/thinking';
                 if (needsArg) {
                   input = `${item.label} `;
-                  cursor = input.length;
+                  cursor = [...input].length;
                   setMenuDismissedFlag(true);
                   draw();
                 } else {
@@ -625,6 +663,67 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
             return;
           }
         }
+        if (key.ctrl && key.name === 'a') {
+          cursor = 0;
+          draw();
+          return;
+        }
+        if (key.ctrl && key.name === 'e') {
+          cursor = [...input].length;
+          draw();
+          return;
+        }
+        if (key.ctrl && key.name === 'u') {
+          const cleared = clearLine();
+          input = cleared.input;
+          cursor = cleared.cursor;
+          setMenuDismissedFlag(false);
+          draw();
+          return;
+        }
+        if (key.ctrl && key.name === 'k') {
+          const killed = killToEnd(input, cursor);
+          input = killed.input;
+          cursor = killed.cursor;
+          setMenuDismissedFlag(false);
+          draw();
+          return;
+        }
+        if (key.ctrl && key.name === 'left') {
+          cursor = wordJumpLeft(input, cursor);
+          draw();
+          return;
+        }
+        if (key.ctrl && key.name === 'right') {
+          cursor = wordJumpRight(input, cursor);
+          draw();
+          return;
+        }
+        if (key.meta && key.name === 'backspace') {
+          const deleted = deleteWordBack(input, cursor);
+          input = deleted.input;
+          cursor = deleted.cursor;
+          setMenuDismissedFlag(false);
+          draw();
+          return;
+        }
+        if ((key.name === 'up' || key.name === 'down') && !(menu && !menuDismissed)) {
+          const entries = messages.filter((m) => m.role === 'user').map((m) => m.text);
+          if (entries.length > 0) {
+            if (histIdx < 0) histStash = input;
+            if (key.name === 'up') {
+              histIdx = histIdx < 0 ? entries.length - 1 : Math.max(0, histIdx - 1);
+              input = entries[histIdx];
+            } else if (histIdx >= 0) {
+              histIdx += 1;
+              input = histIdx >= entries.length ? histStash : entries[histIdx];
+              if (histIdx >= entries.length) histIdx = -1;
+            }
+            cursor = [...input].length;
+          }
+          draw();
+          return;
+        }
         if (key.name === 'tab') {
           cycleEffort(1);
           draw();
@@ -644,6 +743,8 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           const text = input;
           input = '';
           cursor = 0;
+          histIdx = -1;
+          histStash = '';
           scrollOffset = 0;
           draw();
           await send(text, () => {
@@ -652,13 +753,21 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           });
           return;
         }
-        if (key.name === 'backspace' || key.name === 'delete') {
-          if (cursor > 0) {
-            input = input.slice(0, cursor - 1) + input.slice(cursor);
-            cursor--;
-            menuHi = 0;
-            setMenuDismissedFlag(false);
-          }
+        if (key.name === 'backspace') {
+          const edited = lineBackspace(input, cursor);
+          input = edited.input;
+          cursor = edited.cursor;
+          menuHi = 0;
+          setMenuDismissedFlag(false);
+          draw();
+          return;
+        }
+        if (key.name === 'delete') {
+          const edited = deleteForward(input, cursor);
+          input = edited.input;
+          cursor = edited.cursor;
+          menuHi = 0;
+          setMenuDismissedFlag(false);
           draw();
           return;
         }
@@ -668,7 +777,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           return;
         }
         if (key.name === 'right') {
-          cursor = Math.min(input.length, cursor + 1);
+          cursor = Math.min([...input].length, cursor + 1);
           draw();
           return;
         }
@@ -678,8 +787,20 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           return;
         }
         if (key.name === 'end') {
-          cursor = input.length;
+          cursor = [...input].length;
           draw();
+          return;
+        }
+        if (str && str.length > 1 && !key.ctrl && !key.meta && !key.name) {
+          const clean = sanitizePaste(str);
+          if (clean) {
+            const inserted = insertAtCursor(input, cursor, clean);
+            input = inserted.input;
+            cursor = inserted.cursor;
+            menuHi = 0;
+            setMenuDismissedFlag(false);
+            draw();
+          }
           return;
         }
         if (str && str.length === 1 && !key.ctrl && !key.meta) {
@@ -691,15 +812,16 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       menuDismissed = v;
     }
     function insertText(text: string) {
-      if (input.startsWith('/')) {
+      if (input.startsWith('/') && text.startsWith('/')) {
         input = text;
-        cursor = input.length;
+        cursor = [...input].length;
       } else if (/@[\w./-]*$/.test(input)) {
         input = input.replace(/@([\w./-]*)$/, `@${text} `);
-        cursor = input.length;
+        cursor = [...input].length;
       } else {
-        input = input.slice(0, cursor) + text + input.slice(cursor);
-        cursor += text.length;
+        const inserted = insertAtCursor(input, cursor, text);
+        input = inserted.input;
+        cursor = inserted.cursor;
       }
       menuHi = 0;
       setMenuDismissedFlag(false);

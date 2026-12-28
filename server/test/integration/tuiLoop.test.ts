@@ -41,8 +41,10 @@ test('TUI loop in-process: renders, answers doctor via composer engine, persists
   try {
     await waitFor(() => captured.includes('GateLoom TUI'));
     input.write('doctor\r');
-    await waitFor(() => /deterministic/i.test(captured));
+    await waitFor(() => /Node v\d/.test(captured)); // doctor reply body, not header text
     input.write('\x03');
+    await new Promise((r) => setTimeout(r, 300));
+    input.write('\x03'); // second press quits if the first landed while busy (cancel path)
     await Promise.race([
       done,
       new Promise((_resolve, reject) => setTimeout(() => reject(new Error('TUI did not exit on Ctrl+C')), 5000)),

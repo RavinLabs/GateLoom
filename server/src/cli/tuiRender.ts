@@ -33,6 +33,7 @@ export interface TuiFrameState {
   menu: TuiMenuState | null;
   settingsOverlay: TuiSettingsOverlay | null;
   tabs?: TuiTabView[];
+  helpOpen?: boolean;
   width: number;
   height: number;
   color: boolean;
@@ -186,9 +187,10 @@ function renderPromptCard(state: TuiFrameState, cardW: number, t: Theme): string
   const bar = `${bg}${t.accent}┃${t.reset}${bg}`;
   const modelText = state.model ? state.model : 'deterministic';
 
-  const before = state.input.slice(0, state.cursor);
-  const at = state.input.slice(state.cursor, state.cursor + 1) || ' ';
-  const after = state.input.slice(state.cursor + 1);
+  const inputChars = [...state.input];
+  const before = inputChars.slice(0, state.cursor).join('');
+  const at = inputChars[state.cursor] ?? ' ';
+  const after = inputChars.slice(state.cursor + 1).join('');
 
   const inputRow =
     state.input.length === 0
@@ -230,6 +232,32 @@ function renderOverlay(state: TuiFrameState, boxW: number, t: Theme): string[] {
     return `${withBg(`${t.border}│${t.reset}${body}${t.border}│`, rbg)}${t.reset}`;
   };
   const bottom = () => `${withBg(`${t.border}╰${'─'.repeat(innerW)}╯`, bg)}${t.reset}`;
+
+  if (state.helpOpen) {
+    lines.push(top('Keyboard shortcuts · F1 / esc close'));
+    const shortcuts: Array<[string, string]> = [
+      ['enter', 'send'],
+      ['/', 'commands menu'],
+      ['@', 'context files menu'],
+      ['tab', 'cycle thinking effort'],
+      ['ctrl+p', 'model picker'],
+      ['ctrl+,', 'settings'],
+      ['ctrl+o', 'toggle context pane'],
+      ['ctrl+n / ctrl+w', 'new / close tab'],
+      ['alt+1..9', 'switch tab'],
+      ['up/down', 'history (or menu)'],
+      ['ctrl+a/e', 'line start/end'],
+      ['ctrl+u/k', 'clear line / kill to end'],
+      ['ctrl+left/right', 'jump words'],
+      ['alt+backspace', 'delete word back'],
+      ['pgup/pgdn', 'scroll transcript'],
+      ['ctrl+l', 'redraw'],
+      ['ctrl+c', 'cancel, then quit'],
+    ];
+    for (const [k, desc] of shortcuts) lines.push(row(` ${t.accent}${k.padEnd(18)}${t.reset} ${t.text}${desc}${t.reset}`));
+    lines.push(bottom());
+    return lines;
+  }
 
   if (state.settingsOverlay) {
     const ov = state.settingsOverlay;
