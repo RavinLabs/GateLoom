@@ -1,7 +1,7 @@
 import { app } from './app.js';
-import { getLlmMode } from './llm.js';
+import { resolveProviderConfig, resolveServerConfig } from './config.js';
 
-const port = Number(process.env.PORT ?? 8787);
+const { port } = resolveServerConfig();
 app.listen(port, '0.0.0.0', () => {
-  console.log(`GateLoom server listening on http://localhost:${port} (llmMode=${getLlmMode()})`);
+  console.log(`GateLoom server listening on http://localhost:${port} (llmMode=${resolveProviderConfig().mode})`);
 });

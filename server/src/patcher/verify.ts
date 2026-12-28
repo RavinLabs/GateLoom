@@ -14,6 +14,8 @@ const MANUAL_REVIEW_ONLY_RULES = new Set([
   'DC-002', // Replacing docker.sock requires architecture change (proxy)
 ]);
 
+const MAX_ATTEMPTS = 2;
+
 export interface PatchResult {
   patchedFiles: ScannedFile[];
   updatedFindings: Finding[];
@@ -21,6 +23,21 @@ export interface PatchResult {
   combinedDiff: string;
 }
 
+type Patcher = (content: string, findings: Finding[]) => { patched: string; summary: string[]; targeted: string[] };
+
+function patcherFor(kind: ScannedFile['kind']): Patcher {
+  if (kind === 'workflow') return applyDeterministicWorkflowPatch;
+  if (kind === 'dockerfile') return applyDeterministicDockerfilePatch;
+  return applyDeterministicComposePatch;
+}
+
+/**
+ * Closed-loop patch + verify with bounded retry.
+ * Attempt 1 targets every auto-fixable finding. If verification fails, attempt 2
+ * retries with the *frozen* original findings context minus the rules that failed
+ * verification (remaining or regressed) — those rules go to manual_review instead
+ * of being retried blindly. Every attempt is recorded in the audit trail.
+ */
 export function runPatchAndVerifyLoop(files: ScannedFile[], findings: Finding[]): PatchResult {
   const updatedFindings: Finding[] = findings.map((f) => ({ ...f }));
   const patchedFiles: ScannedFile[] = files.map((f) => ({ ...f }));
@@ -55,64 +72,67 @@ export function runPatchAndVerifyLoop(files: ScannedFile[], findings: Finding[])
     if (autoFixable.length === 0) continue;
 
     const beforeRuleIds = new Set(autoFixable.map((f) => f.ruleId));
+    const applyPatch = patcherFor(file.kind);
+    const frozenFindings = autoFixable.map((f) => ({ ...f }));
+    const skippedRuleIds = new Set<string>();
+    let passed = false;
+    let lastCleared: string[] = [];
 
-    const result =
-      file.kind === 'workflow'
-        ? applyDeterministicWorkflowPatch(file.content, autoFixable)
-        : file.kind === 'dockerfile'
-          ? applyDeterministicDockerfilePatch(file.content, autoFixable)
-          : applyDeterministicComposePatch(file.content, autoFixable);
+    for (let attemptNo = 1; attemptNo <= MAX_ATTEMPTS; attemptNo++) {
+      const targetedFindings = frozenFindings.filter((f) => !skippedRuleIds.has(f.ruleId));
+      const result = applyPatch(file.content, targetedFindings);
 
-    if (result.targeted.length === 0 || result.patched === file.content) {
-      for (const f of autoFixable) f.status = 'manual_review';
-      continue;
+      if (result.targeted.length === 0 || result.patched === file.content) {
+        break;
+      }
+
+      // Closed-loop deterministic re-parse & re-scan
+      const rescan = scanFile(file.path, result.patched, file.kind);
+      const afterOpenRuleIds = new Set(
+        rescan.findings.filter((f) => f.status === 'open').map((f) => f.ruleId)
+      );
+      const clearedRuleIds = result.targeted.filter((r) => !afterOpenRuleIds.has(r));
+      const remainingRuleIds = result.targeted.filter((r) => afterOpenRuleIds.has(r));
+      const newRegressionRuleIds = [...afterOpenRuleIds].filter(
+        (r) => !beforeRuleIds.has(r) && !fileFindings.some((f) => f.ruleId === r)
+      );
+      lastCleared = clearedRuleIds;
+
+      const attemptPassed =
+        rescan.file.syntaxValid && remainingRuleIds.length === 0 && newRegressionRuleIds.length === 0;
+      const isLastAttempt = attemptNo === MAX_ATTEMPTS;
+      const unifiedDiff = createTwoFilesPatch(`a/${file.path}`, `b/${file.path}`, file.content, result.patched);
+
+      attempts.push({
+        id: `patch:${file.path}:${attemptNo}`,
+        filePath: file.path,
+        attemptNo,
+        source: 'deterministic',
+        targetedRuleIds: result.targeted,
+        summary: result.summary.join('; '),
+        parseOk: rescan.file.syntaxValid,
+        parseError: rescan.file.syntaxError,
+        clearedRuleIds,
+        remainingRuleIds,
+        newRegressionRuleIds,
+        verificationStatus: attemptPassed ? 'passed' : isLastAttempt ? 'manual_review' : 'failed_retrying',
+        unifiedDiff,
+      });
+
+      if (attemptPassed) {
+        file.patchedContent = result.patched;
+        diffParts.push(unifiedDiff);
+        passed = true;
+        break;
+      }
+
+      // Freeze-failed rules out of the next attempt; they become manual_review below.
+      for (const r of [...remainingRuleIds, ...newRegressionRuleIds]) skippedRuleIds.add(r);
+      if (targetedFindings.length === 0 || [...skippedRuleIds].length >= frozenFindings.length) break;
     }
 
-    // Closed-loop deterministic re-parse & re-scan
-    const rescan = scanFile(file.path, result.patched, file.kind);
-    const afterOpenRuleIds = new Set(
-      rescan.findings.filter((f) => f.status === 'open').map((f) => f.ruleId)
-    );
-
-    const clearedRuleIds = result.targeted.filter((r) => !afterOpenRuleIds.has(r));
-    const remainingRuleIds = result.targeted.filter((r) => afterOpenRuleIds.has(r));
-    const newRegressionRuleIds = [...afterOpenRuleIds].filter(
-      (r) => !beforeRuleIds.has(r) && !fileFindings.some((f) => f.ruleId === r)
-    );
-
-    const unifiedDiff = createTwoFilesPatch(`a/${file.path}`, `b/${file.path}`, file.content, result.patched);
-    const passed = rescan.file.syntaxValid && remainingRuleIds.length === 0 && newRegressionRuleIds.length === 0;
-
-    attempts.push({
-      id: `patch:${file.path}:1`,
-      filePath: file.path,
-      attemptNo: 1,
-      source: 'deterministic',
-      targetedRuleIds: result.targeted,
-      summary: result.summary.join('; '),
-      parseOk: rescan.file.syntaxValid,
-      parseError: rescan.file.syntaxError,
-      clearedRuleIds,
-      remainingRuleIds,
-      newRegressionRuleIds,
-      verificationStatus: passed ? 'passed' : 'manual_review',
-      unifiedDiff,
-    });
-
-    if (passed) {
-      file.patchedContent = result.patched;
-      diffParts.push(unifiedDiff);
-      for (const f of autoFixable) {
-        if (clearedRuleIds.includes(f.ruleId)) {
-          f.status = 'fixed_verified';
-        } else {
-          f.status = 'manual_review';
-        }
-      }
-    } else {
-      for (const f of autoFixable) {
-        f.status = 'manual_review';
-      }
+    for (const f of autoFixable) {
+      f.status = passed && lastCleared.includes(f.ruleId) ? 'fixed_verified' : 'manual_review';
     }
   }
 

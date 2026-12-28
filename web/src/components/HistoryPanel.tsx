@@ -1,0 +1,43 @@
+import { History, RefreshCw } from 'lucide-react';
+import type { ScanListItem } from '../api.ts';
+
+interface HistoryPanelProps {
+  scans: ScanListItem[];
+  loading: boolean;
+  onSelect: (id: string) => void;
+  onRefresh: () => void;
+}
+
+export function HistoryPanel({ scans, loading, onSelect, onRefresh }: HistoryPanelProps) {
+  return (
+    <section className="card">
+      <div className="section-head">
+        <h2><History size={18} /> Scan History ({scans.length})</h2>
+        <button className="btn btn-ghost" onClick={onRefresh} disabled={loading}>
+          <RefreshCw size={14} /> Refresh
+        </button>
+      </div>
+      {scans.length === 0 ? (
+        <p className="muted">No scans yet. Run a demo preset or scan a public GitHub repo.</p>
+      ) : (
+        <div className="history-list">
+          {scans.map((s) => (
+            <button key={s.id} className="history-item" onClick={() => onSelect(s.id)}>
+              <span className="history-main">
+                <code>{s.sourceRef}</code>
+                <span className="muted">
+                  {s.sourceType} · {new Date(s.createdAt).toLocaleString()} · {s.llmMode}
+                </span>
+              </span>
+              <span className="history-stats">
+                <span className="sev-tag">{s.summary.totalFindings} findings</span>
+                <span className="badge badge-green">{s.summary.fixedVerified} verified</span>
+                <span className="badge badge-amber">{s.summary.manualReview} manual</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

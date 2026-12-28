@@ -4,13 +4,15 @@ One component per file, props in, JSX out. No fetching inside components.
 
 | File | Responsibility |
 |---|---|
-| `TopBar.tsx` | Header: brand + LLM-mode badge |
+| `Sidebar.tsx` | App shell navigation (Overview/Findings/Graph/Diff/Audit/History) + LLM-mode badge |
 | `ScanInput.tsx` | Demo presets, repo URL form, paste-files form, error box |
 | `KpiGrid.tsx` | Summary KPI cards for a completed run |
 | `ChainList.tsx` | Cross-file risk chains + diff/audit download links |
-| `BlastRadiusGraph.tsx` | React Flow rendering of graph nodes/edges |
-| `FindingsList.tsx` | Findings list with status/severity/rule/line |
-| `DiffPanel.tsx` | Verified unified diff + audit trail list |
+| `BlastRadiusGraph.tsx` | React Flow rendering; finding nodes clickable → opens Findings |
+| `FindingsList.tsx` | Findings workspace: search + severity/status filters + detail drawer |
+| `DiffPanel.tsx` | Verified unified diff + patch attempts list |
+| `AuditPanel.tsx` | SHA-256 audit trail with chain-valid indicator |
+| `HistoryPanel.tsx` | Past scans list; click reloads a full run |
 | `statusClass.ts` | Shared status → CSS badge class mapping |
 
 New views (History, detail drawer) get their own files here — `App.tsx` must stay a thin shell.

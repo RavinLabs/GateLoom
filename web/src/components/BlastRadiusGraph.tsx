@@ -26,9 +26,11 @@ function nodeColor(n: GraphNodeData): { bg: string; border: string } {
 export function BlastRadiusGraph({
   nodes: rawNodes,
   edges: rawEdges,
+  onFindingClick,
 }: {
   nodes: GraphNodeData[];
   edges: GraphEdgeData[];
+  onFindingClick?: (findingId: string) => void;
 }) {
   const { nodes, edges } = useMemo(() => {
     const fileNodes = rawNodes.filter((n) => ['workflow', 'dockerfile', 'compose'].includes(n.kind));
@@ -112,7 +114,17 @@ export function BlastRadiusGraph({
 
   return (
     <div className="graph-box">
-      <ReactFlow nodes={nodes} edges={edges} fitView proOptions={{ hideAttribution: true }}>
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        fitView
+        proOptions={{ hideAttribution: true }}
+        onNodeClick={(_event, node) => {
+          if (onFindingClick && node.id.startsWith('finding:')) {
+            onFindingClick(node.id.slice('finding:'.length));
+          }
+        }}
+      >
         <Background color="#1e293b" gap={18} />
         <Controls />
       </ReactFlow>

@@ -114,6 +114,27 @@ export async function fetchDemos(): Promise<DemoSummary[]> {
   return res.json();
 }
 
+export interface ScanListItem {
+  id: string;
+  sourceType: string;
+  sourceRef: string;
+  llmMode: string;
+  createdAt: string;
+  summary: ScanRun['summary'];
+}
+
+export async function fetchScans(): Promise<ScanListItem[]> {
+  const res = await fetch('/api/scans');
+  return res.json();
+}
+
+export async function fetchScan(id: string): Promise<ScanRun> {
+  const res = await fetch(`/api/scans/${id}`);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data;
+}
+
 export async function runScan(payload: {
   demoId?: string;
   repoUrl?: string;

@@ -12,7 +12,9 @@ Backend source. One responsibility per file; folders group related tools.
 | `patcher/` | Deterministic patchers + re-verify loop (see its README) |
 | `graph/` | Cross-file chains + blast-radius graph builder (see its README) |
 | `github.ts` | Safe public-GitHub config fetching (strict URL validation, size/count caps) |
-| `llm.ts` | Optional LLM advisor (advisory only, deterministic fallback) |
+| `config.ts` | Explicit env resolution: `resolveServerConfig()` + `resolveProviderConfig()` (validated, typed `ConfigError`) |
+| `providers/` | Pluggable LLM layer: provider interface, advisor, deterministic fallback (see its README) |
+| `tools/` | Typed tool registry; pipeline stages execute as tools (see its README) |
 | `demos.ts` | Built-in demo presets |
 | `store.ts` | Persistent run history (`data/runs.json`, max 30 runs) |
 | `audit.ts` | SHA-256 hash-chained audit log |

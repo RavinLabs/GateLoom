@@ -1,18 +1,18 @@
 # GateLoom — Full Build Plan (Real Frontend + Agentic Backend + LLM Providers)
 
-> Working method: **read reference code to learn patterns, write all code fresh in this repo.**
-> Nothing is copy-pasted from OpenCode (`opencode/`) or DeepSeek Harness (`deepseek-harness/`);
-> their ideas are studied and re-implemented at GateLoom scale. Libraries are used via npm and
+> Working method: **read reference material to learn patterns, write all code fresh in this repo.**
+> Nothing is copy-pasted from any external project; ideas are studied and re-implemented at
+> GateLoom scale, and this repo never names external projects. Libraries are used via npm and
 > disclosed in README. Deterministic code is the source of truth; the LLM advises/proposes,
 > never decides validity. **Every milestone: build → test → commit to `main` → push.**
 
 ## 1. Reference patterns to study (read-only, then re-implement)
 
-From `deepseek-harness/` (checked out locally) and OpenCode (once cloned):
-- **Tool registry:** capabilities register into a typed registry; the agent loop calls tools, never
-  hardcodes steps. → GateLoom: `tools/` registry for scanner/correlator/patcher/verifier tools.
-- **Typed events / run log:** every model-visible input is reconstructable from a session log.
-  → GateLoom: audit trail is already that log; extend to typed trace events per agent step.
+Patterns adopted (re-implemented by us, at our scale):
+- **Tool registry:** pipeline stages register as tools behind one execute contract; the pipeline
+  calls tools, never hardcodes stage internals. → `server/src/tools/`.
+- **Typed events / run log:** every model-visible input is reconstructable from the run log.
+  → audit trail extended with typed step events and logged LLM calls (prompt hash + model).
 - **Explicit config resolution:** validated config fields resolved in one place, no hidden defaults
   buried in run logic, no hardcoded tunables. → GateLoom: single `resolveProviderConfig()` from env.
 - **Structured typed errors:** failures are typed and actionable, never silent catches.
@@ -20,8 +20,6 @@ From `deepseek-harness/` (checked out locally) and OpenCode (once cloned):
 - **Provider abstraction:** interchangeable model providers behind one interface.
   → GateLoom: OpenAI-compatible provider layer (§3).
 
-Note: `opencode/` currently contains only an empty `.git` (no checkout) — clone it properly
-(`git clone https://github.com/anomalyco/opencode`) when study of that codebase is needed.
 
 ## 2. Target product (end state)
 

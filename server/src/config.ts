@@ -1,0 +1,71 @@
+/**
+ * Explicit configuration resolution.
+ * Every environment-derived value is resolved and validated here, once.
+ * Runtime code reads resolved config objects — no hidden defaults, no env reads scattered in logic.
+ */
+
+export interface ServerConfig {
+  port: number;
+}
+
+export type LlmMode = 'live_llm' | 'deterministic_fallback';
+
+export interface ProviderConfig {
+  mode: LlmMode;
+  baseUrl: string;
+  apiKey?: string;
+  /** Default model for general advisor calls. */
+  model: string;
+  /** Model for fast advisory explanations (`LLM_MODEL_FAST`, falls back to `model`). */
+  fastModel: string;
+  /** Model for stronger patch-reasoning calls (`LLM_MODEL_STRONG`, falls back to `model`). */
+  strongModel: string;
+  timeoutMs: number;
+  maxCallsPerScan: number;
+}
+
+export class ConfigError extends Error {
+  readonly code = 'CONFIG_INVALID';
+  constructor(message: string) {
+    super(message);
+    this.name = 'ConfigError';
+  }
+}
+
+function parsePort(raw: string | undefined): number {
+  if (!raw) return 8787;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new ConfigError(`Invalid PORT "${raw}": expected an integer between 1 and 65535.`);
+  }
+  return port;
+}
+
+function parsePositiveInt(raw: string | undefined, name: string, fallback: number): number {
+  if (!raw) return fallback;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) {
+    throw new ConfigError(`Invalid ${name} "${raw}": expected a positive integer.`);
+  }
+  return value;
+}
+
+export function resolveServerConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
+  return { port: parsePort(env.PORT) };
+}
+
+export function resolveProviderConfig(env: NodeJS.ProcessEnv = process.env): ProviderConfig {
+  const apiKey = env.LLM_API_KEY?.trim() || undefined;
+  const baseUrl = (env.LLM_BASE_URL?.trim() || 'https://api.openai.com/v1').replace(/\/$/, '');
+  const model = env.LLM_MODEL?.trim() || 'gpt-4o-mini';
+  return {
+    mode: apiKey ? 'live_llm' : 'deterministic_fallback',
+    baseUrl,
+    apiKey,
+    model,
+    fastModel: env.LLM_MODEL_FAST?.trim() || model,
+    strongModel: env.LLM_MODEL_STRONG?.trim() || model,
+    timeoutMs: parsePositiveInt(env.LLM_TIMEOUT_MS, 'LLM_TIMEOUT_MS', 12000),
+    maxCallsPerScan: parsePositiveInt(env.LLM_MAX_CALLS_PER_SCAN, 'LLM_MAX_CALLS_PER_SCAN', 4),
+  };
+}

@@ -1,4 +1,4 @@
-import { CheckCircle2, Terminal } from 'lucide-react';
+import { Terminal } from 'lucide-react';
 import type { ScanRun } from '../api.ts';
 
 export function DiffPanel({ run }: { run: ScanRun }) {
@@ -8,20 +8,24 @@ export function DiffPanel({ run }: { run: ScanRun }) {
       {run.combinedDiff ? (
         <pre className="diff-box">{run.combinedDiff}</pre>
       ) : (
-        <p className="muted">No automatic verified patches were applied. See manual_review items.</p>
+        <p className="muted">No automatic verified patches were applied. See manual_review items in Findings.</p>
       )}
-
-      <h3 className="subhead"><CheckCircle2 size={16} /> Audit Trail (SHA-256 Chained)</h3>
-      <div className="audit-list">
-        {run.auditTrail.map((ev) => (
-          <div key={ev.seq} className="audit-item">
-            <span className="audit-seq">#{ev.seq}</span>
-            <span className="role-pill">{ev.stage}</span>
-            <span className="audit-msg">{ev.message}</span>
-            <code className="hash">{ev.hash.slice(0, 12)}…</code>
+      {run.patchAttempts.length > 0 && (
+        <>
+          <h3 className="subhead">Patch Attempts</h3>
+          <div className="audit-list">
+            {run.patchAttempts.map((a) => (
+              <div key={a.id} className="audit-item">
+                <span className="audit-seq">#{a.attemptNo}</span>
+                <span className="role-pill">{a.verificationStatus}</span>
+                <span className="audit-msg">
+                  {a.filePath} · targeted [{a.targetedRuleIds.join(', ')}] · cleared [{a.clearedRuleIds.join(', ')}]
+                </span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
     </section>
   );
 }

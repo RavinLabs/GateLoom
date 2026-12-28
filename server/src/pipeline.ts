@@ -1,40 +1,49 @@
 import crypto from 'node:crypto';
 import { AuditLog, verifyAuditChain } from './audit.js';
-import { buildBlastRadiusGraph, buildCrossFileChains } from './graph/index.js';
-import { enrichChainExplanations, getLlmMode } from './llm.js';
-import { runPatchAndVerifyLoop } from './patcher/index.js';
-import { scanFile } from './scanner/index.js';
-import type { Finding, ScanRun, ScannedFile, ScannedFileInput } from './types.js';
+import { resolveProviderConfig, type ProviderConfig } from './config.js';
+import type { PatchResult } from './patcher/index.js';
+import { buildDefaultToolRegistry, type CorrelateOutput, type ScanFilesOutput } from './tools/index.js';
+import type { AdvisorResult } from './providers/index.js';
+import type { CrossFileChain, Finding, ScanRun, ScannedFile, ScannedFileInput } from './types.js';
 
 export const HONEST_DISCLAIMER =
   'Passing these checks proves only that the YAML/Dockerfile parsed cleanly, the targeted configured rule cleared, and no new configured rule triggered. It does NOT prove the application still runs or that the entire system is secure.';
 
+/**
+ * Agent pipeline: named steps executed through the tool registry.
+ * Every step emits typed trace events (step/start, step/end, step/error) into the
+ * hash-chained audit log, so a run is fully reconstructable after the fact.
+ */
 export async function executeScanPipeline(
   sourceType: ScanRun['sourceType'],
   sourceRef: string,
-  inputs: ScannedFileInput[]
+  inputs: ScannedFileInput[],
+  providerConfig: ProviderConfig = resolveProviderConfig()
 ): Promise<ScanRun> {
   const id = crypto.randomUUID().slice(0, 8);
   const createdAt = new Date().toISOString();
   const audit = new AuditLog();
+  const tools = buildDefaultToolRegistry(providerConfig);
+
+  async function runTool<I, O>(name: string, input: I): Promise<O> {
+    const started = Date.now();
+    audit.append('step/start', 'pipeline', `tool=${name} started`);
+    try {
+      const output = await tools.get<I, O>(name).execute(input);
+      audit.append('step/end', 'pipeline', `tool=${name} completed in ${Date.now() - started}ms`);
+      return output;
+    } catch (err) {
+      audit.append('step/error', 'pipeline', `tool=${name} failed: ${err instanceof Error ? err.message : String(err)}`);
+      throw err;
+    }
+  }
 
   audit.append('ingest', 'ingestor', `Loaded ${inputs.length} configuration file(s) from ${sourceType}: ${sourceRef}`);
 
-  const files: ScannedFile[] = [];
-  const findings: Finding[] = [];
-
-  for (const input of inputs) {
-    const res = scanFile(input.path, input.content, input.kind);
-    files.push(res.file);
-    findings.push(...res.findings);
-    if (!res.file.syntaxValid) {
-      audit.append('parse', 'parser', `Syntax error in ${input.path}: ${res.file.syntaxError}`);
-    } else {
-      audit.append(
-        'scan',
-        'deterministic-scanner',
-        `Scanned ${input.path} (${res.file.kind}) -> ${res.findings.length} finding(s)`
-      );
+  const { files, findings } = await runTool<ScannedFileInput[], ScanFilesOutput>('scan-files', inputs);
+  for (const file of files) {
+    if (!file.syntaxValid) {
+      audit.append('parse', 'parser', `Syntax error in ${file.path}: ${file.syntaxError}`);
     }
   }
 
@@ -43,32 +52,51 @@ export async function executeScanPipeline(
   }
 
   // Initial cross-file correlation before patching
-  const initialChains = buildCrossFileChains(files, findings);
+  const { chains: initialChains } = await runTool<{ files: ScannedFile[]; findings: Finding[] }, CorrelateOutput>('correlate', { files, findings });
   audit.append(
     'correlate',
     'cross-file-graph',
     `Correlated ${initialChains.length} cross-file risk chain(s) across ${files.length} file(s)`
   );
 
-  // Closed-loop patch + deterministic re-parse & re-scan
-  const patchResult = runPatchAndVerifyLoop(files, findings);
+  // Closed-loop patch + deterministic re-parse & re-scan (bounded retry inside the tool)
+  const patchResult = await runTool<{ files: ScannedFile[]; findings: Finding[] }, PatchResult>('patch-and-verify', { files, findings });
   for (const attempt of patchResult.attempts) {
     audit.append(
       'verify_patch',
       'deterministic-verifier',
-      `[${attempt.verificationStatus}] ${attempt.filePath} (${attempt.targetedRuleIds.join(', ')}): cleared=[${attempt.clearedRuleIds.join(', ')}] regressions=[${attempt.newRegressionRuleIds.join(', ')}]`
+      `[${attempt.verificationStatus}] attempt ${attempt.attemptNo} ${attempt.filePath} (${attempt.targetedRuleIds.join(', ')}): cleared=[${attempt.clearedRuleIds.join(', ')}] regressions=[${attempt.newRegressionRuleIds.join(', ')}]`
     );
   }
 
   // Re-evaluate chains after verified patches
-  let chains = buildCrossFileChains(patchResult.patchedFiles, patchResult.updatedFindings);
+  let chains = (await runTool<{ files: ScannedFile[]; findings: Finding[] }, CorrelateOutput>('correlate', {
+    files: patchResult.patchedFiles,
+    findings: patchResult.updatedFindings,
+  })).chains;
 
-  // Optional advisory-only LLM enrichment (never overrides deterministic findings)
-  const llmRes = await enrichChainExplanations(chains);
-  chains = llmRes.chains;
-  audit.append('advisor', llmRes.mode, `Advisor explanation completed in ${llmRes.mode} mode (advisory only, zero rule overrides)`);
+  // Optional advisory-only LLM enrichment (never overrides deterministic findings).
+  // The exact call is logged so it is reconstructable from the audit trail.
+  const advisor: AdvisorResult = await runTool<{ chains: CrossFileChain[] }, AdvisorResult>('advise', { chains });
+  chains = advisor.chains;
+  if (advisor.call) {
+    audit.append(
+      'advisor',
+      advisor.call.provider,
+      `LLM advisor call model=${advisor.call.model} promptSha256=${advisor.call.promptHash} responseChars=${advisor.call.responseChars}`
+    );
+  }
+  audit.append('advisor', providerConfig.mode, `Advisor explanation completed in ${providerConfig.mode} mode (advisory only, zero rule overrides)`);
 
-  const graph = buildBlastRadiusGraph(patchResult.patchedFiles, patchResult.updatedFindings, chains);
+  const graph = await runTool<
+    { files: ScannedFile[]; findings: Finding[]; chains: CrossFileChain[] },
+    ScanRun['graph']
+  >('build-graph', {
+    files: patchResult.patchedFiles,
+    findings: patchResult.updatedFindings,
+    chains,
+  });
+
   const completedAt = new Date().toISOString();
   const auditTrail = audit.getEvents();
   const auditChainValid = verifyAuditChain(auditTrail);
@@ -86,7 +114,7 @@ export async function executeScanPipeline(
       'Span/line-aware YAML AST parsing (yaml LineCounter) + Dockerfile directive scan',
       'Deterministic cross-file correlation (CF-001 secret build-arg, CF-002 CI-to-root, CF-003 script injection)',
       'Deterministic context exception rules (CTX-LOCAL-DEV — no LLM suppression)',
-      'In-memory patch re-parse, targeted rule clearance check, and regression scan',
+      'In-memory patch re-parse, targeted rule clearance check, and regression scan (bounded 2-attempt retry, frozen findings context)',
       'SHA-256 hash-chained audit receipt verification',
     ],
     disclaimer: HONEST_DISCLAIMER,
@@ -96,7 +124,7 @@ export async function executeScanPipeline(
     id,
     sourceType,
     sourceRef,
-    llmMode: llmRes.mode ?? getLlmMode(),
+    llmMode: providerConfig.mode,
     status: 'completed',
     createdAt,
     completedAt,

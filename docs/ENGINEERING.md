@@ -30,7 +30,7 @@ These rules apply to every file in this repo. A change that violates them does n
 ## 5. Tests & commits
 - Every rule family, patch path, and API route gets a test before it is called done.
 - Milestone gate: `npm run build` (server + web) and `npm test` green, then commit to `main`, then push.
-- **Remote:** `https://github.com/RavinLabs/GateLoom.git` (branch `main`) — every verified change ends with commit + push there. Reference repos (`../opencode`, `../deepseek-harness`) are read-only and never committed to.
+- **Remote:** `https://github.com/RavinLabs/GateLoom.git` (branch `main`) — every verified change ends with commit + push there. External reference checkouts outside this repo are read-only and never committed to.
 - **`.gitignore` is law:** `node_modules/`, `dist/`, `data/`, `.env`, logs are never committed; verify with `git status` before every commit.
 - Commit messages: imperative, scoped (`feat:`, `fix:`, `refactor:`, `docs:`).
 

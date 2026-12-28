@@ -3,15 +3,16 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveProviderConfig } from './config.js';
 import { DEMO_PRESETS } from './demos.js';
 import { fetchGitHubConfigs } from './github.js';
-import { getLlmMode } from './llm.js';
 import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
 import { RunStore } from './store.js';
 import type { ScannedFileInput } from './types.js';
 
 export const app = express();
 const store = new RunStore();
+const providerConfig = resolveProviderConfig();
 
 app.use(cors());
 app.use(express.json({ limit: '512kb' }));
@@ -21,7 +22,8 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     service: 'gateloom',
     version: '0.1.0',
-    llmMode: getLlmMode(),
+    llmMode: providerConfig.mode,
+    llmModel: providerConfig.mode === 'live_llm' ? providerConfig.model : 'none (deterministic fallback)',
     disclaimer: HONEST_DISCLAIMER,
   });
 });
@@ -82,7 +84,7 @@ app.post('/api/scans', async (req, res) => {
       return;
     }
 
-    const run = await executeScanPipeline(sourceType, sourceRef, inputs);
+    const run = await executeScanPipeline(sourceType, sourceRef, inputs, providerConfig);
     store.save(run);
     res.status(201).json(run);
   } catch (err) {
