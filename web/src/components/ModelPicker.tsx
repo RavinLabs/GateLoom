@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AudioLines, Brain, Check, FileText, Image as ImageIcon, Loader2, Radar, Search, Video, Wrench } from 'lucide-react';
 import { clampEffort, detectCapability, EFFORT_ORDER } from '../modelCatalog.ts';
 import { EFFORTS, type Effort } from '../settings.ts';
@@ -45,6 +45,25 @@ export function ModelPicker({
 }: ModelPickerProps) {
   const [query, setQuery] = useState('');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onDocMouseDown(e: MouseEvent) {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        onClose();
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose();
+    }
+    document.addEventListener('mousedown', onDocMouseDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocMouseDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onClose]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? models.filter((m) => m.toLowerCase().includes(q)) : models;
@@ -55,6 +74,7 @@ export function ModelPicker({
   if (!open) return null;
   return (
     <div
+      ref={rootRef}
       className="model-picker"
       role="dialog"
       aria-label="Select model"
