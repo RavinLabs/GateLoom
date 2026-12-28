@@ -31,7 +31,7 @@ button { font: inherit; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
-.layout { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+.layout { display: grid; grid-template-columns: 248px 1fr; min-height: calc(100vh - var(--titlebar-h, 0px)); }
 .main { padding: 20px 24px 64px; max-width: 1160px; width: 100%; margin: 0 auto; min-width: 0; }
 /* Sidebar: matching rounded-square docked pane */
 .sidebar {

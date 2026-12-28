@@ -19,6 +19,7 @@ import { DiffPanel } from './components/DiffPanel.tsx';
 import { FindingsList } from './components/FindingsList.tsx';
 import { GlobalTooltip } from './components/GlobalTooltip.tsx';
 import { HistoryPanel } from './components/HistoryPanel.tsx';
+import { TitleBar } from './components/TitleBar.tsx';
 import { KpiGrid } from './components/KpiGrid.tsx';
 import { RightSidebar } from './components/RightSidebar.tsx';
 import { McpPanel } from './components/McpPanel.tsx';
@@ -157,10 +158,12 @@ export default function App() {
     }
   }
   return (
-    <div
-      className={`layout ${rightOpen ? 'layout-right-open' : ''} ${resizing ? 'layout-resizing' : ''}`}
-      style={rightOpen ? ({ '--rs-width': `${rightWidth}px` } as React.CSSProperties) : undefined}
-    >
+    <>
+      <TitleBar />
+      <div
+        className={`layout ${rightOpen ? 'layout-right-open' : ''} ${resizing ? 'layout-resizing' : ''}`}
+        style={rightOpen ? ({ '--rs-width': `${rightWidth}px` } as React.CSSProperties) : undefined}
+      >
       <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} hasRun={run !== null} profileName={settings.profileName} rightOpen={rightOpen} onToggleRight={() => setRightOpen((v) => !v)} />
       <div className={`center-col ${view === 'composer' ? 'center-col-composer' : ''}`}>
         <main className={`main ${view === 'composer' ? 'main-composer' : ''}`}>
@@ -309,5 +312,6 @@ export default function App() {
       />
       <GlobalTooltip />
     </div>
+    </>
   );
 }

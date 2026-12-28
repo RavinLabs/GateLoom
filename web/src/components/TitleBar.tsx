@@ -1,0 +1,127 @@
+import { useEffect, useState } from 'react';
+import { Copy, Minus, Square, X } from 'lucide-react';
+
+/**
+ * Custom frameless native title bar for the Electron desktop shell.
+ * Renders nothing in regular browser tabs.
+ */
+export function TitleBar() {
+  const bridge = typeof window !== 'undefined' ? window.gateloomDesktop : undefined;
+  const [maximized, setMaximized] = useState(false);
+
+  useEffect(() => {
+    if (!bridge?.isDesktop) return;
+    document.documentElement.style.setProperty('--titlebar-h', '34px');
+    void bridge.isWindowMaximized?.().then(setMaximized).catch(() => {});
+    const off = bridge.onWindowMaximized?.(setMaximized);
+    return () => {
+      document.documentElement.style.removeProperty('--titlebar-h');
+      off?.();
+    };
+  }, [bridge]);
+
+  if (!bridge?.isDesktop) return null;
+
+  const btnStyle: React.CSSProperties = {
+    width: 38,
+    height: 34,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    border: 'none',
+    background: 'transparent',
+    color: '#94a3b8',
+    cursor: 'pointer',
+    transition: 'background 0.14s ease, color 0.14s ease',
+  };
+
+  return (
+    <header
+      className="gl-titlebar"
+      aria-label="GateLoom window bar"
+      style={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 1000,
+        height: 34,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        background: '#090c12',
+        borderBottom: '1px solid rgba(148, 163, 184, 0.12)',
+        paddingLeft: 12,
+        userSelect: 'none',
+        WebkitAppRegion: 'drag',
+      } as React.CSSProperties}
+      onDoubleClick={() => void bridge.toggleMaximizeWindow?.().then(setMaximized)}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <img src="/logo.svg" alt="GateLoom" width={16} height={16} style={{ borderRadius: 4 }} />
+        <span style={{ fontSize: 12, fontWeight: 600, color: '#e5e7eb', letterSpacing: '-0.01em' }}>
+          GateLoom
+        </span>
+      </div>
+
+      <span style={{ fontSize: 11, color: '#64748b', pointerEvents: 'none' }}>
+        Cross-File CI/CD &amp; Container Risk Verification
+      </span>
+
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          WebkitAppRegion: 'no-drag',
+        } as React.CSSProperties}
+      >
+        <button
+          type="button"
+          aria-label="Minimize"
+          style={btnStyle}
+          onClick={() => void bridge.minimizeWindow?.()}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
+            e.currentTarget.style.color = '#f8fafc';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = 'transparent';
+            e.currentTarget.style.color = '#94a3b8';
+          }}
+        >
+          <Minus size={14} />
+        </button>
+        <button
+          type="button"
+          aria-label={maximized ? 'Restore' : 'Maximize'}
+          style={btnStyle}
+          onClick={() => void bridge.toggleMaximizeWindow?.().then(setMaximized)}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
+            e.currentTarget.style.color = '#f8fafc';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = 'transparent';
+            e.currentTarget.style.color = '#94a3b8';
+          }}
+        >
+          {maximized ? <Copy size={11} /> : <Square size={11} />}
+        </button>
+        <button
+          type="button"
+          aria-label="Close"
+          style={btnStyle}
+          onClick={() => void bridge.closeWindow?.()}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = '#e81123';
+            e.currentTarget.style.color = '#ffffff';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = 'transparent';
+            e.currentTarget.style.color = '#94a3b8';
+          }}
+        >
+          <X size={14} />
+        </button>
+      </div>
+    </header>
+  );
+}

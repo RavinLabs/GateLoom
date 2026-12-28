@@ -9,6 +9,15 @@ contextBridge.exposeInMainWorld('gateloomDesktop', {
   openExternal: (url) => ipcRenderer.invoke('gateloom:open-external', url),
   openDataDir: () => ipcRenderer.invoke('gateloom:open-data-dir'),
   clearCache: () => ipcRenderer.invoke('gateloom:clear-cache'),
+  minimizeWindow: () => ipcRenderer.invoke('gateloom:win-minimize'),
+  toggleMaximizeWindow: () => ipcRenderer.invoke('gateloom:win-maximize'),
+  closeWindow: () => ipcRenderer.invoke('gateloom:win-close'),
+  isWindowMaximized: () => ipcRenderer.invoke('gateloom:win-is-maximized'),
+  onWindowMaximized: (cb) => {
+    const handler = (_event, isMax) => cb(Boolean(isMax));
+    ipcRenderer.on('gateloom:win-maximized', handler);
+    return () => ipcRenderer.removeListener('gateloom:win-maximized', handler);
+  },
   onFolderPicked: (cb) => {
     const handler = (_event, folderPath) => cb(folderPath);
     ipcRenderer.on('gateloom:folder-picked', handler);

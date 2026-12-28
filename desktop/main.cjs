@@ -332,8 +332,9 @@ async function createWindow() {
     minHeight: 620,
     backgroundColor: '#090b0f',
     title: 'GateLoom',
+    frame: false,
     icon: getIconPath(),
-    autoHideMenuBar: process.platform !== 'darwin',
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -361,6 +362,13 @@ async function createWindow() {
     dialog.showErrorBox('GateLoom failed to start', err instanceof Error ? err.message : String(err));
     app.quit();
   }
+
+  mainWindow.on('maximize', () => {
+    mainWindow?.webContents.send('gateloom:win-maximized', true);
+  });
+  mainWindow.on('unmaximize', () => {
+    mainWindow?.webContents.send('gateloom:win-maximized', false);
+  });
 
   mainWindow.on('close', (event) => {
     if (!isQuitting && tray) {
@@ -417,6 +425,25 @@ function createTray() {
     tray = null;
   }
 }
+
+ipcMain.handle('gateloom:win-minimize', () => {
+  mainWindow?.minimize();
+});
+
+ipcMain.handle('gateloom:win-maximize', () => {
+  if (!mainWindow) return false;
+  if (mainWindow.isMaximized()) mainWindow.unmaximize();
+  else mainWindow.maximize();
+  return mainWindow.isMaximized();
+});
+
+ipcMain.handle('gateloom:win-close', () => {
+  mainWindow?.close();
+});
+
+ipcMain.handle('gateloom:win-is-maximized', () => {
+  return Boolean(mainWindow?.isMaximized());
+});
 
 ipcMain.handle('gateloom:open-data-dir', async () => {
   const dataDir = app.isPackaged
