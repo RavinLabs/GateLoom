@@ -1,0 +1,111 @@
+{
+  "name": "gateloom-desktop",
+  "version": "0.1.0",
+  "description": "GateLoom desktop app — cross-file CI/CD and container risk verification",
+  "author": "RavinLabs",
+  "homepage": "https://github.com/RavinLabs/GateLoom",
+  "license": "MIT",
+  "desktopName": "gateloom.desktop",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "prepare:app": "npm --prefix ../server run build && npm --prefix ../web run build",
+    "pack": "electron-builder --dir",
+    "build:deb": "electron-builder --linux deb --x64 --arm64",
+    "build:rpm": "electron-builder --linux rpm --x64 --arm64",
+    "build:appimage": "electron-builder --linux AppImage --x64 --arm64",
+    "build:linux": "electron-builder --linux deb rpm AppImage --x64 --arm64",
+    "build:linux:x64": "electron-builder --linux deb rpm AppImage --x64",
+    "build:linux:arm64": "electron-builder --linux deb rpm AppImage --arm64",
+    "build:win": "electron-builder --win nsis portable --x64 --arm64",
+    "build:mac": "electron-builder --mac dmg zip --x64 --arm64",
+    "build:all": "electron-builder --linux deb rpm AppImage --win nsis portable --mac dmg zip --x64 --arm64"
+  },
+  "devDependencies": {
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.ravinlabs.gateloom",
+    "productName": "GateLoom",
+    "copyright": "Copyright © 2026 RavinLabs",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../server/dist",
+        "to": "server/dist"
+      },
+      {
+        "from": "../server/node_modules",
+        "to": "server/node_modules"
+      },
+      {
+        "from": "../server/package.json",
+        "to": "server/package.json"
+      },
+      {
+        "from": "../web/dist",
+        "to": "web/dist"
+      }
+    ],
+    "asar": true,
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "linux": {
+      "category": "Development",
+      "maintainer": "RavinLabs <noreply@github.com>",
+      "icon": "assets/icon.png",
+      "syncDesktopName": true,
+      "target": [
+        { "target": "deb", "arch": ["x64", "arm64"] },
+        { "target": "rpm", "arch": ["x64", "arm64"] },
+        { "target": "AppImage", "arch": ["x64", "arm64"] }
+      ],
+      "desktop": {
+        "entry": {
+          "Name": "GateLoom",
+          "Comment": "Cross-file CI/CD and container risk verification",
+          "Categories": "Development;Security;"
+        }
+      }
+    },
+    "deb": {
+      "depends": ["libgtk-3-0", "libnotify4", "libnss3", "libxss1", "libxtst6", "xdg-utils", "libatspi2.0-0", "libuuid1"]
+    },
+    "rpm": {
+      "depends": ["gtk3", "libnotify", "nss", "libXScrnSaver", "libXtst", "xdg-utils", "at-spi2-core", "libuuid"]
+    },
+    "win": {
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        { "target": "nsis", "arch": ["x64", "arm64"] },
+        { "target": "portable", "arch": ["x64", "arm64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "assets/icon.png",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "target": [
+        { "target": "dmg", "arch": ["x64", "arm64"] },
+        { "target": "zip", "arch": ["x64", "arm64"] }
+      ]
+    }
+  }
+}

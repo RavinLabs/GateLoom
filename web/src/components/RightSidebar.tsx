@@ -189,6 +189,16 @@ export function RightSidebar({
   }, []);
 
   useEffect(() => {
+    const bridge = window.gateloomDesktop;
+    if (!bridge?.onFolderPicked) return;
+    return bridge.onFolderPicked((folderPath) => {
+      openSurface('files');
+      void loadFolder(undefined, folderPath);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     function onPointerMove(e: PointerEvent) {
       if (!dragRef.current) return;
       const delta = dragRef.current.startX - e.clientX;
@@ -399,6 +409,20 @@ export function RightSidebar({
                         placeholder="/path/to/any/local/repo"
                         aria-label="Local workspace folder path"
                       />
+                      {window.gateloomDesktop?.isDesktop && (
+                        <button
+                          className="btn"
+                          type="button"
+                          title="Browse folder…"
+                          disabled={wsBusy}
+                          onClick={async () => {
+                            const picked = await window.gateloomDesktop?.pickFolder();
+                            if (picked) void loadFolder(undefined, picked);
+                          }}
+                        >
+                          <FolderOpen size={13} />
+                        </button>
+                      )}
                       <button className="btn btn-primary" type="submit" disabled={wsBusy}>
                         {wsBusy ? '…' : 'Open'}
                       </button>

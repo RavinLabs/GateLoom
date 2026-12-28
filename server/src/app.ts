@@ -74,7 +74,8 @@ app.get('/api/overview/stats', (_req, res) => {
 
   let storageBytes = 0;
   try {
-    const runsFile = path.resolve(process.cwd(), 'data/runs.json');
+    const dataDir = path.resolve(process.env.GATELOOM_DATA_DIR || path.join(process.cwd(), 'data'));
+    const runsFile = path.join(dataDir, 'runs.json');
     if (fs.existsSync(runsFile)) storageBytes = fs.statSync(runsFile).size;
   } catch {
     storageBytes = 0;
@@ -261,9 +262,9 @@ app.get('/api/scans/:id/audit', (req, res) => {
   });
 });
 
-// Serve built React frontend in production single-container mode
+// Serve built React frontend in production single-container or desktop mode
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const webDist = path.resolve(__dirname, '../../../web/dist');
+const webDist = path.resolve(process.env.GATELOOM_STATIC_DIR || path.join(__dirname, '../../../web/dist'));
 if (fs.existsSync(webDist)) {
   app.use(
     express.static(webDist, {

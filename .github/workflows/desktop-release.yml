@@ -1,0 +1,83 @@
+name: Build Desktop Apps (Unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.os_label }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            os_label: Linux
+            arch: x64
+            target: --linux deb rpm AppImage --x64
+          - runner: ubuntu-latest
+            os_label: Linux
+            arch: arm64
+            target: --linux deb rpm AppImage --arm64
+          - runner: windows-latest
+            os_label: Windows
+            arch: x64
+            target: --win nsis portable --x64
+          - runner: windows-latest
+            os_label: Windows
+            arch: arm64
+            target: --win nsis portable --arm64
+          - runner: macos-latest
+            os_label: macOS
+            arch: x64
+            target: --mac dmg zip --x64
+          - runner: macos-latest
+            os_label: macOS
+            arch: arm64
+            target: --mac dmg zip --arm64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install rpmbuild (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+
+      - name: Build server & web
+        run: |
+          npm --prefix server ci && npm --prefix server run build
+          npm --prefix web ci && npm --prefix web run build
+
+      - name: Install desktop dependencies
+        run: npm --prefix desktop ci
+
+      - name: Package unsigned binaries (${{ matrix.os_label }} ${{ matrix.arch }})
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder ${{ matrix.target }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gateloom-${{ matrix.os_label }}-${{ matrix.arch }}
+          path: |
+            desktop/dist/*.deb
+            desktop/dist/*.rpm
+            desktop/dist/*.AppImage
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+            desktop/dist/*.zip
+          if-no-files-found: warn
