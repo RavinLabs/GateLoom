@@ -73,3 +73,9 @@ xychart-beta
   y-axis "Size (kB)" 0 --> 560
   bar [535.85, 100.11, 327.60, 37.60, 32.85, 23.05, 15.27, 3.28]
 ```
+
+## 6. Docker & Cloud VPS Deployment (`Dockerfile`, `render.yaml`)
+
+- Multi-stage `node:22-alpine` image builds `web/dist` and `server/dist`, runs as non-root `gateloom`, sets `GATELOOM_DATA_DIR=/app/data`, and persists multi-tenant SQLite (`gateloom.db`, WAL mode).
+- Verified locally: `docker build -t gateloom:verify .` (`33s`, exit `0`) and live `GET /api/health` returned `HTTP 200` with `"storageBackend": "sqlite"`.
+- One-click hosted blueprint: [`render.yaml`](../render.yaml) (persistent `1 GB` disk at `/app/data`, rate limit `120` req/min, `GATELOOM_ALLOW_LOCAL_PATHS` unset).

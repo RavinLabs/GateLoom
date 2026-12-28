@@ -96,7 +96,7 @@ Modern pipelines split truth across **independent configuration systems** that n
 | **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded (`2.29s`, 0 errors) |
 | **Electron Desktop Package (Linux x64)** | `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --linux AppImage --x64` | **`GateLoom-0.1.0-linux-x86_64.AppImage` (`114 MB`)** built cleanly; unsigned Linux/Windows/macOS (`x64` & `arm64`) CI matrix in `.github/workflows/desktop-release.yml` |
 | **Third-Party Dependency Audit** | `node scripts/generate-third-party-notices.mjs` | **24 direct packages** (`9 server + 13 web + 2 desktop`), lock entries `88 / 278 / 320`, real SPDX counts (`19 MIT`, `2 Apache-2.0`, `2 ISC`, `1 BSD-3-Clause`) |
-| **Live Electron Health & SSE Stream** | `GET /api/health` · `GET /api/events` | `HTTP 200`, `event: connected` (`text/event-stream`), live sync active with zero polling |
+| **Docker Production Container** | `docker build -t gateloom .` · `GET /api/health` | **Built cleanly (`33s`)**, live smoke test `HTTP 200` (`version: 0.15.0`, `storageBackend: "sqlite"`, non-root `gateloom` user, writable `/app/data`) |
 | **Live Real-Repo Scans** | `POST /api/scans` with real GitHub URLs | `RavinLabs/GateLoom`: 0 findings, audit valid · `facebook/react`: 6 workflow files, 0 findings, audit valid. Misconfiguration detection, chains, verified patches & `manual_review` paths are covered by automated test fixtures. |
 
 ---
@@ -121,11 +121,13 @@ npm start                      # Launches standalone GateLoom window + embedded 
 
 *(Rebuild frontend after edits: `cd web && npm install && npm run build`.)*
 
-### Optional: Docker Single-Container Deploy
+### Optional: Docker Single-Container / Cloud Deploy (`render.yaml`)
 ```bash
 docker build -t gateloom .
-docker run -p 8787:8787 gateloom
+docker run -d -p 8787:8787 -v ./data:/app/data gateloom
 ```
+- Sets `GATELOOM_DATA_DIR=/app/data` with a non-root `gateloom` user and persistent SQLite storage (`gateloom.db`, WAL mode).
+- For one-click Render deployment with a persistent `1 GB` disk and safe hosted defaults (`GATELOOM_ALLOW_LOCAL_PATHS` unset), see [render.yaml](./render.yaml).
 
 ### CLI & TUI (Windows + Linux — cmd / PowerShell / bash)
 
@@ -169,6 +171,7 @@ in-app Integrations view for client config.
 | `POST /api/github/validate` / `GET /api/github/repos` | GitHub token validation + your repo list (token per-request, never stored) |
 | `GET/POST/DELETE /api/workspace/projects` | Durable local workspace registry (tree + file preview when `GATELOOM_ALLOW_LOCAL_PATHS=1`; `defaultRoot: undefined`) |
 | `GET /api/workspace/git-remote` | Read-only `origin` GitHub slug, branch, `dirty` status, `ghLogin`, and `accountMatches` check |
+| `GET /api/composer/tools` | Live catalog of callable agent tools (`AGENT_TOOL_SCHEMAS`, count + category + description) |
 | `POST /api/composer/stream` | Live SSE agent loop with structured `workspaceContext` and `linkedRepo` GitHub tool guardrail |
 | `POST /api/composer/permission` | Interactive permission prompt resolution (`allow` / `always` / `deny`) for mutating tools |
 | `POST /api/scans` | Run scan from GitHub `repoUrl` (+ optional token), opt-in `localPath`, or pasted `files[]` |

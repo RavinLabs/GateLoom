@@ -85,6 +85,7 @@ Behavior when `workspaceContext.linkedRepo` is set:
 | :--- | :--- |
 | **Live SSE Streaming** | `POST /api/composer/stream` emits `reasoning`, `tool_start`, `tool_output`, `tool_done`, `text`, `usage`, and `compacted` events |
 | **15 Real Tools** | 10 GateLoom/GitHub tools + 5 gated local workspace/git tools (`GATELOOM_ALLOW_LOCAL_PATHS=1`, secret-file blocklist, live `spawn` stdout streaming) |
+| **Live Tool Inspector** | `GET /api/composer/tools` + rounded-square **`ⓘ`** popover in `ComposerDock.tsx` with search bar, `All`/`GateLoom`/`Local` tabs, and card layout |
 | **Interactive Permissions** | `server/src/composer/permissions.ts` + `POST /api/composer/permission` (`Allow`, `Always allow`, `Deny`, 60s safe-deny timeout) |
 | **Auto-Compaction** | `server/src/composer/compact.ts` deterministically summarizes older turns when history exceeds budget |
 | **Interleaved Timeline** | Chronological `parts[]` rendering (`Thinking → Tool → Text → Tool → Answer`) in `ComposerMessage.tsx` |
