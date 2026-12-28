@@ -1,31 +1,34 @@
 # desktop/
 
 Electron shell for GateLoom: a thin native window around the exact same web app
-and local GateLoom server — no separate UI implementation.
+and embedded local GateLoom server — no separate UI implementation.
 
-## How it works
-- `main.cjs` — Electron main process: single-instance lock, spawns the bundled
-  GateLoom server (`server/dist` + its `node_modules` shipped as resources),
-  picks a free port, opens the window at the local server URL, native menus/dialogs.
-- `preload.cjs` — minimal secure bridge exposed to the renderer (no Node access leaked).
-- `assets/` — packaging icons (`icon.png`, `icon.ico`).
+## Architecture
+- `main.cjs` — Electron main process:
+  - Single-instance lock, dark loading splash screen, GateLoom icon, native menus (`File → Open Local Folder…`, `Help → Install "gateloom" CLI Command…`).
+  - **Embedded server:** spawns bundled `server/dist/src/index.js` (`ELECTRON_RUN_AS_NODE=1`) on a free `127.0.0.1` port with `GATELOOM_ALLOW_LOCAL_PATHS=1`, `GATELOOM_STATIC_DIR`, and `GATELOOM_DATA_DIR` (`server/data` when unpacked; OS `userData/data` when packaged).
+  - **System Tray background mode:** closing the window hides GateLoom to the tray so SSE streams, MCP `/mcp`, and background work keep running; `Quit GateLoom Completely` shuts down cleanly.
+  - **CLI/TUI pass-through:** launching with `tui`, `--tui`, `scan`, `doctor`, `history`, `explain`, `mcp`, `help`, `--help`, `-h`, `--version`, or `-v` runs `server/dist/src/cli/index.js` directly in the caller's terminal without opening a GUI window.
+- `preload.cjs` — Minimal secure `contextBridge` exposing `window.gateloomDesktop` (`pickFolder`, `openExternal`, `onFolderPicked`).
+- `bin/gateloom` & `bin/gateloom.cmd` — Cross-OS terminal launchers (symlink-safe, work both packaged and unpacked, share `server/data` when unpacked).
+- `scripts/after-install.sh` & `scripts/after-remove.sh` — `.deb` / `.rpm` hooks to symlink and remove `/usr/local/bin/gateloom`.
+- `assets/` — Packaging icons (`icon.png` 512×512, `icon.ico` multi-size) generated from `../assets/logo.svg`.
 
-## Run (development)
+## Run (Production Unpacked)
 ```bash
 npm install
 npm run prepare:app   # builds server/ and web/ production bundles
-npm start             # electron .
+npm start             # unsets ELECTRON_RUN_AS_NODE automatically & launches Electron
 ```
 Or point `GATELOOM_DEV_URL` at a dev server to skip bundling.
 
-## Package installers
+## Package Unsigned Installers (`x64` & `arm64`)
+All targets are configured **unsigned** (`identity: null`, `hardenedRuntime: false`, `gatekeeperAssess: false`, `signAndEditExecutable: false`):
 ```bash
-npm run pack          # unpacked app in dist/
-npm run build:linux   # deb + rpm + AppImage (electron-builder)
-npm run build:win     # NSIS installer + portable
-npm run build:mac     # DMG
+npm run pack          # unpacked directory smoke test
+npm run build:linux   # .deb + .rpm (Fedora) + .AppImage (x64 & arm64)
+npm run build:win     # .exe NSIS installer + portable (x64 & arm64)
+npm run build:mac     # .dmg + .zip (x64 & arm64)
 npm run build:all     # everything
 ```
-Packaging config (appId, targets, `extraResources` for server/web bundles) lives in
-`package.json` under `build`. Keep the web/server builds green before packaging:
-`../server && npm test`, `../web && npm run build`.
+> **Fedora 45 note:** `electron-builder`'s bundled `fpm` helper needs `libcrypt.so.1` for local `.deb`/`.rpm` packaging (`sudo dnf install libxcrypt-compat`). `.AppImage` builds locally without it. All 6 native OS/arch targets are built automatically in [`.github/workflows/desktop-release.yml`](../.github/workflows/desktop-release.yml).

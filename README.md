@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React_Flow-12-22d3ee?style=for-the-badge" alt="React Flow" />
-  <img src="https://img.shields.io/badge/tests-5%2F5_passing-10b981?style=for-the-badge" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/tests-87%2F87_server_passing-10b981?style=for-the-badge" alt="Tests Passing" />
   <img src="https://img.shields.io/badge/execution-static_only-f59e0b?style=for-the-badge" alt="Static Only" />
 </p>
 
@@ -78,10 +78,12 @@
 
 | Check | Command | Result |
 | :--- | :--- | :--- |
-| **Unit, Integration & E2E Tests** | `cd server && npm test` · `cd web && npm test` | **Server 110/110 passed** (unit + integration + e2e incl. spawned CLI/server binaries) · **Web 23/23 passed** (Vitest: catalog, settings, sessions, sidebar utils, context stats) |
-| **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded, 0 errors |
-| **SVG Asset Validation** | XML parse (`assets/*.svg`, `web/dist/logo.svg`) | **4 / 4 valid SVGs** (`logo.svg` live `HTTP 200`) |
-| **Live Real-Repo Scans** | `POST /api/scans` with real GitHub URLs | `RavinLabs/GateLoom`: 1 file, 0 findings (clean Dockerfile), audit valid · `facebook/react`: 6 workflow files, 0 findings, audit valid. Detection of misconfigurations is covered by the automated test fixtures (chains, verified fixes, manual-review paths). |
+| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **87 / 87 passed** (`1592.49ms`, 0 failures — unit, integration, E2E CLI & server, MCP, mouse controller, workspace registry, providers) |
+| **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded (`2.35s`, 0 errors) |
+| **Electron Desktop Package (Linux x64)** | `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --linux AppImage --x64` | **`GateLoom-0.1.0-linux-x86_64.AppImage` (`114 MB`)** built cleanly; unsigned Linux/Windows/macOS (`x64` & `arm64`) CI matrix in `.github/workflows/desktop-release.yml` |
+| **Third-Party Dependency Audit** | `node scripts/generate-third-party-notices.mjs` | **20 direct packages** (`9 server + 9 web + 2 desktop`), lock entries `88 / 142 / 320`, real SPDX counts (`15 MIT`, `2 Apache-2.0`, `2 ISC`, `1 BSD-3-Clause`) |
+| **Live Electron Health & SSE Stream** | `GET /api/health` · `GET /api/events` | `HTTP 200`, `event: connected` (`text/event-stream`), live sync active with zero polling |
+| **Live Real-Repo Scans** | `POST /api/scans` with real GitHub URLs | `RavinLabs/GateLoom`: 0 findings, audit valid · `facebook/react`: 6 workflow files, 0 findings, audit valid. Misconfiguration detection, chains, verified patches & `manual_review` paths are covered by automated test fixtures. |
 
 ---
 
@@ -89,9 +91,19 @@
 
 ```bash
 cd "server"
-npm install && npm test        # Compiles TypeScript & runs all 5 automated tests
-npm start                      # Serves API + built React UI on http://localhost:8787
+npm install && npm test        # Compiles TypeScript & runs all 87 automated tests
+npm run start:local            # Serves API + built React UI on http://localhost:8787 (with local folder browsing enabled)
 ```
+
+### Electron Desktop App (No Browser Needed)
+```bash
+cd desktop
+npm install
+npm start                      # Launches standalone GateLoom window + embedded server + system tray
+```
+- **Background tray mode:** closing the window hides GateLoom to the system tray so SSE streams, MCP `/mcp`, and background work continue uninterrupted (`Quit GateLoom Completely` exits cleanly).
+- **Unsigned cross-OS packaging (`x64` & `arm64`):** Linux (`.deb`, `.rpm`, `.AppImage`), Windows (`.exe` NSIS + portable), macOS (`.dmg`, `.zip`) via [desktop/README.md](./desktop/README.md) and [`.github/workflows/desktop-release.yml`](./.github/workflows/desktop-release.yml).
+- **Terminal CLI/TUI integration:** `Help → Install "gateloom" CLI Command…` links `gateloom` to `~/.local/bin/gateloom` (and `.deb`/`.rpm` install scripts link `/usr/local/bin/gateloom`).
 
 *(Rebuild frontend after edits: `cd web && npm install && npm run build`.)*
 
@@ -110,12 +122,12 @@ One Node codebase, no shell-specific scripts. Local mode runs the full pipeline 
 cd server && npm install && npm run gate -- --help
 node dist/src/cli/index.js scan <path|https://github.com/owner/repo> [--json] [--tui] [--server <url>]
 node dist/src/cli/index.js history | show <id> | export diff <id> -o fix.diff | doctor | serve
-node dist/src/cli/index.js tui        # interactive terminal chat (VS Code terminal / Windows Terminal / bash): / commands, @ context, tab=effort, ctrl+m models, ctrl+, settings
+node dist/src/cli/index.js tui        # interactive multi-tab terminal TUI with mouse support, 31 providers, live /models discovery, @file context & compact centered prompt card
 ```
 
 Exit codes: `0` ok · `1` open critical/high findings or runtime error · `2` usage error.
-`--json` makes every command scriptable by other tools; `--tui` opens an interactive
-full-screen terminal UI (arrows/j/k, enter = details, q = quit).
+`--json` makes every command scriptable by other tools; `--tui` opens the interactive
+full-screen terminal UI with **top session tabs** (`Ctrl+N` / `/new`, `Ctrl+W` / `/close`, `Alt+1–9`), **SGR mouse clicking & scrolling** (`PassThrough`-filtered before `readline` so raw sequences never leak), **31 LLM providers** (`/provider`), **live model discovery** (`/models`), **thinking effort** (`/thinking`), **settings overlay** (`Ctrl+,`), and zero hardcoded default models.
 See [server/src/cli/README.md](./server/src/cli/README.md).
 
 ### MCP Server & GitHub Connect
@@ -135,13 +147,19 @@ in-app Integrations view for client config.
 
 | Method & Endpoint | Description |
 | :--- | :--- |
-| `GET /api/health` | Health status, version, `llmMode`, and honest verification disclaimer |
+| `GET /api/health` | Health status, version, `llmMode`, `liveClients`, and honest verification disclaimer |
+| `GET /api/events` | Real-time Server-Sent Events stream (`connected`, `heartbeat`, `scan:saved`, `scan:deleted`, `scans:cleared`) |
+| `GET /api/overview/stats` | Real scan KPIs, monthly totals, `runs.json` storage bytes, MCP status & 14-run trend series |
+| `GET /api/github/gh-status` / `GET /api/github/activity` | Native `gh` CLI detection & real GraphQL contribution calendar heatmap |
+| `GET /api/github/pulls` / `GET /api/github/actions/*` | GitHub PRs, workflows, runs, workflow dispatch & rerun |
 | `POST /api/github/validate` / `GET /api/github/repos` | GitHub token validation + your repo list (token per-request, never stored) |
+| `GET/POST/DELETE /api/workspace/projects` | Durable local workspace registry (tree + file preview when `GATELOOM_ALLOW_LOCAL_PATHS=1`) |
 | `POST /api/scans` | Run scan from GitHub `repoUrl` (+ optional token), opt-in `localPath`, or pasted `files[]` |
-| `GET /api/scans` | Recent scan history (`server/data/runs.json`) |
+| `GET /api/scans` / `DELETE /api/scans` | Recent scan history (`runs.json`) + clear history |
 | `GET /api/scans/:id` | Full run payload (chains, findings, graph, patch attempts, audit trail) |
 | `GET /api/scans/:id/diff` | Download combined unified **`git diff`** |
 | `GET /api/scans/:id/audit` | Download SHA-256 hash-chained **`audit.json`** receipt |
+| `GET/POST /mcp` | Stateless Streamable HTTP MCP endpoint (optional `GATELOOM_MCP_TOKEN` bearer auth) |
 
 ---
 

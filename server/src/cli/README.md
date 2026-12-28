@@ -1,45 +1,54 @@
 # cli/
 
-GateLoom terminal application (`gateloom`): one Node codebase for Windows (cmd/PowerShell/
-Windows Terminal) and Linux (bash) — no shell-specific scripts anywhere.
+GateLoom terminal application (`gateloom`): one Node codebase for Windows (`cmd` / PowerShell /
+Windows Terminal) and Linux/macOS (`bash` / `zsh`) — zero shell-specific scripts required.
 
 ## Commands
 ```
 gateloom scan <path|https://github.com/o/r> [--server <url>] [--json] [--tui]
-gateloom [--tui]                         Interactive terminal chat (VS Code terminal / Windows Terminal / bash)
+gateloom [--tui]                         Interactive multi-tab terminal TUI
 gateloom history [--limit <n>] [--server <url>] [--json]
 gateloom show <scan-id> [--server <url>] [--json]
 gateloom export <diff|audit> <scan-id> -o <file> [--server <url>]
+gateloom apply <scan-id> [--path <dir>]  Hash-checked patch apply (keeps backups)
+gateloom undo <scan-id> [--path <dir>]   Restore originals from apply backups
 gateloom doctor [--json]
 gateloom serve [--port <n>]
 ```
 Local mode (default) runs the full pipeline in-process and persists runs via the shared
-store. `--server` (or `GATELOOM_URL`) connects to a running GateLoom server instead.
+`RunStore`. `--server` (or `GATELOOM_URL`) connects to a running GateLoom server instead.
 Exit codes: `0` ok · `1` high/critical open findings or runtime error · `2` usage error.
 `--json` makes every command scriptable by other tools/agents. Honors `NO_COLOR`.
 
-Run from source: `npm run gate -- <args>` in `server/`, or `npm link` for the `gateloom` bin
-(npm generates the Windows `.cmd` shim automatically).
-
+## Files
 | File | Responsibility |
-|---|---|
+| :--- | :--- |
 | `index.ts` | Entry point + command dispatch (shebang, exit codes) |
 | `args.ts` | Argument parsing, usage text, server URL resolution |
 | `collect.ts` | Local directory/file discovery with the same caps as the GitHub fetcher |
+| `apply.ts` | Hash-guarded patch apply/undo with automatic backups |
 | `client.ts` | HTTP client for server mode (health/scan/history/show/downloads) |
-| `render.ts` | Terminal rendering: summary table, severity colors (TTY-only), exit-code helper |
-| `tui.ts` | Interactive full-screen TUI: arrow/j/k navigation, enter = detail, q quits |
+| `render.ts` | Non-interactive terminal rendering (summary table, severity colors) |
+| `providers.ts` | 31 official OpenAI-compatible LLM provider presets (1:1 with web/desktop) |
+| `settings.ts` | `~/.gateloom/settings.json` persistence, effort routing & reasoning detection (zero hardcoded default model) |
+| `sessionStore.ts` | Persistent TUI session storage (`~/.gateloom/tui-session.json`) |
+| `tui.ts` | Multi-tab interactive TUI loop, slash commands, `PassThrough` SGR mouse filter |
+| `tuiRender.ts` | Centered `GATELOOM` wordmark home screen, seamless dark-slate card composer (78-col max), tab bar, rounded overlays |
+| `tuiMenus.ts` | Slash command catalog, `@file` context autocomplete, provider/model/settings menu builders |
+| `tuiMouse.ts` | Pure SGR mouse event parser & hit-testers (tab bar, `+`, status bar, prompt meta) |
+| `tuiSettingsKeys.ts` | Keyboard handler for the `Ctrl+,` Settings overlay |
+| `tuiActions.ts` | Connects TUI chat prompts to the shared `executeComposerMessage` engine |
 
-External-process use is via `child_process.spawnSync` without a shell (see `doctor` → `git --version`),
-which behaves identically on Windows and Linux.
+## Interactive TUI Slash Commands
+- **Scanning & Results:** `/scan <url|path>`, `/findings`, `/chains`, `/audit`, `/explain <rule>`, `/export diff`, `/export audit`, `/history`
+- **Providers, Models & Settings:** `/provider` (31 providers), `/models` (live `/models` discovery), `/thinking <minimal|low|medium|high|xhigh|max>`, `/settings` (`Ctrl+,`)
+- **Sessions & System:** `/new` (`Ctrl+N` new tab), `/close` (`Ctrl+W` close tab), `/clear`, `/connect github`, `/doctor`, `/help`, `/exit`
 
-## Interactive TUI (`gateloom --tui` or `gateloom scan <target> --tui`)
-Full-screen chat with the GateLoom agent — same engine as the web Composer, in any modern terminal
-(VS Code integrated terminal, Windows Terminal, cmd/PowerShell, bash/zsh). No shell-specific code:
-raw-mode key handling is portable Node.
+Zero-arg commands execute on the **first `Enter`**. `@file` autocompletes files from the active scan.
 
-Keys: `enter` send · `/` commands menu · `@` context files · `tab` cycle thinking effort ·
-`ctrl+m` model picker (discover + select) · `ctrl+,` settings overlay (base URL, key, models, effort — saved to `~/.gateloom/settings.json`) ·
-`ctrl+o` toggle context pane · `ctrl+l` redraw · `ctrl+n` new session · `↑/↓` navigate menus · `PgUp/PgDn` scroll · `ctrl+c` quit.
-The session transcript persists (`~/.gateloom/tui-session.json`) and resumes on next launch;
-every scan it launches carries the session id end-to-end (see `../composer/`).
+## Mouse & Keyboard Controls
+- **Top Tab Bar:** Click any tab (`1: …`, `2: …`) to switch · click **`+`** for a new tab · `Ctrl+N` / `Ctrl+W` / `Alt+1–9`
+- **Prompt Card:** Click `tab effort` or `ctrl+m models` · `Tab` cycle effort · `Ctrl+M` live model picker
+- **Bottom Status Bar:** Click `ctrl+, settings`, `ctrl+o context`, or `ctrl+c quit`
+- **Menus & Transcript:** Mouse wheel scrolls menu selection when open, or transcript otherwise · `↑↓` / `j k` · `PgUp`/`PgDn` · `Esc`
+- **No escape-sequence leak:** `inputStream` passes through a `PassThrough` filter that strips `\x1b[<\d+;\d+;\d+[Mm]` **before** `readline.emitKeypressEvents` parses keys.
