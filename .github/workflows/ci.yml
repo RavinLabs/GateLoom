@@ -3,6 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'changelog/**'
+      - 'CHANGELOG.md'
   pull_request:
     branches: [main]
 
@@ -17,6 +20,7 @@ jobs:
   server:
     name: Server & CLI/TUI tests (Node 22)
     runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]' && !startsWith(github.event.head_commit.message, 'chore(release):')
     timeout-minutes: 10
     steps:
       - name: Checkout repository
@@ -46,6 +50,7 @@ jobs:
   web:
     name: Web tests & production build (Node 22)
     runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]' && !startsWith(github.event.head_commit.message, 'chore(release):')
     timeout-minutes: 10
     steps:
       - name: Checkout repository
@@ -70,6 +75,7 @@ jobs:
   hygiene:
     name: Security & repo hygiene
     runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]' && !startsWith(github.event.head_commit.message, 'chore(release):')
     timeout-minutes: 5
     steps:
       - name: Checkout repository
