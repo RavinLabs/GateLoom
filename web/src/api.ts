@@ -119,6 +119,8 @@ export interface ScanListItem {
   sourceType: string;
   sourceRef: string;
   llmMode: string;
+  sessionId?: string;
+  conversationId?: string;
   createdAt: string;
   summary: ScanRun['summary'];
 }
@@ -213,12 +215,12 @@ export interface ComposerResponse {
 
 export async function postComposer(
   message: string,
-  opts?: { githubToken?: string; llm?: unknown }
+  opts?: { githubToken?: string; llm?: unknown; sessionId?: string }
 ): Promise<ComposerResponse> {
   const res = await fetch('/api/composer', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, githubToken: opts?.githubToken, llm: opts?.llm }),
+    body: JSON.stringify({ message, githubToken: opts?.githubToken, llm: opts?.llm, sessionId: opts?.sessionId }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
@@ -399,4 +401,60 @@ export async function dispatchGitHubWorkflow(repo: string, workflowId: string | 
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+}
+
+export interface GitHubContributionDay {
+  date: string;
+  count: number;
+  level: 0 | 1 | 2 | 3 | 4;
+}
+
+export interface GitHubActivity {
+  login: string;
+  totalContributions: number;
+  from: string;
+  to: string;
+  weeks: GitHubContributionDay[][];
+}
+
+export async function fetchGitHubActivity(): Promise<GitHubActivity> {
+  const res = await fetch('/api/github/activity', { headers: ghHeaders() });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data as GitHubActivity;
+}
+
+export interface OverviewTrendPoint {
+  id: string;
+  label: string;
+  createdAt: string;
+  findings: number;
+  fixed: number;
+  chains: number;
+}
+
+export interface OverviewStats {
+  totalScans: number;
+  thisMonthScans: number;
+  totalFindings: number;
+  totalFixed: number;
+  totalChains: number;
+  totalManual: number;
+  monthFindings: number;
+  monthFixed: number;
+  storageBytes: number;
+  maxStoredScans: number;
+  mcp: {
+    enabled: boolean;
+    endpoint: string;
+    auth: 'bearer-required' | 'open';
+  };
+  trend: OverviewTrendPoint[];
+}
+
+export async function fetchOverviewStats(): Promise<OverviewStats> {
+  const res = await fetch('/api/overview/stats');
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data as OverviewStats;
 }

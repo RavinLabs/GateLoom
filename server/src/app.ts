@@ -60,6 +60,58 @@ app.get('/api/scans', (_req, res) => {
   res.json(store.list());
 });
 
+app.get('/api/overview/stats', (_req, res) => {
+  const list = store.list();
+  const now = new Date();
+  const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const thisMonthScans = list.filter((s) => s.createdAt.startsWith(monthPrefix));
+  const totalFindings = list.reduce((sum, s) => sum + s.summary.totalFindings, 0);
+  const totalFixed = list.reduce((sum, s) => sum + s.summary.fixedVerified, 0);
+  const totalChains = list.reduce((sum, s) => sum + s.summary.crossFileChains, 0);
+  const totalManual = list.reduce((sum, s) => sum + s.summary.manualReview, 0);
+  const monthFindings = thisMonthScans.reduce((sum, s) => sum + s.summary.totalFindings, 0);
+  const monthFixed = thisMonthScans.reduce((sum, s) => sum + s.summary.fixedVerified, 0);
+
+  let storageBytes = 0;
+  try {
+    const runsFile = path.resolve(process.cwd(), 'data/runs.json');
+    if (fs.existsSync(runsFile)) storageBytes = fs.statSync(runsFile).size;
+  } catch {
+    storageBytes = 0;
+  }
+
+  const trend = list
+    .slice(0, 14)
+    .reverse()
+    .map((s) => ({
+      id: s.id,
+      label: s.sourceRef.replace(/^https:\/\/github\.com\//, '').replace(/^local:/, ''),
+      createdAt: s.createdAt,
+      findings: s.summary.totalFindings,
+      fixed: s.summary.fixedVerified,
+      chains: s.summary.crossFileChains,
+    }));
+
+  res.json({
+    totalScans: list.length,
+    thisMonthScans: thisMonthScans.length,
+    totalFindings,
+    totalFixed,
+    totalChains,
+    totalManual,
+    monthFindings,
+    monthFixed,
+    storageBytes,
+    maxStoredScans: 30,
+    mcp: {
+      enabled: true,
+      endpoint: '/mcp',
+      auth: process.env.GATELOOM_MCP_TOKEN ? 'bearer-required' : 'open',
+    },
+    trend,
+  });
+});
+
 app.delete('/api/scans', (_req, res) => {
   const removed = store.clear();
   res.json({ ok: true, removed });
@@ -79,7 +131,7 @@ registerWorkspaceRoutes(app);
 
 app.post('/api/composer', async (req, res) => {
   try {
-    const body = (req.body ?? {}) as { message?: unknown; githubToken?: unknown; llm?: unknown };
+    const body = (req.body ?? {}) as { message?: unknown; githubToken?: unknown; llm?: unknown; sessionId?: unknown };
     const message = String(body.message ?? '').trim();
     if (!message) {
       res.status(400).json({ error: 'Composer message is empty.' });
@@ -87,13 +139,21 @@ app.post('/api/composer', async (req, res) => {
     }
     const result = await executeComposerMessage(
       message,
-      { store, providerConfig: buildProviderConfigOverride(providerConfig, body.llm) },
+      {
+        store,
+        providerConfig: buildProviderConfigOverride(providerConfig, body.llm),
+        sessionId: typeof body.sessionId === 'string' && body.sessionId ? body.sessionId : undefined,
+      },
       {
         githubToken: typeof body.githubToken === 'string' && body.githubToken ? body.githubToken : undefined,
         localPathsAllowed: process.env.GATELOOM_ALLOW_LOCAL_PATHS === '1',
       }
     );
-    res.json(result);
+    res.json({
+      ...result,
+      sessionId: result.scan?.sessionId ?? (typeof body.sessionId === 'string' ? body.sessionId : undefined),
+      conversationId: result.scan?.conversationId ?? (typeof body.sessionId === 'string' ? body.sessionId : undefined),
+    });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : 'Composer request failed' });
   }
@@ -106,6 +166,7 @@ app.post('/api/scans', async (req, res) => {
       files?: ScannedFileInput[];
       localPath?: string;
       githubToken?: string;
+      sessionId?: string;
       useGhCli?: boolean;
       llm?: unknown;
     };
@@ -152,7 +213,7 @@ app.post('/api/scans', async (req, res) => {
       return;
     }
 
-    const run = await executeScanPipeline(sourceType, sourceRef, inputs, buildProviderConfigOverride(providerConfig, body.llm));
+    const run = await executeScanPipeline(sourceType, sourceRef, inputs, buildProviderConfigOverride(providerConfig, body.llm), { sessionId: body.sessionId });
     store.save(run);
     res.status(201).json(run);
   } catch (err) {

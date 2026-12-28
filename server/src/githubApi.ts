@@ -244,3 +244,91 @@ export async function rerunWorkflowRun(
   }
   return { ok: true };
 }
+
+export interface GitHubContributionDay {
+  date: string;
+  count: number;
+  level: 0 | 1 | 2 | 3 | 4;
+}
+
+export interface GitHubActivity {
+  login: string;
+  totalContributions: number;
+  from: string;
+  to: string;
+  weeks: GitHubContributionDay[][];
+}
+
+/** Fetches the authenticated user's REAL GitHub contribution calendar via GraphQL. */
+export async function fetchGitHubActivity(token: string): Promise<GitHubActivity> {
+  const query = `{
+    viewer {
+      login
+      contributionsCollection {
+        contributionCalendar {
+          totalContributions
+          weeks {
+            contributionDays {
+              date
+              contributionCount
+            }
+          }
+        }
+      }
+    }
+  }`;
+  const res = await fetch('https://api.github.com/graphql', {
+    method: 'POST',
+    headers: { ...headers(token), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) {
+    throw new GitHubApiError(`GitHub GraphQL activity request failed: HTTP ${res.status}`, res.status);
+  }
+  const json = (await res.json()) as {
+    data?: {
+      viewer?: {
+        login: string;
+        contributionsCollection: {
+          contributionCalendar: {
+            totalContributions: number;
+            weeks: Array<{ contributionDays: Array<{ date: string; contributionCount: number }> }>;
+          };
+        };
+      };
+    };
+    errors?: Array<{ message: string }>;
+  };
+  if (json.errors?.length || !json.data?.viewer) {
+    throw new GitHubApiError(json.errors?.[0]?.message ?? 'Unable to read GitHub contribution calendar.');
+  }
+  const viewer = json.data.viewer;
+  const cal = viewer.contributionsCollection.contributionCalendar;
+  const rawWeeks = cal.weeks.slice(-26); // Last ~6 months for crisp readable grid
+  const flatCounts = rawWeeks.flatMap((w) => w.contributionDays.map((d) => d.contributionCount));
+  const maxCount = Math.max(1, ...flatCounts);
+  const toLevel = (count: number): 0 | 1 | 2 | 3 | 4 => {
+    if (count <= 0) return 0;
+    const ratio = count / maxCount;
+    if (ratio < 0.25) return 1;
+    if (ratio < 0.5) return 2;
+    if (ratio < 0.75) return 3;
+    return 4;
+  };
+  const weeks = rawWeeks.map((w) =>
+    w.contributionDays.map((d) => ({
+      date: d.date,
+      count: d.contributionCount,
+      level: toLevel(d.contributionCount),
+    }))
+  );
+  const allDays = weeks.flat();
+  return {
+    login: viewer.login,
+    totalContributions: cal.totalContributions,
+    from: allDays[0]?.date ?? '',
+    to: allDays[allDays.length - 1]?.date ?? '',
+    weeks,
+  };
+}

@@ -171,7 +171,7 @@ export default function App() {
                 void openHistoryRun(scanId, true);
               }}
               onRefreshHistory={refreshHistory}
-              onScanFiles={(files) => runScan({ files, llm: buildLlmOverride(settings, llmKey) })}
+              onScanFiles={(files, sessionId) => runScan({ files, sessionId, llm: buildLlmOverride(settings, llmKey) })}
               onOpenContext={() => {
                 setRightOpen(true);
                 setRequestedRsTab('context');
@@ -211,10 +211,14 @@ export default function App() {
           {run && view === 'overview' && (
             <OverviewPanel
               run={run}
+              history={history}
               onNavigate={setView}
               onPreviewFile={(filePath) => {
                 setPreviewPath(filePath);
                 setRightOpen(true);
+              }}
+              onOpenScan={(scanId) => {
+                void openHistoryRun(scanId, false);
               }}
             />
           )}

@@ -2,6 +2,7 @@ import type { Express, Request } from 'express';
 import { getGhStatus, getGhToken, listGhRepos, startGhLogin } from '../ghCli.js';
 import {
   dispatchWorkflow,
+  fetchGitHubActivity,
   getPullRequestFiles,
   GitHubApiError,
   listPullRequests,
@@ -25,6 +26,21 @@ function resolveGithubToken(req: Request): string | null {
 export function registerIntegrationRoutes(app: Express): void {
   app.get('/api/github/gh-status', (_req, res) => {
     res.json(getGhStatus());
+  });
+
+  app.get('/api/github/activity', async (req, res) => {
+    const token = resolveGithubToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Connect GitHub to view contribution activity.' });
+      return;
+    }
+    try {
+      const activity = await fetchGitHubActivity(token);
+      res.json(activity);
+    } catch (err) {
+      const status = err instanceof GitHubApiError ? (err.status ?? 400) : 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Activity fetch failed' });
+    }
   });
 
   app.post('/api/github/gh-login/start', async (_req, res) => {
