@@ -1,0 +1,40 @@
+/* Blast-radius graph: custom nodes, dark controls/minimap overrides */
+.gg-wrap { position: relative; }
+.react-flow__controls {
+  background: var(--panel-2); border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden; box-shadow: none;
+}
+.react-flow__controls-button {
+  background: var(--panel-2); border-bottom: 1px solid var(--border); fill: var(--muted);
+}
+.react-flow__controls-button:hover { background: var(--panel-3); fill: var(--text); }
+.react-flow__minimap { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.react-flow__attribution { display: none; }
+.gg-node {
+  border-radius: 8px; border: 1px solid var(--border-strong); background: var(--panel-2);
+  color: var(--text); padding: 8px 11px; font-family: var(--font-sans);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.35);
+}
+.gg-node-dim { opacity: 0.22; }
+.gg-file { width: 196px; border-left: 3px solid var(--accent); }
+.gg-file-kind { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.gg-file-name { font-size: 12px; font-weight: 600; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gg-file-meta { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: var(--font-mono); }
+.gg-finding { width: 232px; display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; }
+.gg-finding:hover { border-color: var(--accent); }
+.gg-sev { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+.gg-sev-critical, .gg-sev-high { background: var(--red); }
+.gg-sev-medium { background: var(--amber); }
+.gg-sev-low { background: var(--faint); }
+.gg-finding-main { min-width: 0; flex: 1; }
+.gg-finding-rule { font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+.gg-finding-title { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gg-finding-status { font-family: var(--font-mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.04em; flex-shrink: 0; }
+.gg-chain { width: 220px; border-left: 3px solid var(--red); }
+.gg-chain-ok { border-left-color: var(--green); }
+.gg-chain-id { font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.05em; }
+.gg-chain-title { font-size: 11px; color: #d4d4d8; margin-top: 2px; line-height: 15px; }
+.gg-chain-status { font-family: var(--font-mono); font-size: 9px; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+.gg-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; color: var(--muted); margin: 4px 0 10px; font-family: var(--font-mono); }
+.gg-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.gg-legend i { width: 14px; height: 2px; display: inline-block; border-radius: 1px; }
