@@ -24,6 +24,7 @@ import { McpPanel } from './components/McpPanel.tsx';
 import { ScanInput } from './components/ScanInput.tsx';
 import { SettingsPanel } from './components/SettingsPanel.tsx';
 import { Sidebar, type AppView } from './components/Sidebar.tsx';
+import type { RsTab } from './rightSidebarUtils.ts';
 import {
   buildLlmOverride,
   clearSavedSettings,
@@ -50,6 +51,8 @@ export default function App() {
   });
   const [resizing, setResizing] = useState(false);
   const [previewPath, setPreviewPath] = useState<string | null>(null);
+  const [requestedRsTab, setRequestedRsTab] = useState<RsTab | null>(null);
+  const [composerMsgStats, setComposerMsgStats] = useState<{ count: number; chars: number }>({ count: 0, chars: 0 });
   const [settings, setSettings] = useState<GateLoomSettings>(() => loadSettings());
   const [llmKey, setLlmKey] = useState<string>(() => loadApiKey());
 
@@ -154,6 +157,11 @@ export default function App() {
               }}
               onRefreshHistory={refreshHistory}
               onScanFiles={(files) => runScan({ files, llm: buildLlmOverride(settings, llmKey) })}
+              onOpenContext={() => {
+                setRightOpen(true);
+                setRequestedRsTab('context');
+              }}
+              onMessageStats={(count, chars) => setComposerMsgStats({ count, chars })}
             />
           )}
 
@@ -253,6 +261,10 @@ export default function App() {
         onResizingChange={setResizing}
         onClose={() => setRightOpen(false)}
         previewPath={previewPath}
+        requestedTab={requestedRsTab}
+        onRequestedTabHandled={() => setRequestedRsTab(null)}
+        messageCount={composerMsgStats.count}
+        messageChars={composerMsgStats.chars}
         onSelectFile={setPreviewPath}
         onOpenView={setView}
         onOpenPanel={() => setRightOpen(true)}

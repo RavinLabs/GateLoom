@@ -1,4 +1,4 @@
-export type RsTab = 'start' | 'files' | 'preview' | 'terminal' | 'details';
+export type RsTab = 'start' | 'context' | 'files' | 'preview' | 'terminal' | 'details';
 
 import type { ScanRun } from './api.ts';
 

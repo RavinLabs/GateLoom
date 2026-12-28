@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
+  CircleDot,
   FileCode2,
   FileText,
   Folder,
@@ -31,6 +32,7 @@ import {
   groupFilesByDirectory,
   type RsTab,
 } from '../rightSidebarUtils.ts';
+import { ContextPanel } from './ContextPanel.tsx';
 import { RsStartPage } from './RsStartPage.tsx';
 import './rightSidebar.css';
 
@@ -42,6 +44,10 @@ interface RightSidebarProps {
   onResizingChange: (resizing: boolean) => void;
   onClose: () => void;
   previewPath: string | null;
+  requestedTab?: RsTab | null;
+  onRequestedTabHandled?: () => void;
+  messageCount?: number;
+  messageChars?: number;
   onSelectFile: (path: string) => void;
   onOpenView: (view: AppView) => void;
   onOpenPanel: () => void;
@@ -49,6 +55,7 @@ interface RightSidebarProps {
 
 const RAIL: Array<{ tab: RsTab; label: string; icon: typeof FolderTree }> = [
   { tab: 'start', label: 'Start', icon: LayoutGrid },
+  { tab: 'context', label: 'Context', icon: CircleDot },
   { tab: 'files', label: 'Files', icon: FolderTree },
   { tab: 'preview', label: 'Preview', icon: FileText },
   { tab: 'details', label: 'Details', icon: Info },
@@ -138,6 +145,10 @@ export function RightSidebar({
   onResizingChange,
   onClose,
   previewPath,
+  requestedTab,
+  onRequestedTabHandled,
+  messageCount = 0,
+  messageChars = 0,
   onSelectFile,
   onOpenView,
   onOpenPanel,
@@ -160,7 +171,7 @@ export function RightSidebar({
         setLocalEnabled(s.localEnabled);
         if (s.defaultRoot) setWsRoot((prev) => prev || s.defaultRoot || '');
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -211,6 +222,14 @@ export function RightSidebar({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewPath]);
+
+  useEffect(() => {
+    if (requestedTab) {
+      openSurface(requestedTab);
+      onRequestedTabHandled?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedTab]);
 
   function openSurface(tab: RsTab) {
     onOpenPanel();
@@ -336,6 +355,10 @@ export function RightSidebar({
 
           <div className="rs-body" key={activeTab}>
             {activeTab === 'start' && <RsStartPage run={run} onOpenSurface={openSurface} onOpenView={onOpenView} />}
+
+            {activeTab === 'context' && (
+              <ContextPanel run={run} messageCount={messageCount} messageChars={messageChars} />
+            )}
 
             {activeTab === 'files' && (
               <div>
