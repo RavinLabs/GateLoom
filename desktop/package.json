@@ -8,7 +8,7 @@
   "desktopName": "gateloom.desktop",
   "main": "main.cjs",
   "scripts": {
-    "start": "electron .",
+    "start": "node -e \"delete process.env.ELECTRON_RUN_AS_NODE; const { spawn } = require('node:child_process'); const e = require('electron'); const c = spawn(e, ['.'], { stdio: 'inherit', env: process.env }); c.on('exit', (code) => process.exit(code ?? 0));\"",
     "prepare:app": "npm --prefix ../server run build && npm --prefix ../web run build",
     "pack": "electron-builder --dir",
     "build:deb": "electron-builder --linux deb --x64 --arm64",
