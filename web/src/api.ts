@@ -94,6 +94,13 @@ export async function respondComposerPermission(
     throw new Error((err as { error?: string }).error ?? `HTTP ${res.status}`);
   }
 }
+export interface ComposerWorkspaceContext {
+  mode: 'github' | 'local';
+  localPath?: string;
+  linkedRepo?: string;
+  branch?: string;
+  dirty?: boolean;
+}
 export async function streamComposer(
   message: string,
   opts: {
@@ -101,6 +108,7 @@ export async function streamComposer(
     llm?: unknown;
     sessionId?: string;
     history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+    workspaceContext?: ComposerWorkspaceContext;
     signal?: AbortSignal;
   },
   onEvent: (ev: ComposerStreamEvent) => void
@@ -114,6 +122,7 @@ export async function streamComposer(
       llm: opts.llm,
       sessionId: opts.sessionId,
       history: opts.history,
+      workspaceContext: opts.workspaceContext,
     }),
     signal: opts.signal,
   });
@@ -158,6 +167,9 @@ export interface WorkspaceGitRemote {
   remoteUrl: string | null;
   githubSlug: string | null;
   branch: string | null;
+  dirty?: boolean;
+  ghLogin?: string | null;
+  accountMatches?: boolean | null;
 }
 export async function fetchWorkspaceGitRemote(root: string): Promise<WorkspaceGitRemote> {
   const res = await fetch(`/api/workspace/git-remote?root=${encodeURIComponent(root)}`);

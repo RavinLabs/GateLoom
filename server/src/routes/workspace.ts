@@ -2,6 +2,7 @@ import type { Express } from 'express';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { getGhStatus } from '../ghCli.js';
 import { WorkspaceRegistry } from '../workspaceRegistry.js';
 
 /** Extracts `owner/repo` from HTTPS or SSH GitHub remote URLs. */
@@ -123,15 +124,29 @@ export function registerWorkspaceRoutes(app: Express): void {
       } catch {
         branch = '';
       }
+      let dirty = false;
+      try {
+        dirty = execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).trim().length > 0;
+      } catch {
+        dirty = false;
+      }
+      const githubSlug = parseGitHubSlug(remoteUrl);
+      const gh = getGhStatus();
+      const ghLogin = gh.authenticated && gh.login ? gh.login : null;
+      const owner = githubSlug ? githubSlug.split('/')[0] : null;
+      const accountMatches = ghLogin && owner ? ghLogin.toLowerCase() === owner.toLowerCase() : null;
       res.json({
         isGit: true,
         root,
         remoteUrl,
-        githubSlug: parseGitHubSlug(remoteUrl),
+        githubSlug,
         branch: branch || null,
+        dirty,
+        ghLogin,
+        accountMatches,
       });
     } catch {
-      res.json({ isGit: false, root, remoteUrl: null, githubSlug: null, branch: null });
+      res.json({ isGit: false, root, remoteUrl: null, githubSlug: null, branch: null, dirty: false, ghLogin: null, accountMatches: null });
     }
   });
   app.get('/api/workspace/projects', (_req, res) => {

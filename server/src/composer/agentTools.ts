@@ -16,14 +16,36 @@ const SECRET_FILE_RE = /(^|[\\/])(\.env(\..*)?|.*\.pem|.*\.key|id_rsa|id_ed25519
 const MAX_IO_BYTES = 120_000;
 const MAX_CMD_OUT = 24_000;
 
+export interface WorkspaceContext {
+  mode: 'github' | 'local';
+  localPath?: string;
+  linkedRepo?: string;
+  branch?: string;
+  dirty?: boolean;
+}
+
 export interface AgentToolDeps {
   store: RunStore;
   providerConfig: ProviderConfig;
   sessionId?: string;
   githubToken?: string;
   localPathsAllowed?: boolean;
+  workspaceContext?: WorkspaceContext;
   signal?: AbortSignal;
   onOutput?: (chunk: string) => void;
+}
+
+function resolveScopedRepo(rawRepo: unknown, deps: AgentToolDeps): string {
+  const requested = typeof rawRepo === 'string' ? rawRepo.trim() : '';
+  const linked = deps.workspaceContext?.linkedRepo?.trim();
+  if (!requested) {
+    if (linked) return linked;
+    throw new Error('Missing repo (expected "owner/repo").');
+  }
+  if (linked && requested.toLowerCase() !== linked.toLowerCase()) {
+    throw new Error(`Refusing to target "${requested}" while active workspace is linked to "${linked}". Switch repos or mode first.`);
+  }
+  return requested;
 }
 
 export const AGENT_TOOL_SCHEMAS = [
@@ -234,21 +256,21 @@ export async function execAgentTool(
     case 'gateloom_list_prs': {
       const token = deps.githubToken || getGhToken();
       if (!token) throw new Error('Connect GitHub first (Settings → Integrations or `gh auth login`).');
-      const repo = String(args.repo ?? '').trim();
+      const repo = resolveScopedRepo(args.repo, deps);
       const prs = await listPullRequests(token, repo, 'open', 15);
       return { output: prs, summary: `${prs.length} open PR(s) in ${repo}` };
     }
     case 'gateloom_list_actions': {
       const token = deps.githubToken || getGhToken();
       if (!token) throw new Error('Connect GitHub first (Settings → Integrations or `gh auth login`).');
-      const repo = String(args.repo ?? '').trim();
+      const repo = resolveScopedRepo(args.repo, deps);
       const runs = await listWorkflowRuns(token, repo, 10);
       return { output: runs, summary: `${runs.length} workflow run(s) in ${repo}` };
     }
     case 'gateloom_rerun_action': {
       const token = deps.githubToken || getGhToken();
       if (!token) throw new Error('Connect GitHub first (requires actions:write scope).');
-      const repo = String(args.repo ?? '').trim();
+      const repo = resolveScopedRepo(args.repo, deps);
       const runId = Number(args.runId);
       await rerunWorkflowRun(token, repo, runId);
       return { output: { ok: true, repo, runId }, summary: `Re-ran run ${runId} in ${repo}` };
@@ -256,7 +278,7 @@ export async function execAgentTool(
     case 'gateloom_dispatch_workflow': {
       const token = deps.githubToken || getGhToken();
       if (!token) throw new Error('Connect GitHub first (requires actions:write scope).');
-      const repo = String(args.repo ?? '').trim();
+      const repo = resolveScopedRepo(args.repo, deps);
       const workflow = String(args.workflow ?? '').trim();
       const ref = typeof args.ref === 'string' && args.ref.trim() ? args.ref.trim() : 'main';
       await dispatchWorkflow(token, repo, workflow, ref);

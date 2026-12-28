@@ -1,7 +1,7 @@
 import type { ProviderConfig } from '../config.js';
 import type { RunStore } from '../store.js';
 import type { ScanRun } from '../types.js';
-import { AGENT_TOOL_SCHEMAS, execAgentTool } from './agentTools.js';
+import { AGENT_TOOL_SCHEMAS, execAgentTool, type WorkspaceContext } from './agentTools.js';
 import { compactHistory } from './compact.js';
 import { requestPermission, requiresPermission, type PermissionRequestEvent } from './permissions.js';
 
@@ -48,6 +48,7 @@ export interface AgentLoopDeps {
   githubToken?: string;
   localPathsAllowed?: boolean;
   history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  workspaceContext?: WorkspaceContext;
   requirePermissions?: boolean;
   maxRounds?: number;
   signal?: AbortSignal;
@@ -179,8 +180,17 @@ export async function runComposerAgentLoop(
   if (compacted.compactedCount > 0) {
     emit({ type: 'compacted', count: compacted.compactedCount });
   }
+  const ctxLines: string[] = [];
+  if (deps.workspaceContext) {
+    const wc = deps.workspaceContext;
+    ctxLines.push(`Active mode: ${wc.mode}`);
+    if (wc.localPath) ctxLines.push(`Local workspace path: ${wc.localPath}`);
+    if (wc.linkedRepo) ctxLines.push(`Linked GitHub repo: ${wc.linkedRepo}`);
+    if (wc.branch) ctxLines.push(`Git branch: ${wc.branch}${wc.dirty === true ? ' (dirty)' : wc.dirty === false ? ' (clean)' : ''}`);
+  }
+  const systemPrompt = ctxLines.length > 0 ? `${SYSTEM_PROMPT}\n\nActive Workspace Context:\n${ctxLines.join('\n')}` : SYSTEM_PROMPT;
   const messages: ChatMessage[] = [
-    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'system', content: systemPrompt },
     ...compacted.messages,
     { role: 'user', content: userMessage },
   ];

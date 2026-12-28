@@ -145,6 +145,7 @@ app.post('/api/composer/stream', async (req, res) => {
     llm?: unknown;
     sessionId?: unknown;
     history?: unknown;
+    workspaceContext?: unknown;
   };
   const message = String(body.message ?? '').trim();
   if (!message) {
@@ -174,6 +175,16 @@ app.post('/api/composer/stream', async (req, res) => {
           typeof (h as { content?: unknown }).content === 'string'
       )
     : [];
+  const rawCtx = body.workspaceContext && typeof body.workspaceContext === 'object' ? (body.workspaceContext as Record<string, unknown>) : null;
+  const workspaceContext = rawCtx
+    ? {
+        mode: rawCtx.mode === 'local' ? ('local' as const) : ('github' as const),
+        ...(typeof rawCtx.localPath === 'string' && rawCtx.localPath.trim() ? { localPath: rawCtx.localPath.trim() } : {}),
+        ...(typeof rawCtx.linkedRepo === 'string' && rawCtx.linkedRepo.trim() ? { linkedRepo: rawCtx.linkedRepo.trim() } : {}),
+        ...(typeof rawCtx.branch === 'string' && rawCtx.branch.trim() ? { branch: rawCtx.branch.trim() } : {}),
+        ...(typeof rawCtx.dirty === 'boolean' ? { dirty: rawCtx.dirty } : {}),
+      }
+    : undefined;
   try {
     if (cfg.mode === 'live_llm') {
       const agent = await runComposerAgentLoop(message, {
@@ -182,6 +193,7 @@ app.post('/api/composer/stream', async (req, res) => {
         sessionId,
         githubToken,
         localPathsAllowed,
+        workspaceContext,
         history,
         requirePermissions: true,
         signal: controller.signal,

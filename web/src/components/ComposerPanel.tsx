@@ -54,7 +54,13 @@ export function ComposerPanel({ initialWorkspace,
   const [wsKind, setWsKind] = useState<ComposerWorkspaceKind>(initialWorkspace && initialWorkspace !== 'paste' ? initialWorkspace : 'github');
   const [wsValue, setWsValue] = useState('');
   const [workMode, setWorkMode] = useState<'github' | 'local'>('github');
-  const [linkedGitRepo, setLinkedGitRepo] = useState<{ slug: string; branch: string | null } | null>(null);
+  const [linkedGitRepo, setLinkedGitRepo] = useState<{
+    slug: string;
+    branch: string | null;
+    dirty?: boolean;
+    accountMatches?: boolean | null;
+    ghLogin?: string | null;
+  } | null>(null);
   useEffect(() => {
     if (wsKind !== 'local' || !wsValue.trim()) {
       setLinkedGitRepo(null);
@@ -64,8 +70,16 @@ export function ComposerPanel({ initialWorkspace,
     void fetchWorkspaceGitRemote(wsValue.trim())
       .then((info) => {
         if (!cancelled && info.githubSlug) {
-          setLinkedGitRepo({ slug: info.githubSlug, branch: info.branch });
-          appendLog(`$ linked git remote: ${info.githubSlug}${info.branch ? ` (${info.branch})` : ''}`, 'ok');
+          setLinkedGitRepo({
+            slug: info.githubSlug,
+            branch: info.branch,
+            dirty: info.dirty,
+            accountMatches: info.accountMatches,
+            ghLogin: info.ghLogin,
+          });
+          const stateTag = info.dirty ? 'dirty' : 'clean';
+          const warn = info.accountMatches === false ? ` [warn: gh @${info.ghLogin}]` : '';
+          appendLog(`$ linked git remote: ${info.githubSlug}${info.branch ? ` (${info.branch}, ${stateTag})` : ''}${warn}`, info.accountMatches === false ? 'err' : 'ok');
         } else if (!cancelled) {
           setLinkedGitRepo(null);
         }
@@ -226,11 +240,15 @@ export function ComposerPanel({ initialWorkspace,
       effective = `${effective} ${target}`;
       appendLog(`$ workspace context applied: ${target}`);
     }
-    if (workMode === 'local' && wsKind === 'local' && wsValue.trim() && linkedGitRepo) {
-      effective = `[Active mode: Local+GitHub | localPath=${wsValue.trim()} | linkedRepo=${linkedGitRepo.slug}${linkedGitRepo.branch ? ` | branch=${linkedGitRepo.branch}` : ''}]\n${effective}`;
-    } else if (workMode === 'github' && target?.includes('github.com/')) {
-      effective = `[Active mode: GitHub | repo=${target}]\n${effective}`;
-    }
+    const workspaceContext = {
+      mode: workMode,
+      ...(workMode === 'local' && wsKind === 'local' && wsValue.trim() ? { localPath: wsValue.trim() } : {}),
+      ...(linkedGitRepo?.slug
+        ? { linkedRepo: linkedGitRepo.slug, branch: linkedGitRepo.branch ?? undefined, dirty: linkedGitRepo.dirty }
+        : workMode === 'github' && target?.includes('github.com/')
+          ? { linkedRepo: target.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/$/, '') }
+          : {}),
+    };
     const appendTextPart = (parts: ComposerPart[] | undefined, type: 'reasoning' | 'text', delta: string): ComposerPart[] => {
       const next = [...(parts ?? [])];
       const last = next[next.length - 1];
@@ -267,6 +285,7 @@ export function ComposerPanel({ initialWorkspace,
           llm: buildLlmOverride(settings, llmKey, effort),
           sessionId: currentSessionId,
           history,
+          workspaceContext,
           signal: controller.signal,
         },
         ({ event, data }) => {
@@ -512,7 +531,11 @@ export function ComposerPanel({ initialWorkspace,
             setWorkMode(m);
             setWsKind(m === 'local' ? 'local' : 'github');
           }}
-          linkedRepo={linkedGitRepo?.slug ?? null}
+          linkedRepo={
+            linkedGitRepo
+              ? `${linkedGitRepo.slug}${linkedGitRepo.branch ? ` (${linkedGitRepo.branch}${linkedGitRepo.dirty ? ' · dirty' : ' · clean'})` : ''}${linkedGitRepo.accountMatches === false ? ` · gh @${linkedGitRepo.ghLogin}` : ''}`
+              : null
+          }
           modelLabel={slotModelForEffort(settings, effort)}
           providerLabel={PROVIDER_PRESETS.find((p) => p.id === settings.providerPreset)?.label ?? 'Custom'}
           effort={effort}
