@@ -230,12 +230,35 @@ export async function fetchGhStatus(): Promise<{ available: boolean; authenticat
   return res.json();
 }
 
+export interface GhRepoSummary {
+  fullName: string;
+  url: string;
+  isPrivate: boolean;
+  description: string | null;
+  updatedAt: string;
+}
+
+export async function startGhLogin(): Promise<{ started: boolean; url?: string; code?: string; detail: string }> {
+  const res = await fetch('/api/github/gh-login/start', { method: 'POST' });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data;
+}
+
+export async function fetchGhRepos(): Promise<GhRepoSummary[]> {
+  const res = await fetch('/api/github/gh-repos');
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data.repos as GhRepoSummary[];
+}
+
 export async function runScan(payload: {
   repoUrl?: string;
   files?: Array<{ path: string; content: string }>;
   localPath?: string;
   githubToken?: string;
   llm?: unknown;
+  useGhCli?: boolean;
 }): Promise<ScanRun> {
   const res = await fetch('/api/scans', {
     method: 'POST',

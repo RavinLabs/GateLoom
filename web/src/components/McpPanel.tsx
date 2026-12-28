@@ -11,6 +11,15 @@ const CONFIG_SNIPPET = `{
   }
 }`;
 
+const REMOTE_SNIPPET = `{
+  "mcpServers": {
+    "gateloom-remote": {
+      "url": "http://localhost:8787/mcp",
+      "headers": { "Authorization": "Bearer <GATELOOM_MCP_TOKEN if server requires it>" }
+    }
+  }
+}`;
+
 const TOOLS = [
   'gateloom_scan_repo — scan a GitHub repo (public or private with token)',
   'gateloom_scan_local — scan a local workspace path on this machine',
@@ -20,6 +29,17 @@ const TOOLS = [
 
 export function McpPanel() {
   const [copied, setCopied] = useState(false);
+  const [remoteCopied, setRemoteCopied] = useState(false);
+
+  async function copyRemoteConfig() {
+    try {
+      await navigator.clipboard.writeText(REMOTE_SNIPPET);
+      setRemoteCopied(true);
+      setTimeout(() => setRemoteCopied(false), 2000);
+    } catch {
+      setRemoteCopied(false);
+    }
+  }
 
   async function copyConfig() {
     try {
@@ -49,6 +69,17 @@ export function McpPanel() {
           Build first: <code>cd server && npm run build</code>, then run <code>npm run mcp</code> to test the server standalone.
           Replace the path in the snippet with your GateLoom checkout location.
         </p>
+        <h3 className="subhead">Remote MCP (Streamable HTTP)</h3>
+        <p className="muted">
+          The same tools over HTTP at <code>/mcp</code> on any running GateLoom server — connect from another machine or an online AI client.
+          Servers can require a bearer token via the <code>GATELOOM_MCP_TOKEN</code> environment variable.
+        </p>
+        <pre className="diff-box">{REMOTE_SNIPPET}</pre>
+        <div className="downloads" style={{ marginTop: 10 }}>
+          <button className="btn btn-ghost" onClick={() => void copyRemoteConfig()}>
+            {remoteCopied ? <Check size={14} /> : <Copy size={14} />} {remoteCopied ? 'Copied' : 'Copy remote MCP config'}
+          </button>
+        </div>
       </section>
       <section className="card">
         <h2>Available MCP tools</h2>

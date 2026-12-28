@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FolderOpen, GitBranch, KeyRound } from 'lucide-react';
 import {
+  fetchGhRepos,
+  fetchGhStatus,
   listGitHubRepos,
+  startGhLogin,
   validateGitHubToken,
+  type GhRepoSummary,
   type GitHubRepoSummary,
   type GitHubUser,
 } from '../api.ts';
@@ -13,7 +17,7 @@ interface ScanInputProps {
   defaultMode?: WorkspaceMode;
   loading: boolean;
   error: string | null;
-  onRepo: (repoUrl: string, token?: string) => void;
+  onRepo: (repoUrl: string, token?: string, useGhCli?: boolean) => void;
   onPaste: (files: Array<{ path: string; content: string }>) => void;
   onLocalPath: (path: string) => void;
 }
@@ -32,6 +36,10 @@ export function ScanInput({ defaultMode, loading, error, onRepo, onPaste, onLoca
   const [selectedRepo, setSelectedRepo] = useState('');
   const [ghBusy, setGhBusy] = useState(false);
   const [ghError, setGhError] = useState<string | null>(null);
+  const [ghCliStatus, setGhCliStatus] = useState<string>('checking native gh…');
+  const [ghLoginInfo, setGhLoginInfo] = useState<{ url?: string; code?: string; detail: string } | null>(null);
+  const [ghNativeRepos, setGhNativeRepos] = useState<GhRepoSummary[]>([]);
+  const [ghSelectedRepo, setGhSelectedRepo] = useState('');
 
   const [localPath, setLocalPath] = useState('');
 
@@ -60,6 +68,37 @@ export function ScanInput({ defaultMode, loading, error, onRepo, onPaste, onLoca
     setRepos([]);
     sessionStorage.removeItem('gateloom-github-token');
   }
+
+  async function refreshGhStatus() {
+    try {
+      const s = await fetchGhStatus();
+      setGhCliStatus(s.detail);
+      if (s.authenticated) {
+        const list = await fetchGhRepos().catch(() => []);
+        setGhNativeRepos(list);
+        setGhSelectedRepo((prev) => prev || list[0]?.fullName || '');
+      }
+    } catch {
+      setGhCliStatus('gh status unavailable (server cannot run gh)');
+    }
+  }
+
+  async function beginGhLogin() {
+    setGhBusy(true);
+    setGhError(null);
+    try {
+      const result = await startGhLogin();
+      setGhLoginInfo(result);
+    } catch (e) {
+      setGhError(e instanceof Error ? e.message : 'gh login start failed');
+    } finally {
+      setGhBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (mode === 'mine') void refreshGhStatus();
+  }, [mode]);
 
   const tabs: Array<{ mode: WorkspaceMode; label: string }> = [
     { mode: 'github', label: 'GitHub URL' },
@@ -105,6 +144,55 @@ export function ScanInput({ defaultMode, loading, error, onRepo, onPaste, onLoca
 
       {mode === 'mine' && (
         <div>
+          <p className="muted" style={{ marginBottom: 8 }}>
+            <strong>Native GitHub CLI (on this machine):</strong> {ghCliStatus}
+          </p>
+          <div className="downloads" style={{ marginBottom: 10 }}>
+            <button className="btn" onClick={() => void beginGhLogin()} disabled={ghBusy}>
+              Login with GitHub CLI (gh)
+            </button>
+            <button className="btn btn-ghost" onClick={() => void refreshGhStatus()} disabled={ghBusy}>
+              Check status / load my repos
+            </button>
+          </div>
+          {ghLoginInfo && (
+            <div className="error-box" style={{ background: 'rgba(125,211,252,0.08)', borderColor: 'rgba(125,211,252,0.35)', color: '#bae6fd' }}>
+              {ghLoginInfo.detail}
+              {ghLoginInfo.url && (
+                <> Open <a href={ghLoginInfo.url} target="_blank" rel="noreferrer">{ghLoginInfo.url}</a>
+                {ghLoginInfo.code && <> and enter code <code>{ghLoginInfo.code}</code></>}
+                </>
+              )}
+            </div>
+          )}
+          {ghNativeRepos.length > 0 && (
+            <form
+              className="repo-form"
+              style={{ marginBottom: 12 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (ghSelectedRepo) onRepo(`https://github.com/${ghSelectedRepo}`, undefined, true);
+              }}
+            >
+              <GitBranch size={16} className="muted" />
+              <select
+                value={ghSelectedRepo}
+                onChange={(e) => setGhSelectedRepo(e.target.value)}
+                aria-label="Select repository from gh CLI"
+                style={{ flex: 1, background: 'transparent', border: 'none', color: 'var(--text)', outline: 'none' }}
+              >
+                {ghNativeRepos.map((r) => (
+                  <option key={r.fullName} value={r.fullName}>
+                    {r.fullName}{r.isPrivate ? ' (private)' : ''}
+                  </option>
+                ))}
+              </select>
+              <button className="btn btn-primary" type="submit" disabled={loading || !ghSelectedRepo}>
+                {loading ? 'Scanning…' : 'Scan via gh'}
+              </button>
+            </form>
+          )}
+          <p className="muted" style={{ marginBottom: 8 }}>— or connect with a personal token (works on hosted servers too) —</p>
           <form
             className="repo-form"
             onSubmit={(e) => {

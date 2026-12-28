@@ -139,7 +139,7 @@ export default function App() {
           defaultMode={settings.defaultWorkspace}
           loading={loading}
           error={error}
-            onRepo={(repoUrl, token) => execute({ repoUrl, githubToken: token })}
+            onRepo={(repoUrl, token, useGhCli) => execute({ repoUrl, githubToken: token, useGhCli })}
           onPaste={(files) => execute({ files })}
           onLocalPath={(localPath) => execute({ localPath })}
         />

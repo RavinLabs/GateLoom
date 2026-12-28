@@ -4,12 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectConfigFiles } from './cli/collect.js';
-import { resolveProviderConfig } from './config.js';
+import { buildProviderConfigOverride, resolveProviderConfig } from './config.js';
 import { fetchGitHubConfigs } from './github.js';
 import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.js';
 import { executeComposerMessage } from './composer/service.js';
-import { getGhStatus } from './ghCli.js';
-import { LlmDiscoveryError, discoverModels, testProviderConnection } from './llmDiscovery.js';
+import { getGhToken } from './ghCli.js';
+import { registerIntegrationRoutes } from './routes/integrations.js';
 import type { ProviderConfig } from './config.js';
 import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
 import { RunStore } from './store.js';
@@ -73,70 +73,7 @@ app.delete('/api/scans/:id', (req, res) => {
   res.json({ ok: true, removed: 1 });
 });
 
-app.post('/api/llm/models', async (req, res) => {
-  try {
-    const body = (req.body ?? {}) as { baseUrl?: unknown; apiKey?: unknown };
-    const baseUrl = String(body.baseUrl ?? '');
-    const apiKey = typeof body.apiKey === 'string' && body.apiKey ? body.apiKey : undefined;
-    const models = await discoverModels(baseUrl, apiKey);
-    res.json({ models });
-  } catch (err) {
-    const status = err instanceof LlmDiscoveryError ? 400 : 500;
-    res.status(status).json({ error: err instanceof Error ? err.message : 'Model discovery failed' });
-  }
-});
-
-app.post('/api/llm/test', async (req, res) => {
-  try {
-    const body = (req.body ?? {}) as { baseUrl?: unknown; apiKey?: unknown };
-    const baseUrl = String(body.baseUrl ?? '');
-    const apiKey = typeof body.apiKey === 'string' && body.apiKey ? body.apiKey : undefined;
-    const result = await testProviderConnection(baseUrl, apiKey);
-    res.json(result);
-  } catch (err) {
-    const status = err instanceof LlmDiscoveryError ? 400 : 500;
-    res.status(status).json({ ok: false, error: err instanceof Error ? err.message : 'Connection test failed' });
-  }
-});
-
-/**
- * Per-request provider override from the Settings UI.
- * Values come from the browser for this scan only; nothing is stored server-side.
- */
-function providerConfigFromBody(llm: unknown): ProviderConfig {
-  if (!llm || typeof llm !== 'object') return providerConfig;
-  const body = llm as Record<string, unknown>;
-  const baseUrl = typeof body.baseUrl === 'string' && body.baseUrl.trim() ? body.baseUrl.trim() : providerConfig.baseUrl;
-  let parsed: URL;
-  try {
-    parsed = new URL(baseUrl);
-  } catch {
-    throw new Error('Invalid LLM base URL in settings.');
-  }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    throw new Error('LLM base URL must start with http:// or https://');
-  }
-  const apiKey = typeof body.apiKey === 'string' && body.apiKey.trim() ? body.apiKey.trim() : providerConfig.apiKey;
-  const model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : providerConfig.model;
-  const fastModel = typeof body.fastModel === 'string' && body.fastModel.trim() ? body.fastModel.trim() : model;
-  const strongModel = typeof body.strongModel === 'string' && body.strongModel.trim() ? body.strongModel.trim() : model;
-  return {
-    ...providerConfig,
-    baseUrl: baseUrl.replace(/\/$/, ''),
-    apiKey,
-    model,
-    fastModel,
-    strongModel,
-    mode:
-      apiKey || parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'
-        ? 'live_llm'
-        : 'deterministic_fallback',
-  };
-}
-
-app.get('/api/github/gh-status', (_req, res) => {
-  res.json(getGhStatus());
-});
+registerIntegrationRoutes(app);
 
 app.post('/api/composer', async (req, res) => {
   try {
@@ -148,7 +85,7 @@ app.post('/api/composer', async (req, res) => {
     }
     const result = await executeComposerMessage(
       message,
-      { store, providerConfig: providerConfigFromBody(body.llm) },
+      { store, providerConfig: buildProviderConfigOverride(providerConfig, body.llm) },
       {
         githubToken: typeof body.githubToken === 'string' && body.githubToken ? body.githubToken : undefined,
         localPathsAllowed: process.env.GATELOOM_ALLOW_LOCAL_PATHS === '1',
@@ -167,6 +104,7 @@ app.post('/api/scans', async (req, res) => {
       files?: ScannedFileInput[];
       localPath?: string;
       githubToken?: string;
+      useGhCli?: boolean;
       llm?: unknown;
     };
 
@@ -177,7 +115,15 @@ app.post('/api/scans', async (req, res) => {
     if (body.repoUrl) {
       sourceType = 'github';
       sourceRef = body.repoUrl.trim();
-      inputs = await fetchGitHubConfigs(sourceRef, body.githubToken);
+      let effectiveToken = body.githubToken;
+      if (body.useGhCli) {
+        effectiveToken = getGhToken() ?? effectiveToken;
+        if (!effectiveToken) {
+          res.status(400).json({ error: 'Native gh scan requested but `gh` has no usable token. Run `gh auth login` (or use "Login with GitHub CLI" in My GitHub) first.' });
+          return;
+        }
+      }
+      inputs = await fetchGitHubConfigs(sourceRef, effectiveToken);
     } else if (typeof body.localPath === 'string' && body.localPath.trim().length > 0) {
       if (process.env.GATELOOM_ALLOW_LOCAL_PATHS !== '1') {
         res.status(403).json({
@@ -204,7 +150,7 @@ app.post('/api/scans', async (req, res) => {
       return;
     }
 
-    const run = await executeScanPipeline(sourceType, sourceRef, inputs, providerConfigFromBody(body.llm));
+    const run = await executeScanPipeline(sourceType, sourceRef, inputs, buildProviderConfigOverride(providerConfig, body.llm));
     store.save(run);
     res.status(201).json(run);
   } catch (err) {
@@ -256,7 +202,13 @@ app.get('/api/scans/:id/audit', (req, res) => {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webDist = path.resolve(__dirname, '../../../web/dist');
 if (fs.existsSync(webDist)) {
-  app.use(express.static(webDist));
+  app.use(
+    express.static(webDist, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+      },
+    })
+  );
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api/')) {
       next();

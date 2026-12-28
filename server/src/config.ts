@@ -69,3 +69,38 @@ export function resolveProviderConfig(env: NodeJS.ProcessEnv = process.env): Pro
     maxCallsPerScan: parsePositiveInt(env.LLM_MAX_CALLS_PER_SCAN, 'LLM_MAX_CALLS_PER_SCAN', 4),
   };
 }
+
+/**
+ * Per-request provider override from the Settings UI.
+ * Values come from the browser for this scan only; nothing is stored server-side.
+ */
+export function buildProviderConfigOverride(base: ProviderConfig, llm: unknown): ProviderConfig {
+  if (!llm || typeof llm !== 'object') return base;
+  const body = llm as Record<string, unknown>;
+  const baseUrl = typeof body.baseUrl === 'string' && body.baseUrl.trim() ? body.baseUrl.trim() : base.baseUrl;
+  let parsed: URL;
+  try {
+    parsed = new URL(baseUrl);
+  } catch {
+    throw new Error('Invalid LLM base URL in settings.');
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('LLM base URL must start with http:// or https://');
+  }
+  const apiKey = typeof body.apiKey === 'string' && body.apiKey.trim() ? body.apiKey.trim() : base.apiKey;
+  const model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : base.model;
+  const fastModel = typeof body.fastModel === 'string' && body.fastModel.trim() ? body.fastModel.trim() : model;
+  const strongModel = typeof body.strongModel === 'string' && body.strongModel.trim() ? body.strongModel.trim() : model;
+  return {
+    ...base,
+    baseUrl: baseUrl.replace(/\/$/, ''),
+    apiKey,
+    model,
+    fastModel,
+    strongModel,
+    mode:
+      apiKey || parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'
+        ? 'live_llm'
+        : 'deterministic_fallback',
+  };
+}
