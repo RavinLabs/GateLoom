@@ -58,6 +58,8 @@
 }
 
 .bd-panel {
+  container-type: inline-size;
+  container-name: dock;
   background: var(--panel);
   border: 1px solid var(--border-strong);
   border-radius: 12px;
@@ -91,6 +93,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
   padding: 5px 10px;
   border-radius: 8px;
   border: 1px solid transparent;
@@ -273,6 +276,9 @@
 .bd-pill-red { background: rgba(248, 113, 113, 0.16); color: #fca5a5; }
 .bd-pill-dim { background: var(--panel-3); color: var(--muted); }
 
+@container dock (max-width: 760px) {
+  .bd-hint { display: none; }
+}
 @media (max-width: 900px) {
   .bd-hint { display: none; }
 }

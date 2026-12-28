@@ -61,8 +61,19 @@ export default function App() {
 
   useEffect(() => {
     fetchHealth().then(setHealth).catch(() => { });
-    refreshHistory();
-  }, [refreshHistory]);
+    fetchScans()
+      .then((list) => {
+        setHistory(list);
+        if (list.length > 0) {
+          fetchScan(list[0].id)
+            .then((latest) => {
+              setRun((prev) => prev ?? latest);
+            })
+            .catch(() => { });
+        }
+      })
+      .catch(() => { });
+  }, []);
 
   async function execute(payload: Parameters<typeof runScan>[0]) {
     setLoading(true);
