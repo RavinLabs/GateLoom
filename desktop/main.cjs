@@ -103,7 +103,9 @@ async function startEmbeddedServer() {
   }
 
   serverPort = await findFreePort(8787);
-  const dataDir = path.join(app.getPath('userData'), 'data');
+  const dataDir = app.isPackaged
+    ? path.join(app.getPath('userData'), 'data')
+    : path.join(serverCwd, 'data');
   fs.mkdirSync(dataDir, { recursive: true });
 
   const env = {
