@@ -75,7 +75,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
   function resetAll() {
     if (!window.confirm('Reset all GateLoom settings and stored API keys in this browser?')) return;
     onResetAll();
-    setForm({ theme: 'midnight', profileName: '', defaultWorkspace: 'github', providerPreset: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', fastModel: '', strongModel: '' });
+    setForm({ theme: 'midnight', profileName: '', defaultWorkspace: 'github', providerPreset: 'openai', baseUrl: 'https://api.openai.com/v1', model: '', fastModel: '', strongModel: '' });
     setApiKey('');
     setModels([]);
     setNotice('All local settings cleared. Reloaded defaults.');
@@ -186,7 +186,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
                 <div className="settings-grid" style={{ marginTop: 12 }}>
                   <label className="small-label">
                     Model (advisor)
-                    <input list="gateloom-models" value={form.model} onChange={(e) => set('model', e.target.value)} placeholder="gpt-4o-mini" />
+                    <input list="gateloom-models" value={form.model} onChange={(e) => set('model', e.target.value)} placeholder="Click Discover or enter a real model ID" />
                   </label>
                   <label className="small-label">
                     Fast model (optional)

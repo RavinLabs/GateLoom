@@ -63,7 +63,7 @@ export const DEFAULT_SETTINGS: GateLoomSettings = {
   defaultWorkspace: 'github',
   providerPreset: 'openai',
   baseUrl: 'https://api.openai.com/v1',
-  model: 'gpt-4o-mini',
+  model: '',
   fastModel: '',
   strongModel: '',
 };
@@ -115,10 +115,11 @@ export function buildLlmOverride(
   const key = apiKey.trim();
   const configured = key.length > 0 || settings.baseUrl.trim().length > 0;
   if (!configured) return undefined;
-  const base = settings.model.trim() || 'gpt-4o-mini';
+  const base = settings.model.trim();
   const fast = settings.fastModel.trim() || base;
   const strong = settings.strongModel.trim() || base;
   const model = slotModelForEffort(settings, effort);
+  if (!model) return undefined;
   return {
     baseUrl: settings.baseUrl.trim(),
     model,

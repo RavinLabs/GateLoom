@@ -85,7 +85,6 @@ export function DiffPanel({ run }: { run: ScanRun }) {
               <h3>No patches needed</h3>
               <p>
                 This scan found <b>0 issues</b> in {run.summary.totalFiles} scanned file(s), so no automatic diff was generated.
-                Try opening a <code>cross-file-secret-leak</code> scan from <b>Scan Runs</b> to inspect a full verified multi-file diff.
               </p>
             </>
           ) : (

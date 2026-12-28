@@ -195,7 +195,7 @@ export function slotModelForEffort(
   settings: { model: string; fastModel: string; strongModel: string },
   effort: Effort
 ): string {
-  const base = settings.model.trim() || 'gpt-4o-mini';
+  const base = settings.model.trim();
   const fast = settings.fastModel.trim() || base;
   const strong = settings.strongModel.trim() || base;
   return effort === 'minimal' || effort === 'low' ? fast : effort === 'medium' ? base : strong;
