@@ -117,7 +117,7 @@ npm start                      # Launches standalone GateLoom window + embedded 
 ```
 - **Background tray mode:** closing the window hides GateLoom to the system tray so SSE streams, MCP `/mcp`, and background work continue uninterrupted (`Quit GateLoom Completely` exits cleanly).
 - **Unsigned cross-OS packaging (`x64` & `arm64`):** Linux (`.deb`, `.rpm`, `.AppImage`), Windows (`.exe` NSIS + portable), macOS (`.dmg`, `.zip`) via [desktop/README.md](./desktop/README.md) and [`.github/workflows/desktop-release.yml`](./.github/workflows/desktop-release.yml).
-- **Terminal CLI/TUI integration:** `Help → Install "gateloom" CLI Command…` links `gateloom` to `~/.local/bin/gateloom` (and `.deb`/`.rpm` install scripts link `/usr/local/bin/gateloom`).
+- **Separate CLI/TUI install:** The Electron desktop installer is GUI-only and does **not** bundle or install the `gateloom` CLI/TUI. Install CLI + TUI separately via `server/` (see below).
 
 *(Rebuild frontend after edits: `cd web && npm install && npm run build`.)*
 

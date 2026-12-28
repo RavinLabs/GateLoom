@@ -13,46 +13,7 @@ let serverProc = null;
 let serverPort = 8787;
 let tray = null;
 let isQuitting = false;
-
-// CLI / TUI pass-through: if invoked from a terminal with CLI args (e.g.
-// `GateLoom --tui`, `GateLoom tui`, `GateLoom scan .`, `GateLoom --help`),
-// run the bundled CLI directly in this terminal without opening a GUI window.
-const CLI_COMMANDS = new Set(['tui', '--tui', 'scan', 'doctor', 'history', 'explain', 'mcp', 'help', '--help', '-h', '--version', '-v']);
-function getCliArgs() {
-  const args = process.argv.slice(app.isPackaged ? 1 : 2);
-  if (args.length === 0) return null;
-  if (CLI_COMMANDS.has(args[0])) return args;
-  return null;
-}
-
-function resolveCliEntry() {
-  if (app.isPackaged) return path.join(process.resourcesPath, 'server', 'dist', 'src', 'cli', 'index.js');
-  return path.resolve(__dirname, '..', 'server', 'dist', 'src', 'cli', 'index.js');
-}
-
-const cliArgs = getCliArgs();
-if (cliArgs) {
-  const cliEntry = resolveCliEntry();
-  const dataDir = app.isPackaged
-    ? path.join(app.getPath('userData'), 'data')
-    : path.resolve(__dirname, '..', 'server', 'data');
-  fs.mkdirSync(dataDir, { recursive: true });
-  const child = spawn(process.execPath, [cliEntry, ...cliArgs], {
-    stdio: 'inherit',
-    env: {
-      ...process.env,
-      ELECTRON_RUN_AS_NODE: '1',
-      GATELOOM_ALLOW_LOCAL_PATHS: '1',
-      GATELOOM_DATA_DIR: dataDir,
-    },
-  });
-  child.on('exit', (code) => process.exit(code ?? 0));
-  child.on('error', (err) => {
-    console.error(`GateLoom CLI error: ${err.message}`);
-    process.exit(1);
-  });
-  // Do not continue into GUI startup
-} else {
+{
 
 const singleLock = app.requestSingleInstanceLock();
 if (!singleLock) {
@@ -259,40 +220,8 @@ function buildMenu() {
       label: 'Help',
       submenu: [
         {
-          label: 'Install "gateloom" CLI Command…',
-          click: () => {
-            if (process.platform === 'win32') {
-              const winShim = app.isPackaged
-                ? path.join(process.resourcesPath, 'bin')
-                : path.join(__dirname, 'bin');
-              dialog.showMessageBox({
-                type: 'info',
-                title: 'Install GateLoom CLI',
-                message: 'Add this folder to your Windows PATH to run "gateloom" or "gateloom tui" in PowerShell / VS Code terminal:',
-                detail: winShim,
-              });
-              return;
-            }
-            const shim = app.isPackaged
-              ? path.join(process.resourcesPath, 'bin', 'gateloom')
-              : path.join(__dirname, 'bin', 'gateloom');
-            const destDir = path.join(app.getPath('home'), '.local', 'bin');
-            const dest = path.join(destDir, 'gateloom');
-            try {
-              fs.mkdirSync(destDir, { recursive: true });
-              fs.chmodSync(shim, 0o755);
-              if (fs.existsSync(dest) || fs.lstatSync(dest, { throwIfNoEntry: false })) fs.unlinkSync(dest);
-              fs.symlinkSync(shim, dest);
-              dialog.showMessageBox({
-                type: 'info',
-                title: 'GateLoom CLI Installed',
-                message: 'You can now run "gateloom" or "gateloom tui" in VS Code or any terminal.',
-                detail: `Linked: ${dest} -> ${shim}\n\nMake sure ~/.local/bin is in your PATH.`,
-              });
-            } catch (err) {
-              dialog.showErrorBox('Could not install CLI command', err instanceof Error ? err.message : String(err));
-            }
-          },
+          label: 'Standalone CLI / TUI Install Guide…',
+          click: () => shell.openExternal('https://github.com/RavinLabs/GateLoom#cli--tui-windows--linux--cmd--powershell--bash'),
         },
         { type: 'separator' },
         {

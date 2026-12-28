@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-test('desktop package.json defines valid NSIS, Linux, macOS, and icon config', () => {
+test('desktop package.json defines valid NSIS, Linux, macOS config decoupled from CLI/TUI', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.main, 'main.cjs');
   assert.equal(pkg.build.appId, 'com.ravinlabs.gateloom');
@@ -16,7 +16,11 @@ test('desktop package.json defines valid NSIS, Linux, macOS, and icon config', (
   assert.equal(pkg.build.nsis.allowToChangeInstallationDirectory, true);
   assert.equal(pkg.build.nsis.createDesktopShortcut, true);
   assert.equal(pkg.build.nsis.createStartMenuShortcut, true);
-  assert.equal(pkg.build.nsis.include, 'scripts/installer.nsh');
+  // Electron desktop installer stays strictly separate from standalone CLI/TUI.
+  assert.equal(pkg.build.nsis.include, undefined);
+  assert.equal(pkg.build.deb.afterInstall, undefined);
+  assert.equal(pkg.build.rpm.afterInstall, undefined);
+  assert.ok(!pkg.build.extraResources.some((r) => r.from === 'bin'), 'bin must not be bundled in desktop');
 });
 
 test('all referenced desktop assets and installer scripts exist and are non-empty', () => {
@@ -49,6 +53,7 @@ test('main.cjs and preload.cjs wire expected IPC channels cleanly', () => {
   }
   assert.ok(mainSrc.includes('contextIsolation: true'), 'contextIsolation enabled');
   assert.ok(mainSrc.includes('nodeIntegration: false'), 'nodeIntegration disabled');
+  assert.ok(!mainSrc.includes('CLI_COMMANDS'), 'CLI/TUI pass-through removed from Electron');
 });
 
 test('installer.nsh defines both customInstall and customUnInstall PATH hooks', () => {

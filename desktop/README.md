@@ -9,9 +9,9 @@ and embedded local GateLoom server — no separate UI implementation.
   - **Custom frameless title bar:** runs with `frame: false` and IPC window controls powering `web/src/components/TitleBar.tsx`. See [`docs/DESKTOP_AND_INSTALLERS.md`](../docs/DESKTOP_AND_INSTALLERS.md) for OS storage paths, permissions, and Windows NSIS details.
   - **Embedded server:** spawns bundled `server/dist/src/index.js` (`ELECTRON_RUN_AS_NODE=1`) on a free `127.0.0.1` port with `GATELOOM_ALLOW_LOCAL_PATHS=1`, `GATELOOM_STATIC_DIR`, and `GATELOOM_DATA_DIR` (`server/data` when unpacked; OS `userData/data` when packaged).
   - **System Tray background mode:** closing the window hides GateLoom to the tray so SSE streams, MCP `/mcp`, and background work keep running; `Quit GateLoom Completely` shuts down cleanly.
-  - **CLI/TUI pass-through:** launching with `tui`, `--tui`, `scan`, `doctor`, `history`, `explain`, `mcp`, `help`, `--help`, `-h`, `--version`, or `-v` runs `server/dist/src/cli/index.js` directly in the caller's terminal without opening a GUI window.
+  - **CLI/TUI separation:** Electron is strictly the GUI desktop app — it does **not** bundle, symlink, or add the standalone `gateloom` CLI/TUI to `PATH`. Install the terminal CLI/TUI separately from `server/`.
 - `preload.cjs` — Minimal secure `contextBridge` exposing `window.gateloomDesktop` (`pickFolder`, `openExternal`, `openDataDir`, `clearCache`, `onFolderPicked`).
-- `scripts/installer.nsh` — Custom Windows NSIS hooks to safely register/remove `$INSTDIR\resources\bin` on User/Machine `PATH` via PowerShell (never truncates long `PATH` values).
+- `scripts/installer.nsh` — Legacy optional Windows NSIS `PATH` helper (not wired into Electron packaging now that CLI/TUI installs separately).
 - `test/desktop.test.mjs` — Automated smoke tests verifying `package.json` build/NSIS config, assets/BMPs, `installer.nsh`, IPC channels, and Electron isolation (`npm test`).
 - `bin/gateloom` & `bin/gateloom.cmd` — Cross-OS terminal launchers (symlink-safe, work both packaged and unpacked, share `server/data` when unpacked).
 - `scripts/after-install.sh` & `scripts/after-remove.sh` — `.deb` / `.rpm` hooks to symlink and remove `/usr/local/bin/gateloom`.

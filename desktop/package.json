@@ -56,10 +56,6 @@
       {
         "from": "../web/dist",
         "to": "web/dist"
-      },
-      {
-        "from": "bin",
-        "to": "bin"
       }
     ],
     "asar": true,
@@ -83,14 +79,10 @@
       }
     },
     "deb": {
-      "depends": ["libgtk-3-0", "libnotify4", "libnss3", "libxss1", "libxtst6", "xdg-utils", "libatspi2.0-0", "libuuid1"],
-      "afterInstall": "scripts/after-install.sh",
-      "afterRemove": "scripts/after-remove.sh"
+      "depends": ["libgtk-3-0", "libnotify4", "libnss3", "libxss1", "libxtst6", "xdg-utils", "libatspi2.0-0", "libuuid1"]
     },
     "rpm": {
-      "depends": ["gtk3", "libnotify", "nss", "libXScrnSaver", "libXtst", "xdg-utils", "at-spi2-core", "libuuid"],
-      "afterInstall": "scripts/after-install.sh",
-      "afterRemove": "scripts/after-remove.sh"
+      "depends": ["gtk3", "libnotify", "nss", "libXScrnSaver", "libXtst", "xdg-utils", "at-spi2-core", "libuuid"]
     },
     "win": {
       "icon": "assets/icon.ico",
@@ -113,8 +105,7 @@
       "uninstallerIcon": "assets/icon.ico",
       "installerHeaderIcon": "assets/icon.ico",
       "installerSidebar": "assets/installerSidebar.bmp",
-      "installerHeader": "assets/installerHeader.bmp",
-      "include": "scripts/installer.nsh"
+      "installerHeader": "assets/installerHeader.bmp"
     },
     "mac": {
       "category": "public.app-category.developer-tools",
