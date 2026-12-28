@@ -11,6 +11,7 @@ import {
 } from './api.ts';
 import { AgentSwarmPanel } from './components/AgentSwarmPanel.tsx';
 import { AuditPanel } from './components/AuditPanel.tsx';
+import { BottomDock } from './components/BottomDock.tsx';
 import { ComposerPanel } from './components/ComposerPanel.tsx';
 import { BlastRadiusGraph } from './components/BlastRadiusGraph.tsx';
 import { ChainList } from './components/ChainList.tsx';
@@ -43,6 +44,11 @@ export default function App() {
   const [view, setView] = useState<AppView>('overview');
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
   const [rightOpen, setRightOpen] = useState(true);
+  const [rightWidth, setRightWidth] = useState<number>(() => {
+    const saved = Number(localStorage.getItem('gateloom-rs-width'));
+    return Number.isFinite(saved) && saved >= 260 && saved <= 720 ? saved : 360;
+  });
+  const [resizing, setResizing] = useState(false);
   const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [settings, setSettings] = useState<GateLoomSettings>(() => loadSettings());
   const [llmKey, setLlmKey] = useState<string>(() => loadApiKey());
@@ -112,11 +118,25 @@ export default function App() {
     setView('findings');
   }
 
+  function handleRightWidthChange(next: number) {
+    const clamped = Math.max(260, Math.min(720, Math.round(next)));
+    setRightWidth(clamped);
+    try {
+      localStorage.setItem('gateloom-rs-width', String(clamped));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   return (
-    <div className={`layout ${rightOpen ? 'layout-right-open' : ''}`}>
+    <div
+      className={`layout ${rightOpen ? 'layout-right-open' : ''} ${resizing ? 'layout-resizing' : ''}`}
+      style={rightOpen ? ({ '--rs-width': `${rightWidth}px` } as React.CSSProperties) : undefined}
+    >
       <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} hasRun={run !== null} profileName={settings.profileName} rightOpen={rightOpen} onToggleRight={() => setRightOpen((v) => !v)} />
 
-      <main className="main">
+      <div className="center-col">
+        <main className="main">
         {view === 'composer' && (
           <ComposerPanel
             run={run}
@@ -204,11 +224,30 @@ export default function App() {
 
         {run && view === 'diff' && <DiffPanel run={run} />}
         {run && view === 'audit' && <AuditPanel run={run} />}
-      </main>
+        </main>
+
+        <BottomDock
+          run={run}
+          history={history}
+          llmOverride={buildLlmOverride(settings, llmKey)}
+          onRunLoaded={(r) => {
+            setRun(r);
+            setSelectedFindingId(null);
+            refreshHistory();
+          }}
+          onOpenScan={(scanId) => {
+            void openHistoryRun(scanId, false);
+          }}
+          onRefreshHistory={refreshHistory}
+        />
+      </div>
 
       <RightSidebar
         run={run}
         open={rightOpen}
+        width={rightWidth}
+        onWidthChange={handleRightWidthChange}
+        onResizingChange={setResizing}
         onClose={() => setRightOpen(false)}
         previewPath={previewPath}
         onSelectFile={setPreviewPath}

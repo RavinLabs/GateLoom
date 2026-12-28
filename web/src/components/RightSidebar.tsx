@@ -1,5 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
-import { FileCode2, FileText, FolderTree, Info, LayoutGrid, Plus, ShieldCheck, SquareTerminal, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  FileCode2,
+  FileText,
+  FolderTree,
+  Info,
+  LayoutGrid,
+  Maximize2,
+  Minimize2,
+  Plus,
+  ShieldCheck,
+  SquareTerminal,
+  X,
+} from 'lucide-react';
 import type { ScanRun } from '../api.ts';
 import type { AppView } from './Sidebar.tsx';
 import {
@@ -16,6 +28,9 @@ import './rightSidebar.css';
 interface RightSidebarProps {
   run: ScanRun | null;
   open: boolean;
+  width: number;
+  onWidthChange: (width: number) => void;
+  onResizingChange: (resizing: boolean) => void;
   onClose: () => void;
   previewPath: string | null;
   onSelectFile: (path: string) => void;
@@ -34,6 +49,9 @@ const RAIL: Array<{ tab: RsTab; label: string; icon: typeof FolderTree }> = [
 export function RightSidebar({
   run,
   open,
+  width,
+  onWidthChange,
+  onResizingChange,
   onClose,
   previewPath,
   onSelectFile,
@@ -42,6 +60,34 @@ export function RightSidebar({
 }: RightSidebarProps) {
   const [openTabs, setOpenTabs] = useState<RsTab[]>(['start']);
   const [activeTab, setActiveTab] = useState<RsTab>('start');
+  const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
+
+  useEffect(() => {
+    function onPointerMove(e: PointerEvent) {
+      if (!dragRef.current) return;
+      const delta = dragRef.current.startX - e.clientX;
+      onWidthChange(dragRef.current.startWidth + delta);
+    }
+    function onPointerUp() {
+      if (!dragRef.current) return;
+      dragRef.current = null;
+      onResizingChange(false);
+    }
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    };
+  }, [onWidthChange, onResizingChange]);
+
+  function startResize(e: React.PointerEvent<HTMLDivElement>) {
+    e.preventDefault();
+    dragRef.current = { startX: e.clientX, startWidth: width };
+    onResizingChange(true);
+  }
+
+  const isExpanded = width >= 520;
 
   const groups = useMemo(() => (run ? groupFilesByDirectory(run) : []), [run]);
   const counts = useMemo(() => (run ? findingCountByFile(run) : new Map<string, number>()), [run]);
@@ -105,26 +151,44 @@ export function RightSidebar({
 
   return (
     <>
-      <aside className="right-sidebar rs-slide-in" aria-label="Right sidebar">
-        <div className="rs-tabbar" role="tablist" aria-label="Sidebar tabs">
-          {openTabs.map((tab) => {
-            const meta = RAIL.find((r) => r.tab === tab);
-            const Icon = meta?.icon ?? LayoutGrid;
-            return (
-              <span key={tab} className={`rs-tab-chip ${activeTab === tab ? 'rs-tab-chip-active' : ''}`}>
-                <button className="rs-tab-main" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)}>
-                  <Icon size={13} /> {meta?.label ?? tab}
-                </button>
-                <button className="rs-tab-x" aria-label={`Close ${meta?.label ?? tab}`} onClick={() => closeTab(tab)}>
-                  <X size={12} />
-                </button>
-              </span>
-            );
-          })}
-          <button className="rs-tab-plus" title="Open Start" aria-label="Open Start" onClick={() => openSurface('start')}>
-            <Plus size={14} />
-          </button>
-        </div>
+      <div className="rs-dock-wrap">
+        <div
+          className="rs-resize-handle"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize side panel"
+          title="Drag to resize · Double-click to reset width"
+          onPointerDown={startResize}
+          onDoubleClick={() => onWidthChange(360)}
+        />
+        <aside className="right-sidebar rs-slide-in" aria-label="Right sidebar">
+          <div className="rs-tabbar" role="tablist" aria-label="Sidebar tabs">
+            {openTabs.map((tab) => {
+              const meta = RAIL.find((r) => r.tab === tab);
+              const Icon = meta?.icon ?? LayoutGrid;
+              return (
+                <span key={tab} className={`rs-tab-chip ${activeTab === tab ? 'rs-tab-chip-active' : ''}`}>
+                  <button className="rs-tab-main" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)}>
+                    <Icon size={13} /> {meta?.label ?? tab}
+                  </button>
+                  <button className="rs-tab-x" aria-label={`Close ${meta?.label ?? tab}`} onClick={() => closeTab(tab)}>
+                    <X size={12} />
+                  </button>
+                </span>
+              );
+            })}
+            <button className="rs-tab-plus" title="Open Start" aria-label="Open Start" onClick={() => openSurface('start')}>
+              <Plus size={14} />
+            </button>
+            <button
+              className="rs-tab-expand"
+              title={isExpanded ? 'Restore width (360px)' : 'Expand panel (560px)'}
+              aria-label={isExpanded ? 'Restore panel width' : 'Expand panel width'}
+              onClick={() => onWidthChange(isExpanded ? 360 : 560)}
+            >
+              {isExpanded ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+            </button>
+          </div>
 
         <div className="rs-body" key={activeTab}>
           {activeTab === 'start' && <RsStartPage run={run} onOpenSurface={openSurface} onOpenView={onOpenView} />}
@@ -233,6 +297,7 @@ export function RightSidebar({
           )}
         </div>
       </aside>
+      </div>
       {rail}
     </>
   );

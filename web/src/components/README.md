@@ -15,7 +15,8 @@ One component per file, props in, JSX out. No fetching inside components.
 | `HistoryPanel.tsx` | Past scans list; click reloads a full run |
 | `AgentSwarmPanel.tsx` | Agent tree (supervisor + subagents) with status/duration per agent |
 | `McpPanel.tsx` | Integrations view: MCP server config snippet + tool list |
-| `SettingsPanel.tsx` | Settings page: profile/general, provider presets + API key, model discovery/selection, data deletion |
+| `SettingsPanel.tsx` | Settings page: left section nav (Profile / AI Provider / Data) + right content pane, sticky save bar (`settings.css` alongside) |
+| `ModelsPreview.tsx` | Discovered-models preview list inside AI Provider settings; click to assign advisor/fast/strong |
 | `ComposerPanel.tsx` | Natural-language composer: chat transcript, workspace selector (GitHub/connected repos/local path), current-scan files, history, terminal log (`composer.css` alongside) |
 | `RightSidebar.tsx` | Docking right sidebar: closable tab strip (Start/Files/Preview/Terminal/Details), edge icon rail, collapse/expand with motion (`rightSidebar.css` alongside) |
 | `RsStartPage.tsx` | Right-sidebar Start surface: medallion + surface cards that open tabs or main views |
