@@ -24,6 +24,7 @@ import { McpPanel } from './components/McpPanel.tsx';
 import { SettingsPanel } from './components/SettingsPanel.tsx';
 import { Sidebar, type AppView } from './components/Sidebar.tsx';
 import type { RsTab } from './rightSidebarUtils.ts';
+import { useLiveEvents } from './useLiveEvents.ts';
 import {
   buildLlmOverride,
   clearSavedSettings,
@@ -56,6 +57,27 @@ export default function App() {
   const refreshHistory = useCallback(() => {
     fetchScans().then(setHistory).catch(() => { });
   }, []);
+
+  // Real-time SSE sync — updates history, Overview & active scan live with zero refresh
+  useLiveEvents({
+    onScanSaved: (item) => {
+      setHistory((prev) => [item, ...prev.filter((s) => s.id !== item.id)]);
+      setRun((prev) => {
+        if (!prev) {
+          fetchScan(item.id).then(setRun).catch(() => { });
+        }
+        return prev;
+      });
+    },
+    onScanDeleted: (id) => {
+      setHistory((prev) => prev.filter((s) => s.id !== id));
+      setRun((prev) => (prev?.id === id ? null : prev));
+    },
+    onScansCleared: () => {
+      setHistory([]);
+      setRun(null);
+    },
+  });
   useEffect(() => {
     fetchHealth().then(setHealth).catch(() => { });
     fetchScans()

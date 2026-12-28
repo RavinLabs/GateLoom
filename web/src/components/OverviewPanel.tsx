@@ -57,7 +57,7 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
         setActivity(null);
         setActivityError(e instanceof Error ? e.message : 'Connect GitHub to see activity.');
       });
-  }, [run.id]);
+  }, [run.id, history.length]);
   const s = run.summary;
   const activeChains = Math.max(0, s.crossFileChains - s.mitigatedChains);
   const sevCounts = {

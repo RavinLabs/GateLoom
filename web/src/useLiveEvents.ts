@@ -1,0 +1,64 @@
+import { useEffect, useState } from 'react';
+import type { ScanListItem } from './api.ts';
+
+export type LiveStatus = 'connecting' | 'connected' | 'reconnecting';
+
+interface LiveHandlers {
+  onScanSaved?: (item: ScanListItem) => void;
+  onScanDeleted?: (id: string) => void;
+  onScansCleared?: () => void;
+  onWorkspaceChanged?: () => void;
+}
+
+/**
+ * Subscribes to GateLoom's real-time Server-Sent Events stream (`/api/events`).
+ * Automatically reconnects on drop — zero manual refresh or polling required.
+ */
+export function useLiveEvents(handlers: LiveHandlers): LiveStatus {
+  const [status, setStatus] = useState<LiveStatus>('connecting');
+
+  useEffect(() => {
+    const es = new EventSource('/api/events');
+
+    es.addEventListener('connected', () => setStatus('connected'));
+    es.addEventListener('heartbeat', () => setStatus('connected'));
+
+    es.addEventListener('scan:saved', (ev) => {
+      try {
+        const item = JSON.parse((ev as MessageEvent).data) as ScanListItem;
+        handlers.onScanSaved?.(item);
+      } catch {
+        // ignore malformed event
+      }
+    });
+
+    es.addEventListener('scan:deleted', (ev) => {
+      try {
+        const data = JSON.parse((ev as MessageEvent).data) as { id?: string };
+        if (data.id) handlers.onScanDeleted?.(data.id);
+      } catch {
+        // ignore
+      }
+    });
+
+    es.addEventListener('scans:cleared', () => {
+      handlers.onScansCleared?.();
+    });
+
+    es.addEventListener('workspace:changed', () => {
+      handlers.onWorkspaceChanged?.();
+    });
+
+    es.onerror = () => {
+      setStatus('reconnecting');
+    };
+
+    return () => {
+      es.close();
+    };
+    // Handlers are wired via closures that only rely on stable React state setters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return status;
+}

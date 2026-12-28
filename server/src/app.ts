@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectConfigFiles } from './cli/collect.js';
 import { buildProviderConfigOverride, resolveProviderConfig } from './config.js';
+import { liveClientCount, subscribeEvents } from './events.js';
 import { fetchGitHubConfigs } from './github.js';
 import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.js';
 import { executeComposerMessage } from './composer/service.js';
@@ -27,8 +28,12 @@ app.get('/api/health', (_req, res) => {
     version: '0.1.0',
     llmMode: providerConfig.mode,
     llmModel: providerConfig.mode === 'live_llm' ? providerConfig.model : 'none (deterministic fallback)',
+    liveClients: liveClientCount(),
     disclaimer: HONEST_DISCLAIMER,
   });
+});
+app.get('/api/events', (_req, res) => {
+  subscribeEvents(res);
 });
 app.post('/api/github/validate', async (req, res) => {
   try {
