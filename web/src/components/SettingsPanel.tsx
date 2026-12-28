@@ -3,7 +3,6 @@ import { Blocks, CheckCircle2, GitBranch, KeyRound, Loader2, Radar, Trash2, User
 import { discoverLlmModels, testLlmConnection } from '../api.ts';
 import { PROVIDER_PRESETS, type DefaultWorkspace, type GateLoomSettings, type ThemeId } from '../settings.ts';
 import { CustomSelect } from './CustomSelect.tsx';
-import { ModelCombobox } from './ModelCombobox.tsx';
 import { GitHubSettings } from './GitHubSettings.tsx';
 import { McpPanel } from './McpPanel.tsx';
 import { ModelsPreview } from './ModelsPreview.tsx';
@@ -184,39 +183,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
                     {busy === 'test' ? <Loader2 size={14} /> : <CheckCircle2 size={14} />} Test connection
                   </button>
                 </div>
-                <div className="settings-grid" style={{ marginTop: 12 }}>
-                  <label className="small-label">
-                    Model (advisor)
-                    <ModelCombobox
-                      value={form.model}
-                      options={models}
-                      ariaLabel="Model (advisor)"
-                      placeholder="Click Discover or enter a real model ID"
-                      onChange={(v) => set('model', v)}
-                    />
-                  </label>
-                  <label className="small-label">
-                    Fast model (optional)
-                    <ModelCombobox
-                      value={form.fastModel}
-                      options={models}
-                      ariaLabel="Fast model (optional)"
-                      placeholder="Defaults to Model"
-                      onChange={(v) => set('fastModel', v)}
-                    />
-                  </label>
-                  <label className="small-label">
-                    Strong model (optional)
-                    <ModelCombobox
-                      value={form.strongModel}
-                      options={models}
-                      ariaLabel="Strong model (optional)"
-                      placeholder="Defaults to Model"
-                      onChange={(v) => set('strongModel', v)}
-                    />
-                  </label>
-                </div>
-                <p className="muted">Discover fills the models preview on the right. Click a model to select it, or type any model id manually.</p>
+                <p className="muted" style={{ marginTop: 10 }}>Click <strong>Discover models</strong> to load live models in the preview panel on the right — select your default, fast, or strong model directly there.</p>
               </div>
               <ModelsPreview
                 models={models}
