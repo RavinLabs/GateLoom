@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.9.0](./changelog/v0.9.0.md)** (2026-12-28) — feat(security): enforce 0700/0600 local data permissions and add Open Data Folder / Clea
 - **[v0.8.0](./changelog/v0.8.0.md)** (2026-12-28) — feat(composer): add XSS-safe real-time streaming Markdown renderer
 - **[v0.7.0](./changelog/v0.7.0.md)** (2026-12-28) — feat(ui): add search box to ModelsPreview in Settings
 - **[v0.6.3](./changelog/v0.6.3.md)** (2026-12-28) — fix(ui): prevent Trajectory rows from shrinking vertically inside flex list
