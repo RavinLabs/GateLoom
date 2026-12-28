@@ -52,7 +52,9 @@ async function ghFetchJson<T>(url: string, token: string, init?: RequestInit): P
   if (res.status === 403) throw new GitHubApiError('GitHub refused request (403 — check token scope or rate limit).', 403);
   if (res.status === 404) throw new GitHubApiError('Repository or resource not found on GitHub (404).', 404);
   if (!res.ok) throw new GitHubApiError(`GitHub API error: HTTP ${res.status}`, res.status);
-  return (await res.json()) as T;
+  if (res.status === 204) return {} as T;
+  const text = await res.text();
+  return (text ? JSON.parse(text) : {}) as T;
 }
 export async function listPullRequests(
   token: string,

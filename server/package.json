@@ -13,6 +13,7 @@
     "dev": "tsc && node dist/src/index.js",
     "gate": "tsc && node dist/src/cli/index.js",
     "mcp": "node dist/src/mcp/server.js",
+    "pretest": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "test": "tsc && node --test \"dist/test/**/*.test.js\""
   },
   "dependencies": {
