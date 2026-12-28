@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+
+const mocks = vi.hoisted(() => ({
+  postComposer: vi.fn(async () => ({ reply: 'Node v22 · deterministic fallback', intent: { kind: 'doctor' } })),
+  discoverLlmModels: vi.fn(async () => ['gpt-5']),
+}));
+
+vi.mock('../src/api.ts', () => ({
+  postComposer: mocks.postComposer,
+  discoverLlmModels: mocks.discoverLlmModels,
+  fetchGhStatus: vi.fn(async () => ({ available: true, authenticated: false, detail: 'gh not authenticated' })),
+  fetchGhRepos: vi.fn(async () => []),
+  fetchScans: vi.fn(async () => []),
+  fetchScan: vi.fn(async () => {
+    throw new Error('nf');
+  }),
+  runScan: vi.fn(async () => {
+    throw new Error('no scan');
+  }),
+  fetchHealth: vi.fn(async () => ({ ok: true, llmMode: 'deterministic_fallback' })),
+  fetchOverviewStats: vi.fn(async () => null),
+  fetchGitHubActivity: vi.fn(async () => {
+    throw new Error('connect github');
+  }),
+  validateGitHubToken: vi.fn(async () => ({ login: 'octocat', id: 1 })),
+  listGitHubRepos: vi.fn(async () => []),
+  startGhLogin: vi.fn(async () => ({ started: false, detail: 'already' })),
+  fetchGitHubPulls: vi.fn(async () => []),
+  fetchGitHubWorkflowRuns: vi.fn(async () => []),
+  fetchGitHubWorkflows: vi.fn(async () => []),
+  getPullRequestFiles: vi.fn(async () => []),
+  rerunGitHubAction: vi.fn(async () => {}),
+  dispatchGitHubWorkflow: vi.fn(async () => {}),
+  clearScans: vi.fn(async () => 0),
+  deleteScan: vi.fn(async () => {}),
+  testLlmConnection: vi.fn(async () => ({ modelCount: 1 })),
+  fetchWorkspaceStatus: vi.fn(async () => ({ localEnabled: false, projects: [] })),
+  fetchWorkspaceTree: vi.fn(async () => ({ root: '/tmp', truncated: false, entries: 0, tree: [] })),
+  fetchWorkspaceFile: vi.fn(async () => ({ root: '/tmp', path: 'x', size: 1, lines: 1, content: 'x' })),
+  addWorkspaceProject: vi.fn(async () => ({ project: { id: 'p', title: 'P', path: '/tmp', available: true }, projects: [] })),
+  removeWorkspaceProject: vi.fn(async () => []),
+}));
+
+import { BottomDock } from '../src/components/BottomDock.tsx';
+import { ContextPanel } from '../src/components/ContextPanel.tsx';
+import { TrajectoryView } from '../src/components/TrajectoryView.tsx';
+import { ComposerPanel } from '../src/components/ComposerPanel.tsx';
+import { DEFAULT_SETTINGS } from '../src/settings.ts';
+import type { ScanRun } from '../src/api.ts';
+
+function fakeRun(partial: Partial<ScanRun> = {}): ScanRun {
+  return {
+    id: 'comp3',
+    sourceType: 'github',
+    sourceRef: 'https://github.com/o/r',
+    llmMode: 'deterministic_fallback',
+    createdAt: '2026-12-28T00:00:00.000Z',
+    completedAt: '2026-12-28T00:00:01.000Z',
+    files: [{ path: 'Dockerfile', kind: 'dockerfile', content: 'FROM node\n', syntaxValid: true }],
+    findings: [
+      { id: 'DF-001:Dockerfile:2', ruleId: 'DF-001', severity: 'high', filePath: 'Dockerfile', line: 2, snippet: 'USER root', title: 'Runs as root', description: 'd', status: 'open', remediationHint: 'fix' },
+    ] as ScanRun['findings'],
+    chains: [],
+    graph: { nodes: [], edges: [] },
+    patchAttempts: [],
+    agents: [
+      { id: 'supervisor-1', name: 'supervisor', status: 'completed', startedAt: '2026-12-28T00:00:00.000Z', durationMs: 5, summary: 'done' },
+      { id: 'scanner:Dockerfile-2', name: 'scanner:Dockerfile', parentId: 'supervisor-1', status: 'completed', startedAt: '2026-12-28T00:00:00.000Z', durationMs: 2, summary: 'scan Dockerfile' },
+    ],
+    combinedDiff: '',
+    auditTrail: [
+      { seq: 1, timestamp: '2026-12-28T00:00:00.000Z', stage: 'ingest', actor: 'ingestor', message: 'loaded', prevHash: '0', hash: 'abc' },
+    ],
+    auditChainValid: true,
+    summary: {
+      totalFiles: 1, totalFindings: 1, suppressedByContext: 0, fixedVerified: 0,
+      manualReview: 0, openFindings: 1, crossFileChains: 0, mitigatedChains: 0,
+      checksPerformed: [], disclaimer: 'd',
+    },
+    ...partial,
+  } as ScanRun;
+}
+
+if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+describe('BottomDock', () => {
+  it('renders tab bar and toggles open on tab click', () => {
+    render(<BottomDock run={fakeRun()} onRunLoaded={vi.fn()} onRefreshHistory={vi.fn()} />);
+    fireEvent.click(screen.getByText(/Terminal/));
+    expect(screen.getByText(/Trace/)).toBeTruthy();
+  });
+});
+
+describe('ContextPanel', () => {
+  it('renders estimated usage for a run', () => {
+    render(<ContextPanel run={fakeRun()} messageCount={2} messageChars={40} />);
+    expect(screen.getAllByText(/Config files|context/i).length).toBeGreaterThan(0);
+  });
+
+  it('renders empty state with null run', () => {
+    render(<ContextPanel run={null} />);
+    expect(screen.getAllByText(/context/i).length).toBeGreaterThan(0);
+  });
+});
+
+describe('TrajectoryView', () => {
+  it('lists agent events for a run and empty state for null', () => {
+    const { rerender } = render(<TrajectoryView run={fakeRun()} />);
+    expect(screen.getByText(/supervisor/)).toBeTruthy();
+    rerender(<TrajectoryView run={null} />);
+    expect(screen.getByText(/No trajectory|run a scan|No scan/i)).toBeTruthy();
+  });
+});
+
+describe('ComposerPanel send flow (mocked composer API)', () => {
+  it('sends a doctor message and renders the reply', async () => {
+    render(
+      <ComposerPanel
+        run={null}
+        history={[]}
+        settings={{ ...DEFAULT_SETTINGS }}
+        llmKey=""
+        onSelectModel={vi.fn()}
+        onRunLoaded={vi.fn()}
+        onOpenScan={vi.fn()}
+        onRefreshHistory={vi.fn()}
+        onScanFiles={async () => fakeRun()}
+      />
+    );
+    fireEvent.change(screen.getByLabelText('Composer message'), { target: { value: 'doctor' } });
+    fireEvent.click(screen.getByLabelText('Send'));
+    await waitFor(() => expect(screen.getByText(/deterministic fallback/)).toBeTruthy());
+    expect(mocks.postComposer).toHaveBeenCalled();
+  });
+});
