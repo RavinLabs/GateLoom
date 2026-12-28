@@ -24,8 +24,8 @@
 
 ## Known Limitations (Honest Scope)
 
-- No user authentication or multi-tenant isolation in v0.1 (designed for local use or stateless public demo).
-- Public demo persistence stores recent scan results in a local JSON file (`server/data/runs.json`); do not submit private secrets or internal proprietary configs to a shared public instance.
+- **Multi-tenant SQLite persistence:** `server/src/store.ts` persists scans in `gateloom.db` (built-in `node:sqlite`, WAL mode, `0700`/`0600` POSIX modes) scoped by validated `tenant_id` (`X-GateLoom-Tenant` header, defaulting to `default`). Tenants cannot read, delete, clear, or evict one another's runs. Legacy `runs.json` migrates automatically on first startup.
+- **No user authentication in v0.x:** While scan storage is tenant-isolated by `X-GateLoom-Tenant`, add an external auth/SSO gateway before exposing multi-user accounts on a shared public deployment.
 - Passing Gateloom's patch re-verification proves only: valid YAML/Dockerfile syntax, targeted rule cleared, and zero new configured rule regressions. It does **not** guarantee runtime correctness or full system security.
 
 ## Reporting a Vulnerability

@@ -21,8 +21,10 @@ test('RunStore save/list/get/remove/clear round-trip', async () => {
   assert.equal(listed[0].sessionId, 'sess-store');
   assert.equal(store.get('store-test-1')?.sessionId, 'sess-store');
 
-  // persisted to disk under the temp cwd
-  assert.ok(fs.existsSync(path.join(tmpRoot, 'data', 'runs.json')));
+  // persisted to SQLite database under the temp cwd
+  assert.equal(store.backend(), 'sqlite');
+  assert.ok(fs.existsSync(path.join(tmpRoot, 'data', 'gateloom.db')));
+  assert.ok(store.storageBytes() > 0);
 
   assert.equal(store.remove('store-test-1'), true);
   assert.equal(store.remove('store-test-1'), false);

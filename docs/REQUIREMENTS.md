@@ -3,7 +3,7 @@
 ## 1. Mandatory Hackathon Deliverables
 
 - [ ] **Working Build & Live Deployment:** Public URL where judges can run real scans on any public GitHub repo URL, their connected GitHub repos, a local workspace (local server), or pasted config files.
-- [ ] **Source Code / Repository Access:** Fresh public GitHub repo created inside Dec 28–31, 2026 with modular Rust + React code, automated tests, and full third-party disclosures.
+- [ ] **Source Code / Repository Access:** Fresh public GitHub repo created inside Dec 28–31, 2026 with modular TypeScript/Node 22 + React code, automated tests, and full third-party disclosures.
 - [ ] **Technical Walkthrough Video:** 2–3 minute end-to-end demo showing: real config scan → blast-radius graph → deterministic context rule handling a benign case → Patch & Re-Verify loop (including a real pass/retry proof) → downloadable `git diff` & SHA-256 receipt.
 - [ ] **Architecture & Setup Summary:** Clear `README.md` + Devpost write-up detailing design, rule set, LLM/fallback handling, security boundaries, and local/Docker setup.
 
@@ -13,7 +13,7 @@
 
 | Criterion | Weight | How Gateloom Satisfies It |
 | :--- | :---: | :--- |
-| **Technical Architecture** | **35%** | Concurrent Rust/Tokio 4-agent pipeline, deterministic YAML/Dockerfile parsers & rule engine, bounded patch/re-verify retry loop, SQLite persistence, SSE live stream, SHA-256 audit chain. |
+| **Technical Architecture** | **35%** | Concurrent Node 22 multi-agent pipeline, deterministic YAML/Dockerfile parsers & rule engine, bounded patch/re-verify retry loop, multi-tenant SQLite (`node:sqlite`, WAL mode) persistence, SSE live stream, SHA-256 audit chain, Origin guard & rate limiter. |
 | **Innovation** | **25%** | Closed-loop **Detect → Challenge False Positives → Patch → Re-Parse & Re-Verify** combined with an interactive **permission & exposure blast-radius graph** (never trusts raw LLM output). |
 | **Real-World Utility** | **25%** | Zero institutional partnerships needed. Works **today** on real public GitHub repos, `Dockerfile`, `docker-compose.yml`, and `.github/workflows/*.yml`, producing ready-to-apply `git diff` patches. |
 | **Execution & Demo** | **15%** | Zero signup friction, real GitHub repo/local workspace scan in seconds, React Flow blast-radius graph, live agent trace (swarm panel + audit), clear Before → After proof, downloadable diff & audit JSON. |

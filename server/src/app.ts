@@ -24,7 +24,7 @@ import {
 } from './middleware.js';
 import type { ProviderConfig } from './config.js';
 import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
-import { RunStore } from './store.js';
+import { resolveTenantId, RunStore } from './store.js';
 import type { ScannedFileInput } from './types.js';
 export const app = express();
 const store = new RunStore();
@@ -49,6 +49,7 @@ app.get('/api/health', (_req, res) => {
     llmMode: providerConfig.mode,
     llmModel: providerConfig.mode === 'live_llm' ? providerConfig.model : 'none (deterministic fallback)',
     liveClients: liveClientCount(),
+    storageBackend: store.backend(),
     disclaimer: HONEST_DISCLAIMER,
   });
 });
@@ -83,11 +84,11 @@ app.get('/api/github/repos', async (req, res) => {
     res.status(status).json({ error: err instanceof Error ? err.message : 'GitHub repo list failed' });
   }
 });
-app.get('/api/scans', (_req, res) => {
-  res.json(store.list());
+app.get('/api/scans', (req, res) => {
+  res.json(store.list(resolveTenantId(req.header('x-gateloom-tenant'))));
 });
-app.get('/api/overview/stats', (_req, res) => {
-  const list = store.list();
+app.get('/api/overview/stats', (req, res) => {
+  const list = store.list(resolveTenantId(req.header('x-gateloom-tenant')));
   const now = new Date();
   const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const thisMonthScans = list.filter((s) => s.createdAt.startsWith(monthPrefix));
@@ -97,14 +98,7 @@ app.get('/api/overview/stats', (_req, res) => {
   const totalManual = list.reduce((sum, s) => sum + s.summary.manualReview, 0);
   const monthFindings = thisMonthScans.reduce((sum, s) => sum + s.summary.totalFindings, 0);
   const monthFixed = thisMonthScans.reduce((sum, s) => sum + s.summary.fixedVerified, 0);
-  let storageBytes = 0;
-  try {
-    const dataDir = path.resolve(process.env.GATELOOM_DATA_DIR || path.join(process.cwd(), 'data'));
-    const runsFile = path.join(dataDir, 'runs.json');
-    if (fs.existsSync(runsFile)) storageBytes = fs.statSync(runsFile).size;
-  } catch {
-    storageBytes = 0;
-  }
+  const storageBytes = store.storageBytes();
   const trend = list
     .slice(0, 14)
     .reverse()
@@ -126,6 +120,7 @@ app.get('/api/overview/stats', (_req, res) => {
     monthFindings,
     monthFixed,
     storageBytes,
+    storageBackend: store.backend(),
     maxStoredScans: 30,
     mcp: {
       enabled: true,
@@ -135,12 +130,12 @@ app.get('/api/overview/stats', (_req, res) => {
     trend,
   });
 });
-app.delete('/api/scans', (_req, res) => {
-  const removed = store.clear();
+app.delete('/api/scans', (req, res) => {
+  const removed = store.clear(resolveTenantId(req.header('x-gateloom-tenant')));
   res.json({ ok: true, removed });
 });
 app.delete('/api/scans/:id', (req, res) => {
-  const removed = store.remove(req.params.id);
+  const removed = store.remove(req.params.id, resolveTenantId(req.header('x-gateloom-tenant')));
   if (!removed) {
     res.status(404).json({ error: 'Scan run not found' });
     return;
@@ -339,7 +334,7 @@ app.post('/api/scans', async (req, res) => {
       return;
     }
     const run = await executeScanPipeline(sourceType, sourceRef, inputs, buildProviderConfigOverride(providerConfig, body.llm), { sessionId: body.sessionId });
-    store.save(run);
+    store.save(run, resolveTenantId(req.header('x-gateloom-tenant')));
     res.status(201).json(run);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Scan failed';
@@ -347,7 +342,7 @@ app.post('/api/scans', async (req, res) => {
   }
 });
 app.get('/api/scans/:id', (req, res) => {
-  const run = store.get(req.params.id);
+  const run = store.get(req.params.id, resolveTenantId(req.header('x-gateloom-tenant')));
   if (!run) {
     res.status(404).json({ error: 'Scan run not found' });
     return;
@@ -355,7 +350,7 @@ app.get('/api/scans/:id', (req, res) => {
   res.json(run);
 });
 app.get('/api/scans/:id/diff', (req, res) => {
-  const run = store.get(req.params.id);
+  const run = store.get(req.params.id, resolveTenantId(req.header('x-gateloom-tenant')));
   if (!run) {
     res.status(404).json({ error: 'Scan run not found' });
     return;
@@ -365,7 +360,7 @@ app.get('/api/scans/:id/diff', (req, res) => {
   res.send(run.combinedDiff || '# No auto-applied verified patches for this scan.\n');
 });
 app.get('/api/scans/:id/audit', (req, res) => {
-  const run = store.get(req.params.id);
+  const run = store.get(req.params.id, resolveTenantId(req.header('x-gateloom-tenant')));
   if (!run) {
     res.status(404).json({ error: 'Scan run not found' });
     return;

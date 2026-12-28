@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: gateloom
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "8787"
+      - key: GATELOOM_DATA_DIR
+        value: /app/data
+      - key: GATELOOM_RATE_LIMIT_PER_MIN
+        value: "120"
+      - key: GATELOOM_ALLOWED_ORIGINS
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+    disk:
+      name: gateloom-data
+      mountPath: /app/data
+      sizeGB: 1
