@@ -1,27 +1,24 @@
 import { useState } from 'react';
-import { FolderOpen, GitBranch, KeyRound, FileCode2, Play } from 'lucide-react';
+import { FolderOpen, GitBranch, KeyRound } from 'lucide-react';
 import {
   listGitHubRepos,
   validateGitHubToken,
-  type DemoSummary,
   type GitHubRepoSummary,
   type GitHubUser,
 } from '../api.ts';
 
-type WorkspaceMode = 'demo' | 'github' | 'mine' | 'local';
+type WorkspaceMode = 'github' | 'mine' | 'local' | 'paste';
 
 interface ScanInputProps {
-  demos: DemoSummary[];
   loading: boolean;
   error: string | null;
-  onDemo: (demoId: string) => void;
   onRepo: (repoUrl: string, token?: string) => void;
   onPaste: (files: Array<{ path: string; content: string }>) => void;
   onLocalPath: (path: string) => void;
 }
 
-export function ScanInput({ demos, loading, error, onDemo, onRepo, onPaste, onLocalPath }: ScanInputProps) {
-  const [mode, setMode] = useState<WorkspaceMode>('demo');
+export function ScanInput({ loading, error, onRepo, onPaste, onLocalPath }: ScanInputProps) {
+  const [mode, setMode] = useState<WorkspaceMode>('github');
   const [repoUrl, setRepoUrl] = useState('');
   const [showPaste, setShowPaste] = useState(false);
   const [wfText, setWfText] = useState('');
@@ -64,15 +61,15 @@ export function ScanInput({ demos, loading, error, onDemo, onRepo, onPaste, onLo
   }
 
   const tabs: Array<{ mode: WorkspaceMode; label: string }> = [
-    { mode: 'demo', label: 'Demo & Paste' },
     { mode: 'github', label: 'GitHub URL' },
     { mode: 'mine', label: 'My GitHub' },
     { mode: 'local', label: 'Local Path' },
+    { mode: 'paste', label: 'Paste Files' },
   ];
 
   return (
     <section className="card input-card">
-      <div className="demo-row" role="tablist" aria-label="Workspace">
+      <div className="tabs-row" role="tablist" aria-label="Workspace">
         {tabs.map((t) => (
           <button
             key={t.mode}
@@ -83,48 +80,6 @@ export function ScanInput({ demos, loading, error, onDemo, onRepo, onPaste, onLo
           </button>
         ))}
       </div>
-
-      {mode === 'demo' && (
-        <>
-          <div className="demo-row">
-            <span className="label">1-Click Demos:</span>
-            {demos.map((d) => (
-              <button key={d.id} className="btn btn-demo" disabled={loading} onClick={() => onDemo(d.id)} title={d.tagline}>
-                <Play size={14} /> {d.name}
-              </button>
-            ))}
-            <button className="btn btn-ghost" onClick={() => setShowPaste((v) => !v)}>
-              <FileCode2 size={14} /> {showPaste ? 'Hide Paste' : 'Paste Files'}
-            </button>
-          </div>
-          {showPaste && (
-            <div className="paste-grid">
-              <div>
-                <label className="small-label">.github/workflows/ci.yml</label>
-                <textarea rows={7} placeholder="Paste GitHub Actions workflow YAML..." value={wfText} onChange={(e) => setWfText(e.target.value)} />
-              </div>
-              <div>
-                <label className="small-label">Dockerfile</label>
-                <textarea rows={7} placeholder="Paste Dockerfile..." value={dfText} onChange={(e) => setDfText(e.target.value)} />
-              </div>
-              <div className="paste-actions">
-                <button
-                  className="btn btn-primary"
-                  disabled={loading || (!wfText.trim() && !dfText.trim())}
-                  onClick={() => {
-                    const files: Array<{ path: string; content: string }> = [];
-                    if (wfText.trim()) files.push({ path: '.github/workflows/ci.yml', content: wfText });
-                    if (dfText.trim()) files.push({ path: 'Dockerfile', content: dfText });
-                    onPaste(files);
-                  }}
-                >
-                  Analyze Pasted Files
-                </button>
-              </div>
-            </div>
-          )}
-        </>
-      )}
 
       {mode === 'github' && (
         <form
@@ -231,9 +186,36 @@ export function ScanInput({ demos, loading, error, onDemo, onRepo, onPaste, onLo
             </button>
           </form>
           <p className="muted" style={{ marginTop: 8 }}>
-            Runs on the machine hosting this server. For a hosted demo server, use GitHub URL / My GitHub / Paste —
+            Runs on the machine hosting this server. For a hosted server, use GitHub URL / My GitHub / Paste —
             or use the CLI/MCP server locally, which scan your disk directly.
           </p>
+        </div>
+      )}
+
+      {mode === 'paste' && (
+        <div className="paste-grid">
+          <div>
+            <label className="small-label">.github/workflows/ci.yml</label>
+            <textarea rows={7} placeholder="Paste GitHub Actions workflow YAML..." value={wfText} onChange={(e) => setWfText(e.target.value)} />
+          </div>
+          <div>
+            <label className="small-label">Dockerfile</label>
+            <textarea rows={7} placeholder="Paste Dockerfile..." value={dfText} onChange={(e) => setDfText(e.target.value)} />
+          </div>
+          <div className="paste-actions">
+            <button
+              className="btn btn-primary"
+              disabled={loading || (!wfText.trim() && !dfText.trim())}
+              onClick={() => {
+                const files: Array<{ path: string; content: string }> = [];
+                if (wfText.trim()) files.push({ path: '.github/workflows/ci.yml', content: wfText });
+                if (dfText.trim()) files.push({ path: 'Dockerfile', content: dfText });
+                onPaste(files);
+              }}
+            >
+              Analyze Pasted Files
+            </button>
+          </div>
         </div>
       )}
 

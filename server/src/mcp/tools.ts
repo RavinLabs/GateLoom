@@ -1,6 +1,5 @@
 import { collectConfigFiles } from '../cli/collect.js';
 import { resolveProviderConfig } from '../config.js';
-import { DEMO_PRESETS } from '../demos.js';
 import { fetchGitHubConfigs } from '../github.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { RunStore } from '../store.js';
@@ -15,19 +14,6 @@ export interface McpToolDefinition {
 }
 
 export const MCP_TOOLS: McpToolDefinition[] = [
-  {
-    name: 'gateloom_scan_demo',
-    description: 'Run a GateLoom scan on a built-in demo preset and return findings, chains and verified patch summary.',
-    inputSchema: {
-      type: 'object',
-      properties: { demoId: { type: 'string', description: 'Demo preset id (see gateloom_list_demos).' } },
-    },
-  },
-  {
-    name: 'gateloom_list_demos',
-    description: 'List built-in GateLoom demo presets.',
-    inputSchema: { type: 'object', properties: {} },
-  },
   {
     name: 'gateloom_scan_repo',
     description:
@@ -111,14 +97,6 @@ function argString(args: Record<string, unknown>, key: string): string {
 export async function callTool(name: string, rawArgs: unknown): Promise<unknown> {
   const args = (rawArgs ?? {}) as Record<string, unknown>;
   switch (name) {
-    case 'gateloom_list_demos':
-      return DEMO_PRESETS.map((d) => ({ id: d.id, name: d.name, tagline: d.tagline }));
-    case 'gateloom_scan_demo': {
-      const demoId = typeof args.demoId === 'string' && args.demoId ? args.demoId : DEMO_PRESETS[0].id;
-      const preset = DEMO_PRESETS.find((d) => d.id === demoId);
-      if (!preset) throw new Error(`Unknown demo "${demoId}". Call gateloom_list_demos first.`);
-      return runAndStore(preset.id, preset.files);
-    }
     case 'gateloom_scan_repo': {
       const repoUrl = argString(args, 'repoUrl');
       const token = typeof args.githubToken === 'string' && args.githubToken ? args.githubToken : undefined;

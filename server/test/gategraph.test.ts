@@ -22,7 +22,7 @@ test('yaml AST LineCounter produces exact line numbers for workflow findings', (
 
 test('cross-file demo detects CF-001, CF-002, suppresses dev localhost DB port, and marks digests/SHAs manual_review', async () => {
   const preset = DEMO_PRESETS[0];
-  const run = await executeScanPipeline('demo', preset.id, preset.files);
+  const run = await executeScanPipeline('paste', preset.id, preset.files);
 
   assert.equal(run.auditChainValid, true);
   assert.equal(run.llmMode, 'deterministic_fallback');
@@ -60,7 +60,7 @@ test('cross-file demo detects CF-001, CF-002, suppresses dev localhost DB port, 
 
 test('injection demo detects CF-003 and public DB port DC-004', async () => {
   const preset = DEMO_PRESETS[1];
-  const run = await executeScanPipeline('demo', preset.id, preset.files);
+  const run = await executeScanPipeline('paste', preset.id, preset.files);
 
   const cf003 = run.chains.find((c) => c.chainId === 'CF-003');
   assert.ok(cf003, 'expected CF-003 script injection chain');
@@ -74,7 +74,7 @@ test('injection demo detects CF-003 and public DB port DC-004', async () => {
 });
 
 test('audit chain detects tampering', async () => {
-  const run = await executeScanPipeline('demo', DEMO_PRESETS[0].id, DEMO_PRESETS[0].files);
+  const run = await executeScanPipeline('paste', DEMO_PRESETS[0].id, DEMO_PRESETS[0].files);
   assert.equal(verifyAuditChain(run.auditTrail), true);
 
   const tampered = run.auditTrail.map((e, i) => (i === 0 ? { ...e, message: 'tampered' } : e));

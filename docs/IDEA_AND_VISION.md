@@ -33,7 +33,7 @@ During planning (Dec 28), we critically reviewed **Ripple AI** (cross-system wor
 
 - **Individual Developers & Students (B2C / OSS):** Check a repo before pushing or deploying so you don't leak tokens or expose containers.
 - **Startups & Engineering Teams (B2B):** Audit CI/CD pipelines and Docker setups continuously and download clean, verified `git diff` patches ready for pull requests.
-- **Hackathon Judges (Demo UX):** Click one of 3 pre-loaded real-world buggy configs **or** paste any public GitHub repo URL right now with zero signup.
+- **Hackathon Judges:** Paste any real public GitHub repo URL (or connect GitHub / give a local workspace path) and run a real scan with zero signup.
 
 ---
 

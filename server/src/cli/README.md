@@ -5,8 +5,7 @@ Windows Terminal) and Linux (bash) — no shell-specific scripts anywhere.
 
 ## Commands
 ```
-gateloom scan <path|https://github.com/o/r|demo:<id>> [--server <url>] [--json] [--tui]
-gateloom demos [--json]
+gateloom scan <path|https://github.com/o/r> [--server <url>] [--json] [--tui]
 gateloom history [--limit <n>] [--server <url>] [--json]
 gateloom show <scan-id> [--server <url>] [--json]
 gateloom export <diff|audit> <scan-id> -o <file> [--server <url>]

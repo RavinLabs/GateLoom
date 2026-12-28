@@ -12,10 +12,8 @@ const CONFIG_SNIPPET = `{
 }`;
 
 const TOOLS = [
-  'gateloom_scan_demo — scan a built-in demo preset',
   'gateloom_scan_repo — scan a GitHub repo (public or private with token)',
   'gateloom_scan_local — scan a local workspace path on this machine',
-  'gateloom_list_demos — list demo presets',
   'gateloom_list_scans / gateloom_get_scan — read stored scans',
   'gateloom_doctor — runtime + provider status',
 ];
@@ -39,7 +37,7 @@ export function McpPanel() {
         <h2><Blocks size={18} /> MCP Server — connect GateLoom to your AI client</h2>
         <p className="muted">
           GateLoom ships an MCP server over stdio. Any MCP client can then call GateLoom tools directly:
-          scan a local workspace, a GitHub repo, or a demo — and get findings, chains, agents, and the verified diff back as structured output.
+          scan a local workspace or a GitHub repo — and get findings, chains, agents, and the verified diff back as structured output.
         </p>
         <pre className="diff-box">{CONFIG_SNIPPET}</pre>
         <div className="downloads" style={{ marginTop: 10 }}>

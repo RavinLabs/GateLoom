@@ -127,7 +127,7 @@ export interface VerificationSummary {
 
 export interface ScanRun {
   id: string;
-  sourceType: 'demo' | 'paste' | 'github';
+  sourceType: 'local' | 'paste' | 'github';
   sourceRef: string;
   llmMode: LlmMode;
   status: 'completed' | 'failed';

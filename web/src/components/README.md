@@ -5,7 +5,7 @@ One component per file, props in, JSX out. No fetching inside components.
 | File | Responsibility |
 |---|---|
 | `Sidebar.tsx` | App shell navigation (Overview/Findings/Graph/Diff/Audit/History) + LLM-mode badge |
-| `ScanInput.tsx` | Demo presets, repo URL form, paste-files form, error box |
+| `ScanInput.tsx` | Workspace tabs: GitHub URL / My GitHub (token + repo picker) / Local Path / Paste Files |
 | `KpiGrid.tsx` | Summary KPI cards for a completed run |
 | `ChainList.tsx` | Cross-file risk chains + diff/audit download links |
 | `BlastRadiusGraph.tsx` | React Flow rendering; finding nodes clickable → opens Findings |

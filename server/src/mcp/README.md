@@ -13,8 +13,6 @@ Then point your MCP client at: `node /absolute/path/to/Gateloom/server/dist/src/
 ## Tools
 | Tool | Purpose |
 |---|---|
-| `gateloom_list_demos` | List built-in demo presets |
-| `gateloom_scan_demo` | Scan a demo preset |
 | `gateloom_scan_repo` | Fetch configs from a GitHub repo (public or token/private) and scan |
 | `gateloom_scan_local` | Scan a local workspace path on this machine |
 | `gateloom_list_scans` / `gateloom_get_scan` | Read stored scan history |

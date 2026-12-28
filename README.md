@@ -78,10 +78,10 @@
 
 | Check | Command | Result |
 | :--- | :--- | :--- |
-| **Unit & Integration Tests** | `cd server && npm test` | **`5 / 5` passed** (`159.7ms`) |
-| **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded (`2.09s`, 0 errors) |
+| **Unit & Integration Tests** | `cd server && npm test` | **`17 / 17` passed** (rules, patch verify/retry, providers, config, CLI args/collect, MCP stdio conversation) |
+| **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded, 0 errors |
 | **SVG Asset Validation** | XML parse (`assets/*.svg`, `web/dist/logo.svg`) | **4 / 4 valid SVGs** (`logo.svg` live `HTTP 200`) |
-| **Demo Scan (`cross-file-secret-leak`)** | `POST /api/scans` | `chains: 2` (`2 mitigated`), `fixed: 7`, `manual: 4`, `suppressed: 1`, `auditChainValid: true` |
+| **Live Real-Repo Scans** | `POST /api/scans` with real GitHub URLs | `RavinLabs/GateLoom`: 1 file, 0 findings (clean Dockerfile), audit valid · `facebook/react`: 6 workflow files, 0 findings, audit valid. Detection of misconfigurations is covered by the automated test fixtures (chains, verified fixes, manual-review paths). |
 
 ---
 
@@ -108,8 +108,8 @@ One Node codebase, no shell-specific scripts. Local mode runs the full pipeline 
 
 ```bash
 cd server && npm install && npm run gate -- --help
-node dist/src/cli/index.js scan <path|https://github.com/owner/repo|demo:cross-file-secret-leak> [--json] [--tui] [--server <url>]
-node dist/src/cli/index.js demos | history | show <id> | export diff <id> -o fix.diff | doctor | serve
+node dist/src/cli/index.js scan <path|https://github.com/owner/repo> [--json] [--tui] [--server <url>]
+node dist/src/cli/index.js history | show <id> | export diff <id> -o fix.diff | doctor | serve
 ```
 
 Exit codes: `0` ok · `1` open critical/high findings or runtime error · `2` usage error.
@@ -120,7 +120,7 @@ See [server/src/cli/README.md](./server/src/cli/README.md).
 ### MCP Server & GitHub Connect
 
 GateLoom also ships an **MCP server** (`cd server && npm run build && npm run mcp`) exposing
-`gateloom_scan_demo`, `gateloom_scan_repo`, `gateloom_scan_local`, `gateloom_list_scans`,
+`gateloom_scan_repo`, `gateloom_scan_local`, `gateloom_list_scans`,
 `gateloom_get_scan`, `gateloom_doctor` to any MCP client over stdio.
 In the web app, the **My GitHub** workspace tab connects with a read-only token (stored only in
 your browser session) to pick and scan your repositories including private ones; the **Local Path**
@@ -135,8 +135,8 @@ in-app Integrations view for client config.
 | Method & Endpoint | Description |
 | :--- | :--- |
 | `GET /api/health` | Health status, version, `llmMode`, and honest verification disclaimer |
-| `GET /api/demos` | Built-in demo presets (`cross-file-secret-leak`, `injection-and-public-db`) |
-| `POST /api/scans` | Run scan from `demoId`, public `repoUrl` (`github.com` only), or pasted `files[]` |
+| `POST /api/github/validate` / `GET /api/github/repos` | GitHub token validation + your repo list (token per-request, never stored) |
+| `POST /api/scans` | Run scan from GitHub `repoUrl` (+ optional token), opt-in `localPath`, or pasted `files[]` |
 | `GET /api/scans` | Recent scan history (`server/data/runs.json`) |
 | `GET /api/scans/:id` | Full run payload (chains, findings, graph, patch attempts, audit trail) |
 | `GET /api/scans/:id/diff` | Download combined unified **`git diff`** |

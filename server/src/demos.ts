@@ -1,3 +1,4 @@
+/** Test fixtures only — realistic misconfigured config sets used by the automated test suite. Not user-facing demo data. */
 import type { ScannedFileInput } from './types.js';
 
 export interface DemoPreset {

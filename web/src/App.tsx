@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import {
-  fetchDemos,
   fetchHealth,
   fetchScan,
   fetchScans,
   runScan,
-  type DemoSummary,
   type ScanListItem,
   type ScanRun,
 } from './api.ts';
@@ -24,7 +22,6 @@ import { Sidebar, type AppView } from './components/Sidebar.tsx';
 
 export default function App() {
   const [health, setHealth] = useState<{ ok: boolean; llmMode: string } | null>(null);
-  const [demos, setDemos] = useState<DemoSummary[]>([]);
   const [history, setHistory] = useState<ScanListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +35,6 @@ export default function App() {
 
   useEffect(() => {
     fetchHealth().then(setHealth).catch(() => {});
-    fetchDemos().then(setDemos).catch(() => {});
     refreshHistory();
   }, [refreshHistory]);
 
@@ -84,11 +80,9 @@ export default function App() {
 
       <main className="main">
         <ScanInput
-          demos={demos}
-          loading={loading}
+            loading={loading}
           error={error}
-          onDemo={(demoId) => execute({ demoId })}
-          onRepo={(repoUrl, token) => execute({ repoUrl, githubToken: token })}
+            onRepo={(repoUrl, token) => execute({ repoUrl, githubToken: token })}
           onPaste={(files) => execute({ files })}
           onLocalPath={(localPath) => execute({ localPath })}
         />
@@ -101,7 +95,7 @@ export default function App() {
 
         {view !== 'history' && view !== 'integrations' && !run && !loading && (
           <section className="empty-state">
-            <p>Click a demo preset above or paste any public GitHub repository URL to inspect cross-file risk chains, deterministic checks, and verified patches.</p>
+            <p>Enter a real GitHub repository URL, connect your GitHub, give a local workspace path, or paste config files to inspect cross-file risk chains, deterministic checks, and verified patches.</p>
           </section>
         )}
 

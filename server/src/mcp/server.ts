@@ -45,7 +45,7 @@ async function handle(req: RpcRequest): Promise<void> {
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'gateloom', version: '0.1.0' },
         instructions:
-          'GateLoom scans GitHub Actions workflows, Dockerfiles and docker-compose files for security misconfigurations, correlates cross-file risk chains, and returns verified patches. Start with gateloom_list_demos or gateloom_scan_local.',
+          'GateLoom scans GitHub Actions workflows, Dockerfiles and docker-compose files for security misconfigurations, correlates cross-file risk chains, and returns verified patches. Start with gateloom_scan_local or gateloom_scan_repo.',
       });
       return;
     }

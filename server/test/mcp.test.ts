@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +22,13 @@ interface RpcResponse {
   error?: { message: string };
 }
 
-async function rpcConversation(): Promise<RpcResponse[]> {
+function makeInsecureWorkspace(): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gateloom-mcp-'));
+  fs.writeFileSync(path.join(root, 'Dockerfile'), 'FROM node\nRUN chmod 777 /app\nCMD ["node", "index.js"]\n');
+  return root;
+}
+
+async function rpcConversation(workspacePath: string): Promise<RpcResponse[]> {
   const child = spawn(process.execPath, [serverJs], { stdio: ['pipe', 'pipe', 'pipe'] });
   child.stderr.resume();
 
@@ -28,7 +36,7 @@ async function rpcConversation(): Promise<RpcResponse[]> {
     { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } },
     { jsonrpc: '2.0', method: 'notifications/initialized' },
     { jsonrpc: '2.0', id: 2, method: 'tools/list' },
-    { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'gateloom_scan_demo', arguments: {} } },
+    { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'gateloom_scan_local', arguments: { path: workspacePath } } },
   ];
 
   const responses: RpcResponse[] = [];
@@ -58,8 +66,10 @@ async function rpcConversation(): Promise<RpcResponse[]> {
   return responses;
 }
 
-test('MCP stdio server: initialize, tools/list, tools/call scan_demo end-to-end', async () => {
-  const responses = await rpcConversation();
+test('MCP stdio server: initialize, tools/list, tools/call scan_local end-to-end', async () => {
+  const workspace = makeInsecureWorkspace();
+  const responses = await rpcConversation(workspace);
+  fs.rmSync(workspace, { recursive: true, force: true });
   assert.equal(responses.length, 3);
 
   const init = responses.find((r) => r.id === 1);
@@ -67,7 +77,6 @@ test('MCP stdio server: initialize, tools/list, tools/call scan_demo end-to-end'
 
   const list = responses.find((r) => r.id === 2);
   const toolNames = (list?.result?.tools ?? []).map((t) => t.name);
-  assert.ok(toolNames.includes('gateloom_scan_demo'));
   assert.ok(toolNames.includes('gateloom_scan_local'));
   assert.ok(toolNames.includes('gateloom_scan_repo'));
 

@@ -1,4 +1,4 @@
-export type CliCommand = 'scan' | 'demos' | 'history' | 'show' | 'export' | 'doctor' | 'serve' | 'help';
+export type CliCommand = 'scan' | 'history' | 'show' | 'export' | 'doctor' | 'serve' | 'help';
 
 export interface CliArgs {
   command: CliCommand;
@@ -20,13 +20,12 @@ export class CliUsageError extends Error {
   }
 }
 
-const COMMANDS: CliCommand[] = ['scan', 'demos', 'history', 'show', 'export', 'doctor', 'serve', 'help'];
+const COMMANDS: CliCommand[] = ['scan', 'history', 'show', 'export', 'doctor', 'serve', 'help'];
 
 export const USAGE = `GateLoom CLI — CI/CD & container security correlation
 
 Usage:
-  gateloom scan <path|github-url|demo:<id>> [--server <url>] [--json] [--tui]
-  gateloom demos [--json]
+  gateloom scan <path|github-url> [--server <url>] [--json] [--tui]
   gateloom history [--limit <n>] [--server <url>] [--json]
   gateloom show <scan-id> [--server <url>] [--json]
   gateloom export <diff|audit> <scan-id> -o <file> [--server <url>]

@@ -1,11 +1,3 @@
-export interface DemoSummary {
-  id: string;
-  name: string;
-  tagline: string;
-  fileCount: number;
-  files: Array<{ path: string; kind: string }>;
-}
-
 export interface Finding {
   id: string;
   ruleId: string;
@@ -121,11 +113,6 @@ export async function fetchHealth(): Promise<{ ok: boolean; llmMode: string }> {
   return res.json();
 }
 
-export async function fetchDemos(): Promise<DemoSummary[]> {
-  const res = await fetch('/api/demos');
-  return res.json();
-}
-
 export interface ScanListItem {
   id: string;
   sourceType: string;
@@ -180,7 +167,6 @@ export async function listGitHubRepos(token: string): Promise<GitHubRepoSummary[
 }
 
 export async function runScan(payload: {
-  demoId?: string;
   repoUrl?: string;
   files?: Array<{ path: string; content: string }>;
   localPath?: string;

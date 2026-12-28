@@ -31,7 +31,7 @@ test('AgentRunner records failed subagents and rethrows for supervisor handling'
 
 test('pipeline spawns a supervisor agent tree with per-file scanner and patcher subagents', async () => {
   const preset = DEMO_PRESETS[0];
-  const run = await executeScanPipeline('demo', preset.id, preset.files, resolveProviderConfig({}));
+  const run = await executeScanPipeline('paste', preset.id, preset.files, resolveProviderConfig({}));
 
   assert.equal(run.status, 'completed');
   const root = run.agents.find((a) => a.name === 'supervisor');

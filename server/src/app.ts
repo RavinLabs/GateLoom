@@ -5,7 +5,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectConfigFiles } from './cli/collect.js';
 import { resolveProviderConfig } from './config.js';
-import { DEMO_PRESETS } from './demos.js';
 import { fetchGitHubConfigs } from './github.js';
 import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.js';
 import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
@@ -28,18 +27,6 @@ app.get('/api/health', (_req, res) => {
     llmModel: providerConfig.mode === 'live_llm' ? providerConfig.model : 'none (deterministic fallback)',
     disclaimer: HONEST_DISCLAIMER,
   });
-});
-
-app.get('/api/demos', (_req, res) => {
-  res.json(
-    DEMO_PRESETS.map((d) => ({
-      id: d.id,
-      name: d.name,
-      tagline: d.tagline,
-      fileCount: d.files.length,
-      files: d.files.map((f) => ({ path: f.path, kind: f.kind })),
-    }))
-  );
 });
 
 app.post('/api/github/validate', async (req, res) => {
@@ -71,27 +58,17 @@ app.get('/api/scans', (_req, res) => {
 app.post('/api/scans', async (req, res) => {
   try {
     const body = req.body as {
-      demoId?: string;
       repoUrl?: string;
       files?: ScannedFileInput[];
       localPath?: string;
       githubToken?: string;
     };
 
-    let sourceType: 'demo' | 'paste' | 'github' = 'paste';
+    let sourceType: 'local' | 'paste' | 'github' = 'paste';
     let sourceRef = 'pasted-configs';
     let inputs: ScannedFileInput[] = [];
 
-    if (body.demoId) {
-      const preset = DEMO_PRESETS.find((d) => d.id === body.demoId);
-      if (!preset) {
-        res.status(404).json({ error: `Unknown demo preset: ${body.demoId}` });
-        return;
-      }
-      sourceType = 'demo';
-      sourceRef = preset.id;
-      inputs = preset.files;
-    } else if (body.repoUrl) {
+    if (body.repoUrl) {
       sourceType = 'github';
       sourceRef = body.repoUrl.trim();
       inputs = await fetchGitHubConfigs(sourceRef, body.githubToken);
@@ -99,7 +76,7 @@ app.post('/api/scans', async (req, res) => {
       if (process.env.GATELOOM_ALLOW_LOCAL_PATHS !== '1') {
         res.status(403).json({
           error:
-            'Local-path scanning is disabled on this server. It is enabled only when the server runs on your own machine with GATELOOM_ALLOW_LOCAL_PATHS=1 (local dev / CLI). On the hosted demo, use a GitHub URL or paste files.',
+            'Local-path scanning is disabled on this server. It is enabled only when the server runs on your own machine with GATELOOM_ALLOW_LOCAL_PATHS=1 (local dev / CLI). On a hosted server, use a GitHub URL or paste files.',
         });
         return;
       }
@@ -117,7 +94,7 @@ app.post('/api/scans', async (req, res) => {
         return;
       }
     } else {
-      res.status(400).json({ error: 'Provide demoId, repoUrl, or files[].' });
+      res.status(400).json({ error: 'Provide repoUrl, localPath, or files[].' });
       return;
     }
 

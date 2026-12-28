@@ -2,7 +2,6 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { resolveProviderConfig } from '../config.js';
-import { DEMO_PRESETS } from '../demos.js';
 import { fetchGitHubConfigs } from '../github.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { RunStore } from '../store.js';
@@ -28,14 +27,6 @@ function printJson(value: unknown): void {
 }
 
 async function resolveLocalInputs(target: string): Promise<{ inputs: ScannedFileInput[]; sourceRef: string }> {
-  if (target.startsWith('demo:')) {
-    const id = target.slice('demo:'.length);
-    const preset = DEMO_PRESETS.find((d) => d.id === id);
-    if (!preset) throw new CliUsageError(`Unknown demo "${id}". Run \`gateloom demos\`.`);
-    return { inputs: preset.files, sourceRef: preset.id };
-  }
-  const bare = DEMO_PRESETS.find((d) => d.id === target);
-  if (bare) return { inputs: bare.files, sourceRef: bare.id };
   if (/^https:\/\/github\.com\//.test(target)) {
     return { inputs: await fetchGitHubConfigs(target), sourceRef: target };
   }
@@ -44,18 +35,16 @@ async function resolveLocalInputs(target: string): Promise<{ inputs: ScannedFile
 
 async function doScan(args: CliArgs): Promise<number> {
   const target = args.positional[0];
-  if (!target) throw new CliUsageError('scan requires a target: path, GitHub URL, or demo:<id>.');
+  if (!target) throw new CliUsageError('scan requires a target: local path or GitHub URL.');
 
   const useServer = Boolean(args.server || process.env.GATELOOM_URL) || args.positional.includes('--remote');
   let run: ScanRun;
 
   if (useServer) {
     const base = defaultServerUrl(args);
-    const payload = target.startsWith('demo:') || DEMO_PRESETS.some((d) => d.id === target)
-      ? { demoId: target.replace(/^demo:/, '') }
-      : /^https:\/\/github\.com\//.test(target)
-        ? { repoUrl: target }
-        : { files: await collectConfigFiles(target) };
+    const payload = /^https:\/\/github\.com\//.test(target)
+      ? { repoUrl: target }
+      : { files: await collectConfigFiles(target) };
     run = await remoteScan(base, payload);
   } else {
     const { inputs, sourceRef } = await resolveLocalInputs(target);
@@ -79,7 +68,7 @@ async function doHistory(args: CliArgs): Promise<number> {
   if (args.json) {
     printJson(sliced);
   } else if (sliced.length === 0) {
-    process.stdout.write('No scans yet. Run: gateloom scan demo:cross-file-secret-leak\n');
+    process.stdout.write('No scans yet. Run: gateloom scan <path|github-url>\n');
   } else {
     for (const s of sliced) {
       process.stdout.write(
@@ -188,12 +177,6 @@ async function main(): Promise<number> {
     switch (args.command) {
       case 'scan':
         return await doScan(args);
-      case 'demos': {
-        const demos = DEMO_PRESETS.map((d) => ({ id: d.id, name: d.name, tagline: d.tagline }));
-        if (args.json) printJson(demos);
-        else demos.forEach((d) => process.stdout.write(`${d.id}  ${d.name} — ${d.tagline}\n`));
-        return 0;
-      }
       case 'history':
         return await doHistory(args);
       case 'show':

@@ -18,7 +18,7 @@ export function HistoryPanel({ scans, loading, onSelect, onRefresh }: HistoryPan
         </button>
       </div>
       {scans.length === 0 ? (
-        <p className="muted">No scans yet. Run a demo preset or scan a public GitHub repo.</p>
+        <p className="muted">No scans yet. Scan a GitHub repo URL, connect your GitHub, or give a local workspace path.</p>
       ) : (
         <div className="history-list">
           {scans.map((s) => (

@@ -30,7 +30,7 @@ export class RunStore {
       fs.mkdirSync(DATA_DIR, { recursive: true });
       fs.writeFileSync(RUNS_FILE, JSON.stringify(this.runs.slice(0, MAX_STORED_RUNS), null, 2), 'utf8');
     } catch {
-      // Non-fatal in read-only demo environments
+      // Non-fatal in read-only hosted environments
     }
   }
 

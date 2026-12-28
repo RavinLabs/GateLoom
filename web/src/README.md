@@ -3,7 +3,7 @@
 | File / folder | Responsibility |
 |---|---|
 | `main.tsx` | Entry point only: mount `App` |
-| `App.tsx` | Shell only: state (health, demos, loading, run) + layout composition |
+| `App.tsx` | Shell only: state (health, history, loading, run, view) + layout composition |
 | `api.ts` | API client + response types (`fetch` to relative `/api/*`) |
 | `styles.css` | Global styles (single file, kept under the 250-line standard) |
 | `components/` | One component per file (see its README) |
