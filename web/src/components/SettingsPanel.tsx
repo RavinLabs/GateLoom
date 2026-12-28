@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Blocks, CheckCircle2, GitBranch, KeyRound, Loader2, Radar, Trash2, User } from 'lucide-react';
 import { discoverLlmModels, testLlmConnection } from '../api.ts';
-import { PROVIDER_PRESETS, type DefaultWorkspace, type GateLoomSettings, type ThemeId } from '../settings.ts';
+import { loadCachedModels, PROVIDER_PRESETS, saveCachedModels, type DefaultWorkspace, type GateLoomSettings, type ThemeId } from '../settings.ts';
 import { CustomSelect } from './CustomSelect.tsx';
 import { GitHubSettings } from './GitHubSettings.tsx';
 import { McpPanel } from './McpPanel.tsx';
@@ -27,7 +27,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
   const [section, setSection] = useState<SettingsSection>('profile');
   const [form, setForm] = useState<GateLoomSettings>(initial);
   const [apiKey, setApiKey] = useState(initialApiKey);
-  const [models, setModels] = useState<string[]>([]);
+  const [models, setModels] = useState<string[]>(() => loadCachedModels(initial.baseUrl));
   const [busy, setBusy] = useState<'discover' | 'test' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +42,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
     try {
       const list = await discoverLlmModels(form.baseUrl, apiKey);
       setModels(list);
+      saveCachedModels(form.baseUrl, list);
       setNotice(`Discovered ${list.length} model(s) — click one in the models preview to select it.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Model discovery failed');

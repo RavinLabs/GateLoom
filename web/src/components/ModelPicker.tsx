@@ -157,9 +157,11 @@ export function ModelPicker({
         })}
       </div>
       <p className="muted" style={{ fontSize: 10, margin: '6px 2px 0' }}>
-        {currentCap.reasoning
-          ? `Thinking: ${EFFORT_LABEL[effectiveEffort]} (auto-clamped to what ${currentModel} supports; sent as reasoning_effort).`
-          : `${currentModel} has no reasoning modes — effort is disabled and nothing extra is sent.`}
+        {!currentModel
+          ? 'Select a model to configure thinking effort.'
+          : currentCap.reasoning
+            ? `Thinking: ${EFFORT_LABEL[effectiveEffort]} (auto-clamped to what ${currentModel} supports; sent as reasoning_effort).`
+            : `${currentModel} has no reasoning modes — effort is disabled and nothing extra is sent.`}
       </p>
     </div>
   );

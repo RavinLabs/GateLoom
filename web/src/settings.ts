@@ -69,6 +69,30 @@ export const DEFAULT_SETTINGS: GateLoomSettings = {
 };
 const SETTINGS_KEY = 'gateloom.settings.v1';
 const API_KEY_KEY = 'gateloom-llm-key';
+const MODELS_CACHE_KEY = 'gateloom.models.v1';
+export function loadCachedModels(baseUrl: string): string[] {
+  try {
+    const raw = localStorage.getItem(MODELS_CACHE_KEY);
+    if (!raw) return [];
+    const map = JSON.parse(raw) as Record<string, string[]>;
+    const key = baseUrl.trim().replace(/\/$/, '');
+    return Array.isArray(map[key]) ? map[key] : [];
+  } catch {
+    return [];
+  }
+}
+export function saveCachedModels(baseUrl: string, ids: string[]): void {
+  try {
+    const key = baseUrl.trim().replace(/\/$/, '');
+    if (!key) return;
+    const raw = localStorage.getItem(MODELS_CACHE_KEY);
+    const map = raw ? (JSON.parse(raw) as Record<string, string[]>) : {};
+    map[key] = [...new Set(ids.filter(Boolean))];
+    localStorage.setItem(MODELS_CACHE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 export function loadSettings(): GateLoomSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
@@ -90,6 +114,7 @@ export function saveApiKey(key: string): void {
 }
 export function clearSavedSettings(): void {
   localStorage.removeItem(SETTINGS_KEY);
+  localStorage.removeItem(MODELS_CACHE_KEY);
   sessionStorage.removeItem(API_KEY_KEY);
 }
 export interface LlmOverride {

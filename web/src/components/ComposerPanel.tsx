@@ -9,7 +9,7 @@ import {
 } from '../api.ts';
 import type { AgentUsage, ComposerPart, ComposerToolCallRecord, PendingPermission, PermissionDecision } from '../apiTypes.ts';
 import { computeContextStats, formatTokens } from '../contextStats.ts';
-import { buildLlmOverride, PROVIDER_PRESETS, type Effort, type GateLoomSettings } from '../settings.ts';
+import { buildLlmOverride, loadCachedModels, PROVIDER_PRESETS, saveCachedModels, type Effort, type GateLoomSettings } from '../settings.ts';
 import { slotModelForEffort } from '../modelCatalog.ts';
 import { ComposerDock, type Attachment } from './ComposerDock.tsx';
 import { ComposerMessage, type ComposerMsg } from './ComposerMessage.tsx';
@@ -56,8 +56,13 @@ export function ComposerPanel({ initialWorkspace,
   const [effort, setEffort] = useState<Effort>('medium');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [models, setModels] = useState<string[]>(() =>
-    [...new Set([settings.model, settings.fastModel, settings.strongModel].filter(Boolean))]
+    [...new Set([settings.model, settings.fastModel, settings.strongModel, ...loadCachedModels(settings.baseUrl)].filter(Boolean))]
   );
+  useEffect(() => {
+    setModels((prev) =>
+      [...new Set([settings.model, settings.fastModel, settings.strongModel, ...loadCachedModels(settings.baseUrl), ...prev].filter(Boolean))]
+    );
+  }, [settings.baseUrl, settings.model, settings.fastModel, settings.strongModel]);
   const [discovering, setDiscovering] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
@@ -132,7 +137,8 @@ export function ComposerPanel({ initialWorkspace,
     setDiscovering(true);
     try {
       const list = await discoverLlmModels(settings.baseUrl, llmKey);
-      setModels([...new Set([settings.model, ...list])]);
+      saveCachedModels(settings.baseUrl, list);
+      setModels([...new Set([settings.model, ...list].filter(Boolean))]);
       appendLog(`discovered ${list.length} model(s)`, 'ok');
     } catch (e) {
       appendLog(`discover failed: ${e instanceof Error ? e.message : 'error'}`, 'err');
@@ -477,7 +483,20 @@ export function ComposerPanel({ initialWorkspace,
           models={models}
           discovering={discovering}
           pickerOpen={pickerOpen}
-          onTogglePicker={() => setPickerOpen((v) => !v)}
+          onTogglePicker={() => {
+            setPickerOpen((v) => {
+              const next = !v;
+              if (next) {
+                const cached = loadCachedModels(settings.baseUrl);
+                if (cached.length > 0) {
+                  setModels((prev) => [...new Set([settings.model, settings.fastModel, settings.strongModel, ...cached, ...prev].filter(Boolean))]);
+                } else if (!discovering && settings.baseUrl.trim() && llmKey.trim()) {
+                  void discoverModels();
+                }
+              }
+              return next;
+            });
+          }}
           onClosePicker={() => setPickerOpen(false)}
           onSelectModel={onSelectModel}
           onEffort={setEffort}
