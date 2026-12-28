@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.6.3](./changelog/v0.6.3.md)** (2026-12-28) — fix(ui): prevent Trajectory rows from shrinking vertically inside flex list
 - **[v0.6.1](./changelog/v0.6.1.md)** (2026-12-28) — fix(ui): remove duplicate model inputs from SettingsPanel (ModelsPreview handles selecti
 - **[v0.6.0](./changelog/v0.6.0.md)** (2026-12-28) — feat(agent): add interactive permissions, live command output streaming, auto-compaction
 - **[v0.5.0](./changelog/v0.5.0.md)** (2026-12-28) — feat(composer): add live SSE streaming, thinking blocks, 15 autonomous tools, invalid-JS

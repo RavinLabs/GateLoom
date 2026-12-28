@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.6.3`** | 2026-12-28 | fix(ui): prevent Trajectory rows from shrinking vertically inside flex list | [v0.6.3.md](./v0.6.3.md) |
 | **`v0.6.1`** | 2026-12-28 | fix(ui): remove duplicate model inputs from SettingsPanel (ModelsPreview handles selecti | [v0.6.1.md](./v0.6.1.md) |
 | **`v0.6.0`** | 2026-12-28 | feat(agent): add interactive permissions, live command output streaming, auto-compaction | [v0.6.0.md](./v0.6.0.md) |
 | **`v0.5.0`** | 2026-12-28 | feat(composer): add live SSE streaming, thinking blocks, 15 autonomous tools, invalid-JS | [v0.5.0.md](./v0.5.0.md) |
