@@ -1,3 +1,5 @@
+export type RsTab = 'start' | 'files' | 'preview' | 'terminal' | 'details';
+
 import type { ScanRun } from './api.ts';
 
 export interface FileTreeGroup {

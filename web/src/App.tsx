@@ -186,7 +186,10 @@ export default function App() {
             onSelect={(id) => {
               setSelectedFindingId(id);
               const f = id ? run.findings.find((x) => x.id === id) : undefined;
-              if (f) setPreviewPath(f.filePath);
+              if (f) {
+                setPreviewPath(f.filePath);
+                setRightOpen(true);
+              }
             }}
           />
         )}
@@ -209,6 +212,8 @@ export default function App() {
         onClose={() => setRightOpen(false)}
         previewPath={previewPath}
         onSelectFile={setPreviewPath}
+        onOpenView={setView}
+        onOpenPanel={() => setRightOpen(true)}
       />
     </div>
   );
