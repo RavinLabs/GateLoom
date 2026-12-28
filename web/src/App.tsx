@@ -9,7 +9,7 @@ import {
   type ScanListItem,
   type ScanRun,
 } from './api.ts';
-import { AgentSwarmPanel } from './components/AgentSwarmPanel.tsx';
+import { OverviewPanel } from './components/OverviewPanel.tsx';
 import { AuditPanel } from './components/AuditPanel.tsx';
 import { BottomDock } from './components/BottomDock.tsx';
 import { ComposerPanel } from './components/ComposerPanel.tsx';
@@ -74,6 +74,10 @@ export default function App() {
       })
       .catch(() => { });
   }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.theme;
+  }, [settings.theme]);
 
   async function execute(payload: Parameters<typeof runScan>[0]) {
     setLoading(true);
@@ -205,15 +209,14 @@ export default function App() {
           )}
 
           {run && view === 'overview' && (
-            <>
-              <KpiGrid run={run} />
-              <div className="disclaimer-banner">
-                <AlertTriangle size={16} />
-                <span>{run.summary.disclaimer}</span>
-              </div>
-              <ChainList run={run} />
-              <AgentSwarmPanel agents={run.agents ?? []} />
-            </>
+            <OverviewPanel
+              run={run}
+              onNavigate={setView}
+              onPreviewFile={(filePath) => {
+                setPreviewPath(filePath);
+                setRightOpen(true);
+              }}
+            />
           )}
 
           {run && view === 'findings' && (
