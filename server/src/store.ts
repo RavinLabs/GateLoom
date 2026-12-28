@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ScanRun } from './types.js';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.resolve(process.env.GATELOOM_DATA_DIR || path.join(process.cwd(), 'data'));
 const RUNS_FILE = path.join(DATA_DIR, 'runs.json');
 const MAX_STORED_RUNS = 30;
 

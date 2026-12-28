@@ -28,8 +28,11 @@ function makeInsecureWorkspace(): string {
   return root;
 }
 
-async function rpcConversation(workspacePath: string): Promise<RpcResponse[]> {
-  const child = spawn(process.execPath, [serverJs], { stdio: ['pipe', 'pipe', 'pipe'] });
+async function rpcConversation(workspacePath: string, dataDir: string): Promise<RpcResponse[]> {
+  const child = spawn(process.execPath, [serverJs], {
+    stdio: ['pipe', 'pipe', 'pipe'],
+    env: { ...process.env, GATELOOM_DATA_DIR: dataDir },
+  });
   child.stderr.resume();
 
   const requests = [
@@ -68,8 +71,14 @@ async function rpcConversation(workspacePath: string): Promise<RpcResponse[]> {
 
 test('MCP stdio server: initialize, tools/list, tools/call scan_local end-to-end', async () => {
   const workspace = makeInsecureWorkspace();
-  const responses = await rpcConversation(workspace);
-  fs.rmSync(workspace, { recursive: true, force: true });
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gateloom-mcp-data-'));
+  let responses: RpcResponse[];
+  try {
+    responses = await rpcConversation(workspace, dataDir);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
   assert.equal(responses.length, 3);
 
   const init = responses.find((r) => r.id === 1);
