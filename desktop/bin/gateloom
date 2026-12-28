@@ -1,13 +1,18 @@
 #!/usr/bin/env sh
 # GateLoom CLI & TUI launcher (Linux / macOS)
-# Usage:
-#   gateloom            → opens the interactive TUI in your terminal
-#   gateloom tui        → opens the interactive TUI in your terminal
-#   gateloom scan <dir> → runs a cross-file security scan in your terminal
-#   gateloom gui        → opens the GateLoom desktop window
+# Works both when packaged inside .deb/.rpm/.AppImage/.dmg AND unpacked from repo.
 set -e
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK="$(readlink "$SELF")"
+  case "$LINK" in
+    /*) SELF="$LINK" ;;
+    *) SELF="$(dirname -- "$SELF")/$LINK" ;;
+  esac
+done
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$SELF")" && pwd)"
 APP_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
 
 if [ "$1" = "gui" ]; then
@@ -18,17 +23,27 @@ if [ "$1" = "gui" ]; then
     exec "$APP_DIR/../gateloom-desktop" "$@"
   elif [ -x "$APP_DIR/../../MacOS/GateLoom" ]; then
     exec "$APP_DIR/../../MacOS/GateLoom" "$@"
+  elif [ -d "$APP_DIR/../desktop" ]; then
+    exec npm --prefix "$APP_DIR" start "$@"
   fi
 fi
 
-# Prefer system node when available, otherwise reuse Electron's bundled Node runtime
-CLI_ENTRY="$APP_DIR/server/dist/src/cli/index.js"
-if [ ! -f "$CLI_ENTRY" ]; then
-  echo "GateLoom CLI not found at $CLI_ENTRY" >&2
+# Resolve bundled (packaged) or repo (unpacked) server directory
+if [ -f "$APP_DIR/server/dist/src/cli/index.js" ]; then
+  SERVER_DIR="$APP_DIR/server"
+elif [ -f "$APP_DIR/../server/dist/src/cli/index.js" ]; then
+  SERVER_DIR="$(CDPATH= cd -- "$APP_DIR/../server" && pwd)"
+else
+  echo "GateLoom CLI not found under $APP_DIR" >&2
   exit 1
 fi
 
+CLI_ENTRY="$SERVER_DIR/dist/src/cli/index.js"
 export GATELOOM_ALLOW_LOCAL_PATHS=1
+if [ -z "${GATELOOM_DATA_DIR:-}" ] && [ -d "$SERVER_DIR/data" ]; then
+  export GATELOOM_DATA_DIR="$SERVER_DIR/data"
+fi
+
 if command -v node >/dev/null 2>&1; then
   exec node "$CLI_ENTRY" "$@"
 fi
