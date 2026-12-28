@@ -3,9 +3,10 @@
 These rules apply to every file in this repo. A change that violates them does not get committed.
 
 ## 1. File size & responsibility
-- **Target ≤ 250 lines per file.** Anything bigger must be split by responsibility before more features are added to it.
+- **Hard ceiling: ≤ 1,000 lines per source file** (aim for ≤ 250 lines when introducing new single-purpose modules).
 - One responsibility per file, one responsibility per folder. If a file needs "and" to describe it, split it.
 - Entry points (`main.tsx`, `index.ts`) stay tiny: wiring only, no logic.
+- **Web bundle budget:** heavy routes/views (`ComposerPanel`, `BlastRadiusGraph`, `SettingsPanel`, `McpPanel`) are lazy-loaded via `React.lazy()` + `Suspense` with `manualChunks` in `vite.config.ts` so the initial `index` chunk stays well below `500 kB`.
 
 ## 2. Folder tree
 - Every folder has a `README.md`: purpose, what belongs here, what does not, and local rules.

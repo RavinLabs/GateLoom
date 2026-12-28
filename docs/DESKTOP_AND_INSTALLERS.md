@@ -2,6 +2,25 @@
 
 GateLoom's desktop app (`desktop/`) wraps the exact same React UI and Express/Node backend in an isolated Electron shell (`contextIsolation: true`, `nodeIntegration: false`).
 
+```mermaid
+flowchart LR
+  subgraph Shell["Electron Shell (frame: false)"]
+    TB["TitleBar.tsx (IPC controls)"]
+    UI["Web UI (index: 100.11 kB, lazy views)"]
+  end
+  subgraph Local["Local Machine"]
+    SRV["Embedded Node Server (127.0.0.1)"]
+    KC["OS Keychain / 0600 settings.json"]
+    DATA["userData/data/runs.json (0700/0600)"]
+    TUI["CLI / TUI (gateloom)"]
+  end
+  TB <--> UI
+  UI <-->|"HTTP + SSE (/api/events)"| SRV
+  SRV --> DATA
+  TUI --> KC
+  TUI --> SRV
+```
+
 ---
 
 ## 1. Custom Frameless Title Bar
@@ -42,3 +61,15 @@ All builds are intentionally **unsigned** (`identity: null`, `hardenedRuntime: f
 
 > **Hardened release publishing:** The `build` matrix sets `timeout-minutes: 45`, and `publish` uses `if: always() && needs.resolve-tag.result == 'success'` so a single cancelled/failed runner logs a warning without blocking upload of all other completed installers and `SHA256SUMS-desktop.txt`.  
 > **Latest observed CI matrix run (`52352129092`):** `Windows (x64)`, `Windows (arm64)`, `Linux (x64)`, `Linux (arm64)`, and `macOS (arm64)` all **succeeded**; `macOS (x64)` was cancelled (prior to the `if: always()` hardening).
+
+## 5. Web Bundle Code-Splitting Results
+
+Lazy-loading `ComposerPanel`, `BlastRadiusGraph` (`@xyflow/react`), `SettingsPanel`, and `McpPanel` with `manualChunks` in `web/vite.config.ts` reduced the initial `index` JS bundle by **81%** (`535.85 kB` → `100.11 kB`, `28.15 kB` gzip) with zero Vite chunk warnings:
+
+```mermaid
+xychart-beta
+  title "Web Bundle Chunk Sizes (kB, minified)"
+  x-axis ["Before (index)", "After (index)", "vendor-xyflow", "vendor-icons", "Composer", "Settings", "BlastGraph", "Mcp"]
+  y-axis "Size (kB)" 0 --> 560
+  bar [535.85, 100.11, 327.60, 37.60, 32.85, 23.05, 15.27, 3.28]
+```

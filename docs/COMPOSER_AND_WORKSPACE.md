@@ -2,6 +2,32 @@
 
 GateLoom is **GitHub-first**, with **strictly opt-in local repository support**. Local folders are never auto-assigned on startup (`GET /api/workspace/status` returns `defaultRoot: undefined`, and `useWorkspaceFiles` starts empty).
 
+```mermaid
+sequenceDiagram
+  actor User
+  participant UI as ComposerPanel / Dock
+  participant API as Express /api
+  participant Agent as agentLoop.ts (SSE)
+  participant Guard as resolveScopedRepo()
+  participant GH as GitHub / Local Git
+
+  User->>UI: Switch to Local & pick folder
+  UI->>API: GET /api/workspace/git-remote?path=...
+  API->>GH: git remote, branch, status --porcelain, gh api user
+  GH-->>UI: githubSlug, branch, dirty, ghLogin, accountMatches
+  User->>UI: Send prompt
+  UI->>API: POST /api/composer/stream + workspaceContext
+  API->>Agent: Inject workspaceContext into system prompt
+  Agent->>Guard: Tool call (e.g. gateloom_list_prs)
+  alt Repo matches linkedRepo or omitted
+    Guard->>GH: Execute scoped call
+    GH-->>Agent: Real output / streamed stdout
+  else Repo differs from linkedRepo
+    Guard-->>Agent: Reject mismatched repo
+  end
+  Agent-->>UI: SSE (reasoning, tool_start, tool_output, text, usage)
+```
+
 ---
 
 ## 1. Animated `GitHub ↔ Local` Mode Toggle
