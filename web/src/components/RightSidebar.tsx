@@ -8,11 +8,13 @@ import {
   Folder,
   FolderOpen,
   FolderTree,
+  History,
   Info,
   LayoutGrid,
   Maximize2,
   Minimize2,
   Plus,
+  RefreshCw,
   Search,
   ShieldCheck,
   X,
@@ -24,6 +26,7 @@ import {
   fetchWorkspaceTree,
   removeWorkspaceProject,
   type SavedWorkspace,
+  type ScanListItem,
   type ScanRun,
   type WorkspaceTreeNode,
 } from '../api.ts';
@@ -41,6 +44,7 @@ import './rightSidebar.css';
 
 interface RightSidebarProps {
   run: ScanRun | null;
+  history: ScanListItem[];
   open: boolean;
   width: number;
   onWidthChange: (width: number) => void;
@@ -52,6 +56,8 @@ interface RightSidebarProps {
   messageCount?: number;
   messageChars?: number;
   onSelectFile: (path: string) => void;
+  onOpenScan: (id: string) => void;
+  onRefreshHistory: () => void;
   onOpenView: (view: AppView) => void;
   onOpenPanel: () => void;
 }
@@ -60,6 +66,7 @@ const RAIL: Array<{ tab: RsTab; label: string; icon: typeof FolderTree }> = [
   { tab: 'start', label: 'Start', icon: LayoutGrid },
   { tab: 'files', label: 'Files', icon: FolderTree },
   { tab: 'preview', label: 'Preview', icon: FileText },
+  { tab: 'runs', label: 'Scan Runs', icon: History },
   { tab: 'details', label: 'Details', icon: Info },
 ];
 
@@ -141,6 +148,7 @@ function TreeRows({
 
 export function RightSidebar({
   run,
+  history,
   open,
   width,
   onWidthChange,
@@ -152,6 +160,8 @@ export function RightSidebar({
   messageCount = 0,
   messageChars = 0,
   onSelectFile,
+  onOpenScan,
+  onRefreshHistory,
   onOpenView,
   onOpenPanel,
 }: RightSidebarProps) {
@@ -528,6 +538,47 @@ export function RightSidebar({
                   <p className="muted" style={{ marginTop: 8 }}>
                     Highlighted lines have findings ({[...activeFlagged].join(', ')}).
                   </p>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'runs' && (
+              <div>
+                <div className="section-head" style={{ marginBottom: 10 }}>
+                  <span style={{ fontSize: 12, fontWeight: 600 }}>Scan Runs ({history.length})</span>
+                  <button className="btn btn-ghost" onClick={onRefreshHistory} title="Refresh saved scan runs">
+                    <RefreshCw size={12} /> Refresh
+                  </button>
+                </div>
+                {history.length === 0 ? (
+                  <p className="muted" style={{ fontSize: 12 }}>No saved scan runs yet.</p>
+                ) : (
+                  <div className="history-list">
+                    {history.map((s) => (
+                      <button
+                        key={s.id}
+                        className={`history-item ${run?.id === s.id ? 'rs-file-active' : ''}`}
+                        onClick={() => onOpenScan(s.id)}
+                        style={{ padding: '9px 10px', textAlign: 'left' }}
+                      >
+                        <span className="history-main" style={{ minWidth: 0 }}>
+                          <code style={{ fontSize: 11.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
+                            {s.sourceRef.replace(/^https:\/\/github\.com\//, '')}
+                          </code>
+                          <span className="muted" style={{ fontSize: 10.5 }}>
+                            {s.id} · {s.sourceType} · {new Date(s.createdAt).toLocaleTimeString()}
+                          </span>
+                        </span>
+                        <span className="history-stats" style={{ flexWrap: 'wrap', gap: 4 }}>
+                          <span className="sev-tag" style={{ fontSize: 10 }}>{s.summary.totalFindings}f</span>
+                          <span className="badge badge-green" style={{ fontSize: 9.5 }}>{s.summary.fixedVerified}✓</span>
+                          {s.summary.manualReview > 0 && (
+                            <span className="badge badge-amber" style={{ fontSize: 9.5 }}>{s.summary.manualReview}m</span>
+                          )}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
             )}

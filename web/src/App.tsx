@@ -265,15 +265,11 @@ export default function App() {
 
         <BottomDock
           run={run}
-          history={history}
           llmOverride={buildLlmOverride(settings, llmKey)}
           onRunLoaded={(r) => {
             setRun(r);
             setSelectedFindingId(null);
             refreshHistory();
-          }}
-          onOpenScan={(scanId) => {
-            void openHistoryRun(scanId, false);
           }}
           onRefreshHistory={refreshHistory}
         />
@@ -281,6 +277,7 @@ export default function App() {
 
       <RightSidebar
         run={run}
+        history={history}
         open={rightOpen}
         width={rightWidth}
         onWidthChange={handleRightWidthChange}
@@ -292,6 +289,10 @@ export default function App() {
         messageCount={composerMsgStats.count}
         messageChars={composerMsgStats.chars}
         onSelectFile={setPreviewPath}
+        onOpenScan={(scanId) => {
+          void openHistoryRun(scanId, false);
+        }}
+        onRefreshHistory={refreshHistory}
         onOpenView={setView}
         onOpenPanel={() => setRightOpen(true)}
       />

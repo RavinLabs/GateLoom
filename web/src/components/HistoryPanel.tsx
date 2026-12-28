@@ -12,7 +12,7 @@ export function HistoryPanel({ scans, loading, onSelect, onRefresh }: HistoryPan
   return (
     <section className="card">
       <div className="section-head">
-        <h2><History size={18} /> Scan History ({scans.length})</h2>
+        <h2><History size={18} /> Scan Runs ({scans.length})</h2>
         <button className="btn btn-ghost" onClick={onRefresh} disabled={loading}>
           <RefreshCw size={14} /> Refresh
         </button>

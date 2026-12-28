@@ -4,19 +4,18 @@ import {
   ChevronDown,
   ChevronUp,
   HelpCircle,
-  History,
   Layers,
   Maximize2,
   Minimize2,
   TerminalSquare,
   Trash2,
 } from 'lucide-react';
-import { postComposer, type ScanListItem, type ScanRun } from '../api.ts';
+import { postComposer, type ScanRun } from '../api.ts';
 import type { LlmOverride } from '../settings.ts';
 import { TrajectoryView } from './TrajectoryView.tsx';
 import './bottomDock.css';
 
-export type DockTab = 'terminal' | 'actions' | 'trace' | 'history';
+export type DockTab = 'terminal' | 'actions' | 'trace';
 
 interface TermLine {
   kind: 'sys' | 'cmd' | 'out' | 'err';
@@ -25,10 +24,8 @@ interface TermLine {
 
 interface BottomDockProps {
   run: ScanRun | null;
-  history: ScanListItem[];
   llmOverride?: LlmOverride;
   onRunLoaded: (run: ScanRun) => void;
-  onOpenScan: (id: string) => void;
   onRefreshHistory: () => void;
 }
 
@@ -42,10 +39,8 @@ function getMaxHeight(): number {
 
 export function BottomDock({
   run,
-  history,
   llmOverride,
   onRunLoaded,
-  onOpenScan,
   onRefreshHistory,
 }: BottomDockProps) {
   const [open, setOpen] = useState(false);
@@ -151,7 +146,6 @@ export function BottomDock({
 
   const actionCount = run ? run.patchAttempts.length + (run.agents?.length ?? 0) : 0;
   const traceCount = run ? run.auditTrail.length : 0;
-  const historyCount = history.length;
 
   return (
     <section
@@ -203,14 +197,6 @@ export function BottomDock({
               onClick={() => selectTab('trace')}
             >
               <Layers size={14} /> Trace <span className="bd-count">{traceCount}</span>
-            </button>
-            <button
-              role="tab"
-              aria-selected={open && tab === 'history'}
-              className={`bd-tab ${open && tab === 'history' ? 'bd-tab-active' : ''}`}
-              onClick={() => selectTab('history')}
-            >
-              <History size={14} /> History <span className="bd-count">{historyCount}</span>
             </button>
           </div>
 
@@ -302,24 +288,6 @@ export function BottomDock({
                       <span className="bd-row-main">{ev.message}</span>
                       <code className="bd-hash" title={ev.hash}>{ev.hash.slice(0, 12)}…</code>
                     </div>
-                  ))
-                )}
-              </div>
-            )}
-
-            {tab === 'history' && (
-              <div className="bd-scroll">
-                {history.length === 0 ? (
-                  <p className="bd-empty">No scans stored yet.</p>
-                ) : (
-                  history.map((s) => (
-                    <button key={s.id} className="bd-hist-row" onClick={() => onOpenScan(s.id)}>
-                      <code className="bd-seq">{s.id}</code>
-                      <code className="bd-row-main">{s.sourceRef}</code>
-                      <span className="bd-pill bd-pill-dim">{s.summary.crossFileChains} chains</span>
-                      <span className="bd-pill bd-pill-green">{s.summary.fixedVerified} fixed</span>
-                      <span className="bd-pill bd-pill-amber">{s.summary.manualReview} review</span>
-                    </button>
                   ))
                 )}
               </div>
