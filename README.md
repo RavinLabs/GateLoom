@@ -183,6 +183,23 @@ in-app Integrations view for client config.
 
 ---
 
+## 🆚 Honest Comparison vs. Existing Tools
+
+> Full breakdown & how GateLoom complements each tool: [docs/COMPARISON.md](./docs/COMPARISON.md).
+
+| Tool | Type | Focus | Cross-File (`workflow` ↔ `Dockerfile` ↔ `Compose`) | Re-Verified Patch Loop | SHA-256 Audit Receipt |
+| :--- | :---: | :--- | :---: | :---: | :---: |
+| **`gh` CLI** | OSS | GitHub remote control (PRs, Actions, repos) | No | No | No |
+| **Zizmor** | OSS | Deep GitHub Actions SAST | No (workflows) | No | No |
+| **actionlint** | OSS | GitHub Actions syntax & schema | No (workflows) | No | No |
+| **Hadolint** | OSS | Dockerfile + ShellCheck linting | No (Dockerfiles) | No | No |
+| **Trivy** | OSS | Image/dep CVEs, secrets & IaC | No (per-artifact) | No | No |
+| **StepSecurity** | SaaS/OSS | CI hardening & runtime egress monitoring | No (CI/runtime) | Partial | No |
+| **GitHub Autofix** | SaaS | AI fixes for CodeQL alerts | Source CodeQL | Partial | No |
+| **GateLoom** | OSS (MIT) | **Cross-file CI/CD ↔ container verification** | **Yes (`CF-001`–`CF-003`)** | **Yes (in-memory)** | **Yes** |
+
+---
+
 ## ⚖️ Prior-Art Honesty & Disclosures
 
 <table>
@@ -264,6 +281,7 @@ file/folder, build+test gate before commit): [docs/ENGINEERING.md](./docs/ENGINE
 | [docs/IDEA_AND_VISION.md](./docs/IDEA_AND_VISION.md) | Problem framing, prior-art positioning & v0.1 honest limits |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | System architecture, Mermaid diagram, rules, schema & API |
 | [docs/COMPOSER_AND_WORKSPACE.md](./docs/COMPOSER_AND_WORKSPACE.md) | `GitHub ↔ Local` toggle, structured `workspaceContext`, `linkedRepo` guardrail, streaming agent loop & TUI parity |
+| [docs/COMPARISON.md](./docs/COMPARISON.md) | Honest comparison vs. `gh`, Zizmor, actionlint, Hadolint, Trivy, StepSecurity & GitHub Autofix |
 | [docs/DESKTOP_AND_INSTALLERS.md](./docs/DESKTOP_AND_INSTALLERS.md) | Custom frameless title bar, OS data/cache/keychain storage, Windows NSIS `PATH` installer & unsigned cross-OS matrix |
 | [docs/REQUIREMENTS.md](./docs/REQUIREMENTS.md) | Deliverables, rubric alignment (`35/25/25/15`) & security constraints |
 | [docs/IMPLEMENTATION_PLAN.md](./docs/IMPLEMENTATION_PLAN.md) | Dec 28–31 build plan, testing gates & demo script |
