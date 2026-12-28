@@ -53,12 +53,20 @@ test('llm test route: invalid base URL -> 400 with ok:false; gh-login/start retu
     const body = (await res.json()) as { ok: boolean; error: string };
     assert.equal(body.ok, false);
 
-    const login = (await (await fetch(`${base}/api/github/gh-login/start`, { method: 'POST' })).json()) as {
-      started: boolean;
-      detail: string;
-    };
-    assert.equal(typeof login.started, 'boolean');
-    assert.equal(typeof login.detail, 'string');
+    // Avoid spawning an interactive `gh auth login --web` process on unauthenticated CI runners.
+    const prevPath = process.env.PATH;
+    process.env.PATH = '';
+    try {
+      const login = (await (await fetch(`${base}/api/github/gh-login/start`, { method: 'POST' })).json()) as {
+        started: boolean;
+        detail: string;
+      };
+      assert.equal(typeof login.started, 'boolean');
+      assert.equal(typeof login.detail, 'string');
+    } finally {
+      if (prevPath === undefined) delete process.env.PATH;
+      else process.env.PATH = prevPath;
+    }
   });
 });
 

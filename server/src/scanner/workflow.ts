@@ -22,7 +22,13 @@ export function scanWorkflow(filePath: string, content: string): ScanFileResult 
   const root = doc.contents;
   if (!isMap(root)) {
     return {
-      file: { path: filePath, kind: 'workflow', content, syntaxValid: true },
+      file: {
+        path: filePath,
+        kind: 'workflow',
+        content,
+        syntaxValid: false,
+        syntaxError: 'GitHub Actions workflow root must be a YAML mapping/object.',
+      },
       findings,
     };
   }

@@ -78,7 +78,15 @@ test('service: scan intents without a target ask for one (repo and local)', asyn
 });
 
 test('service: github_connect reports gh status shape without assuming auth', async () => {
-  const res = await executeComposerMessage('connect github', deps());
-  assert.equal(res.intent.kind, 'github_connect');
-  assert.ok(res.reply.length > 0);
+  // Never spawn an interactive `gh auth login --web` process during unit tests.
+  const prevPath = process.env.PATH;
+  process.env.PATH = '';
+  try {
+    const res = await executeComposerMessage('connect github', deps());
+    assert.equal(res.intent.kind, 'github_connect');
+    assert.ok(res.reply.length > 0);
+  } finally {
+    if (prevPath === undefined) delete process.env.PATH;
+    else process.env.PATH = prevPath;
+  }
 });
