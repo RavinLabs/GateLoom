@@ -17,6 +17,7 @@ import { BlastRadiusGraph } from './components/BlastRadiusGraph.tsx';
 import { ChainList } from './components/ChainList.tsx';
 import { DiffPanel } from './components/DiffPanel.tsx';
 import { FindingsList } from './components/FindingsList.tsx';
+import { GlobalTooltip } from './components/GlobalTooltip.tsx';
 import { HistoryPanel } from './components/HistoryPanel.tsx';
 import { KpiGrid } from './components/KpiGrid.tsx';
 import { RightSidebar } from './components/RightSidebar.tsx';
@@ -306,6 +307,7 @@ export default function App() {
         onOpenView={setView}
         onOpenPanel={() => setRightOpen(true)}
       />
+      <GlobalTooltip />
     </div>
   );
 }
