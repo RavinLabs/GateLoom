@@ -85,7 +85,7 @@ export function registerWorkspaceRoutes(app: Express): void {
   app.get('/api/workspace/status', (_req, res) => {
     res.json({
       localEnabled: isLocalAllowed(),
-      defaultRoot: isLocalAllowed() ? path.resolve(process.cwd(), '..') : undefined,
+      defaultRoot: undefined,
       projects: isLocalAllowed() ? workspaceRegistry.list() : [],
     });
   });

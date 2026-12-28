@@ -13,13 +13,12 @@ export function useWorkspaceFiles({ onSelectFile, openSurface }: WorkspaceFilesD
   const [wsError, setWsError] = useState<string | null>(null);
   const [wsBusy, setWsBusy] = useState(false);
   const [fileQuery, setFileQuery] = useState('');
-  const [expandedDirs, setExpandedDirs] = useState<Set<string>>(() => new Set(['server', 'web', 'docs', '.github']));
+  const [expandedDirs, setExpandedDirs] = useState<Set<string>>(() => new Set());
   const [diskPreview, setDiskPreview] = useState<{ path: string; content: string } | null>(null);
   useEffect(() => {
     fetchWorkspaceStatus()
       .then((s) => {
         setLocalEnabled(s.localEnabled);
-        if (s.defaultRoot) setWsRoot((prev) => prev || s.defaultRoot || '');
         if (s.projects) setSavedProjects(s.projects);
       })
       .catch(() => { });

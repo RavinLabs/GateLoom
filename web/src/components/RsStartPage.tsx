@@ -16,7 +16,7 @@ export function RsStartPage({ run, onOpenSurface, onOpenView }: RsStartPageProps
     title: string;
     desc: string;
   }> = [
-    { tab: 'files', icon: FolderTree, tint: '#7dd3fc', title: 'Files', desc: run ? `${run.files.length} scanned file(s) — browse the workspace tree` : 'Browse scanned workspace files' },
+    { tab: 'files', icon: FolderTree, tint: '#7dd3fc', title: 'Files', desc: run ? `${run.files.length} scanned file(s) · optional local folder` : 'GitHub-first · pick a local folder if needed' },
     { tab: 'preview', icon: FileText, tint: '#c4b5fd', title: 'Preview', desc: 'Read a file with finding lines highlighted' },
     { tab: 'details', icon: Info, tint: '#fbbf24', title: 'Details', desc: 'Scan metadata, agents and summary JSON' },
     { tab: 'runs', icon: History, tint: '#38bdf8', title: 'Scan Runs', desc: 'Reopen saved security scans' },
