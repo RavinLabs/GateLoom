@@ -8,17 +8,17 @@ export function Hero() {
     <section className="relative isolate overflow-hidden border-b border-white/[.06]">
       <div className="hero-glow pointer-events-none absolute inset-0 -z-10" />
       <LoomMotion />
-      <div className="container grid min-h-[650px] items-center gap-14 py-20 lg:grid-cols-[.92fr_1.08fr] lg:py-24">
-        <div className="max-w-2xl">
+      <div className="hero-layout container">
+        <div className="hero-copy">
           <div className="reveal inline-flex flex-wrap items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-muted backdrop-blur">
             <span className="relative mr-1 flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-50" /><span className="relative inline-flex h-2 w-2 rounded-full bg-green-400" /></span>
             Open-source CI/CD security · built by RavinLabs
           </div>
 
-          <h1 className="reveal reveal-delay-1 mt-7 text-5xl font-semibold leading-[1.04] tracking-[-.055em] text-text sm:text-6xl xl:text-7xl">
+          <h1 className="hero-heading reveal reveal-delay-1 mt-7 font-semibold leading-[1.04] tracking-[-.055em] text-text">
             The risk hides <span className="text-accent">between files.</span>
           </h1>
-          <p className="reveal reveal-delay-2 mt-6 max-w-xl text-lg leading-8 text-muted">
+          <p className="hero-description reveal reveal-delay-2 mt-6 leading-8 text-muted">
             GateLoom connects GitHub Actions, Dockerfiles and Compose so a secret, permission or unsafe build step can be traced across the pipeline that uses it.
           </p>
 
@@ -55,7 +55,7 @@ function LoomMotion() {
 
 function RiskPreview() {
   return (
-    <div className="reveal reveal-delay-2 relative mx-auto w-full max-w-[650px]">
+    <div className="risk-preview reveal reveal-delay-2 relative mx-auto">
       <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-sky-400/[.06] blur-3xl" />
       <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0c0f]/95 shadow-2xl shadow-black/60">
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
