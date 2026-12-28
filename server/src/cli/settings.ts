@@ -56,8 +56,8 @@ export function loadCliSettings(homeDir?: string): CliSettings {
 }
 export function saveCliSettings(settings: CliSettings, homeDir?: string): void {
   const file = cliSettingsPath(homeDir);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(settings, null, 2) + '\n', 'utf8');
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(file, JSON.stringify(settings, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
 }
 const REASONING_MODEL_RE = /gpt-5|o[134]-|claude|gemini|deepseek.*(r1|reasoner|v3\.2)|qwq|thinking|nemotron.*(super|ultra|nano-3|3\.5)|grok-[34]|kimi|glm-4\.[567]|z1|minimax.*m[12]|magistral|phi-4.*reasoning|qwen3/;
 export function slotModel(settings: CliSettings): string {

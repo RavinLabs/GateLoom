@@ -4,6 +4,8 @@ interface GateLoomDesktopBridge {
   platform: string;
   pickFolder: () => Promise<string | null>;
   openExternal: (url: string) => Promise<void>;
+  openDataDir: () => Promise<string>;
+  clearCache: () => Promise<boolean>;
   onFolderPicked: (cb: (folderPath: string) => void) => () => void;
 }
 interface Window {

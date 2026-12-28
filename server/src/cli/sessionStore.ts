@@ -136,12 +136,12 @@ export function saveTuiSession(session: TuiSession, homeDir?: string): void {
   };
   const json = JSON.stringify(updated, null, 2) + '\n';
   const latestFile = tuiSessionPath(homeDir);
-  fs.mkdirSync(path.dirname(latestFile), { recursive: true });
-  fs.writeFileSync(latestFile, json, 'utf8');
+  fs.mkdirSync(path.dirname(latestFile), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(latestFile, json, { encoding: 'utf8', mode: 0o600 });
   const perIdFile = safeSessionFile(updated.id, homeDir);
   if (perIdFile) {
-    fs.mkdirSync(path.dirname(perIdFile), { recursive: true });
-    fs.writeFileSync(perIdFile, json, 'utf8');
+    fs.mkdirSync(path.dirname(perIdFile), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(perIdFile, json, { encoding: 'utf8', mode: 0o600 });
   }
 }
 export function deleteTuiSession(id: string, homeDir?: string): boolean {

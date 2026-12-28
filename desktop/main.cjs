@@ -418,6 +418,22 @@ function createTray() {
   }
 }
 
+ipcMain.handle('gateloom:open-data-dir', async () => {
+  const dataDir = app.isPackaged
+    ? path.join(app.getPath('userData'), 'data')
+    : path.resolve(__dirname, '..', 'server', 'data');
+  fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+  await shell.openPath(dataDir);
+  return dataDir;
+});
+
+ipcMain.handle('gateloom:clear-cache', async () => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    await mainWindow.webContents.session.clearCache();
+  }
+  return true;
+});
+
 ipcMain.handle('gateloom:pick-folder', async () => {
   if (!mainWindow) return null;
   const res = await dialog.showOpenDialog(mainWindow, {

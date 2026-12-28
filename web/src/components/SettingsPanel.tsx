@@ -206,6 +206,26 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
             <div className="downloads">
               <button className="btn" onClick={() => void clearHistory()}>Delete all scan history</button>
               <button className="btn" onClick={resetAll}>Clear saved settings &amp; keys</button>
+              {window.gateloomDesktop?.isDesktop && (
+                <>
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      void window.gateloomDesktop?.openDataDir().then((dir) => setNotice(`Opened data folder: ${dir}`));
+                    }}
+                  >
+                    Open data folder
+                  </button>
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      void window.gateloomDesktop?.clearCache().then(() => setNotice('Cleared desktop app cache.'));
+                    }}
+                  >
+                    Clear app cache
+                  </button>
+                </>
+              )}
             </div>
             <p className="muted" style={{ marginTop: 8 }}>
               Scan history lives on the GateLoom server (this deployment). Provider/GitHub keys live only in this browser session.

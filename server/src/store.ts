@@ -23,8 +23,8 @@ export class RunStore {
   }
   private persist() {
     try {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-      fs.writeFileSync(RUNS_FILE, JSON.stringify(this.runs.slice(0, MAX_STORED_RUNS), null, 2), 'utf8');
+      fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+      fs.writeFileSync(RUNS_FILE, JSON.stringify(this.runs.slice(0, MAX_STORED_RUNS), null, 2), { encoding: 'utf8', mode: 0o600 });
     } catch {
       // Non-fatal in read-only hosted environments
     }
