@@ -5,7 +5,6 @@ One component per file, props in, JSX out. No fetching inside components.
 | File | Responsibility |
 |---|---|
 | `Sidebar.tsx` | App shell navigation (Overview/Findings/Graph/Diff/Audit/History) + LLM-mode badge |
-| `ScanInput.tsx` | Workspace tabs: GitHub URL / My GitHub (token + repo picker) / Local Path / Paste Files |
 | `KpiGrid.tsx` | Summary KPI cards for a completed run |
 | `ChainList.tsx` | Cross-file risk chains + diff/audit download links |
 | `BlastRadiusGraph.tsx` | React Flow rendering; finding nodes clickable → opens Findings |
@@ -18,6 +17,7 @@ One component per file, props in, JSX out. No fetching inside components.
 | `ProviderPicker.tsx` | Searchable provider catalog popover (15 OpenAI-compatible providers, tiles + hosts) |
 | `SettingsPanel.tsx` | Settings page: left section nav (Profile / AI Provider / Data) + right content pane, sticky save bar (`settings.css` alongside) |
 | `ModelsPreview.tsx` | Discovered-models preview list inside AI Provider settings; click to assign advisor/fast/strong |
+| `GitHubSettings.tsx` | Settings → GitHub Connection: native gh status/login + token connect/disconnect |
 | `ComposerPanel.tsx` | Composer chat orchestration: messages, send flow, attachments handling, effort/model state |
 | `ComposerDock.tsx` | Bottom composer dock: input, + menu (attach/commands/context/shell), slash + @ menus, model pill, send button |
 | `ModelPicker.tsx` | Model picker popover: search, discover, model list, effort selector (Minimal..Max) |

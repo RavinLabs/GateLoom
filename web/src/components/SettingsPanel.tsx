@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Blocks, CheckCircle2, KeyRound, Loader2, Radar, Trash2, User } from 'lucide-react';
+import { Blocks, CheckCircle2, GitBranch, KeyRound, Loader2, Radar, Trash2, User } from 'lucide-react';
 import { discoverLlmModels, testLlmConnection } from '../api.ts';
 import { PROVIDER_PRESETS, type DefaultWorkspace, type GateLoomSettings } from '../settings.ts';
 import { CustomSelect } from './CustomSelect.tsx';
+import { GitHubSettings } from './GitHubSettings.tsx';
 import { McpPanel } from './McpPanel.tsx';
 import { ModelsPreview } from './ModelsPreview.tsx';
 import { ProviderPicker } from './ProviderPicker.tsx';
 import './settings.css';
-type SettingsSection = 'profile' | 'provider' | 'integrations' | 'data';
+type SettingsSection = 'profile' | 'provider' | 'github' | 'integrations' | 'data';
 interface SettingsPanelProps {
   initial: GateLoomSettings;
   initialApiKey: string;
@@ -18,6 +19,7 @@ interface SettingsPanelProps {
 const SECTIONS: Array<{ id: SettingsSection; label: string; desc: string; icon: typeof User }> = [
   { id: 'profile', label: 'Profile & General', desc: 'Name and workspace defaults', icon: User },
   { id: 'provider', label: 'AI Provider & Models', desc: 'Key, discovery, model selection', icon: KeyRound },
+  { id: 'github', label: 'GitHub Connection', desc: 'gh CLI login or token connect', icon: GitBranch },
   { id: 'integrations', label: 'Integrations', desc: 'MCP server, CLI and GitHub tools', icon: Blocks },
   { id: 'data', label: 'Data & Reset', desc: 'Delete history and local data', icon: Trash2 },
 ];
@@ -200,6 +202,8 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
             </div>
           </section>
         )}
+        {section === 'github' && <GitHubSettings />}
+
         {section === 'integrations' && <McpPanel />}
         {section === 'data' && (
           <section className="card">

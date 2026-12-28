@@ -15,6 +15,7 @@ import { ContextRing } from './ContextPanel.tsx';
 import { type ComposerWorkspaceKind } from './ComposerSidebar.tsx';
 import './composer.css';
 interface ComposerPanelProps {
+  initialWorkspace?: 'github' | 'mine' | 'local' | 'paste';
   run: ScanRun | null;
   history: ScanListItem[];
   settings: GateLoomSettings;
@@ -28,7 +29,7 @@ interface ComposerPanelProps {
   onMessageStats?: (count: number, chars: number) => void;
 }
 const QUICK_PROMPTS = ['Scan my workspace', 'Explain CF-001', 'What did you find?', 'Export verified diff', 'Scan history', 'System doctor'];
-export function ComposerPanel({
+export function ComposerPanel({ initialWorkspace,
   run,
   history,
   settings,
@@ -44,7 +45,7 @@ export function ComposerPanel({
   const [messages, setMessages] = useState<ComposerMsg[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [wsKind, setWsKind] = useState<ComposerWorkspaceKind>('none');
+  const [wsKind, setWsKind] = useState<ComposerWorkspaceKind>(initialWorkspace && initialWorkspace !== 'paste' ? initialWorkspace : 'none');
   const [wsValue, setWsValue] = useState('');
   const [log, setLog] = useState<string[]>(['$ gateloom composer ready', '$ native gh + server tools linked']);
   const [effort, setEffort] = useState<Effort>('medium');

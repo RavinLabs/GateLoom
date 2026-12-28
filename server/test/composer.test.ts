@@ -35,6 +35,11 @@ function parseIntentDeterminismDoctor(): string {
   return parseIntentDeterministic('doctor').kind;
 }
 
+test('parser: connect github intent', () => {
+  assert.equal(parseIntentDeterministic('connect github').kind, 'github_connect');
+  assert.equal(parseIntentDeterministic('please log in to github').kind, 'github_connect');
+});
+
 test('parser: unknown text stays unknown (no hallucinated action)', () => {
   assert.equal(parseIntentDeterministic('tell me a joke').kind, 'unknown');
 });

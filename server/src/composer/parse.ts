@@ -1,6 +1,7 @@
 import type { LlmProvider } from '../providers/provider.js';
 
 export type ComposerIntentKind =
+  | 'github_connect'
   | 'scan_repo'
   | 'scan_local'
   | 'history'
@@ -80,6 +81,10 @@ export function parseIntentDeterministic(message: string): ComposerIntent {
     return { kind: 'history', via: 'rules' };
   }
 
+  if (/\b(connect|login|log in|sign in)\b.*\bgithub\b|\bgithub\b.*\b(connect|login)\b/i.test(text)) {
+    return { kind: 'github_connect', via: 'rules' };
+  }
+
   if (/\b(doctor|health|status of (the )?(server|system|provider))|gh auth|github cli\b/i.test(text)) {
     return { kind: 'doctor', via: 'rules' };
   }
@@ -97,13 +102,13 @@ export function parseIntentDeterministic(message: string): ComposerIntent {
 }
 
 const LLM_SYSTEM =
-  'Classify the user request for the GateLoom security scanner app. Respond with JSON only: {"kind":"scan_repo|scan_local|history|show_scan|explain|export|doctor|status|help|unknown","repoUrl":string|null,"localPath":string|null,"scanId":string|null,"query":string|null,"exportKind":"diff"|"audit"|null}. Use nulls when absent.';
+  'Classify the user request for the GateLoom security scanner app. Respond with JSON only: {"kind":"github_connect|scan_repo|scan_local|history|show_scan|explain|export|doctor|status|help|unknown","repoUrl":string|null,"localPath":string|null,"scanId":string|null,"query":string|null,"exportKind":"diff"|"audit"|null}. Use nulls when absent.';
 
 function sanitizeLlmIntent(raw: string, fallback: ComposerIntent): ComposerIntent {
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     const kinds: ComposerIntentKind[] = [
-      'scan_repo', 'scan_local', 'history', 'show_scan', 'explain', 'export', 'doctor', 'status', 'help', 'unknown',
+      'github_connect', 'scan_repo', 'scan_local', 'history', 'show_scan', 'explain', 'export', 'doctor', 'status', 'help', 'unknown',
     ];
     const kind = kinds.includes(parsed.kind as ComposerIntentKind) ? (parsed.kind as ComposerIntentKind) : fallback.kind;
     // Deterministic entity extraction always wins for safety (URLs/paths/ids in the raw text).
@@ -131,7 +136,7 @@ export async function parseComposerIntent(
   provider?: LlmProvider
 ): Promise<ComposerIntent> {
   const deterministic = parseIntentDeterministic(message);
-  const actionable: ComposerIntentKind[] = ['scan_repo', 'scan_local', 'history', 'show_scan', 'explain', 'export', 'doctor', 'status', 'help'];
+  const actionable: ComposerIntentKind[] = ['github_connect', 'scan_repo', 'scan_local', 'history', 'show_scan', 'explain', 'export', 'doctor', 'status', 'help'];
   if (actionable.includes(deterministic.kind)) return deterministic;
   if (!provider) return deterministic;
 

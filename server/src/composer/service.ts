@@ -1,7 +1,7 @@
 import { collectConfigFiles } from '../cli/collect.js';
 import type { ProviderConfig } from '../config.js';
 import { fetchGitHubConfigs } from '../github.js';
-import { getGhStatus } from '../ghCli.js';
+import { getGhStatus, listGhRepos, startGhLogin } from '../ghCli.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { resolveProvider } from '../providers/index.js';
 import { RunStore } from '../store.js';
@@ -23,6 +23,7 @@ const HELP_TEXT = [
   '- "explain CF-001" — why a cross-file chain matters',
   '- "history" — list previous scans',
   '- "export diff" — download the verified patch for the last scan',
+  '- "connect github" — native gh login/status and your repos',
   '- "doctor" — runtime, provider and GitHub CLI status',
 ].join('\n');
 
@@ -60,6 +61,28 @@ export async function executeComposerMessage(
   switch (intent.kind) {
     case 'help':
       return { reply: HELP_TEXT, intent };
+    case 'github_connect': {
+      const gh = getGhStatus();
+      if (!gh.available) {
+        return { reply: `${gh.detail}\nAlternative: connect with a token in Settings → GitHub Connection.`, intent };
+      }
+      if (gh.authenticated) {
+        const { repos } = listGhRepos(5);
+        const list = repos.length > 0 ? `\nYour top repos: ${repos.map((r) => r.fullName).join(', ')}` : '';
+        return { reply: `GitHub connected natively via gh as @${gh.login ?? 'user'} (${gh.host ?? 'github.com'}). Say "scan my workspace" or pick a repo in the sidebar.${list}`, intent };
+      }
+      const login = await startGhLogin();
+      return {
+        reply: [
+          'Starting native GitHub CLI login…',
+          login.detail,
+          login.url ? `Open: ${login.url}` : '',
+          login.code ? `Enter code: ${login.code}` : '',
+          'After approving in your browser, say "connect github" again (or check Settings → GitHub Connection).',
+        ].filter(Boolean).join('\n'),
+        intent,
+      };
+    }
     case 'doctor': {
       const gh = getGhStatus();
       return {

@@ -21,7 +21,6 @@ import { HistoryPanel } from './components/HistoryPanel.tsx';
 import { KpiGrid } from './components/KpiGrid.tsx';
 import { RightSidebar } from './components/RightSidebar.tsx';
 import { McpPanel } from './components/McpPanel.tsx';
-import { ScanInput } from './components/ScanInput.tsx';
 import { SettingsPanel } from './components/SettingsPanel.tsx';
 import { Sidebar, type AppView } from './components/Sidebar.tsx';
 import type { RsTab } from './rightSidebarUtils.ts';
@@ -142,6 +141,7 @@ export default function App() {
         <main className={`main ${view === 'composer' ? 'main-composer' : ''}`}>
           {view === 'composer' && (
             <ComposerPanel
+              initialWorkspace={settings.defaultWorkspace}
               run={run}
               history={history}
               settings={settings}
@@ -165,16 +165,6 @@ export default function App() {
             />
           )}
 
-          {view !== 'composer' && (
-            <ScanInput
-              defaultMode={settings.defaultWorkspace}
-              loading={loading}
-              error={error}
-              onRepo={(repoUrl, token, useGhCli) => execute({ repoUrl, githubToken: token, useGhCli })}
-              onPaste={(files) => execute({ files })}
-              onLocalPath={(localPath) => execute({ localPath })}
-            />
-          )}
 
           {view === 'integrations' && <McpPanel />}
 
@@ -194,7 +184,12 @@ export default function App() {
 
           {view !== 'history' && view !== 'integrations' && view !== 'settings' && view !== 'composer' && !run && !loading && (
             <section className="empty-state">
-              <p>Enter a real GitHub repository URL, connect your GitHub, give a local workspace path, or paste config files to inspect cross-file risk chains, deterministic checks, and verified patches.</p>
+              <h2>No scan yet</h2>
+              <p>Use the Composer to scan a repo or local workspace in natural language — the agents do the rest. GitHub connection lives in Settings.</p>
+              <div className="downloads" style={{ justifyContent: 'center', marginTop: 12 }}>
+                <button className="btn btn-primary" onClick={() => setView('composer')}>Open Composer</button>
+                <button className="btn" onClick={() => setView('settings')}>Connect GitHub in Settings</button>
+              </div>
             </section>
           )}
 
