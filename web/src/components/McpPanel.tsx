@@ -6,7 +6,7 @@ const CONFIG_SNIPPET = `{
     "gateloom": {
       "command": "node",
       "args": ["/absolute/path/to/GateLoom/server/dist/src/mcp/server.js"],
-      "env": { "GITHUB_TOKEN": "optional-read-token-for-private-repos" }
+      "env": {}
     }
   }
 }`;
@@ -57,7 +57,7 @@ export function McpPanel() {
         <h2><Blocks size={18} /> MCP Server — connect GateLoom to your AI client</h2>
         <p className="muted">
           GateLoom ships an MCP server over stdio. Any MCP client can then call GateLoom tools directly:
-          scan a local workspace or a GitHub repo — and get findings, chains, agents, and the verified diff back as structured output.
+          scan a local workspace or a GitHub repo — and get findings, chains, agents, and the verified diff (when patches were verified; otherwise null) back as structured output.
         </p>
         <pre className="diff-box">{CONFIG_SNIPPET}</pre>
         <div className="downloads" style={{ marginTop: 10 }}>
@@ -67,12 +67,12 @@ export function McpPanel() {
         </div>
         <p className="muted" style={{ marginTop: 10 }}>
           Build first: <code>cd server && npm run build</code>, then run <code>npm run mcp</code> to test the server standalone.
-          Replace the path in the snippet with your GateLoom checkout location.
+          Replace the path in the snippet with your GateLoom checkout location. Add "GITHUB_TOKEN" to env only for private repos — a placeholder/invalid token makes GitHub reject even public requests.
         </p>
         <h3 className="subhead">Remote MCP (Streamable HTTP)</h3>
         <p className="muted">
           The same tools over HTTP at <code>/mcp</code> on any running GateLoom server — connect from another machine or an online AI client.
-          Servers can require a bearer token via the <code>GATELOOM_MCP_TOKEN</code> environment variable.
+          Servers can require a bearer token via the <code>GATELOOM_MCP_TOKEN</code> environment variable. Replace <code>localhost:8787</code> in the snippet with your server's actual URL; drop the Authorization header if the server has no token configured.
         </p>
         <pre className="diff-box">{REMOTE_SNIPPET}</pre>
         <div className="downloads" style={{ marginTop: 10 }}>

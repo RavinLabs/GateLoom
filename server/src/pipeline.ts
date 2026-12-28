@@ -199,7 +199,7 @@ export async function executeScanPipeline(
   const failedAgents = runner.records.filter((a) => a.status === 'failed').length;
   runner.finishRoot(
     supervisor,
-    `completed: ${files.length} file(s), ${summary.totalFindings} finding(s), ${summary.fixedVerified} fixed+verified, ${failedAgents} subagent failure(s) isolated`
+    `completed: ${files.length} file(s), ${summary.totalFindings} finding(s), ${summary.fixedVerified} fixed+verified, ${failedAgents === 0 ? '0 subagent failures' : `${failedAgents} subagent failure(s) isolated`}`
   );
 
   return {

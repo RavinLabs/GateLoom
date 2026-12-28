@@ -30,7 +30,7 @@ export function AgentSwarmPanel({ agents }: { agents: AgentRecord[] }) {
             <span className={`badge ${statusBadge(a.status)}`}>{a.status}</span>
             <code>{a.name}</code>
             <span className="audit-msg">{a.summary}</span>
-            {a.durationMs !== undefined && <span className="hash">{a.durationMs}ms</span>}
+            {a.durationMs !== undefined && <span className="hash">{a.durationMs < 1 ? '<1ms' : `${a.durationMs}ms`}</span>}
           </div>
         ))}
       </div>

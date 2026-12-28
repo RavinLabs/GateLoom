@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FolderOpen, GitBranch, KeyRound } from 'lucide-react';
+import { Check, FolderOpen, GitBranch, KeyRound } from 'lucide-react';
 import {
   fetchGhRepos,
   fetchGhStatus,
@@ -37,6 +37,8 @@ export function ScanInput({ defaultMode, loading, error, onRepo, onPaste, onLoca
   const [ghBusy, setGhBusy] = useState(false);
   const [ghError, setGhError] = useState<string | null>(null);
   const [ghCliStatus, setGhCliStatus] = useState<string>('checking native gh…');
+  const [ghAuthenticated, setGhAuthenticated] = useState(false);
+  const [ghLoginName, setGhLoginName] = useState<string | null>(null);
   const [ghLoginInfo, setGhLoginInfo] = useState<{ url?: string; code?: string; detail: string } | null>(null);
   const [ghNativeRepos, setGhNativeRepos] = useState<GhRepoSummary[]>([]);
   const [ghSelectedRepo, setGhSelectedRepo] = useState('');
@@ -73,6 +75,8 @@ export function ScanInput({ defaultMode, loading, error, onRepo, onPaste, onLoca
     try {
       const s = await fetchGhStatus();
       setGhCliStatus(s.detail);
+      setGhAuthenticated(s.authenticated);
+      setGhLoginName(s.login ?? null);
       if (s.authenticated) {
         const list = await fetchGhRepos().catch(() => []);
         setGhNativeRepos(list);
@@ -148,15 +152,21 @@ export function ScanInput({ defaultMode, loading, error, onRepo, onPaste, onLoca
             <strong>Native GitHub CLI (on this machine):</strong> {ghCliStatus}
           </p>
           <div className="downloads" style={{ marginBottom: 10 }}>
-            <button className="btn" onClick={() => void beginGhLogin()} disabled={ghBusy}>
-              Login with GitHub CLI (gh)
-            </button>
+            {ghAuthenticated ? (
+              <button className="btn btn-primary" disabled aria-disabled="true">
+                <Check size={14} /> Connected via gh{ghLoginName ? ` as @${ghLoginName}` : ''}
+              </button>
+            ) : (
+              <button className="btn" onClick={() => void beginGhLogin()} disabled={ghBusy}>
+                Login with GitHub CLI (gh)
+              </button>
+            )}
             <button className="btn btn-ghost" onClick={() => void refreshGhStatus()} disabled={ghBusy}>
               Check status / load my repos
             </button>
           </div>
           {ghLoginInfo && (
-            <div className="error-box" style={{ background: 'rgba(125,211,252,0.08)', borderColor: 'rgba(125,211,252,0.35)', color: '#bae6fd' }}>
+            <div className="notice-ok">
               {ghLoginInfo.detail}
               {ghLoginInfo.url && (
                 <> Open <a href={ghLoginInfo.url} target="_blank" rel="noreferrer">{ghLoginInfo.url}</a>
@@ -203,7 +213,7 @@ export function ScanInput({ defaultMode, loading, error, onRepo, onPaste, onLoca
             <KeyRound size={16} className="muted" />
             <input
               type="password"
-              placeholder="GitHub token (read-only fine-grained token is enough) — stored only in this browser session, sent only to GateLoom → api.github.com"
+              placeholder="GitHub token (read-only is enough)"
               value={token}
               onChange={(e) => setToken(e.target.value)}
               autoComplete="off"
@@ -214,7 +224,7 @@ export function ScanInput({ defaultMode, loading, error, onRepo, onPaste, onLoca
           </form>
           <p className="muted" style={{ marginTop: 8 }}>
             No token? GitHub → Settings → Developer settings → Fine-grained tokens → read-only Contents + Metadata.
-            Env-token servers work too (no login needed).
+            Env-token servers work too (no login needed). Stored only in this browser session; sent only to GateLoom → api.github.com.
           </p>
           {ghError && <div className="error-box">{ghError}</div>}
           {ghUser && (
