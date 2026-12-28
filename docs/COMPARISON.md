@@ -29,7 +29,22 @@ GateLoom does **not** try to replace every linter or CVE database. Each existing
 
 ## 3. Why Not Just Use `gh`?
 
-`gh` is the **remote control for GitHub** — it cannot parse a workflow alongside a `Dockerfile` and prove a secret entered an image layer, chain broad CI permissions into a `root` container, re-scan its own patch for regressions, render a Blast-Radius Graph, or seal a SHA-256 audit receipt.
+`gh` (GitHub CLI) **manages** GitHub (PRs, issues, actions, repos) — it **does not analyze or verify security across your CI/CD and container files**.
+
+| Capability | `gh` (GitHub CLI) | **GateLoom** |
+| :--- | :---: | :---: |
+| List/manage PRs, Actions, repos | Yes | Uses `gh` under the hood |
+| Parse `.github/workflows/*.yml`, `Dockerfile`, & `docker-compose*.yml` together | **No** | **Yes** (exact AST line citations) |
+| Prove a secret in a workflow enters a `Dockerfile` `ARG`/`ENV` (`CF-001`) | **No** | **Yes** |
+| Chain broad CI permissions / `pull_request_target` to a `root` container (`CF-002`) | **No** | **Yes** |
+| Catch untrusted `${{ github.event.* }}` injection inside a Docker build job (`CF-003`) | **No** | **Yes** |
+| Generate a patch **and re-parse/re-scan it** in memory to prove 0 regressions | **No** | **Yes** |
+| Honestly mark external SHAs/digests as `manual_review` (never guess) | **No** | **Yes** |
+| Produce a **unified `git diff`** + **SHA-256 hash-chained audit receipt** | **No** | **Yes** |
+| Render an interactive **Blast-Radius Graph** | **No** | **Yes** |
+
+**One-line summary:**
+> `gh` is the **remote control for GitHub**; **GateLoom** is the **cross-file security verifier** that catches risks spanning workflows, Dockerfiles, and Compose files, proves its own patches don't introduce regressions, and seals the result with a SHA-256 audit receipt.
 
 ## 4. Honest Limitations of GateLoom
 
