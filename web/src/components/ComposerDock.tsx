@@ -56,6 +56,8 @@ export function ComposerDock(props: ComposerDockProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const plusWrapRef = useRef<HTMLDivElement>(null);
   const [plusOpen, setPlusOpen] = useState(false);
+  const [hi, setHi] = useState(0);
+  const [menuDismissed, setMenuDismissed] = useState(false);
 
   useEffect(() => {
     if (!plusOpen) return;
@@ -80,16 +82,29 @@ export function ComposerDock(props: ComposerDockProps) {
   const atQuery = (atMatch?.[1] ?? '').toLowerCase();
   const atFiles = props.contextFiles.filter((f) => f.toLowerCase().includes(atQuery)).slice(0, 8);
 
+  useEffect(() => {
+    setHi(0);
+    setMenuDismissed(false);
+  }, [props.value]);
+
+  const slashOpen = showSlash && !menuDismissed;
+  const atOpen = showAt && !menuDismissed && !slashOpen;
+  const menuCount = slashOpen ? SLASH_COMMANDS.length : atOpen ? atFiles.length : 0;
+
+  function insertSlash(cmd: string) {
+    props.onInsertText(cmd === '/scan ' ? '/scan ' : cmd + ' ');
+  }
+
   function insertAtFile(path: string) {
     props.onChange(props.value.replace(/@([\w./-]*)$/, `@${path} `));
   }
 
   return (
     <div className="composer-dock-wrap">
-      {showSlash && (
+      {slashOpen && (
         <div className="dock-menu" role="menu" aria-label="Commands">
-          {SLASH_COMMANDS.map((c) => (
-            <button key={c.cmd} className="dock-menu-item" onClick={() => props.onInsertText(c.cmd === '/scan ' ? '/scan ' : c.cmd + ' ')}>
+          {SLASH_COMMANDS.map((c, idx) => (
+            <button key={c.cmd} className={`dock-menu-item ${idx === hi ? 'dock-menu-item-active' : ''}`} onMouseEnter={() => setHi(idx)} onClick={() => insertSlash(c.cmd)}>
               <Zap size={14} className="muted" />
               <span className="dock-menu-label">{c.cmd.trim()}</span>
               <span className="dock-menu-hint">{c.hint}</span>
@@ -97,10 +112,10 @@ export function ComposerDock(props: ComposerDockProps) {
           ))}
         </div>
       )}
-      {showAt && (
+      {atOpen && (
         <div className="dock-menu" role="menu" aria-label="Context files">
-          {atFiles.map((f) => (
-            <button key={f} className="dock-menu-item" onClick={() => insertAtFile(f)}>
+          {atFiles.map((f, idx) => (
+            <button key={f} className={`dock-menu-item ${idx === hi ? 'dock-menu-item-active' : ''}`} onMouseEnter={() => setHi(idx)} onClick={() => insertAtFile(f)}>
               <FileText size={14} className="muted" />
               <span className="dock-menu-label">{f}</span>
               <span className="dock-menu-hint">context</span>
@@ -126,6 +141,29 @@ export function ComposerDock(props: ComposerDockProps) {
           value={props.value}
           onChange={(e) => props.onChange(e.target.value)}
           onKeyDown={(e) => {
+            if (menuCount > 0) {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setHi((v) => (v + 1) % menuCount);
+                return;
+              }
+              if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setHi((v) => (v - 1 + menuCount) % menuCount);
+                return;
+              }
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                setMenuDismissed(true);
+                return;
+              }
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (slashOpen) insertSlash(SLASH_COMMANDS[hi % SLASH_COMMANDS.length].cmd);
+                else if (atFiles[hi]) insertAtFile(atFiles[hi]);
+                return;
+              }
+            }
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
               props.onSubmit();

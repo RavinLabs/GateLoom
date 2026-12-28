@@ -2,7 +2,10 @@ import { apiReasoningEffort, slotModelForEffort } from './modelCatalog.ts';
 
 export type DefaultWorkspace = 'github' | 'mine' | 'local' | 'paste';
 
+export type ThemeId = 'midnight' | 'graphite' | 'forest' | 'slate';
+
 export interface GateLoomSettings {
+  theme: ThemeId;
   profileName: string;
   defaultWorkspace: DefaultWorkspace;
   providerPreset: string;
@@ -47,6 +50,7 @@ export const PROVIDER_CATALOG: ProviderPresetFull[] = [
 export const PROVIDER_PRESETS: ProviderPreset[] = PROVIDER_CATALOG;
 
 export const DEFAULT_SETTINGS: GateLoomSettings = {
+  theme: 'midnight',
   profileName: '',
   defaultWorkspace: 'github',
   providerPreset: 'openai',

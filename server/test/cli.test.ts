@@ -55,3 +55,33 @@ test('collectConfigFiles finds Dockerfile, compose and workflows with POSIX rela
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('apply/undo round-trip: hash-guarded patch write and restore', async () => {
+  const { applyPatchesToWorkspace, undoAppliedPatches } = await import('../src/cli/apply.js');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gateloom-apply-'));
+  try {
+    const original = 'FROM node\nUSER root\n';
+    const patched = 'FROM node\nUSER appuser\n';
+    fs.writeFileSync(path.join(root, 'Dockerfile'), original);
+    const run = {
+      id: 'testapply1',
+      files: [
+        { path: 'Dockerfile', kind: 'dockerfile', content: original, patchedContent: patched, syntaxValid: true },
+      ],
+    } as never;
+    const applied = applyPatchesToWorkspace(run, root);
+    assert.equal(applied[0].status, 'applied');
+    assert.equal(fs.readFileSync(path.join(root, 'Dockerfile'), 'utf8'), patched);
+
+    const undone = undoAppliedPatches(run, root);
+    assert.equal(undone[0].status, 'restored');
+    assert.equal(fs.readFileSync(path.join(root, 'Dockerfile'), 'utf8'), original);
+
+    // Changed-since-scan guard: edited file must be refused.
+    fs.writeFileSync(path.join(root, 'Dockerfile'), 'FROM node\nUSER someone-else\n');
+    const refused = applyPatchesToWorkspace(run, root);
+    assert.equal(refused[0].status, 'skipped_changed');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

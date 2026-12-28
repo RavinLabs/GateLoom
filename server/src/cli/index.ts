@@ -10,6 +10,7 @@ import type { ScannedFileInput, ScanRun } from '../types.js';
 import { app } from '../app.js';
 import { CliUsageError, defaultServerUrl, parseArgs, USAGE, type CliArgs } from './args.js';
 import { collectConfigFiles } from './collect.js';
+import { applyPatchesToWorkspace, formatApplyResults, undoAppliedPatches } from './apply.js';
 import {
   CliClientError,
   fetchHealth,
@@ -186,6 +187,22 @@ async function main(): Promise<number> {
         return await doShow(args);
       case 'export':
         return await doExport(args);
+      case 'apply':
+      case 'undo': {
+        const scanId = args.positional[0];
+        if (!scanId) throw new CliUsageError(`${args.command} requires a scan id. Run \`gateloom history\`.`);
+        const run = store.get(scanId);
+        if (!run) throw new Error(`Scan not found in local history: ${scanId}`);
+        const rootArg = args.path ?? args.positional[1];
+        const root = rootArg ?? (run.sourceRef.startsWith('local:') ? run.sourceRef.slice('local:'.length) : '.');
+        const results =
+          args.command === 'apply'
+            ? applyPatchesToWorkspace(run, root)
+            : undoAppliedPatches(run, root);
+        if (args.json) printJson(results);
+        else process.stdout.write(formatApplyResults(results) + '\n');
+        return results.some((r) => r.status === 'skipped_changed') ? 1 : 0;
+      }
       case 'doctor':
         return await doDoctor(args);
       case 'serve': {

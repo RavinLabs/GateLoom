@@ -17,6 +17,10 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+[data-theme='graphite'] { --bg: #0c0d10; --panel: #141519; --panel-2: #1a1b21; --accent: #a5b4fc; }
+[data-theme='forest'] { --bg: #07100c; --panel: #0d1a13; --panel-2: #12241a; --panel-3: #18301f; --accent: #4ade80; }
+[data-theme='slate'] { --bg: #0b1017; --panel: #101822; --panel-2: #16202e; --panel-3: #1e2c3d; --accent: #38bdf8; }
+
 * { box-sizing: border-box; }
 body {
   margin: 0; background: var(--bg); color: var(--text);

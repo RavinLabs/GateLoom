@@ -1,4 +1,4 @@
-export type CliCommand = 'scan' | 'history' | 'show' | 'export' | 'doctor' | 'serve' | 'help';
+export type CliCommand = 'scan' | 'history' | 'show' | 'export' | 'apply' | 'undo' | 'doctor' | 'serve' | 'help';
 
 export interface CliArgs {
   command: CliCommand;
@@ -8,6 +8,7 @@ export interface CliArgs {
   tui: boolean;
   server?: string;
   out?: string;
+  path?: string;
   limit: number;
   help: boolean;
 }
@@ -20,7 +21,7 @@ export class CliUsageError extends Error {
   }
 }
 
-const COMMANDS: CliCommand[] = ['scan', 'history', 'show', 'export', 'doctor', 'serve', 'help'];
+const COMMANDS: CliCommand[] = ['scan', 'history', 'show', 'export', 'apply', 'undo', 'doctor', 'serve', 'help'];
 
 export const USAGE = `GateLoom CLI — CI/CD & container security correlation
 
@@ -29,6 +30,8 @@ Usage:
   gateloom history [--limit <n>] [--server <url>] [--json]
   gateloom show <scan-id> [--server <url>] [--json]
   gateloom export <diff|audit> <scan-id> -o <file> [--server <url>]
+  gateloom apply <scan-id> [--path <workspace>]   Apply verified patches (hash-checked, backups kept)
+  gateloom undo <scan-id> [--path <workspace>]    Restore originals from apply backups
   gateloom doctor [--json]
   gateloom serve [--port <n>]
 
@@ -93,6 +96,9 @@ export function parseArgs(argv: string[]): CliArgs {
         args.limit = limit;
         break;
       }
+      case '--path':
+        args.path = argv[++i] ?? throwMissing('--path');
+        break;
       case '-o':
       case '--out':
         args.out = argv[++i] ?? throwMissing('-o');
@@ -100,6 +106,7 @@ export function parseArgs(argv: string[]): CliArgs {
       default:
         if (token.startsWith('--server=')) args.server = token.slice('--server='.length);
         else if (token.startsWith('--out=')) args.out = token.slice('--out='.length);
+        else if (token.startsWith('--path=')) args.path = token.slice('--path='.length);
         else if (token.startsWith('-')) throw new CliUsageError(`Unknown flag "${token}".`);
         else args.positional.push(token);
         break;

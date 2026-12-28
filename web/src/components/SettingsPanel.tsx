@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Blocks, CheckCircle2, GitBranch, KeyRound, Loader2, Radar, Trash2, User } from 'lucide-react';
 import { discoverLlmModels, testLlmConnection } from '../api.ts';
-import { PROVIDER_PRESETS, type DefaultWorkspace, type GateLoomSettings } from '../settings.ts';
+import { PROVIDER_PRESETS, type DefaultWorkspace, type GateLoomSettings, type ThemeId } from '../settings.ts';
 import { CustomSelect } from './CustomSelect.tsx';
 import { GitHubSettings } from './GitHubSettings.tsx';
 import { McpPanel } from './McpPanel.tsx';
@@ -75,7 +75,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
   function resetAll() {
     if (!window.confirm('Reset all GateLoom settings and stored API keys in this browser?')) return;
     onResetAll();
-    setForm({ profileName: '', defaultWorkspace: 'github', providerPreset: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', fastModel: '', strongModel: '' });
+    setForm({ theme: 'midnight', profileName: '', defaultWorkspace: 'github', providerPreset: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', fastModel: '', strongModel: '' });
     setApiKey('');
     setModels([]);
     setNotice('All local settings cleared. Reloaded defaults.');
@@ -118,6 +118,20 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
                     { value: 'mine', label: 'My GitHub' },
                     { value: 'local', label: 'Local Path' },
                     { value: 'paste', label: 'Paste Files' },
+                  ]}
+                />
+              </div>
+              <div className="small-label">
+                Theme
+                <CustomSelect
+                  ariaLabel="Theme"
+                  value={form.theme}
+                  onChange={(v) => set('theme', v as ThemeId)}
+                  options={[
+                    { value: 'midnight', label: 'Midnight (default)' },
+                    { value: 'graphite', label: 'Graphite' },
+                    { value: 'forest', label: 'Forest' },
+                    { value: 'slate', label: 'Slate' },
                   ]}
                 />
               </div>

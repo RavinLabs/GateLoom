@@ -13,6 +13,7 @@ import { ComposerDock, type Attachment } from './ComposerDock.tsx';
 import { ComposerMessage, type ComposerMsg } from './ComposerMessage.tsx';
 import { ContextRing } from './ContextPanel.tsx';
 import { type ComposerWorkspaceKind } from './ComposerSidebar.tsx';
+import { loadSessions, newSessionId, saveSessions, titleFor, transcriptMarkdown, type ComposerSession } from '../composerSessions.ts';
 import './composer.css';
 interface ComposerPanelProps {
   initialWorkspace?: 'github' | 'mine' | 'local' | 'paste';
@@ -42,7 +43,9 @@ export function ComposerPanel({ initialWorkspace,
   onOpenContext,
   onMessageStats,
 }: ComposerPanelProps) {
-  const [messages, setMessages] = useState<ComposerMsg[]>([]);
+  const [sessions, setSessions] = useState<ComposerSession[]>(() => loadSessions());
+  const [currentSessionId, setCurrentSessionId] = useState<string>(() => sessions[0]?.id ?? newSessionId());
+  const [messages, setMessages] = useState<ComposerMsg[]>(() => sessions.find((s) => s.id === currentSessionId)?.messages ?? []);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [wsKind, setWsKind] = useState<ComposerWorkspaceKind>(initialWorkspace && initialWorkspace !== 'paste' ? initialWorkspace : 'none');
@@ -60,6 +63,54 @@ export function ComposerPanel({ initialWorkspace,
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, busy]);
+  useEffect(() => {
+    if (messages.length === 0) return;
+    const existing = sessions.find((s) => s.id === currentSessionId);
+    const updated: ComposerSession = {
+      id: currentSessionId,
+      title: titleFor(messages),
+      createdAt: existing?.createdAt ?? Date.now(),
+      updatedAt: Date.now(),
+      messages,
+    };
+    const next = [updated, ...sessions.filter((s) => s.id !== currentSessionId)].slice(0, 20);
+    saveSessions(next);
+    setSessions(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, currentSessionId]);
+
+  function startNewSession() {
+    setCurrentSessionId(newSessionId());
+    setMessages([]);
+    appendLog('$ new composer session started', 'cmd');
+  }
+
+  function selectSession(id: string) {
+    const found = sessions.find((s) => s.id === id) ?? loadSessions().find((s) => s.id === id);
+    if (!found) return;
+    setCurrentSessionId(id);
+    setMessages(found.messages);
+    appendLog(`$ resumed session: ${found.title}`, 'cmd');
+  }
+
+  function exportCurrentSession() {
+    const session: ComposerSession = {
+      id: currentSessionId,
+      title: titleFor(messages),
+      createdAt: sessions.find((s) => s.id === currentSessionId)?.createdAt ?? Date.now(),
+      updatedAt: Date.now(),
+      messages,
+    };
+    const blob = new Blob([transcriptMarkdown(session)], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `gateloom-session-${session.id}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    appendLog(`$ exported transcript ${session.id}.md`, 'ok');
+  }
+
   function appendLog(line: string, cls?: string) {
     setLog((l) => [...l.slice(-60), cls ? `\u0001${cls}\u0001${line}` : line]);
   }
@@ -192,7 +243,7 @@ export function ComposerPanel({ initialWorkspace,
             className="composer-new-btn"
             title="New session"
             aria-label="New session"
-            onClick={() => setMessages([])}
+            onClick={startNewSession}
           >
             <Plus size={14} />
           </button>
@@ -207,6 +258,23 @@ export function ComposerPanel({ initialWorkspace,
           <span>{formatTokens(ctxStats.used)}</span>
         </button>
       </div>
+      {sessions.length > 0 && (
+        <div className="composer-sessions-row" aria-label="Composer sessions">
+          {sessions.map((s) => (
+            <button
+              key={s.id}
+              className={`composer-session-chip ${s.id === currentSessionId ? 'composer-session-chip-active' : ''}`}
+              onClick={() => selectSession(s.id)}
+              title={new Date(s.updatedAt).toLocaleString()}
+            >
+              {s.title}
+            </button>
+          ))}
+          <button className="composer-chip" onClick={exportCurrentSession} disabled={messages.length === 0}>
+            Export transcript
+          </button>
+        </div>
+      )}
       <section className="composer-main">
         <div className="composer-scroll">
           <div className="composer-column">
