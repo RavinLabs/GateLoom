@@ -14,6 +14,7 @@ import {
 import { loadTuiSession, newTuiSession, saveTuiSession, sessionTitle, type TuiMessage } from './sessionStore.js';
 import { renderTui, type TuiMenuState, type TuiSettingsOverlay } from './tuiRender.js';
 import { buildContextLines, buildSettingsOverlay, buildTuiMenu, SLASH_COMMANDS } from './tuiMenus.js';
+import { hitTestPromptMeta, hitTestStatusBar, hitTestTabBar, parseSgrMouseEvents } from './tuiMouse.js';
 import { CLI_PROVIDERS } from './providers.js';
 import { handleSettingsKey as handleSettingsKeyExternal } from './tuiSettingsKeys.js';
 export interface ChatTuiOptions {
@@ -383,45 +384,86 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
     const onResize = () => draw();
     output.on('resize', onResize);
 
-    // SGR mouse tracking: click tabs, "+", and scroll wheel up/down
+    // SGR mouse tracking: click tabs, "+", prompt card controls, status bar, and scroll wheel
     const onMouseData = (chunk: Buffer) => {
-      const data = chunk.toString('utf8');
-      if (!data.includes('\x1b[<')) return;
-      const re = /\x1b\[<(\d+);(\d+);(\d+)([Mm])/g;
-      let m: RegExpExecArray | null;
-      while ((m = re.exec(data)) !== null) {
-        const btn = Number(m[1]);
-        const col = Number(m[2]);
-        const row = Number(m[3]);
-        const kind = m[4];
-        if (btn === 64) {
-          scrollOffset += 3;
-          draw();
-          continue;
-        }
-        if (btn === 65) {
-          scrollOffset = Math.max(0, scrollOffset - 3);
-          draw();
-          continue;
-        }
-        if (btn === 0 && kind === 'M' && row === 1) {
-          let x = ' ◆ GateLoom TUI '.length + 2;
-          let hit = false;
-          for (let i = 0; i < tabs.length; i++) {
-            const title = (sessionTitle(tabs[i].messages) || 'New session').slice(0, 18);
-            const labelLen = ` ${i + 1}: ${title} `.length;
-            if (col >= x && col < x + labelLen) {
-              syncTabOut();
-              loadTabIn(i);
-              draw();
-              hit = true;
-              break;
+      const events = parseSgrMouseEvents(chunk.toString('utf8'));
+      if (events.length === 0) return;
+      const width = output.columns ?? 100;
+      const height = output.rows ?? 30;
+      const isHome = messages.length === 0 && !busy && !showContext;
+      const mainW = showContext && width >= 78 ? Math.floor(width * 0.68) : width;
+      const cardW = isHome ? Math.min(82, width - 6) : Math.min(78, Math.max(32, mainW - 4));
+      const cardStart = Math.max(0, Math.floor(((isHome ? width : mainW) - cardW) / 2)) + 1;
+
+      for (const ev of events) {
+        if (!ev.press) continue;
+
+        // Wheel up / down: scroll menu highlight if open, else scroll transcript
+        if (ev.btn === 64 || ev.btn === 65) {
+          const delta = ev.btn === 64 ? -1 : 1;
+          if (settingsOpen) {
+            settingsSel = (settingsSel + delta + 6) % 6;
+          } else if (providerPickerOpen) {
+            menuHi = (menuHi + delta + CLI_PROVIDERS.length) % CLI_PROVIDERS.length;
+          } else if (modelPickerOpen && modelItems.length > 0) {
+            menuHi = (menuHi + delta + modelItems.length) % modelItems.length;
+          } else {
+            const m = currentMenu();
+            if (m && !menuDismissed && m.items.length > 0) {
+              menuHi = (menuHi + delta + m.items.length) % m.items.length;
+            } else {
+              scrollOffset = ev.btn === 64 ? scrollOffset + 3 : Math.max(0, scrollOffset - 3);
             }
-            x += labelLen + 1;
           }
-          if (!hit && col >= x && col <= x + 3) {
+          draw();
+          continue;
+        }
+
+        if (ev.btn !== 0) continue;
+
+        // Row 1: top tab bar ("1: title", "+", ...)
+        if (ev.row === 1) {
+          const hit = hitTestTabBar({
+            col: ev.col,
+            tabTitles: tabs.map((t) => sessionTitle(t.messages)),
+          });
+          if (hit?.kind === 'tab') {
+            syncTabOut();
+            loadTabIn(hit.index);
+            draw();
+          } else if (hit?.kind === 'new_tab') {
             createNewTab();
           }
+          continue;
+        }
+
+        // Bottom status bar ("ctrl+, settings", "ctrl+o context", "ctrl+c quit")
+        if (ev.row === height) {
+          const action = hitTestStatusBar(ev.col, width);
+          if (action === 'settings') {
+            settingsOpen = !settingsOpen;
+            settingsSel = 0;
+            draw();
+          } else if (action === 'context') {
+            showContext = !showContext;
+            draw();
+          } else if (action === 'quit') {
+            cleanup();
+            resolve();
+          }
+          continue;
+        }
+
+        // Prompt card bottom metadata row ("tab effort" / "ctrl+m models")
+        if (!isHome && ev.row === height - 1) {
+          const hit = hitTestPromptMeta(ev.col, cardStart, cardW);
+          if (hit === 'effort') {
+            cycleEffort(1);
+            draw();
+          } else if (hit === 'models') {
+            void openModelPicker();
+          }
+          continue;
         }
       }
     };
