@@ -137,7 +137,7 @@ export function ComposerPanel({ initialWorkspace,
       setDiscovering(false);
     }
   }
-  function applyRun(run: ScanRun, intent: string, started: number) {
+  function applyRun(run: ScanRun, intent: string, started: number, toolCalls?: ComposerMsg['toolCalls']) {
     const secs = ((performance.now() - started) / 1000).toFixed(1);
     const meta = `${intent} · ${run.agents.length} agents · ${secs}s`;
     setMessages((m) => [
@@ -148,6 +148,7 @@ export function ComposerPanel({ initialWorkspace,
         intent,
         meta,
         agents: run.agents.map((a) => a.name),
+        toolCalls,
       },
     ]);
     appendLog(`scan ${run.id} completed — ${run.summary.totalFindings} finding(s)`, 'ok');
@@ -200,10 +201,20 @@ export function ComposerPanel({ initialWorkspace,
         sessionId: currentSessionId,
       });
       if (res.scan) {
-        applyRun(res.scan, res.intent.kind, started);
+        applyRun(res.scan, res.intent.kind, started, res.toolCalls);
       } else {
         const secs = ((performance.now() - started) / 1000).toFixed(1);
-        setMessages((m) => [...m, { role: 'assistant', text: res.reply, intent: res.intent.kind, meta: `${res.intent.kind} · ${secs}s` }]);
+        const toolMeta = res.toolCalls?.length ? ` · ${res.toolCalls.length} tool call(s)` : '';
+        setMessages((m) => [
+          ...m,
+          {
+            role: 'assistant',
+            text: res.reply,
+            intent: res.intent.kind,
+            meta: `${res.intent.kind}${toolMeta} · ${secs}s`,
+            toolCalls: res.toolCalls,
+          },
+        ]);
       }
       appendLog(`intent=${res.intent.kind}`, 'ok');
       if (res.downloadUrl) appendLog(`download: ${res.downloadUrl}`);

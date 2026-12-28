@@ -7,6 +7,7 @@ import { executeScanPipeline } from '../pipeline.js';
 import { resolveProvider } from '../providers/index.js';
 import { RunStore } from '../store.js';
 import type { ScanRun } from '../types.js';
+import { runComposerAgentLoop, type ComposerToolCallRecord } from './agentLoop.js';
 import { parseComposerIntent, type ComposerIntent } from './parse.js';
 export interface ComposerResponse {
   sessionId?: string;
@@ -15,6 +16,7 @@ export interface ComposerResponse {
   intent: ComposerIntent;
   scan?: ScanRun;
   downloadUrl?: string;
+  toolCalls?: ComposerToolCallRecord[];
 }
 const HELP_TEXT = [
   'I operate GateLoom for you. Try:',
@@ -241,10 +243,42 @@ export async function executeComposerMessage(
       store.save(run);
       return { reply: summarizeText(run), intent, scan: run };
     }
-    default:
+    default: {
+      // When a live LLM provider is configured, run the real tool-calling agent loop
+      // so natural chat and multi-step requests invoke real GateLoom tools end-to-end.
+      if (deps.providerConfig.mode === 'live_llm') {
+        const agent = await runComposerAgentLoop(message, {
+          store,
+          providerConfig: deps.providerConfig,
+          sessionId: deps.sessionId,
+          githubToken: options?.githubToken,
+          localPathsAllowed: options?.localPathsAllowed,
+        });
+        if (agent) {
+          return {
+            reply: agent.reply,
+            intent: { kind: agent.scan ? 'scan_repo' : 'status', via: 'llm' },
+            scan: agent.scan,
+            toolCalls: agent.toolCalls,
+          };
+        }
+      }
+      if (/^(hi|hello|hey|yo|sup|good\s+(morning|afternoon|evening)|greetings)[!.,\s]*$/i.test(message.trim())) {
+        return {
+          reply:
+            deps.providerConfig.mode === 'live_llm'
+              ? 'Ready — ask anything or tell me a GitHub repo / local path to scan.'
+              : 'Ready. Connect an LLM provider in Settings → Providers for natural chat & autonomous tool-calling, or run a command directly (e.g. `scan https://github.com/owner/repo`, `history`, `doctor`, or `help`).',
+          intent,
+        };
+      }
       return {
-        reply: `I understood that as "${intent.kind}", but I need a clearer instruction.\n${HELP_TEXT}`,
+        reply:
+          deps.providerConfig.mode === 'live_llm'
+            ? 'The configured LLM endpoint did not return a response. Check Settings → Providers (base URL, API key, and model).'
+            : 'No LLM provider is configured yet, so natural conversation and autonomous tool-calling are unavailable. Add an API key in Settings → Providers, or type `help` for direct GateLoom commands.',
         intent,
       };
+    }
   }
 }

@@ -67,7 +67,7 @@ test('service: empty-store intents (show/status/explain/export) reply helpfully 
   const exp = await executeComposerMessage('export diff', deps());
   assert.match(exp.reply, /No scan available/);
   const unknown = await executeComposerMessage('tell me a joke', deps());
-  assert.match(unknown.reply, /What|try/i);
+  assert.match(unknown.reply, /No LLM provider|Settings/i);
 });
 
 test('service: scan intents without a target ask for one (repo and local)', async () => {

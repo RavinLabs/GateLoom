@@ -126,11 +126,19 @@ export interface GitHubRepoSummary {
   description: string | null;
   updatedAt: string;
 }
+export interface ComposerToolCallRecord {
+  name: string;
+  args: Record<string, unknown>;
+  ok: boolean;
+  durationMs: number;
+  summary: string;
+}
 export interface ComposerResponse {
   reply: string;
   intent: { kind: string; via?: string };
   scan?: ScanRun;
   downloadUrl?: string;
+  toolCalls?: ComposerToolCallRecord[];
 }
 export interface WorkspaceTreeNode {
   name: string;
