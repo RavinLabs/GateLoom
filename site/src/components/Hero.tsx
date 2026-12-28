@@ -6,8 +6,8 @@ import { GitHubStars } from './GitHubStars';
 export function Hero() {
   return (
     <section className="relative isolate overflow-hidden border-b border-white/[.06]">
-      <div className="hero-grid pointer-events-none absolute inset-0 -z-10 opacity-60" />
       <div className="hero-glow pointer-events-none absolute inset-0 -z-10" />
+      <LoomMotion />
       <div className="container grid min-h-[650px] items-center gap-14 py-20 lg:grid-cols-[.92fr_1.08fr] lg:py-24">
         <div className="max-w-2xl">
           <div className="reveal inline-flex flex-wrap items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-muted backdrop-blur">
@@ -36,6 +36,20 @@ export function Hero() {
         <RiskPreview />
       </div>
     </section>
+  );
+}
+
+function LoomMotion() {
+  return (
+    <div className="loom-art pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+      <svg className="loom-mark" viewBox="0 0 512 512" fill="none">
+        <path className="loom-frame" d="M256 44 456 256 256 468 56 256 256 44Z" />
+        <path className="loom-thread loom-thread-blue" d="M92 174c86 0 83 164 164 164h164" />
+        <path className="loom-thread loom-thread-cyan" d="M92 338c86 0 83-164 164-164h164" />
+        <circle className="loom-node" cx="256" cy="256" r="37" />
+        <path className="loom-check" d="m241 257 11 11 21-23" />
+      </svg>
+    </div>
   );
 }
 

@@ -74,6 +74,25 @@ body {
   overflow-x: hidden;
 }
 
+.site-shell {
+  position: relative;
+  isolation: isolate;
+  background-color: #090a0d;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, .045) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 0%, rgba(34, 211, 238, .055), transparent 54%);
+  background-size: 48px 48px, 48px 48px, 100% 720px;
+  background-attachment: fixed;
+}
+
+.site-shell > * { position: relative; }
+.site-shell > header { background: rgba(9, 10, 13, .86) !important; }
+.site-shell > main > div > section[class*="bg-[#0c0d0f]"],
+.site-shell > main > div > section[class*="bg-black/20"] {
+  background-color: transparent;
+}
+
 a {
   color: inherit;
   text-decoration: none;
@@ -526,14 +545,31 @@ html:not(.js-enabled) .reveal {
   50% { opacity: 0.45; }
 }
 
-.hero-grid {
-  background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: linear-gradient(to bottom, black, transparent 88%);
-}
-
 .hero-glow {
   background: radial-gradient(ellipse at 68% 30%, rgba(56,189,248,.14), transparent 44%), radial-gradient(ellipse at 28% 42%, rgba(34,197,94,.07), transparent 38%);
+}
+
+.loom-art { opacity: .8; }
+.loom-mark {
+  position: absolute;
+  width: min(58vw, 680px);
+  height: auto;
+  right: max(-140px, calc((100vw - 1200px) / 2 - 100px));
+  top: 50%;
+  transform: translateY(-50%) rotate(-9deg);
+  opacity: .32;
+  filter: drop-shadow(0 0 36px rgba(34, 211, 238, .12));
+}
+.loom-frame { stroke: rgba(125, 211, 252, .18); stroke-width: 2; }
+.loom-thread { stroke-width: 5; stroke-linecap: round; opacity: .7; }
+.loom-thread-blue { stroke: #60a5fa; animation: loom-weave 8s ease-in-out infinite; }
+.loom-thread-cyan { stroke: #22d3ee; animation: loom-weave 8s ease-in-out -4s infinite; }
+.loom-node { fill: rgba(9, 10, 13, .72); stroke: rgba(52, 211, 153, .52); stroke-width: 3; }
+.loom-check { stroke: #34d399; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+
+@keyframes loom-weave {
+  0%, 100% { stroke-dasharray: 8 12; stroke-dashoffset: 0; opacity: .35; }
+  50% { stroke-dasharray: 20 8; stroke-dashoffset: -120; opacity: .9; }
 }
 
 .flow-dash {
@@ -559,10 +595,11 @@ html:not(.js-enabled) .reveal {
   .section-header { margin-bottom: 36px; }
   .section-header h2 { font-size: 30px; }
   .container { padding-left: 20px; padding-right: 20px; }
+  .loom-mark { width: 100vw; right: -52vw; opacity: .2; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flow-dash, .mobile-nav-enter { animation: none !important; }
+  .flow-dash, .mobile-nav-enter, .loom-thread { animation: none !important; }
   .reveal { opacity: 1; transform: none; }
 }
 

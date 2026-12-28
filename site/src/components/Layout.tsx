@@ -32,7 +32,7 @@ export function Layout() {
   }, [pathname, reduceMotion]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-black text-text">
+    <div className="site-shell min-h-screen flex flex-col bg-black text-text">
       <a className="skip-link" href="#content">Skip to content</a>
       <Topbar />
       <main className="flex-1" id="content">
