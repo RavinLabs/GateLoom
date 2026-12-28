@@ -1,18 +1,28 @@
 import crypto from 'node:crypto';
+import { AgentRunner, mapWithConcurrency } from './agents/index.js';
 import { AuditLog, verifyAuditChain } from './audit.js';
 import { resolveProviderConfig, type ProviderConfig } from './config.js';
 import type { PatchResult } from './patcher/index.js';
 import { buildDefaultToolRegistry, type CorrelateOutput, type ScanFilesOutput } from './tools/index.js';
 import type { AdvisorResult } from './providers/index.js';
-import type { CrossFileChain, Finding, ScanRun, ScannedFile, ScannedFileInput } from './types.js';
+import type {
+  CrossFileChain,
+  Finding,
+  ScanRun,
+  ScannedFile,
+  ScannedFileInput,
+} from './types.js';
 
 export const HONEST_DISCLAIMER =
   'Passing these checks proves only that the YAML/Dockerfile parsed cleanly, the targeted configured rule cleared, and no new configured rule triggered. It does NOT prove the application still runs or that the entire system is secure.';
 
+const SUBAGENT_CONCURRENCY = 3;
+
 /**
- * Agent pipeline: named steps executed through the tool registry.
- * Every step emits typed trace events (step/start, step/end, step/error) into the
- * hash-chained audit log, so a run is fully reconstructable after the fact.
+ * Supervisor pipeline: a root supervisor agent spawns subagents per file/task.
+ * Scanner and patcher subagents run in parallel (bounded); a failed subagent is
+ * recorded in the agent tree and audit log and the run continues without it.
+ * Every agent execution emits typed events, so the run is fully reconstructable.
  */
 export async function executeScanPipeline(
   sourceType: ScanRun['sourceType'],
@@ -24,6 +34,11 @@ export async function executeScanPipeline(
   const createdAt = new Date().toISOString();
   const audit = new AuditLog();
   const tools = buildDefaultToolRegistry(providerConfig);
+  const runner = new AgentRunner(audit);
+  const supervisor = runner.createRoot(
+    'supervisor',
+    `scan ${sourceType} ${sourceRef} (${inputs.length} input file(s))`
+  );
 
   async function runTool<I, O>(name: string, input: I): Promise<O> {
     const started = Date.now();
@@ -40,27 +55,79 @@ export async function executeScanPipeline(
 
   audit.append('ingest', 'ingestor', `Loaded ${inputs.length} configuration file(s) from ${sourceType}: ${sourceRef}`);
 
-  const { files, findings } = await runTool<ScannedFileInput[], ScanFilesOutput>('scan-files', inputs);
+  // --- Scanner subagents: one per input file, in parallel -------------------
+  const scanResults = await mapWithConcurrency(inputs, SUBAGENT_CONCURRENCY, async (input) => {
+    try {
+      return await runner.spawn(`scanner:${input.path}`, supervisor.id, `scan ${input.path}`, () =>
+        runTool<ScannedFileInput[], ScanFilesOutput>('scan-files', [input])
+      );
+    } catch {
+      return null; // failure already recorded on the agent record + audit log
+    }
+  });
+
+  const files: ScannedFile[] = [];
+  const findings: Finding[] = [];
+  for (const res of scanResults) {
+    if (!res) continue;
+    files.push(...res.files);
+    findings.push(...res.findings);
+  }
   for (const file of files) {
     if (!file.syntaxValid) {
       audit.append('parse', 'parser', `Syntax error in ${file.path}: ${file.syntaxError}`);
     }
   }
-
   for (const ctx of findings.filter((f) => f.status === 'suppressed_context')) {
     audit.append('context', 'context-rule-engine', `Suppressed ${ctx.ruleId} at ${ctx.filePath}:${ctx.line} — ${ctx.contextNote}`);
   }
 
-  // Initial cross-file correlation before patching
-  const { chains: initialChains } = await runTool<{ files: ScannedFile[]; findings: Finding[] }, CorrelateOutput>('correlate', { files, findings });
-  audit.append(
-    'correlate',
-    'cross-file-graph',
-    `Correlated ${initialChains.length} cross-file risk chain(s) across ${files.length} file(s)`
+  // --- Correlator subagent (pre-patch) --------------------------------------
+  const { chains: initialChains } = await runner.spawn(
+    'correlator',
+    supervisor.id,
+    'pre-patch cross-file correlation',
+    () => runTool<{ files: ScannedFile[]; findings: Finding[] }, CorrelateOutput>('correlate', { files, findings })
   );
+  audit.append('correlate', 'cross-file-graph', `Correlated ${initialChains.length} cross-file risk chain(s) across ${files.length} file(s)`);
 
-  // Closed-loop patch + deterministic re-parse & re-scan (bounded retry inside the tool)
-  const patchResult = await runTool<{ files: ScannedFile[]; findings: Finding[] }, PatchResult>('patch-and-verify', { files, findings });
+  // --- Patcher subagents: one per file, in parallel --------------------------
+  const patchResults = await mapWithConcurrency(files, SUBAGENT_CONCURRENCY, async (file) => {
+    const subset = findings.filter((f) => f.filePath === file.path);
+    try {
+      return await runner.spawn(`patcher:${file.path}`, supervisor.id, `patch+verify ${file.path}`, () =>
+        runTool<{ files: ScannedFile[]; findings: Finding[] }, PatchResult>('patch-and-verify', {
+          files: [file],
+          findings: subset,
+        })
+      );
+    } catch {
+      return null;
+    }
+  });
+
+  const patchedFiles: ScannedFile[] = [];
+  const updatedFindings: Finding[] = [];
+  const allAttempts: PatchResult['attempts'] = [];
+  const diffParts: string[] = [];
+  files.forEach((file, index) => {
+    const res = patchResults[index];
+    if (res) {
+      patchedFiles.push(res.patchedFiles[0] ?? file);
+      updatedFindings.push(...res.updatedFindings);
+      allAttempts.push(...res.attempts);
+      if (res.combinedDiff) diffParts.push(res.combinedDiff);
+    } else {
+      patchedFiles.push(file);
+      updatedFindings.push(...findings.filter((f) => f.filePath === file.path));
+    }
+  });
+  const patchResult: PatchResult = {
+    patchedFiles,
+    updatedFindings,
+    attempts: allAttempts,
+    combinedDiff: diffParts.join('\n'),
+  };
   for (const attempt of patchResult.attempts) {
     audit.append(
       'verify_patch',
@@ -69,15 +136,25 @@ export async function executeScanPipeline(
     );
   }
 
-  // Re-evaluate chains after verified patches
-  let chains = (await runTool<{ files: ScannedFile[]; findings: Finding[] }, CorrelateOutput>('correlate', {
-    files: patchResult.patchedFiles,
-    findings: patchResult.updatedFindings,
-  })).chains;
+  // --- Correlator subagent (post-patch) --------------------------------------
+  let chains: CrossFileChain[] = (
+    await runner.spawn('correlator', supervisor.id, 'post-patch cross-file correlation', () =>
+      runTool<{ files: ScannedFile[]; findings: Finding[] }, CorrelateOutput>('correlate', {
+        files: patchResult.patchedFiles,
+        findings: patchResult.updatedFindings,
+      })
+    )
+  ).chains;
 
-  // Optional advisory-only LLM enrichment (never overrides deterministic findings).
-  // The exact call is logged so it is reconstructable from the audit trail.
-  const advisor: AdvisorResult = await runTool<{ chains: CrossFileChain[] }, AdvisorResult>('advise', { chains });
+  // --- Advisor subagent (advisory only, failure-isolated) ---------------------
+  let advisor: AdvisorResult;
+  try {
+    advisor = await runner.spawn('advisor', supervisor.id, 'LLM chain explanations (advisory)', () =>
+      runTool<{ chains: CrossFileChain[] }, AdvisorResult>('advise', { chains })
+    );
+  } catch {
+    advisor = { mode: providerConfig.mode, chains, call: null };
+  }
   chains = advisor.chains;
   if (advisor.call) {
     audit.append(
@@ -88,14 +165,13 @@ export async function executeScanPipeline(
   }
   audit.append('advisor', providerConfig.mode, `Advisor explanation completed in ${providerConfig.mode} mode (advisory only, zero rule overrides)`);
 
-  const graph = await runTool<
-    { files: ScannedFile[]; findings: Finding[]; chains: CrossFileChain[] },
-    ScanRun['graph']
-  >('build-graph', {
-    files: patchResult.patchedFiles,
-    findings: patchResult.updatedFindings,
-    chains,
-  });
+  // --- Graph builder subagent -------------------------------------------------
+  const graph = await runner.spawn('graph-builder', supervisor.id, 'blast-radius graph', () =>
+    runTool<{ files: ScannedFile[]; findings: Finding[]; chains: CrossFileChain[] }, ScanRun['graph']>(
+      'build-graph',
+      { files: patchResult.patchedFiles, findings: patchResult.updatedFindings, chains }
+    )
+  );
 
   const completedAt = new Date().toISOString();
   const auditTrail = audit.getEvents();
@@ -120,6 +196,12 @@ export async function executeScanPipeline(
     disclaimer: HONEST_DISCLAIMER,
   };
 
+  const failedAgents = runner.records.filter((a) => a.status === 'failed').length;
+  runner.finishRoot(
+    supervisor,
+    `completed: ${files.length} file(s), ${summary.totalFindings} finding(s), ${summary.fixedVerified} fixed+verified, ${failedAgents} subagent failure(s) isolated`
+  );
+
   return {
     id,
     sourceType,
@@ -133,6 +215,7 @@ export async function executeScanPipeline(
     chains,
     graph,
     patchAttempts: patchResult.attempts,
+    agents: runner.records,
     combinedDiff: patchResult.combinedDiff,
     auditTrail,
     auditChainValid,

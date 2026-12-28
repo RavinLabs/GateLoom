@@ -77,6 +77,17 @@ export interface AuditEvent {
   hash: string;
 }
 
+export interface AgentRecord {
+  id: string;
+  name: string;
+  parentId?: string;
+  status: 'running' | 'completed' | 'failed';
+  startedAt: string;
+  completedAt?: string;
+  durationMs?: number;
+  summary: string;
+}
+
 export interface ScanRun {
   id: string;
   sourceType: string;
@@ -87,6 +98,7 @@ export interface ScanRun {
   chains: CrossFileChain[];
   graph: { nodes: GraphNodeData[]; edges: GraphEdgeData[] };
   patchAttempts: PatchAttempt[];
+  agents: AgentRecord[];
   combinedDiff: string;
   auditTrail: AuditEvent[];
   auditChainValid: boolean;

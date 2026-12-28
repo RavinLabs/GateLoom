@@ -1,0 +1,31 @@
+# Security Policy
+
+## Supported Version
+
+| Version | Status |
+| :--- | :--- |
+| `0.1.x` | Active hackathon prototype |
+
+## Implemented Security Boundaries
+
+- **Static analysis only:** Gateloom reads and parses `Dockerfile`, `docker-compose*.yml`, and `.github/workflows/*.yml`. It never clones, executes, or builds untrusted repository code.
+- **Strict GitHub URL allowlist:** `server/src/github.ts` accepts only `https://github.com/<owner>/<repo>` URLs and rejects arbitrary hosts, loopback addresses, and non-GitHub paths to reduce SSRF risk.
+- **Bounded remote fetches:** Public GitHub fetches enforce file count limits (`MAX_FILES = 6`), file size limits (`MAX_FILE_BYTES = 80000`), and request timeouts (`10s`).
+- **No fabricated secrets, digests, or SHAs:** Rules requiring external immutable digests or commit SHAs (`DF-002`, `GH-005`) are flagged `manual_review` instead of inventing values.
+- **No silent LLM suppression:** Deterministic context rules (e.g., `CTX-LOCAL-DEV`) govern exceptions; optional LLM output is advisory only.
+- **Secret hygiene:** `.env`, credentials, and tokens are excluded via `.gitignore` and `.dockerignore`. Never commit API keys.
+- **Non-root container runtime:** The provided `Dockerfile` runs as an unprivileged `gateloom` user.
+
+## Known Limitations (Honest Scope)
+
+- No user authentication or multi-tenant isolation in v0.1 (designed for local use or stateless public demo).
+- Public demo persistence stores recent scan results in a local JSON file (`server/data/runs.json`); do not submit private secrets or internal proprietary configs to a shared public instance.
+- Passing Gateloom's patch re-verification proves only: valid YAML/Dockerfile syntax, targeted rule cleared, and zero new configured rule regressions. It does **not** guarantee runtime correctness or full system security.
+
+## Reporting a Vulnerability
+
+If you discover a security issue (e.g., SSRF bypass, XSS in rendered snippets/diffs, or parser DoS):
+
+1. **Do not** open a public issue with exploit details.
+2. Report privately via GitHub Security Advisories on the repository or contact the maintainer directly.
+3. Include affected file/line, minimal reproduction steps, and impact summary.

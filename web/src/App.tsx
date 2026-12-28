@@ -10,6 +10,7 @@ import {
   type ScanListItem,
   type ScanRun,
 } from './api.ts';
+import { AgentSwarmPanel } from './components/AgentSwarmPanel.tsx';
 import { AuditPanel } from './components/AuditPanel.tsx';
 import { BlastRadiusGraph } from './components/BlastRadiusGraph.tsx';
 import { ChainList } from './components/ChainList.tsx';
@@ -108,6 +109,7 @@ export default function App() {
               <span>{run.summary.disclaimer}</span>
             </div>
             <ChainList run={run} />
+            <AgentSwarmPanel agents={run.agents ?? []} />
           </>
         )}
 

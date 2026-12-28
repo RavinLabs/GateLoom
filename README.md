@@ -168,6 +168,12 @@ See [server/src/cli/README.md](./server/src/cli/README.md).
 
 | Document | Purpose |
 | :--- | :--- |
+| [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) | Auto-generated dependency & license notices (`scripts/generate-third-party-notices.mjs`) |
+| [SECURITY.md](./SECURITY.md) | Implemented security boundaries, honest limitations & reporting policy |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | Local dev, test, build & contribution guidelines |
+| [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) | Conduct & integrity standards |
+| [CHANGELOG.md](./CHANGELOG.md) | Accurate release history (`0.1.0`) |
+| [LICENSE](./LICENSE) | MIT License |
 | [HACKATHON_RULES.md](./HACKATHON_RULES.md) | Official rules, deadlines, judging weights & compliance checklist |
 | [docs/IDEA_AND_VISION.md](./docs/IDEA_AND_VISION.md) | Problem framing, prior-art positioning & v0.1 honest limits |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | System architecture, Mermaid diagram, rules, schema & API |
