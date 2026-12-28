@@ -2,13 +2,11 @@ import { ChevronRight, FileText, FolderTree, History, Info, ShieldCheck } from '
 import type { ScanRun } from '../api.ts';
 import type { RsTab } from '../rightSidebarUtils.ts';
 import type { AppView } from './Sidebar.tsx';
-
 interface RsStartPageProps {
   run: ScanRun | null;
   onOpenSurface: (tab: RsTab) => void;
   onOpenView: (view: AppView) => void;
 }
-
 export function RsStartPage({ run, onOpenSurface, onOpenView }: RsStartPageProps) {
   const startCards: Array<{
     tab?: RsTab;
@@ -23,7 +21,6 @@ export function RsStartPage({ run, onOpenSurface, onOpenView }: RsStartPageProps
     { tab: 'details', icon: Info, tint: '#fbbf24', title: 'Details', desc: 'Scan metadata, agents and summary JSON' },
     { tab: 'runs', icon: History, tint: '#38bdf8', title: 'Scan Runs', desc: 'Reopen saved security scans' },
   ];
-
   return (
               <div className="rs-start">
               <div className="rs-medallion"><ShieldCheck size={22} /></div>

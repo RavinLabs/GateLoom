@@ -1,16 +1,13 @@
 import { useState } from 'react';
 import { Check, CheckCircle2, Copy, ExternalLink, ShieldCheck } from 'lucide-react';
 import type { ScanRun } from '../api.ts';
-
 interface RsDetailsTabProps {
   run: ScanRun | null;
   githubUrl: string | null;
   activePath: string | null;
 }
-
 export function RsDetailsTab({ run, githubUrl, activePath }: RsDetailsTabProps) {
   const [copied, setCopied] = useState(false);
-
   if (!run) {
     return (
       <div className="rs-empty">
@@ -19,7 +16,6 @@ export function RsDetailsTab({ run, githubUrl, activePath }: RsDetailsTabProps) 
       </div>
     );
   }
-
   async function copySummary() {
     try {
       await navigator.clipboard.writeText(JSON.stringify(run!.summary, null, 2));
@@ -29,7 +25,6 @@ export function RsDetailsTab({ run, githubUrl, activePath }: RsDetailsTabProps) 
       // ignore
     }
   }
-
   return (
     <div className="rs-details">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -50,7 +45,6 @@ export function RsDetailsTab({ run, githubUrl, activePath }: RsDetailsTabProps) 
           </div>
         </div>
       </div>
-
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, margin: '12px 0' }}>
         <div style={{ padding: '8px 10px', borderRadius: 8, background: 'var(--bg)', border: '1px solid var(--border)' }}>
           <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)' }}>{run.summary.totalFiles}</div>
@@ -69,7 +63,6 @@ export function RsDetailsTab({ run, githubUrl, activePath }: RsDetailsTabProps) 
           <div className="muted" style={{ fontSize: 10 }}>Manual review</div>
         </div>
       </div>
-
       {githubUrl && (
         <a
           className="btn"
@@ -81,7 +74,6 @@ export function RsDetailsTab({ run, githubUrl, activePath }: RsDetailsTabProps) 
           <ExternalLink size={12} /> Open {activePath?.split('/').pop() ?? 'file'} on GitHub
         </a>
       )}
-
       <div className="kicker" style={{ marginBottom: 6 }}>Checks Performed</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 12 }}>
         {run.summary.checksPerformed.map((chk) => (
@@ -105,7 +97,6 @@ export function RsDetailsTab({ run, githubUrl, activePath }: RsDetailsTabProps) 
           </div>
         ))}
       </div>
-
       <details>
         <summary
           style={{

@@ -1,5 +1,4 @@
 import type { CrossFileChain, Finding, GraphEdge, GraphNode, ScannedFile } from '../types.js';
-
 export function buildBlastRadiusGraph(
   files: ScannedFile[],
   findings: Finding[],
@@ -8,14 +7,12 @@ export function buildBlastRadiusGraph(
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
   const nodeIds = new Set<string>();
-
   const addNode = (node: GraphNode) => {
     if (!nodeIds.has(node.id)) {
       nodeIds.add(node.id);
       nodes.push(node);
     }
   };
-
   for (const file of files) {
     addNode({
       id: `file:${file.path}`,
@@ -25,7 +22,6 @@ export function buildBlastRadiusGraph(
       status: file.syntaxValid ? 'valid' : 'syntax_error',
     });
   }
-
   for (const finding of findings) {
     const fId = `finding:${finding.id}`;
     addNode({
@@ -46,7 +42,6 @@ export function buildBlastRadiusGraph(
       animated: finding.status === 'open',
     });
   }
-
   for (const chain of chains) {
     const cId = `chain:${chain.id}`;
     addNode({
@@ -56,7 +51,6 @@ export function buildBlastRadiusGraph(
       severity: chain.severity,
       status: chain.status,
     });
-
     chain.links.forEach((link, idx) => {
       edges.push({
         id: `edge:chain:${chain.id}:${idx}`,
@@ -68,6 +62,5 @@ export function buildBlastRadiusGraph(
       });
     });
   }
-
   return { nodes, edges };
 }

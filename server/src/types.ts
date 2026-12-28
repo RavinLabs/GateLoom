@@ -2,13 +2,11 @@ export type FileKind = 'workflow' | 'dockerfile' | 'compose';
 export type Severity = 'critical' | 'high' | 'medium' | 'low';
 export type FindingStatus = 'open' | 'suppressed_context' | 'fixed_verified' | 'manual_review';
 export type LlmMode = 'live_llm' | 'deterministic_fallback';
-
 export interface ScannedFileInput {
   path: string;
   content: string;
   kind?: FileKind;
 }
-
 export interface ScannedFile {
   path: string;
   kind: FileKind;
@@ -17,7 +15,6 @@ export interface ScannedFile {
   syntaxValid: boolean;
   syntaxError?: string;
 }
-
 export interface Finding {
   id: string;
   ruleId: string;
@@ -33,7 +30,6 @@ export interface Finding {
   /** Extracted identifier used for cross-file correlation (e.g. build-arg name) */
   meta?: Record<string, string>;
 }
-
 export interface CrossFileLink {
   filePath: string;
   line: number;
@@ -41,7 +37,6 @@ export interface CrossFileLink {
   role: 'source' | 'bridge' | 'sink';
   label: string;
 }
-
 export interface CrossFileChain {
   id: string;
   chainId: 'CF-001' | 'CF-002' | 'CF-003';
@@ -53,7 +48,6 @@ export interface CrossFileChain {
   links: CrossFileLink[];
   status: 'active' | 'mitigated_verified' | 'partial';
 }
-
 export interface GraphNode {
   id: string;
   label: string;
@@ -63,7 +57,6 @@ export interface GraphNode {
   filePath?: string;
   line?: number;
 }
-
 export interface GraphEdge {
   id: string;
   source: string;
@@ -72,7 +65,6 @@ export interface GraphEdge {
   severity?: Severity;
   animated?: boolean;
 }
-
 export interface PatchAttempt {
   id: string;
   filePath: string;
@@ -88,7 +80,6 @@ export interface PatchAttempt {
   verificationStatus: 'passed' | 'failed_retrying' | 'manual_review';
   unifiedDiff?: string;
 }
-
 export interface AuditEvent {
   seq: number;
   timestamp: string;
@@ -98,9 +89,7 @@ export interface AuditEvent {
   prevHash: string;
   hash: string;
 }
-
 export type AgentStatus = 'running' | 'completed' | 'failed';
-
 export interface AgentRecord {
   id: string;
   name: string;
@@ -111,7 +100,6 @@ export interface AgentRecord {
   durationMs?: number;
   summary: string;
 }
-
 export interface VerificationSummary {
   totalFiles: number;
   totalFindings: number;
@@ -124,7 +112,6 @@ export interface VerificationSummary {
   checksPerformed: string[];
   disclaimer: string;
 }
-
 export interface ScanRun {
   id: string;
   sourceType: 'local' | 'paste' | 'github';

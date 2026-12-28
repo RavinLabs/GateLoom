@@ -2,10 +2,8 @@ import { useMemo, useState } from 'react';
 import { Check, CheckCircle2, Copy, Download, FileDiff, ShieldCheck } from 'lucide-react';
 import type { ScanRun } from '../api.ts';
 import './panels.css';
-
 export function DiffPanel({ run }: { run: ScanRun }) {
   const [copied, setCopied] = useState(false);
-
   const stats = useMemo(() => {
     if (!run.combinedDiff) return { adds: 0, dels: 0, files: 0 };
     const lines = run.combinedDiff.split('\n');
@@ -19,7 +17,6 @@ export function DiffPanel({ run }: { run: ScanRun }) {
     }
     return { adds, dels, files: Math.max(1, files) };
   }, [run.combinedDiff]);
-
   async function copyDiff() {
     if (!run.combinedDiff) return;
     try {
@@ -30,7 +27,6 @@ export function DiffPanel({ run }: { run: ScanRun }) {
       // ignore
     }
   }
-
   return (
     <div className="pnl-root">
       <section className="pnl-hero">
@@ -61,7 +57,6 @@ export function DiffPanel({ run }: { run: ScanRun }) {
           </div>
         )}
       </section>
-
       {run.combinedDiff ? (
         <pre className="dif-code" aria-label="Unified verified git diff">
           {run.combinedDiff.split('\n').map((line, i) => {
@@ -104,7 +99,6 @@ export function DiffPanel({ run }: { run: ScanRun }) {
           )}
         </div>
       )}
-
       {run.patchAttempts.length > 0 && (
         <section className="card" style={{ marginBottom: 0 }}>
           <h3 style={{ marginTop: 0, marginBottom: 10, fontSize: 13 }}>

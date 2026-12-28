@@ -2,11 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { resolveProviderConfig, type ProviderConfig } from '../config.js';
-
 export type CliEffort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
-
 export const CLI_EFFORTS: CliEffort[] = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
-
 export interface CliSettings {
   baseUrl: string;
   apiKey: string;
@@ -15,11 +12,9 @@ export interface CliSettings {
   strongModel: string;
   effort: CliEffort;
 }
-
 export function cliSettingsPath(homeDir: string = os.homedir()): string {
   return path.join(homeDir, '.gateloom', 'settings.json');
 }
-
 /** Loads ~/.gateloom/settings.json merged over env defaults (env remains the fallback source). */
 export function loadCliSettings(homeDir?: string): CliSettings {
   const envCfg = resolveProviderConfig();
@@ -47,15 +42,12 @@ export function loadCliSettings(homeDir?: string): CliSettings {
     return defaults;
   }
 }
-
 export function saveCliSettings(settings: CliSettings, homeDir?: string): void {
   const file = cliSettingsPath(homeDir);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(settings, null, 2) + '\n', 'utf8');
 }
-
 const REASONING_MODEL_RE = /gpt-5|o1-|o3-|o4-|claude|gemini|deepseek.*(r1|reasoner)|qwq|thinking/;
-
 export function slotModel(settings: CliSettings): string {
   const base = settings.model || 'gpt-4o-mini';
   const fast = settings.fastModel || base;
@@ -66,7 +58,6 @@ export function slotModel(settings: CliSettings): string {
       ? base
       : strong;
 }
-
 /** Builds the provider config for CLI/TUI calls from CLI settings + effort slot. */
 export function providerConfigFromCliSettings(settings: CliSettings): ProviderConfig {
   const model = slotModel(settings);

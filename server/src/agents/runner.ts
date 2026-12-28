@@ -1,6 +1,5 @@
 import type { AuditLog } from '../audit.js';
 import type { AgentRecord } from '../types.js';
-
 /**
  * Subagent runner used by the supervisor.
  * Each spawn creates a child agent record (parent-linked), emits typed
@@ -11,9 +10,7 @@ import type { AgentRecord } from '../types.js';
 export class AgentRunner {
   readonly records: AgentRecord[] = [];
   private counter = 0;
-
   constructor(private readonly audit: AuditLog) {}
-
   createRoot(name: string, summary: string): AgentRecord {
     const record: AgentRecord = {
       id: `${name}-${++this.counter}`,
@@ -26,7 +23,6 @@ export class AgentRunner {
     this.audit.append('agent/spawned', 'supervisor', `${record.id} (${name}) spawned: ${summary}`);
     return record;
   }
-
   async spawn<T>(
     name: string,
     parentId: string | undefined,
@@ -60,7 +56,6 @@ export class AgentRunner {
       throw err;
     }
   }
-
   finishRoot(record: AgentRecord, summary: string): void {
     record.status = 'completed';
     record.completedAt = new Date().toISOString();

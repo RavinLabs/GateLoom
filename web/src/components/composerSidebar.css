@@ -1,0 +1,44 @@
+/* Composer right context column: workspace, files, terminal */
+/* Right context column inside composer */
+.composer-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: 20px;
+}
+.composer-side section {
+  margin-bottom: 0;
+}
+.terminal-log {
+  background: #000;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 9px 11px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 18px;
+  color: #a1a1aa;
+  height: 180px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.terminal-log .tl-cmd {
+  color: var(--accent);
+}
+.terminal-log .tl-ok {
+  color: #86efac;
+}
+.terminal-log .tl-err {
+  color: #fca5a5;
+}
+.workspace-files {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.workspace-files code {
+  font-size: 11px;
+}

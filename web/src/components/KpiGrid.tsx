@@ -1,5 +1,4 @@
 import type { ScanRun } from '../api.ts';
-
 export function KpiGrid({ run }: { run: ScanRun }) {
   return (
     <section className="kpi-grid">

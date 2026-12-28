@@ -2,29 +2,24 @@ import { LineCounter, isMap, isScalar, isSeq, parseDocument, type Node } from 'y
 import type { Finding, ScannedFile } from '../types.js';
 import { findMapPair, getLine, mkFindingId, snippetAtLine } from './shared.js';
 import type { ScanFileResult } from './index.js';
-
 export function scanCompose(filePath: string, content: string): ScanFileResult {
   const lines = content.split(/\r?\n/);
   const lineCounter = new LineCounter();
   const doc = parseDocument(content, { lineCounter });
   const findings: Finding[] = [];
-
   if (doc.errors.length > 0) {
     return {
       file: { path: filePath, kind: 'compose', content, syntaxValid: false, syntaxError: doc.errors[0].message },
       findings,
     };
   }
-
   const root = doc.contents;
   const servicesPair = isMap(root) ? findMapPair(root, 'services') : undefined;
   const isDevOverride = /override|dev|local/i.test(filePath);
-
   if (servicesPair && isMap(servicesPair.value)) {
     for (const svcPair of servicesPair.value.items) {
       if (!isMap(svcPair.value) || !isScalar(svcPair.key)) continue;
       const svcName = String(svcPair.key.value);
-
       // DC-001: privileged: true
       const privPair = findMapPair(svcPair.value, 'privileged');
       if (privPair && isScalar(privPair.value) && privPair.value.value === true) {
@@ -44,7 +39,6 @@ export function scanCompose(filePath: string, content: string): ScanFileResult {
           meta: { service: svcName },
         });
       }
-
       // DC-002: docker.sock mount
       const volsPair = findMapPair(svcPair.value, 'volumes');
       if (volsPair && isSeq(volsPair.value)) {
@@ -67,7 +61,6 @@ export function scanCompose(filePath: string, content: string): ScanFileResult {
           }
         }
       }
-
       // DC-004: Port exposure with DETERMINISTIC context rule for localhost-only dev override
       const portsPair = findMapPair(svcPair.value, 'ports');
       if (portsPair && isSeq(portsPair.value)) {
@@ -115,7 +108,6 @@ export function scanCompose(filePath: string, content: string): ScanFileResult {
       }
     }
   }
-
   return {
     file: { path: filePath, kind: 'compose', content, syntaxValid: true },
     findings,

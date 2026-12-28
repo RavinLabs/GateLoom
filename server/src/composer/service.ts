@@ -2,13 +2,12 @@ import { collectConfigFiles } from '../cli/collect.js';
 import type { ProviderConfig } from '../config.js';
 import { fetchGitHubConfigs } from '../github.js';
 import { getGhStatus, getGhToken, listGhRepos, startGhLogin } from '../ghCli.js';
-import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun } from '../githubApi.js';
+import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun } from '../githubOpsApi.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { resolveProvider } from '../providers/index.js';
 import { RunStore } from '../store.js';
 import type { ScanRun } from '../types.js';
 import { parseComposerIntent, type ComposerIntent } from './parse.js';
-
 export interface ComposerResponse {
   sessionId?: string;
   conversationId?: string;
@@ -17,7 +16,6 @@ export interface ComposerResponse {
   scan?: ScanRun;
   downloadUrl?: string;
 }
-
 const HELP_TEXT = [
   'I operate GateLoom for you. Try:',
   '- "scan https://github.com/owner/repo" — scan a real GitHub repo',
@@ -33,7 +31,6 @@ const HELP_TEXT = [
   '- "trigger workflow <file.yml> in owner/repo" — dispatch a workflow',
   '- "doctor" — runtime, provider and GitHub CLI status',
 ].join('\n');
-
 function summarizeText(run: ScanRun): string {
   const s = run.summary;
   const lines = [
@@ -49,13 +46,11 @@ function summarizeText(run: ScanRun): string {
   if (open.length > 8) lines.push(`- ...and ${open.length - 8} more open finding(s). Open the Findings view for all.`);
   return lines.join('\n');
 }
-
 export interface ComposerDeps {
   store: RunStore;
   providerConfig: ProviderConfig;
   sessionId?: string;
 }
-
 /** Executes one composer message against GateLoom and returns a human reply + any resulting scan. */
 export async function executeComposerMessage(
   message: string,
@@ -65,7 +60,6 @@ export async function executeComposerMessage(
   const provider = resolveProvider(deps.providerConfig, 'advisor');
   const intent = await parseComposerIntent(message, provider.name === 'deterministic' ? undefined : provider);
   const store = deps.store;
-
   switch (intent.kind) {
     case 'help':
       return { reply: HELP_TEXT, intent };

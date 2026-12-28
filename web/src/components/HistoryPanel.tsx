@@ -1,13 +1,11 @@
 import { History, RefreshCw } from 'lucide-react';
 import type { ScanListItem } from '../api.ts';
-
 interface HistoryPanelProps {
   scans: ScanListItem[];
   loading: boolean;
   onSelect: (id: string) => void;
   onRefresh: () => void;
 }
-
 export function HistoryPanel({ scans, loading, onSelect, onRefresh }: HistoryPanelProps) {
   return (
     <section className="card">

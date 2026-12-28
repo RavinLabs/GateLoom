@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { FolderOpen, GitBranch, TerminalSquare } from 'lucide-react';
 import { fetchGhStatus, listGitHubRepos, type GitHubRepoSummary, type ScanListItem, type ScanRun } from '../api.ts';
-
+import './composerSidebar.css';
 export type ComposerWorkspaceKind = 'none' | 'github' | 'mine' | 'local';
-
 interface ComposerSidebarProps {
   run: ScanRun | null;
   history: ScanListItem[];
@@ -14,11 +13,9 @@ interface ComposerSidebarProps {
   log: string[];
   onOpenScan: (id: string) => void;
 }
-
 export function ComposerSidebar({ run, history, wsKind, onWsKindChange, wsValue, onWsValueChange, log, onOpenScan }: ComposerSidebarProps) {
   const [ghRepos, setGhRepos] = useState<GitHubRepoSummary[]>([]);
   const [ghInfo, setGhInfo] = useState<string>('checking gh…');
-
   useEffect(() => {
     fetchGhStatus()
       .then((s) => setGhInfo(s.available ? s.detail : 'gh CLI not found — token connect still available in My GitHub tab'))
@@ -26,9 +23,7 @@ export function ComposerSidebar({ run, history, wsKind, onWsKindChange, wsValue,
     const token = sessionStorage.getItem('gateloom-github-token') ?? '';
     if (token) listGitHubRepos(token).then(setGhRepos).catch(() => setGhRepos([]));
   }, []);
-
   const files = run?.files ?? [];
-
   return (
       <div className="composer-side">
         <section className="card">
@@ -68,7 +63,6 @@ export function ComposerSidebar({ run, history, wsKind, onWsKindChange, wsValue,
           <p className="muted">Native GitHub CLI: {ghInfo}</p>
           <p className="muted">Selected workspace is applied automatically when you say “scan my workspace”.</p>
         </section>
-
         <section className="card">
           <h2>Scanned files</h2>
           {files.length === 0 ? (
@@ -84,7 +78,6 @@ export function ComposerSidebar({ run, history, wsKind, onWsKindChange, wsValue,
             </div>
           )}
         </section>
-
         <section className="card">
           <h2>Recent scans</h2>
           {history.length === 0 ? (
@@ -102,7 +95,6 @@ export function ComposerSidebar({ run, history, wsKind, onWsKindChange, wsValue,
             </div>
           )}
         </section>
-
         <section className="card">
           <h2><TerminalSquare size={16} /> Activity</h2>
           <div className="terminal-log" aria-label="Terminal output">

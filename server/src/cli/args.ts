@@ -1,5 +1,4 @@
 export type CliCommand = 'scan' | 'tui' | 'history' | 'show' | 'export' | 'apply' | 'undo' | 'doctor' | 'serve' | 'help';
-
 export interface CliArgs {
   command: CliCommand;
   /** Positional arguments after the command (target path/url, scan id, ...). */
@@ -12,7 +11,6 @@ export interface CliArgs {
   limit: number;
   help: boolean;
 }
-
 export class CliUsageError extends Error {
   readonly code = 'CLI_USAGE';
   constructor(message: string) {
@@ -20,11 +18,8 @@ export class CliUsageError extends Error {
     this.name = 'CliUsageError';
   }
 }
-
 const COMMANDS: CliCommand[] = ['scan', 'tui', 'history', 'show', 'export', 'apply', 'undo', 'doctor', 'serve', 'help'];
-
 export const USAGE = `GateLoom CLI — CI/CD & container security correlation
-
 Usage:
   gateloom scan <path|github-url> [--server <url>] [--json] [--tui]
   gateloom [--tui]                         Interactive terminal chat (works in VS Code terminal, Windows Terminal, bash)
@@ -35,12 +30,10 @@ Usage:
   gateloom undo <scan-id> [--path <workspace>]    Restore originals from apply backups
   gateloom doctor [--json]
   gateloom serve [--port <n>]
-
 Defaults: local mode runs the full pipeline in-process (no server needed).
 --server connects to a running GateLoom server instead (default http://localhost:8787).
 Exit codes: 0 ok · 1 scan completed with critical/high findings or runtime error · 2 usage error.
 Set GATELOOM_URL to change the default server URL. Honors NO_COLOR.`;
-
 export function parseArgs(argv: string[]): CliArgs {
   const args: CliArgs = {
     command: 'help',
@@ -50,7 +43,6 @@ export function parseArgs(argv: string[]): CliArgs {
     limit: 20,
     help: false,
   };
-
   let i = 0;
   const first = argv[0];
   if (first === '--tui') {
@@ -75,7 +67,6 @@ export function parseArgs(argv: string[]): CliArgs {
   }
   args.command = first as CliCommand;
   i = 1;
-
   while (i < argv.length) {
     const token = argv[i];
     switch (token) {
@@ -129,11 +120,9 @@ export function parseArgs(argv: string[]): CliArgs {
   }
   return args;
 }
-
 function throwMissing(flag: string): never {
   throw new CliUsageError(`Flag ${flag} requires a value.`);
 }
-
 export function defaultServerUrl(args: CliArgs): string {
   return args.server ?? process.env.GATELOOM_URL ?? 'http://localhost:8787';
 }

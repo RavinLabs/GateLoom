@@ -1,13 +1,10 @@
 import type { ProviderConfig } from '../config.js';
-
 export type LlmTask = 'advisor' | 'patch';
-
 export interface LlmRequest {
   task: LlmTask;
   system: string;
   user: string;
 }
-
 export interface LlmProvider {
   /** Provider identifier recorded in the audit log (never contains secrets). */
   readonly name: string;
@@ -15,7 +12,6 @@ export interface LlmProvider {
   /** Returns assistant text, or null when unavailable/failed (caller falls back deterministically). */
   complete(request: LlmRequest): Promise<string | null>;
 }
-
 /**
  * OpenAI-compatible chat client. Works against any endpoint speaking the
  * `/chat/completions` shape (OpenAI, Azure OpenAI, OpenRouter, Groq, Together,
@@ -58,7 +54,6 @@ export function createOpenAiCompatibleProvider(config: ProviderConfig, task: Llm
     },
   };
 }
-
 /** Deterministic fallback provider: never calls a network, always returns null. */
 export function createDeterministicProvider(): LlmProvider {
   return {
@@ -69,7 +64,6 @@ export function createDeterministicProvider(): LlmProvider {
     },
   };
 }
-
 export function resolveProvider(config: ProviderConfig, task: LlmTask): LlmProvider {
   return config.mode === 'live_llm'
     ? createOpenAiCompatibleProvider(config, task)

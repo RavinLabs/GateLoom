@@ -3,11 +3,9 @@
  * Talks to OpenAI-compatible `/models` endpoints (and Ollama's `/api/tags` shape).
  * Keys are used for the single outbound request only and never stored.
  */
-
 export interface DiscoveredModel {
   id: string;
 }
-
 export class LlmDiscoveryError extends Error {
   readonly code = 'LLM_DISCOVERY';
   constructor(message: string) {
@@ -15,7 +13,6 @@ export class LlmDiscoveryError extends Error {
     this.name = 'LlmDiscoveryError';
   }
 }
-
 function validateBaseUrl(raw: string): string {
   const base = raw.trim().replace(/\/$/, '');
   let url: URL;
@@ -29,7 +26,6 @@ function validateBaseUrl(raw: string): string {
   }
   return base;
 }
-
 /** Pure parser for both response shapes — unit-tested without network. */
 export function parseModelsResponse(data: unknown): DiscoveredModel[] {
   if (data && typeof data === 'object' && Array.isArray((data as { data?: unknown }).data)) {
@@ -47,7 +43,6 @@ export function parseModelsResponse(data: unknown): DiscoveredModel[] {
   }
   return [];
 }
-
 async function fetchJson(url: string, apiKey?: string): Promise<unknown> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (apiKey?.trim()) headers.Authorization = `Bearer ${apiKey.trim()}`;
@@ -60,7 +55,6 @@ async function fetchJson(url: string, apiKey?: string): Promise<unknown> {
   }
   return res.json();
 }
-
 export async function discoverModels(baseUrl: string, apiKey?: string): Promise<DiscoveredModel[]> {
   const base = validateBaseUrl(baseUrl);
   try {
@@ -80,7 +74,6 @@ export async function discoverModels(baseUrl: string, apiKey?: string): Promise<
     'No models endpoint responded at this base URL. Check the URL (OpenAI-compatible: .../v1) and API key.'
   );
 }
-
 export async function testProviderConnection(
   baseUrl: string,
   apiKey?: string

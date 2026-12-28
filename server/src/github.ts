@@ -1,15 +1,12 @@
 import type { ScannedFileInput } from './types.js';
-
 const MAX_FILES = 6;
 const MAX_FILE_BYTES = 80_000;
-
 export function parseGitHubRepoUrl(url: string): { owner: string; repo: string } | null {
   const trimmed = url.trim().replace(/\.git$/, '');
   const match = trimmed.match(/^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/?$/);
   if (!match) return null;
   return { owner: match[1], repo: match[2] };
 }
-
 function buildHeaders(token?: string): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
@@ -21,7 +18,6 @@ function buildHeaders(token?: string): Record<string, string> {
   }
   return headers;
 }
-
 async function fetchText(url: string, token?: string): Promise<string | null> {
   const res = await fetch(url, { headers: buildHeaders(token), signal: AbortSignal.timeout(10_000) });
   if (!res.ok) return null;
@@ -29,7 +25,6 @@ async function fetchText(url: string, token?: string): Promise<string | null> {
   if (text.length > MAX_FILE_BYTES) return null;
   return text;
 }
-
 /**
  * Safely fetches ONLY configuration files (Dockerfile, docker-compose*.yml, .github/workflows/*.yml)
  * from a public GitHub repository. Never clones or executes untrusted repository code.
@@ -39,7 +34,6 @@ export async function fetchGitHubConfigs(repoUrl: string, token?: string): Promi
   if (!parsed) {
     throw new Error('Only https://github.com/<owner>/<repo> URLs are allowed.');
   }
-
   const { owner, repo } = parsed;
   const repoRes = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
     headers: buildHeaders(token),
@@ -50,7 +44,6 @@ export async function fetchGitHubConfigs(repoUrl: string, token?: string): Promi
   }
   const repoJson = (await repoRes.json()) as { default_branch?: string };
   const branch = repoJson.default_branch ?? 'main';
-
   const treeRes = await fetch(
     `https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
     { headers: buildHeaders(token), signal: AbortSignal.timeout(10_000) }
@@ -58,7 +51,6 @@ export async function fetchGitHubConfigs(repoUrl: string, token?: string): Promi
   if (!treeRes.ok) {
     throw new Error(`Could not list repository tree (HTTP ${treeRes.status}).`);
   }
-
   const treeJson = (await treeRes.json()) as { tree?: Array<{ path: string; type: string }> };
   const candidates = (treeJson.tree ?? []).filter((entry) => {
     if (entry.type !== 'blob') return false;
@@ -69,15 +61,12 @@ export async function fetchGitHubConfigs(repoUrl: string, token?: string): Promi
     const isCompose = base.includes('compose') && (base.endsWith('.yml') || base.endsWith('.yaml'));
     return isWorkflow || isDockerfile || isCompose;
   });
-
   // Prioritize workflows + root Dockerfile + compose up to MAX_FILES
   candidates.sort((a, b) => a.path.split('/').length - b.path.split('/').length);
   const selected = candidates.slice(0, MAX_FILES);
-
   if (selected.length === 0) {
     throw new Error('No Dockerfile, docker-compose*.yml, or .github/workflows/*.yml files found in this repo.');
   }
-
   const files: ScannedFileInput[] = [];
   for (const entry of selected) {
     const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${encodeURIComponent(branch)}/${entry.path}`;
@@ -86,7 +75,6 @@ export async function fetchGitHubConfigs(repoUrl: string, token?: string): Promi
       files.push({ path: entry.path, content });
     }
   }
-
   if (files.length === 0) {
     throw new Error('Failed to fetch configuration file contents from GitHub.');
   }

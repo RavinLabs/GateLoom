@@ -1,5 +1,4 @@
 import type { Effort } from './settings.ts';
-
 /**
  * Built-in model capability catalog.
  * The /models endpoint only returns ids, so capabilities are detected from
@@ -17,9 +16,7 @@ export interface ModelCapability {
   /** UI effort levels this model actually accepts (reasoning models only). */
   efforts: Effort[];
 }
-
 export const EFFORT_ORDER: Effort[] = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
-
 function from(rules: Partial<ModelCapability> & { efforts?: Effort[] }): ModelCapability {
   return {
     reasoning: false,
@@ -32,9 +29,7 @@ function from(rules: Partial<ModelCapability> & { efforts?: Effort[] }): ModelCa
     ...rules,
   };
 }
-
 const UNKNOWN: ModelCapability = from({});
-
 function detect(modelId: string): ModelCapability | null {
   const id = modelId.toLowerCase();
   if (/gpt-5/.test(id)) {
@@ -69,11 +64,9 @@ function detect(modelId: string): ModelCapability | null {
   }
   return null;
 }
-
 export function detectCapability(modelId: string): ModelCapability {
   return detect(modelId) ?? UNKNOWN;
 }
-
 /** Nearest supported effort for a model (auto-detection clamp). */
 export function clampEffort(modelId: string, wanted: Effort): Effort {
   const cap = detectCapability(modelId);
@@ -91,7 +84,6 @@ export function clampEffort(modelId: string, wanted: Effort): Effort {
   }
   return best;
 }
-
 /** API-level reasoning_effort value for a UI effort, or undefined when unsupported. */
 export function apiReasoningEffort(modelId: string, wanted: Effort): string | undefined {
   const cap = detectCapability(modelId);
@@ -107,7 +99,6 @@ export function apiReasoningEffort(modelId: string, wanted: Effort): string | un
       return 'high';
   }
 }
-
 export function slotModelForEffort(
   settings: { model: string; fastModel: string; strongModel: string },
   effort: Effort

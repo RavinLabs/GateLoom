@@ -1,7 +1,6 @@
 import type { Finding, ScannedFile } from '../types.js';
 import { mkFindingId, snippetAtLine } from './shared.js';
 import type { ScanFileResult } from './index.js';
-
 export function scanDockerfile(filePath: string, content: string): ScanFileResult {
   const lines = content.split(/\r?\n/);
   const findings: Finding[] = [];
@@ -9,12 +8,10 @@ export function scanDockerfile(filePath: string, content: string): ScanFileResul
   let hasUser = false;
   let lastUserValue = '';
   let hasHealthcheck = false;
-
   lines.forEach((raw, idx) => {
     const lineNum = idx + 1;
     const trimmed = raw.trim();
     if (!trimmed || trimmed.startsWith('#')) return;
-
     const fromMatch = trimmed.match(/^FROM\s+(?:--[^\s]+\s+)?([^\s]+)/i);
     if (fromMatch) {
       hasFrom = true;
@@ -40,17 +37,14 @@ export function scanDockerfile(filePath: string, content: string): ScanFileResul
         });
       }
     }
-
     const userMatch = trimmed.match(/^USER\s+([^\s]+)/i);
     if (userMatch) {
       hasUser = true;
       lastUserValue = userMatch[1].toLowerCase();
     }
-
     if (/^HEALTHCHECK\s+/i.test(trimmed)) {
       hasHealthcheck = true;
     }
-
     // DF-003: Secret-like ARG/ENV
     const argMatch = trimmed.match(/^ARG\s+([A-Za-z_][A-Za-z0-9_]*)(?:=(.*))?/i);
     if (argMatch && /(TOKEN|SECRET|PASSWORD|API_KEY|PRIVATE_KEY|CREDENTIAL)/i.test(argMatch[1])) {
@@ -69,7 +63,6 @@ export function scanDockerfile(filePath: string, content: string): ScanFileResul
         meta: { argName: argMatch[1], instruction: 'ARG' },
       });
     }
-
     const envMatch = trimmed.match(/^ENV\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s*=\s*|\s+)(.+)/i);
     if (envMatch && /(TOKEN|SECRET|PASSWORD|API_KEY|PRIVATE_KEY|CREDENTIAL)/i.test(envMatch[1])) {
       findings.push({
@@ -87,7 +80,6 @@ export function scanDockerfile(filePath: string, content: string): ScanFileResul
         meta: { argName: envMatch[1], instruction: 'ENV' },
       });
     }
-
     // DF-006: chmod 777
     if (/chmod\s+(-R\s+)?777\b/i.test(trimmed)) {
       findings.push({
@@ -103,7 +95,6 @@ export function scanDockerfile(filePath: string, content: string): ScanFileResul
         remediationHint: 'Use least-privilege permissions such as `chmod 755` or `chown` to the non-root runtime user.',
       });
     }
-
     // DF-004: ADD remote URL
     if (/^ADD\s+https?:\/\//i.test(trimmed)) {
       findings.push({
@@ -120,7 +111,6 @@ export function scanDockerfile(filePath: string, content: string): ScanFileResul
       });
     }
   });
-
   if (!hasFrom) {
     return {
       file: {
@@ -133,7 +123,6 @@ export function scanDockerfile(filePath: string, content: string): ScanFileResul
       findings,
     };
   }
-
   // DF-001: Running as root
   if (!hasUser || lastUserValue === 'root' || lastUserValue === '0') {
     findings.push({
@@ -149,7 +138,6 @@ export function scanDockerfile(filePath: string, content: string): ScanFileResul
       remediationHint: 'Add a dedicated non-root user and switch via `USER appuser` before CMD/ENTRYPOINT.',
     });
   }
-
   // DF-005: Missing HEALTHCHECK (advisory low)
   if (!hasHealthcheck) {
     findings.push({
@@ -165,7 +153,6 @@ export function scanDockerfile(filePath: string, content: string): ScanFileResul
       remediationHint: 'Add a lightweight `HEALTHCHECK` matching your app port/endpoint (manual_review — app-specific).',
     });
   }
-
   return {
     file: { path: filePath, kind: 'dockerfile', content, syntaxValid: true },
     findings,

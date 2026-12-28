@@ -1,7 +1,6 @@
 import { Download, Link2 } from 'lucide-react';
 import type { ScanRun } from '../api.ts';
 import { statusClass } from './statusClass.ts';
-
 export function ChainList({ run }: { run: ScanRun }) {
   return (
     <section className="card">

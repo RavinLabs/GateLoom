@@ -1,3 +1,4 @@
+import './modelsPreview.css';
 interface ModelsPreviewProps {
   models: string[];
   model: string;
@@ -7,7 +8,6 @@ interface ModelsPreviewProps {
   onSelectFast: (id: string) => void;
   onSelectStrong: (id: string) => void;
 }
-
 export function ModelsPreview({ models, model, fastModel, strongModel, onSelectModel, onSelectFast, onSelectStrong }: ModelsPreviewProps) {
   return (
               <div className="models-preview" aria-label="Discovered models preview">

@@ -3,13 +3,10 @@
  * Every environment-derived value is resolved and validated here, once.
  * Runtime code reads resolved config objects — no hidden defaults, no env reads scattered in logic.
  */
-
 export interface ServerConfig {
   port: number;
 }
-
 export type LlmMode = 'live_llm' | 'deterministic_fallback';
-
 export interface ProviderConfig {
   mode: LlmMode;
   baseUrl: string;
@@ -25,7 +22,6 @@ export interface ProviderConfig {
   /** OpenAI-compatible reasoning_effort sent when the selected model supports it. */
   reasoningEffort?: string;
 }
-
 export class ConfigError extends Error {
   readonly code = 'CONFIG_INVALID';
   constructor(message: string) {
@@ -33,7 +29,6 @@ export class ConfigError extends Error {
     this.name = 'ConfigError';
   }
 }
-
 function parsePort(raw: string | undefined): number {
   if (!raw) return 8787;
   const port = Number(raw);
@@ -42,7 +37,6 @@ function parsePort(raw: string | undefined): number {
   }
   return port;
 }
-
 function parsePositiveInt(raw: string | undefined, name: string, fallback: number): number {
   if (!raw) return fallback;
   const value = Number(raw);
@@ -51,11 +45,9 @@ function parsePositiveInt(raw: string | undefined, name: string, fallback: numbe
   }
   return value;
 }
-
 export function resolveServerConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   return { port: parsePort(env.PORT) };
 }
-
 export function resolveProviderConfig(env: NodeJS.ProcessEnv = process.env): ProviderConfig {
   const apiKey = env.LLM_API_KEY?.trim() || undefined;
   const baseUrl = (env.LLM_BASE_URL?.trim() || 'https://api.openai.com/v1').replace(/\/$/, '');
@@ -71,7 +63,6 @@ export function resolveProviderConfig(env: NodeJS.ProcessEnv = process.env): Pro
     maxCallsPerScan: parsePositiveInt(env.LLM_MAX_CALLS_PER_SCAN, 'LLM_MAX_CALLS_PER_SCAN', 4),
   };
 }
-
 /**
  * Per-request provider override from the Settings UI.
  * Values come from the browser for this scan only; nothing is stored server-side.

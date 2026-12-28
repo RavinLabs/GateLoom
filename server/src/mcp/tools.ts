@@ -4,15 +4,12 @@ import { fetchGitHubConfigs } from '../github.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { RunStore } from '../store.js';
 import type { ScanRun, ScannedFileInput } from '../types.js';
-
 const store = new RunStore();
-
 export interface McpToolDefinition {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
 }
-
 export const MCP_TOOLS: McpToolDefinition[] = [
   {
     name: 'gateloom_scan_repo',
@@ -58,7 +55,6 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     inputSchema: { type: 'object', properties: {} },
   },
 ];
-
 function summarizeRun(run: ScanRun): Record<string, unknown> {
   return {
     scanId: run.id,
@@ -82,17 +78,14 @@ function summarizeRun(run: ScanRun): Record<string, unknown> {
     diff: run.combinedDiff || null,
   };
 }
-
 async function runAndStore(sourceRef: string, inputs: ScannedFileInput[], sessionId?: string): Promise<Record<string, unknown>> {
   const run = await executeScanPipeline('paste', sourceRef, inputs, resolveProviderConfig(), { sessionId });
   store.save(run);
   return summarizeRun(run);
 }
-
 function sessionArg(args: Record<string, unknown>): string | undefined {
   return typeof args.sessionId === 'string' && args.sessionId.trim() ? args.sessionId.trim() : undefined;
 }
-
 function argString(args: Record<string, unknown>, key: string): string {
   const value = args[key];
   if (typeof value !== 'string' || value.trim().length === 0) {
@@ -100,7 +93,6 @@ function argString(args: Record<string, unknown>, key: string): string {
   }
   return value;
 }
-
 export async function callTool(name: string, rawArgs: unknown): Promise<unknown> {
   const args = (rawArgs ?? {}) as Record<string, unknown>;
   switch (name) {

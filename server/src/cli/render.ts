@@ -1,5 +1,4 @@
 import type { ScanRun } from '../types.js';
-
 const useColor = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
 const c = {
   reset: '[0m',
@@ -10,17 +9,14 @@ const c = {
   cyan: '[36m',
   dim: '[2m',
 };
-
 function paint(color: string, text: string): string {
   return useColor ? `${color}${text}${c.reset}` : text;
 }
-
 function severityBadge(severity: string): string {
   if (severity === 'critical' || severity === 'high') return paint(c.red, severity);
   if (severity === 'medium') return paint(c.yellow, severity);
   return paint(c.dim, severity);
 }
-
 export function renderScanSummary(run: ScanRun): string {
   const lines: string[] = [];
   lines.push(paint(c.bold, `GateLoom scan ${run.id}`) + paint(c.dim, `  (${run.sourceType}: ${run.sourceRef}, ${run.llmMode})`));
@@ -35,7 +31,6 @@ export function renderScanSummary(run: ScanRun): string {
   );
   lines.push(`Audit chain: ${run.auditChainValid ? paint(c.green, 'VALID') : paint(c.red, 'BROKEN')}`);
   lines.push('');
-
   if (run.chains.length > 0) {
     lines.push(paint(c.bold, 'Cross-file risk chains'));
     for (const chain of run.chains) {
@@ -43,7 +38,6 @@ export function renderScanSummary(run: ScanRun): string {
     }
     lines.push('');
   }
-
   lines.push(paint(c.bold, 'Findings'));
   for (const f of run.findings) {
     const status =
@@ -58,14 +52,12 @@ export function renderScanSummary(run: ScanRun): string {
     lines.push(`      ${f.title}`);
   }
   if (run.findings.length === 0) lines.push('  (none)');
-
   if (run.combinedDiff) {
     lines.push('');
     lines.push(paint(c.bold, 'Verified patches: run `gateloom export diff ' + run.id + ' -o fix.diff` to save the git diff.'));
   }
   return lines.join('\n');
 }
-
 export function hasHighSeverity(run: ScanRun): boolean {
   return run.findings.some(
     (f) => (f.severity === 'critical' || f.severity === 'high') && f.status === 'open'

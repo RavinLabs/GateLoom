@@ -2,28 +2,23 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ScanRun } from '../types.js';
-
 export interface ApplyFileResult {
   path: string;
   status: 'applied' | 'skipped_missing' | 'skipped_changed' | 'skipped_no_patch' | 'restored' | 'no_backup';
   detail: string;
 }
-
 function sha256(text: string): string {
   return crypto.createHash('sha256').update(text).digest('hex');
 }
-
 function safeJoin(root: string, rel: string): string | null {
   const resolvedRoot = path.resolve(root);
   const target = path.resolve(resolvedRoot, rel);
   if (target !== resolvedRoot && !target.startsWith(resolvedRoot + path.sep)) return null;
   return target;
 }
-
 function backupDir(root: string, scanId: string): string {
   return path.join(path.resolve(root), '.gateloom-backup', scanId);
 }
-
 /**
  * Applies a scan's verified patches to a local workspace.
  * Safety: a file is only overwritten when its current content still hashes
@@ -62,7 +57,6 @@ export function applyPatchesToWorkspace(run: ScanRun, root: string): ApplyFileRe
   }
   return results;
 }
-
 /** Restores originals from the `.gateloom-backup/<scanId>/` backups written by apply. */
 export function undoAppliedPatches(run: ScanRun, root: string): ApplyFileResult[] {
   const results: ApplyFileResult[] = [];
@@ -79,7 +73,6 @@ export function undoAppliedPatches(run: ScanRun, root: string): ApplyFileResult[
   }
   return results;
 }
-
 export function formatApplyResults(results: ApplyFileResult[]): string {
   return results.map((r) => `${r.status.padEnd(18)} ${r.path} — ${r.detail}`).join('\n');
 }

@@ -1,18 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ScanRun } from './types.js';
-
 const DATA_DIR = path.resolve(process.env.GATELOOM_DATA_DIR || path.join(process.cwd(), 'data'));
 const RUNS_FILE = path.join(DATA_DIR, 'runs.json');
 const MAX_STORED_RUNS = 30;
-
 export class RunStore {
   private runs: ScanRun[] = [];
-
   constructor() {
     this.load();
   }
-
   private load() {
     try {
       if (fs.existsSync(RUNS_FILE)) {
@@ -24,7 +20,6 @@ export class RunStore {
       this.runs = [];
     }
   }
-
   private persist() {
     try {
       fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -33,7 +28,6 @@ export class RunStore {
       // Non-fatal in read-only hosted environments
     }
   }
-
   save(run: ScanRun) {
     this.runs.unshift(run);
     if (this.runs.length > MAX_STORED_RUNS) {
@@ -41,7 +35,6 @@ export class RunStore {
     }
     this.persist();
   }
-
   list() {
     return this.runs.map((r) => ({
       id: r.id,
@@ -54,11 +47,9 @@ export class RunStore {
       summary: r.summary,
     }));
   }
-
   get(id: string): ScanRun | undefined {
     return this.runs.find((r) => r.id === id);
   }
-
   remove(id: string): boolean {
     const before = this.runs.length;
     this.runs = this.runs.filter((r) => r.id !== id);
@@ -68,7 +59,6 @@ export class RunStore {
     }
     return false;
   }
-
   clear(): number {
     const removed = this.runs.length;
     this.runs = [];

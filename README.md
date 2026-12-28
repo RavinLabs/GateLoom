@@ -176,6 +176,42 @@ in-app Integrations view for client config.
 
 ---
 
+## 🌲 Repository Tree
+
+```
+Gateloom/
+├── AGENTS.md                  # standing orders (git protocol, standards, read-only references)
+├── README.md / CHANGELOG.md / LICENSE / SECURITY.md / CONTRIBUTING.md
+├── assets/                    # brand SVGs (logo, banner, architecture illustration)
+├── desktop/                   # Electron shell (main.cjs, preload.cjs, packaging config)
+├── docs/                      # architecture, requirements, plans, engineering standards
+├── scripts/                   # third-party notices generator
+├── server/
+│   ├── src/
+│   │   ├── agents/            # supervisor/subagent runner + bounded concurrency
+│   │   ├── cli/               # gateloom CLI + full-screen chat TUI (settings, sessions, apply/undo)
+│   │   ├── composer/          # natural-language intent parsing + execution
+│   │   ├── graph/             # cross-file chains + blast-radius graph builder
+│   │   ├── mcp/               # MCP server (stdio + shared protocol handler)
+│   │   ├── patcher/           # deterministic patchers + 2-attempt verify loop
+│   │   ├── providers/         # LLM provider layer (OpenAI-compatible + deterministic fallback)
+│   │   ├── routes/            # integration routes (gh, LLM discovery, remote MCP HTTP)
+│   │   ├── scanner/           # deterministic rules: workflow / Dockerfile / compose
+│   │   ├── tools/             # typed tool registry used by the pipeline
+│   │   ├── app.ts / pipeline.ts / config.ts / store.ts / audit.ts / github.ts / githubApi.ts / ghCli.ts / llmDiscovery.ts
+│   │   └── types.ts
+│   └── test/                  # node:test suites (rules, patcher, providers, CLI, MCP, sessions, TUI)
+└── web/
+    └── src/
+        ├── components/        # dashboard views: Overview, Composer (+dock/picker), Findings, Graph, Diff, Audit, History, Settings, Integrations, right sidebar, bottom dock
+        ├── api.ts / apiTypes.ts / settings.ts / modelCatalog.ts / composerSessions.ts / contextStats.ts / rightSidebarUtils.ts
+        └── hooks: useWorkspaceFiles.ts, usePanelResize.ts, useGitHubConnection.ts
+```
+Every folder carries its own README. Engineering standard (≤250-line files, one responsibility per
+file/folder, build+test gate before commit): [docs/ENGINEERING.md](./docs/ENGINEERING.md).
+
+---
+
 ## 📚 Documentation Map
 
 | Document | Purpose |

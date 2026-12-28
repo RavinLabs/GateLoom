@@ -2,21 +2,17 @@ import { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import type { ScanRun } from '../api.ts';
 import { statusClass } from './statusClass.ts';
-
 interface FindingsListProps {
   run: ScanRun;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
 }
-
 const SEVERITIES = ['', 'critical', 'high', 'medium', 'low'];
 const STATUSES = ['', 'open', 'fixed_verified', 'manual_review', 'suppressed_context'];
-
 export function FindingsList({ run, selectedId, onSelect }: FindingsListProps) {
   const [severity, setSeverity] = useState('');
   const [status, setStatus] = useState('');
   const [query, setQuery] = useState('');
-
   const visible = useMemo(
     () =>
       run.findings.filter(
@@ -30,9 +26,7 @@ export function FindingsList({ run, selectedId, onSelect }: FindingsListProps) {
       ),
     [run.findings, severity, status, query]
   );
-
   const selected = run.findings.find((f) => f.id === selectedId) ?? null;
-
   return (
     <section className="card">
       <h2>Findings ({visible.length} of {run.findings.length})</h2>
@@ -55,7 +49,6 @@ export function FindingsList({ run, selectedId, onSelect }: FindingsListProps) {
           ))}
         </select>
       </div>
-
       <div className="list">
         {visible.map((f) => (
           <button
@@ -74,7 +67,6 @@ export function FindingsList({ run, selectedId, onSelect }: FindingsListProps) {
         ))}
         {visible.length === 0 && <p className="muted">No findings match the current filters.</p>}
       </div>
-
       {selected && (
         <aside className="detail-drawer" aria-label="Finding details">
           <div className="section-head">

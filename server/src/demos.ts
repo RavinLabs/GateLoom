@@ -1,13 +1,11 @@
 /** Test fixtures only — realistic misconfigured config sets used by the automated test suite. Not user-facing demo data. */
 import type { ScannedFileInput } from './types.js';
-
 export interface DemoPreset {
   id: string;
   name: string;
   tagline: string;
   files: ScannedFileInput[];
 }
-
 export const DEMO_PRESETS: DemoPreset[] = [
   {
     id: 'cross-file-secret-leak',
@@ -21,9 +19,7 @@ export const DEMO_PRESETS: DemoPreset[] = [
 on:
   pull_request_target:
     branches: [main]
-
 permissions: write-all
-
 jobs:
   docker:
     runs-on: ubuntu-latest
@@ -32,7 +28,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: \${{ github.event.pull_request.head.sha }}
-
       - name: Build and push image
         uses: docker/build-push-action@v5
         with:
@@ -81,7 +76,6 @@ CMD ["node", "dist/server.js"]
 on:
   issues:
     types: [opened]
-
 jobs:
   release:
     runs-on: ubuntu-latest

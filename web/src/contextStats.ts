@@ -1,7 +1,5 @@
 import type { ScanRun } from './api.ts';
-
 export type ContextCategoryId = 'configs' | 'findings' | 'diffs' | 'audit' | 'messages' | 'system';
-
 export interface ContextCategory {
   id: ContextCategoryId;
   label: string;
@@ -10,14 +8,12 @@ export interface ContextCategory {
   pct: number;
   detail: string;
 }
-
 export interface ContextBarPoint {
   step: number;
   category: ContextCategoryId;
   tokens: number;
   label: string;
 }
-
 export interface ContextStats {
   budget: number;
   used: number;
@@ -26,20 +22,16 @@ export interface ContextStats {
   timeline: ContextBarPoint[];
   rawPayload: unknown;
 }
-
 const CONTEXT_BUDGET = 128_000;
-
 function estTokens(text: string): number {
   if (!text) return 0;
   return Math.max(1, Math.ceil(text.length / 4));
 }
-
 export function formatTokens(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(n >= 10_000 ? 0 : 1)}k`;
   return String(n);
 }
-
 /**
  * Computes real estimated token usage from the active GateLoom scan and composer messages
  * using ~4 chars/token approximation (clearly labeled as estimated).
@@ -54,7 +46,6 @@ export function computeContextStats(
   const diffsText = run ? run.combinedDiff : '';
   const auditText = run ? JSON.stringify(run.auditTrail) : '';
   const systemText = 'GateLoom deterministic YAML AST + Dockerfile rules + cross-file correlator (CF-001..003) + advisory contract.';
-
   const counts: Record<ContextCategoryId, { label: string; color: string; tokens: number; detail: string }> = {
     configs: {
       label: 'Config files',
@@ -93,7 +84,6 @@ export function computeContextStats(
       detail: 'Core policy',
     },
   };
-
   const used = Object.values(counts).reduce((sum, c) => sum + c.tokens, 0);
   const denom = Math.max(1, used);
   const categories: ContextCategory[] = (Object.entries(counts) as Array<[ContextCategoryId, typeof counts.configs]>)
@@ -106,7 +96,6 @@ export function computeContextStats(
       detail: c.detail,
     }))
     .sort((a, b) => b.tokens - a.tokens);
-
   // Build real chronological step bars from scan files, findings, patches, and audit events
   const timeline: ContextBarPoint[] = [];
   let step = 1;
@@ -127,7 +116,6 @@ export function computeContextStats(
       timeline.push({ step: step++, category: 'messages', tokens: perMsg, label: `Message #${i + 1}` });
     }
   }
-
   return {
     budget: CONTEXT_BUDGET,
     used,

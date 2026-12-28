@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Blocks, Check, Copy } from 'lucide-react';
-
 const CONFIG_SNIPPET = `{
   "mcpServers": {
     "gateloom": {
@@ -10,7 +9,6 @@ const CONFIG_SNIPPET = `{
     }
   }
 }`;
-
 const REMOTE_SNIPPET = `{
   "mcpServers": {
     "gateloom-remote": {
@@ -19,18 +17,15 @@ const REMOTE_SNIPPET = `{
     }
   }
 }`;
-
 const TOOLS = [
   'gateloom_scan_repo — scan a GitHub repo (public or private with token)',
   'gateloom_scan_local — scan a local workspace path on this machine',
   'gateloom_list_scans / gateloom_get_scan — read stored scans',
   'gateloom_doctor — runtime + provider status',
 ];
-
 export function McpPanel() {
   const [copied, setCopied] = useState(false);
   const [remoteCopied, setRemoteCopied] = useState(false);
-
   async function copyRemoteConfig() {
     try {
       await navigator.clipboard.writeText(REMOTE_SNIPPET);
@@ -40,7 +35,6 @@ export function McpPanel() {
       setRemoteCopied(false);
     }
   }
-
   async function copyConfig() {
     try {
       await navigator.clipboard.writeText(CONFIG_SNIPPET);
@@ -50,7 +44,6 @@ export function McpPanel() {
       setCopied(false);
     }
   }
-
   return (
     <>
       <section className="card">

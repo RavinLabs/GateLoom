@@ -2,12 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import { PROVIDER_CATALOG, type ProviderPresetFull } from '../settings.ts';
 import './providerPicker.css';
-
 interface ProviderPickerProps {
   selectedId: string;
   onSelect: (preset: ProviderPresetFull) => void;
 }
-
 function hostOf(url: string): string {
   if (!url) return 'set your endpoint';
   try {
@@ -16,12 +14,10 @@ function hostOf(url: string): string {
     return url;
   }
 }
-
 export function ProviderPicker({ selectedId, onSelect }: ProviderPickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const anchorRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     if (!open) return;
     function onDocClick(e: MouseEvent) {
@@ -39,7 +35,6 @@ export function ProviderPicker({ selectedId, onSelect }: ProviderPickerProps) {
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);
-
   const selected = PROVIDER_CATALOG.find((p) => p.id === selectedId) ?? PROVIDER_CATALOG[0];
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -51,7 +46,6 @@ export function ProviderPicker({ selectedId, onSelect }: ProviderPickerProps) {
         p.hint.toLowerCase().includes(q)
     );
   }, [query]);
-
   return (
     <div className="provider-picker-anchor" ref={anchorRef}>
       <button
@@ -70,7 +64,6 @@ export function ProviderPicker({ selectedId, onSelect }: ProviderPickerProps) {
         <span className="provider-picker-label">{selected.label}</span>
         <ChevronDown size={14} className={`provider-picker-chevron ${open ? 'open' : ''}`} />
       </button>
-
       {open && (
         <div className="provider-picker-pop" role="listbox" aria-label="Providers">
           <div className="provider-picker-search">

@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { AudioLines, Brain, Check, FileText, Image as ImageIcon, Loader2, Radar, Search, Video, Wrench } from 'lucide-react';
 import { clampEffort, detectCapability, EFFORT_ORDER } from '../modelCatalog.ts';
 import { EFFORTS, type Effort } from '../settings.ts';
-
 interface ModelPickerProps {
   open: boolean;
   models: string[];
@@ -15,7 +14,6 @@ interface ModelPickerProps {
   onEffort: (effort: Effort) => void;
   onDiscover: () => void;
 }
-
 const EFFORT_LABEL: Record<Effort, string> = {
   minimal: 'Minimal',
   low: 'Low',
@@ -24,7 +22,6 @@ const EFFORT_LABEL: Record<Effort, string> = {
   xhigh: 'XHigh',
   max: 'Max',
 };
-
 function CapRow({ icon: Icon, label, supported }: { icon: typeof Brain; label: string; supported: boolean }) {
   return (
     <div className="mp-cap-row">
@@ -34,7 +31,6 @@ function CapRow({ icon: Icon, label, supported }: { icon: typeof Brain; label: s
     </div>
   );
 }
-
 export function ModelPicker({
   open,
   models,
@@ -49,18 +45,14 @@ export function ModelPicker({
 }: ModelPickerProps) {
   const [query, setQuery] = useState('');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? models.filter((m) => m.toLowerCase().includes(q)) : models;
   }, [models, query]);
-
   const hoveredCap = hoveredId ? detectCapability(hoveredId) : null;
   const effectiveEffort = clampEffort(currentModel, effort);
   const currentCap = detectCapability(currentModel);
-
   if (!open) return null;
-
   return (
     <div
       className="model-picker"
@@ -105,7 +97,6 @@ export function ModelPicker({
           ))}
         </div>
       </div>
-
       {hoveredId && hoveredCap && (
         <div className="model-picker-hover-card" role="tooltip">
           <div className="mp-detail-title" title={hoveredId}>{hoveredId}</div>
@@ -124,7 +115,6 @@ export function ModelPicker({
           </div>
         </div>
       )}
-
       <div className="model-picker-effort" aria-label="Thinking effort">
         {EFFORTS.map((e) => {
           const supported = currentCap.efforts.includes(e);
@@ -154,5 +144,4 @@ export function ModelPicker({
     </div>
   );
 }
-
 export { EFFORT_ORDER };

@@ -22,27 +22,21 @@ import {
 } from './client.js';
 import { hasHighSeverity, renderScanSummary } from './render.js';
 import { runChatTui } from './tui.js';
-
 const store = new RunStore();
-
 function printJson(value: unknown): void {
   process.stdout.write(JSON.stringify(value, null, 2) + '\n');
 }
-
 async function resolveLocalInputs(target: string): Promise<{ inputs: ScannedFileInput[]; sourceRef: string }> {
   if (/^https:\/\/github\.com\//.test(target)) {
     return { inputs: await fetchGitHubConfigs(target), sourceRef: target };
   }
   return { inputs: await collectConfigFiles(target), sourceRef: target };
 }
-
 async function doScan(args: CliArgs): Promise<number> {
   const target = args.positional[0];
   if (!target) throw new CliUsageError('scan requires a target: local path or GitHub URL.');
-
   const useServer = Boolean(args.server || process.env.GATELOOM_URL) || args.positional.includes('--remote');
   let run: ScanRun;
-
   if (useServer) {
     const base = defaultServerUrl(args);
     const payload = /^https:\/\/github\.com\//.test(target)
@@ -54,7 +48,6 @@ async function doScan(args: CliArgs): Promise<number> {
     run = await executeScanPipeline('paste', sourceRef, inputs, resolveProviderConfig(), { sessionId: `cli-${crypto.randomUUID()}` });
     store.save(run);
   }
-
   if (args.tui) {
     await runChatTui({ store, initialRun: run });
     return 0;
@@ -63,7 +56,6 @@ async function doScan(args: CliArgs): Promise<number> {
   else process.stdout.write(renderScanSummary(run) + '\n');
   return hasHighSeverity(run) ? 1 : 0;
 }
-
 async function doHistory(args: CliArgs): Promise<number> {
   const useServer = Boolean(args.server || process.env.GATELOOM_URL);
   const items = useServer ? await remoteHistory(defaultServerUrl(args)) : store.list();
@@ -81,7 +73,6 @@ async function doHistory(args: CliArgs): Promise<number> {
   }
   return 0;
 }
-
 async function doShow(args: CliArgs): Promise<number> {
   const id = args.positional[0];
   if (!id) throw new CliUsageError('show requires a scan id. Run `gateloom history` to list ids.');
@@ -92,7 +83,6 @@ async function doShow(args: CliArgs): Promise<number> {
   else process.stdout.write(renderScanSummary(run) + '\n');
   return 0;
 }
-
 async function doExport(args: CliArgs): Promise<number> {
   const [kind, id] = args.positional;
   if ((kind !== 'diff' && kind !== 'audit') || !id) {
@@ -130,12 +120,10 @@ async function doExport(args: CliArgs): Promise<number> {
   }
   return 0;
 }
-
 function gitVersion(): string {
   const res = spawnSync('git', ['--version'], { encoding: 'utf8' });
   return res.status === 0 ? (res.stdout ?? '').trim() : 'not found on PATH';
 }
-
 async function doDoctor(args: CliArgs): Promise<number> {
   const provider = resolveProviderConfig();
   let serverHealth: unknown = 'not checked (no --server / GATELOOM_URL)';
@@ -164,7 +152,6 @@ async function doDoctor(args: CliArgs): Promise<number> {
   }
   return 0;
 }
-
 async function main(): Promise<number> {
   let args: CliArgs;
   try {
@@ -177,7 +164,6 @@ async function main(): Promise<number> {
     process.stdout.write(USAGE + '\n');
     return 0;
   }
-
   try {
     switch (args.command) {
       case 'scan':
@@ -235,7 +221,6 @@ async function main(): Promise<number> {
     return 1;
   }
 }
-
 main().then((code) => {
   process.exitCode = code;
 });

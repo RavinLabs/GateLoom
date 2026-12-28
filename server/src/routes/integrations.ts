@@ -1,24 +1,22 @@
 import type { Express, Request } from 'express';
 import { getGhStatus, getGhToken, listGhRepos, startGhLogin } from '../ghCli.js';
+import { GitHubApiError } from '../githubApi.js';
 import {
   dispatchWorkflow,
   fetchGitHubActivity,
   getPullRequestFiles,
-  GitHubApiError,
   listPullRequests,
   listWorkflowRuns,
   listWorkflows,
   rerunWorkflowRun,
-} from '../githubApi.js';
+} from '../githubOpsApi.js';
 import { LlmDiscoveryError, discoverModels, testProviderConnection } from '../llmDiscovery.js';
 import { handleMcpRpc, type RpcRequest } from '../mcp/protocol.js';
-
 function resolveGithubToken(req: Request): string | null {
   const headerToken = req.header('x-gateloom-github-token')?.trim();
   if (headerToken) return headerToken;
   return getGhToken();
 }
-
 /**
  * Integration routes: native GitHub CLI status/login/repos, LLM model
  * discovery/test, and remote MCP (Streamable HTTP, stateless).
@@ -27,7 +25,6 @@ export function registerIntegrationRoutes(app: Express): void {
   app.get('/api/github/gh-status', (_req, res) => {
     res.json(getGhStatus());
   });
-
   app.get('/api/github/activity', async (req, res) => {
     const token = resolveGithubToken(req);
     if (!token) {
@@ -42,12 +39,10 @@ export function registerIntegrationRoutes(app: Express): void {
       res.status(status).json({ error: err instanceof Error ? err.message : 'Activity fetch failed' });
     }
   });
-
   app.post('/api/github/gh-login/start', async (_req, res) => {
     const result = await startGhLogin();
     res.json(result);
   });
-
   app.get('/api/github/gh-repos', (_req, res) => {
     const { repos, error } = listGhRepos();
     if (error) {
@@ -56,7 +51,6 @@ export function registerIntegrationRoutes(app: Express): void {
     }
     res.json({ repos });
   });
-
   app.get('/api/github/pulls', async (req, res) => {
     const token = resolveGithubToken(req);
     if (!token) {
@@ -74,7 +68,6 @@ export function registerIntegrationRoutes(app: Express): void {
       res.status(status).json({ error: err instanceof Error ? err.message : 'PR lookup failed' });
     }
   });
-
   app.get('/api/github/pulls/:number/files', async (req, res) => {
     const token = resolveGithubToken(req);
     if (!token) {
@@ -91,7 +84,6 @@ export function registerIntegrationRoutes(app: Express): void {
       res.status(status).json({ error: err instanceof Error ? err.message : 'PR files lookup failed' });
     }
   });
-
   app.get('/api/github/actions/workflows', async (req, res) => {
     const token = resolveGithubToken(req);
     if (!token) {
@@ -107,7 +99,6 @@ export function registerIntegrationRoutes(app: Express): void {
       res.status(status).json({ error: err instanceof Error ? err.message : 'Workflows lookup failed' });
     }
   });
-
   app.get('/api/github/actions/runs', async (req, res) => {
     const token = resolveGithubToken(req);
     if (!token) {
@@ -123,7 +114,6 @@ export function registerIntegrationRoutes(app: Express): void {
       res.status(status).json({ error: err instanceof Error ? err.message : 'Workflow runs lookup failed' });
     }
   });
-
   app.post('/api/github/actions/dispatch', async (req, res) => {
     const token = resolveGithubToken(req);
     if (!token) {
@@ -144,7 +134,6 @@ export function registerIntegrationRoutes(app: Express): void {
       res.status(status).json({ error: err instanceof Error ? err.message : 'Workflow dispatch failed' });
     }
   });
-
   app.post('/api/github/actions/runs/:runId/rerun', async (req, res) => {
     const token = resolveGithubToken(req);
     if (!token) {
@@ -160,7 +149,6 @@ export function registerIntegrationRoutes(app: Express): void {
       res.status(status).json({ error: err instanceof Error ? err.message : 'Workflow rerun failed' });
     }
   });
-
   /**
    * Remote MCP (Streamable HTTP, stateless).
    * Optional bearer auth: set GATELOOM_MCP_TOKEN on the server to require
@@ -197,7 +185,6 @@ export function registerIntegrationRoutes(app: Express): void {
       });
     }
   });
-
   app.post('/api/llm/models', async (req, res) => {
     try {
       const body = (req.body ?? {}) as { baseUrl?: unknown; apiKey?: unknown };
@@ -210,7 +197,6 @@ export function registerIntegrationRoutes(app: Express): void {
       res.status(status).json({ error: err instanceof Error ? err.message : 'Model discovery failed' });
     }
   });
-
   app.post('/api/llm/test', async (req, res) => {
     try {
       const body = (req.body ?? {}) as { baseUrl?: unknown; apiKey?: unknown };

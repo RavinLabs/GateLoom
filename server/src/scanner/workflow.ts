@@ -2,13 +2,11 @@ import { LineCounter, isMap, isScalar, isSeq, parseDocument, type Node } from 'y
 import type { Finding, ScannedFile } from '../types.js';
 import { findMapPair, getLine, mkFindingId, snippetAtLine } from './shared.js';
 import type { ScanFileResult } from './index.js';
-
 export function scanWorkflow(filePath: string, content: string): ScanFileResult {
   const lines = content.split(/\r?\n/);
   const lineCounter = new LineCounter();
   const doc = parseDocument(content, { lineCounter });
   const findings: Finding[] = [];
-
   if (doc.errors.length > 0) {
     return {
       file: {
@@ -21,7 +19,6 @@ export function scanWorkflow(filePath: string, content: string): ScanFileResult 
       findings,
     };
   }
-
   const root = doc.contents;
   if (!isMap(root)) {
     return {
@@ -29,7 +26,6 @@ export function scanWorkflow(filePath: string, content: string): ScanFileResult 
       findings,
     };
   }
-
   // GH-001 / GH-002: Permissions check
   const permsPair = findMapPair(root, 'permissions');
   if (!permsPair) {
@@ -61,7 +57,6 @@ export function scanWorkflow(filePath: string, content: string): ScanFileResult 
       remediationHint: 'Replace `permissions: write-all` with least-privilege read scopes (`contents: read`).',
     });
   }
-
   // GH-003: pull_request_target check
   const onPair = findMapPair(root, 'on');
   let hasPrTarget = false;
@@ -85,7 +80,6 @@ export function scanWorkflow(filePath: string, content: string): ScanFileResult 
       prTargetLine = getLine(lineCounter, onPair.value);
     }
   }
-
   const jobsPair = findMapPair(root, 'jobs');
   if (jobsPair && isMap(jobsPair.value)) {
     for (const jobPair of jobsPair.value.items) {
@@ -93,10 +87,8 @@ export function scanWorkflow(filePath: string, content: string): ScanFileResult 
       const jobName = String(jobPair.key.value);
       const stepsPair = findMapPair(jobPair.value, 'steps');
       if (!stepsPair || !isSeq(stepsPair.value)) continue;
-
       for (const stepNode of stepsPair.value.items) {
         if (!isMap(stepNode)) continue;
-
         // GH-005: Unpinned third-party action
         const usesPair = findMapPair(stepNode, 'uses');
         if (usesPair && isScalar(usesPair.value)) {
@@ -125,7 +117,6 @@ export function scanWorkflow(filePath: string, content: string): ScanFileResult 
             }
           }
         }
-
         // GH-003: pull_request_target + explicit head ref checkout
         if (hasPrTarget && usesPair && isScalar(usesPair.value) && String(usesPair.value.value).includes('actions/checkout')) {
           const withPair = findMapPair(stepNode, 'with');
@@ -148,7 +139,6 @@ export function scanWorkflow(filePath: string, content: string): ScanFileResult 
             });
           }
         }
-
         // GH-004: Script injection in run: block
         const runPair = findMapPair(stepNode, 'run');
         if (runPair && isScalar(runPair.value)) {
@@ -175,7 +165,6 @@ export function scanWorkflow(filePath: string, content: string): ScanFileResult 
             });
           }
         }
-
         // GH-006: Secret passed via Docker build-args (cross-file bridge!)
         const withPair = findMapPair(stepNode, 'with');
         if (withPair && isMap(withPair.value)) {
@@ -231,7 +220,6 @@ export function scanWorkflow(filePath: string, content: string): ScanFileResult 
       }
     }
   }
-
   return {
     file: { path: filePath, kind: 'workflow', content, syntaxValid: true },
     findings,

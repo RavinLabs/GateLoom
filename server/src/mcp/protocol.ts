@@ -1,22 +1,18 @@
 import { callTool, MCP_TOOLS } from './tools.js';
-
 export interface RpcRequest {
   jsonrpc: string;
   id?: number | string;
   method?: string;
   params?: Record<string, unknown>;
 }
-
 export interface RpcResponse {
   jsonrpc: '2.0';
   id: number | string | null;
   result?: Record<string, unknown>;
   error?: { code: number; message: string };
 }
-
 const INSTRUCTIONS =
   'GateLoom scans GitHub Actions workflows, Dockerfiles and docker-compose files for security misconfigurations, correlates cross-file risk chains, and returns verified patches. Start with gateloom_scan_local or gateloom_scan_repo.';
-
 /**
  * Shared MCP request handler used by both transports:
  * stdio (server.ts) and Streamable HTTP (app.ts POST /mcp).
@@ -26,7 +22,6 @@ export async function handleMcpRpc(req: RpcRequest): Promise<RpcResponse | null>
   const id = req.id;
   if (id === undefined || id === null) return null;
   const method = req.method ?? '';
-
   switch (method) {
     case 'initialize': {
       const params = (req.params ?? {}) as { protocolVersion?: string };

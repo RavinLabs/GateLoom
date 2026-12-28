@@ -3,7 +3,6 @@ import { Code2, Download, FileCode2, Layers, MessageSquare, ScrollText, ShieldAl
 import type { ScanRun } from '../api.ts';
 import { computeContextStats, formatTokens, type ContextCategoryId } from '../contextStats.ts';
 import './contextPanel.css';
-
 function CategoryIcon({ id }: { id: ContextCategoryId }) {
   if (id === 'configs') return <FileCode2 size={13} />;
   if (id === 'findings') return <ShieldAlert size={13} />;
@@ -12,7 +11,6 @@ function CategoryIcon({ id }: { id: ContextCategoryId }) {
   if (id === 'messages') return <MessageSquare size={13} />;
   return <Settings2 size={13} />;
 }
-
 export function ContextRing({ pct, size = 16 }: { pct: number; size?: number }) {
   const r = (size - 3) / 2;
   const circ = 2 * Math.PI * r;
@@ -34,7 +32,6 @@ export function ContextRing({ pct, size = 16 }: { pct: number; size?: number }) 
     </svg>
   );
 }
-
 export function ContextPanel({
   run,
   messageCount = 0,
@@ -46,27 +43,22 @@ export function ContextPanel({
 }) {
   const [selected, setSelected] = useState<ContextCategoryId | null>(null);
   const [showRaw, setShowRaw] = useState(false);
-
   const stats = useMemo(
     () => computeContextStats(run, messageCount, messageChars),
     [run, messageCount, messageChars]
   );
-
   const maxBar = useMemo(
     () => Math.max(1, ...stats.timeline.map((t) => t.tokens)),
     [stats.timeline]
   );
-
   const colorMap = useMemo(() => {
     const m = new Map<ContextCategoryId, string>();
     for (const c of stats.categories) m.set(c.id, c.color);
     return m;
   }, [stats.categories]);
-
   const topTiles = stats.categories.filter((c) => c.tokens > 0).slice(0, 4);
   const sessionRows = stats.categories.filter((c) => c.id !== 'system');
   const setupRow = stats.categories.find((c) => c.id === 'system');
-
   function downloadJson() {
     const blob = new Blob([JSON.stringify(stats.rawPayload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -76,7 +68,6 @@ export function ContextPanel({
     a.click();
     URL.revokeObjectURL(url);
   }
-
   return (
     <div className="ctx-panel">
       {/* Top meter row */}
@@ -98,7 +89,6 @@ export function ContextPanel({
           </button>
         </div>
       </div>
-
       {/* Segmented stacked bar */}
       <div className="ctx-stack-bar">
         {stats.categories.filter((c) => c.tokens > 0).map((c) => (
@@ -115,7 +105,6 @@ export function ContextPanel({
           />
         ))}
       </div>
-
       {showRaw ? (
         <pre className="ctx-raw">{JSON.stringify(stats.rawPayload, null, 2)}</pre>
       ) : (
@@ -145,7 +134,6 @@ export function ContextPanel({
               </button>
             ))}
           </div>
-
           {/* Added over time bars */}
           <div className="ctx-section-label">
             <span>Added over time</span>
@@ -176,7 +164,6 @@ export function ContextPanel({
               );
             })}
           </div>
-
           {/* Session rows */}
           <div className="ctx-section-label">
             <span>Session</span>
@@ -204,7 +191,6 @@ export function ContextPanel({
               );
             })}
           </div>
-
           {setupRow && (
             <>
               <div className="ctx-section-label">

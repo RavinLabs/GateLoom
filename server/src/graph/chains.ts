@@ -1,26 +1,20 @@
 import type { CrossFileChain, Finding, ScannedFile } from '../types.js';
-
 export function buildCrossFileChains(files: ScannedFile[], findings: Finding[]): CrossFileChain[] {
   const chains: CrossFileChain[] = [];
   const activeFindings = findings.filter((f) => f.status !== 'suppressed_context');
-
   const workflows = files.filter((f) => f.kind === 'workflow');
   const dockerfiles = files.filter((f) => f.kind === 'dockerfile');
-
   // CF-001: Secret passed via workflow build-arg -> consumed in Dockerfile ARG/ENV
   const ghBuildArgs = activeFindings.filter((f) => f.ruleId === 'GH-006' && f.meta?.buildArg);
   const dfSecrets = activeFindings.filter((f) => f.ruleId === 'DF-003' && f.meta?.argName);
-
   for (const wfFinding of ghBuildArgs) {
     const argName = wfFinding.meta!.buildArg;
     const secretName = wfFinding.meta!.secretName ?? argName;
     const matchingDf = dfSecrets.filter((df) => df.meta?.argName === argName);
-
     if (matchingDf.length > 0) {
       const dfEnv = matchingDf.find((df) => df.meta?.instruction === 'ENV');
       const dfArg = matchingDf.find((df) => df.meta?.instruction === 'ARG') ?? matchingDf[0];
       const relatedIds = [wfFinding.id, ...matchingDf.map((m) => m.id)];
-
       const links: CrossFileChain['links'] = [
         {
           filePath: wfFinding.filePath,
@@ -37,7 +31,6 @@ export function buildCrossFileChains(files: ScannedFile[], findings: Finding[]):
           label: `Dockerfile receives ARG ${argName} (build history exposure)`,
         },
       ];
-
       if (dfEnv && dfEnv.id !== dfArg.id) {
         links.push({
           filePath: dfEnv.filePath,
@@ -47,10 +40,8 @@ export function buildCrossFileChains(files: ScannedFile[], findings: Finding[]):
           label: `Dockerfile promotes ${argName} into ENV (persisted in final image)`,
         });
       }
-
       const allFixed = relatedIds.every((id) => findings.find((f) => f.id === id)?.status === 'fixed_verified');
       const anyFixed = relatedIds.some((id) => findings.find((f) => f.id === id)?.status === 'fixed_verified');
-
       chains.push({
         id: `CF-001:${argName}`,
         chainId: 'CF-001',
@@ -67,7 +58,6 @@ export function buildCrossFileChains(files: ScannedFile[], findings: Finding[]):
       });
     }
   }
-
   // CF-002: Over-privileged workflow / pull_request_target -> builds & pushes root Dockerfile
   const wfPrivs = activeFindings.filter((f) => ['GH-001', 'GH-002', 'GH-003'].includes(f.ruleId));
   const dfRoot = activeFindings.filter((f) => f.ruleId === 'DF-001');
@@ -77,7 +67,6 @@ export function buildCrossFileChains(files: ScannedFile[], findings: Finding[]):
     const relatedIds = [worstWf.id, rootDf.id];
     const allFixed = relatedIds.every((id) => findings.find((f) => f.id === id)?.status === 'fixed_verified');
     const anyFixed = relatedIds.some((id) => findings.find((f) => f.id === id)?.status === 'fixed_verified');
-
     chains.push({
       id: `CF-002:${worstWf.filePath}:${rootDf.filePath}`,
       chainId: 'CF-002',
@@ -106,7 +95,6 @@ export function buildCrossFileChains(files: ScannedFile[], findings: Finding[]):
       status: allFixed ? 'mitigated_verified' : anyFixed ? 'partial' : 'active',
     });
   }
-
   // CF-003: Workflow script injection -> builds Dockerfile
   const wfInjections = activeFindings.filter((f) => f.ruleId === 'GH-004');
   if (wfInjections.length > 0 && dockerfiles.length > 0) {
@@ -115,7 +103,6 @@ export function buildCrossFileChains(files: ScannedFile[], findings: Finding[]):
     const dfRisk = activeFindings.find((f) => f.filePath === df.path);
     const relatedIds = dfRisk ? [inj.id, dfRisk.id] : [inj.id];
     const allFixed = relatedIds.every((id) => findings.find((f) => f.id === id)?.status === 'fixed_verified');
-
     chains.push({
       id: `CF-003:${inj.filePath}:${inj.line}`,
       chainId: 'CF-003',
@@ -144,6 +131,5 @@ export function buildCrossFileChains(files: ScannedFile[], findings: Finding[]):
       status: allFixed ? 'mitigated_verified' : 'active',
     });
   }
-
   return chains;
 }

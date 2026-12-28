@@ -1,5 +1,4 @@
 import type { ComposerMsg } from './components/ComposerMessage.tsx';
-
 export interface ComposerSession {
   id: string;
   title: string;
@@ -7,14 +6,11 @@ export interface ComposerSession {
   updatedAt: number;
   messages: ComposerMsg[];
 }
-
 const KEY = 'gateloom.composer.sessions.v1';
 const MAX_SESSIONS = 20;
-
 export function newSessionId(): string {
   return `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
-
 export function loadSessions(): ComposerSession[] {
   try {
     const raw = localStorage.getItem(KEY);
@@ -37,7 +33,6 @@ export function loadSessions(): ComposerSession[] {
     return [];
   }
 }
-
 export function saveSessions(sessions: ComposerSession[]): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(sessions.slice(0, MAX_SESSIONS)));
@@ -45,14 +40,12 @@ export function saveSessions(sessions: ComposerSession[]): void {
     // storage full/unavailable — sessions simply won't persist
   }
 }
-
 export function titleFor(messages: ComposerMsg[]): string {
   const firstUser = messages.find((m) => m.role === 'user');
   if (!firstUser) return 'New session';
   const text = firstUser.text.replace(/\s+/g, ' ').trim();
   return text.length > 48 ? `${text.slice(0, 48)}…` : text;
 }
-
 export function transcriptMarkdown(session: ComposerSession): string {
   const lines = [`# GateLoom Composer — ${session.title}`, ''];
   for (const m of session.messages) {

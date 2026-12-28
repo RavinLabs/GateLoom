@@ -1,5 +1,4 @@
 import { Check, Copy } from 'lucide-react';
-
 export interface ComposerMsg {
   id?: string;
   sessionId?: string;
@@ -10,13 +9,11 @@ export interface ComposerMsg {
   meta?: string;
   agents?: string[];
 }
-
 interface ComposerMessageProps {
   msg: ComposerMsg;
   copied: boolean;
   onCopy: () => void;
 }
-
 export function ComposerMessage({ msg, copied, onCopy }: ComposerMessageProps) {
   return (
     <div className={`composer-msg composer-msg-${msg.role}`}>

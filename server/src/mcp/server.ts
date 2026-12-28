@@ -6,10 +6,8 @@
  */
 import readline from 'node:readline';
 import { handleMcpRpc, type RpcRequest } from './protocol.js';
-
 const rl = readline.createInterface({ input: process.stdin, terminal: false });
 process.stderr.write('GateLoom MCP server ready on stdio\n');
-
 rl.on('line', (line) => {
   const trimmed = line.trim();
   if (!trimmed) return;

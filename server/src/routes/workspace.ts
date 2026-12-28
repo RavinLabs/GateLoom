@@ -2,9 +2,7 @@ import type { Express } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { WorkspaceRegistry } from '../workspaceRegistry.js';
-
 const workspaceRegistry = new WorkspaceRegistry();
-
 const IGNORED_DIRS = new Set([
   'node_modules',
   '.git',
@@ -17,11 +15,9 @@ const IGNORED_DIRS = new Set([
   'coverage',
   '.cache',
 ]);
-
 const SECRET_FILE_RE = /^\.env($|\.)|(\.pem|\.key|\.p12|\.pfx|^id_rsa|^id_ed25519)$/i;
 const MAX_TREE_ENTRIES = 400;
 const MAX_FILE_BYTES = 120_000;
-
 export interface TreeNode {
   name: string;
   relPath: string;
@@ -29,11 +25,9 @@ export interface TreeNode {
   size?: number;
   children?: TreeNode[];
 }
-
 function isLocalAllowed(): boolean {
   return process.env.GATELOOM_ALLOW_LOCAL_PATHS === '1';
 }
-
 function resolveInsideRoot(rootRaw: string, relRaw: string): { root: string; full: string; rel: string } | null {
   const root = path.resolve(rootRaw);
   const cleaned = relRaw.replace(/\\/g, '/').replace(/^\/+/, '');
@@ -41,7 +35,6 @@ function resolveInsideRoot(rootRaw: string, relRaw: string): { root: string; ful
   if (full !== root && !full.startsWith(root + path.sep)) return null;
   return { root, full, rel: path.relative(root, full).replace(/\\/g, '/') };
 }
-
 function walkTree(root: string, dir: string, depth: number, counter: { count: number }): TreeNode[] {
   if (depth < 0 || counter.count >= MAX_TREE_ENTRIES) return [];
   let entries: fs.Dirent[] = [];
@@ -50,12 +43,10 @@ function walkTree(root: string, dir: string, depth: number, counter: { count: nu
   } catch {
     return [];
   }
-
   entries.sort((a, b) => {
     if (a.isDirectory() !== b.isDirectory()) return a.isDirectory() ? -1 : 1;
     return a.name.localeCompare(b.name);
   });
-
   const nodes: TreeNode[] = [];
   for (const ent of entries) {
     if (counter.count >= MAX_TREE_ENTRIES) break;
@@ -90,7 +81,6 @@ function walkTree(root: string, dir: string, depth: number, counter: { count: nu
   }
   return nodes;
 }
-
 export function registerWorkspaceRoutes(app: Express): void {
   app.get('/api/workspace/status', (_req, res) => {
     res.json({
@@ -99,7 +89,6 @@ export function registerWorkspaceRoutes(app: Express): void {
       projects: isLocalAllowed() ? workspaceRegistry.list() : [],
     });
   });
-
   app.get('/api/workspace/projects', (_req, res) => {
     if (!isLocalAllowed()) {
       res.status(403).json({ error: 'Local workspaces disabled. Start with GATELOOM_ALLOW_LOCAL_PATHS=1.' });
@@ -107,7 +96,6 @@ export function registerWorkspaceRoutes(app: Express): void {
     }
     res.json({ projects: workspaceRegistry.list() });
   });
-
   app.post('/api/workspace/projects', (req, res) => {
     if (!isLocalAllowed()) {
       res.status(403).json({ error: 'Local workspaces disabled. Start with GATELOOM_ALLOW_LOCAL_PATHS=1.' });
@@ -124,7 +112,6 @@ export function registerWorkspaceRoutes(app: Express): void {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid workspace path' });
     }
   });
-
   app.delete('/api/workspace/projects/:id', (req, res) => {
     if (!isLocalAllowed()) {
       res.status(403).json({ error: 'Local workspaces disabled.' });
@@ -137,7 +124,6 @@ export function registerWorkspaceRoutes(app: Express): void {
     }
     res.json({ ok: true, projects: workspaceRegistry.list() });
   });
-
   app.get('/api/workspace/tree', (req, res) => {
     if (!isLocalAllowed()) {
       res.status(403).json({
@@ -160,7 +146,6 @@ export function registerWorkspaceRoutes(app: Express): void {
     const tree = walkTree(root, root, depth, counter);
     res.json({ root, truncated: counter.count >= MAX_TREE_ENTRIES, entries: counter.count, tree });
   });
-
   app.get('/api/workspace/file', (req, res) => {
     if (!isLocalAllowed()) {
       res.status(403).json({

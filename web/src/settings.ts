@@ -1,9 +1,6 @@
 import { apiReasoningEffort, slotModelForEffort } from './modelCatalog.ts';
-
 export type DefaultWorkspace = 'github' | 'mine' | 'local' | 'paste';
-
 export type ThemeId = 'midnight' | 'graphite' | 'forest' | 'slate';
-
 export interface GateLoomSettings {
   theme: ThemeId;
   profileName: string;
@@ -14,41 +11,52 @@ export interface GateLoomSettings {
   fastModel: string;
   strongModel: string;
 }
-
 export interface ProviderPreset {
   id: string;
   label: string;
   baseUrl: string;
   hint: string;
 }
-
 export interface ProviderPresetFull extends ProviderPreset {
   /** Two-letter tile initials shown in the provider picker. */
   initials: string;
   /** Tile accent color. */
   tint: string;
 }
-
 export const PROVIDER_CATALOG: ProviderPresetFull[] = [
-  { id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', hint: 'OpenAI API models.', initials: 'OA', tint: '#10a37f' },
-  { id: 'openrouter', label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', hint: 'One key, many providers and models.', initials: 'OR', tint: '#6467f2' },
-  { id: 'groq', label: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', hint: 'Fast inference endpoints.', initials: 'GQ', tint: '#f55a3c' },
+  { id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', hint: 'GPT-5, GPT-4.1, o3, o4-mini models.', initials: 'OA', tint: '#10a37f' },
+  { id: 'gemini', label: 'Google Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', hint: 'Gemini 2.5 Pro/Flash via Google AI Studio OpenAI-compatible API.', initials: 'GM', tint: '#4285f4' },
+  { id: 'anthropic', label: 'Anthropic Claude', baseUrl: 'https://api.anthropic.com/v1', hint: 'Claude Sonnet/Opus via Anthropic OpenAI compatibility layer.', initials: 'CL', tint: '#d97757' },
+  { id: 'openrouter', label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', hint: 'One key, hundreds of providers and models.', initials: 'OR', tint: '#6467f2' },
+  { id: 'github-models', label: 'GitHub Models', baseUrl: 'https://models.github.ai/inference', hint: 'Models hosted on GitHub with your GitHub PAT.', initials: 'GH', tint: '#e4e4e7' },
+  { id: 'deepseek', label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', hint: 'DeepSeek V3 / R1 chat and reasoning models.', initials: 'DS', tint: '#4d6bfe' },
+  { id: 'xai', label: 'xAI (Grok)', baseUrl: 'https://api.x.ai/v1', hint: 'Grok models.', initials: 'XA', tint: '#e7e5e4' },
+  { id: 'groq', label: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', hint: 'Ultra-fast LPU inference endpoints.', initials: 'GQ', tint: '#f55a3c' },
+  { id: 'cerebras', label: 'Cerebras', baseUrl: 'https://api.cerebras.ai/v1', hint: 'High-speed wafer-scale inference.', initials: 'CB', tint: '#f97316' },
+  { id: 'sambanova', label: 'SambaNova', baseUrl: 'https://api.sambanova.ai/v1', hint: 'Fast hosted open-weight models.', initials: 'SN', tint: '#ef4444' },
+  { id: 'nvidia', label: 'NVIDIA NIM', baseUrl: 'https://integrate.api.nvidia.com/v1', hint: 'NVIDIA hosted NIM open-weight catalog.', initials: 'NV', tint: '#76b900' },
+  { id: 'mistral', label: 'Mistral AI', baseUrl: 'https://api.mistral.ai/v1', hint: 'Mistral Large, Codestral & Devstral models.', initials: 'MI', tint: '#ff7000' },
   { id: 'together', label: 'Together AI', baseUrl: 'https://api.together.xyz/v1', hint: 'Open-weight model hosting.', initials: 'TG', tint: '#3b82f6' },
-  { id: 'fireworks', label: 'Fireworks AI', baseUrl: 'https://api.fireworks.ai/inference/v1', hint: 'Hosted open-weight models.', initials: 'FW', tint: '#eab308' },
-  { id: 'mistral', label: 'Mistral AI', baseUrl: 'https://api.mistral.ai/v1', hint: 'Mistral chat models.', initials: 'MI', tint: '#ff7000' },
-  { id: 'cohere', label: 'Cohere', baseUrl: 'https://api.cohere.com/compatibility/v1', hint: 'Cohere OpenAI-compatible endpoint.', initials: 'CO', tint: '#ff7759' },
-  { id: 'deepseek', label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', hint: 'DeepSeek chat models.', initials: 'DS', tint: '#4d6bfe' },
+  { id: 'fireworks', label: 'Fireworks AI', baseUrl: 'https://api.fireworks.ai/inference/v1', hint: 'Fast hosted open-weight models.', initials: 'FW', tint: '#eab308' },
+  { id: 'cohere', label: 'Cohere', baseUrl: 'https://api.cohere.com/compatibility/v1', hint: 'Command A / R models (OpenAI-compatible).', initials: 'CO', tint: '#ff7759' },
+  { id: 'perplexity', label: 'Perplexity', baseUrl: 'https://api.perplexity.ai/v1', hint: 'Sonar web-grounded models (key required).', initials: 'PX', tint: '#22d3ee' },
+  { id: 'huggingface', label: 'Hugging Face', baseUrl: 'https://router.huggingface.co/v1', hint: 'Hugging Face Inference Providers router.', initials: 'HF', tint: '#fbbf24' },
+  { id: 'deepinfra', label: 'DeepInfra', baseUrl: 'https://api.deepinfra.com/v1/openai', hint: 'Serverless open-weight model inference.', initials: 'DI', tint: '#818cf8' },
+  { id: 'nebius', label: 'Nebius AI Studio', baseUrl: 'https://api.studio.nebius.com/v1', hint: 'European GPU cloud open-weight models.', initials: 'NB', tint: '#38bdf8' },
+  { id: 'novita', label: 'Novita AI', baseUrl: 'https://api.novita.ai/v3/openai', hint: 'Open-weight chat & coding models.', initials: 'NO', tint: '#a855f7' },
+  { id: 'siliconflow', label: 'SiliconFlow', baseUrl: 'https://api.siliconflow.com/v1', hint: 'Fast DeepSeek, Qwen & GLM hosting.', initials: 'SF', tint: '#7c3aed' },
   { id: 'qwen', label: 'Qwen (DashScope)', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', hint: 'Alibaba Cloud DashScope compatible mode.', initials: 'QW', tint: '#6d28d9' },
-  { id: 'xai', label: 'xAI', baseUrl: 'https://api.x.ai/v1', hint: 'Grok models.', initials: 'XA', tint: '#e7e5e4' },
-  { id: 'perplexity', label: 'Perplexity', baseUrl: 'https://api.perplexity.ai/v1', hint: 'Perplexity chat completions (key required).', initials: 'PX', tint: '#22d3ee' },
+  { id: 'moonshot', label: 'Moonshot (Kimi)', baseUrl: 'https://api.moonshot.ai/v1', hint: 'Kimi K2 & long-context models.', initials: 'KM', tint: '#60a5fa' },
+  { id: 'zhipu', label: 'Z.AI / GLM (Zhipu)', baseUrl: 'https://api.z.ai/api/paas/v4', hint: 'GLM-4 / GLM-4.5 models.', initials: 'GL', tint: '#34d399' },
+  { id: 'minimax', label: 'MiniMax', baseUrl: 'https://api.minimax.io/v1', hint: 'MiniMax chat and coding models.', initials: 'MM', tint: '#f43f5e' },
   { id: 'azure', label: 'Azure OpenAI', baseUrl: '', hint: 'Paste your Azure resource endpoint — deployment URLs vary.', initials: 'AZ', tint: '#60a5fa' },
   { id: 'ollama', label: 'Ollama (local)', baseUrl: 'http://localhost:11434', hint: 'Runs on your machine; usually no API key needed.', initials: 'OL', tint: '#d4d4d8' },
   { id: 'lmstudio', label: 'LM Studio (local)', baseUrl: 'http://localhost:1234/v1', hint: 'Local server on your machine; usually no API key needed.', initials: 'LM', tint: '#a3a3a3' },
+  { id: 'vllm', label: 'vLLM (local)', baseUrl: 'http://localhost:8000/v1', hint: 'Self-hosted vLLM OpenAI-compatible server.', initials: 'VL', tint: '#94a3b8' },
+  { id: 'llamacpp', label: 'llama.cpp (local)', baseUrl: 'http://localhost:8080/v1', hint: 'Local llama-server OpenAI-compatible endpoint.', initials: 'LC', tint: '#9ca3af' },
   { id: 'custom', label: 'Custom (OpenAI-compatible)', baseUrl: '', hint: 'Any endpoint speaking /chat/completions + /models.', initials: 'CU', tint: '#71717a' },
 ];
-
 export const PROVIDER_PRESETS: ProviderPreset[] = PROVIDER_CATALOG;
-
 export const DEFAULT_SETTINGS: GateLoomSettings = {
   theme: 'midnight',
   profileName: '',
@@ -59,10 +67,8 @@ export const DEFAULT_SETTINGS: GateLoomSettings = {
   fastModel: '',
   strongModel: '',
 };
-
 const SETTINGS_KEY = 'gateloom.settings.v1';
 const API_KEY_KEY = 'gateloom-llm-key';
-
 export function loadSettings(): GateLoomSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
@@ -72,25 +78,20 @@ export function loadSettings(): GateLoomSettings {
     return { ...DEFAULT_SETTINGS };
   }
 }
-
 export function saveSettings(settings: GateLoomSettings): void {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
-
 export function loadApiKey(): string {
   return sessionStorage.getItem(API_KEY_KEY) ?? '';
 }
-
 export function saveApiKey(key: string): void {
   if (key.trim()) sessionStorage.setItem(API_KEY_KEY, key.trim());
   else sessionStorage.removeItem(API_KEY_KEY);
 }
-
 export function clearSavedSettings(): void {
   localStorage.removeItem(SETTINGS_KEY);
   sessionStorage.removeItem(API_KEY_KEY);
 }
-
 export interface LlmOverride {
   baseUrl: string;
   model: string;
@@ -99,11 +100,8 @@ export interface LlmOverride {
   apiKey?: string;
   reasoningEffort?: string;
 }
-
 export type Effort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
-
 export const EFFORTS: Effort[] = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
-
 /**
  * Builds the per-scan provider override sent to the server (never persisted server-side).
  * Effort selects which configured model slot leads: minimal/low → fast,

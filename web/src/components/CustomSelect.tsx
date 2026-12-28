@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import './customSelect.css';
-
 export interface SelectOption {
   value: string;
   label: string;
   hint?: string;
 }
-
 interface CustomSelectProps {
   value: string;
   options: SelectOption[];
@@ -15,11 +13,9 @@ interface CustomSelectProps {
   onChange: (value: string) => void;
   ariaLabel?: string;
 }
-
 export function CustomSelect({ value, options, placeholder = 'Select…', onChange, ariaLabel }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     if (!open) return;
     function onDocClick(e: MouseEvent) {
@@ -37,9 +33,7 @@ export function CustomSelect({ value, options, placeholder = 'Select…', onChan
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);
-
   const active = options.find((o) => o.value === value);
-
   return (
     <div className={`cs-wrap ${open ? 'cs-open' : ''}`} ref={wrapRef}>
       <button
@@ -53,7 +47,6 @@ export function CustomSelect({ value, options, placeholder = 'Select…', onChan
         <span className="cs-value">{active ? active.label : placeholder}</span>
         <ChevronDown size={14} className="cs-chevron" />
       </button>
-
       {open && (
         <div className="cs-menu" role="listbox" aria-label={ariaLabel}>
           {options.map((opt) => {

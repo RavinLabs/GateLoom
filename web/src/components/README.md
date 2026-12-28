@@ -17,7 +17,21 @@ One component per file, props in, JSX out. No fetching inside components.
 | `ProviderPicker.tsx` | Searchable provider catalog popover (15 OpenAI-compatible providers, tiles + hosts) |
 | `SettingsPanel.tsx` | Settings page: left section nav (Profile / AI Provider / Data) + right content pane, sticky save bar (`settings.css` alongside) |
 | `ModelsPreview.tsx` | Discovered-models preview list inside AI Provider settings; click to assign advisor/fast/strong |
-| `GitHubSettings.tsx` | Settings → GitHub Connection: native gh status/login + token connect/disconnect |
+| `GitHubSettings.tsx` | Settings → GitHub Connection shell (composes native-gh + token sections via useGitHubConnection hook) |
+| `BlastGraphNodes.tsx` | Graph custom node views (file/finding/chain) + status helpers + StatusFilter type |
+| `blastGraphLayout.ts` | Pure graph layout engine: banded columns (files → their findings → chains), selection dimming |
+| `BlastGraphPanels.tsx` | Graph toolbar (filters/search/tools) + node inspector drawer |
+| `RsFilesTab.tsx` | Right-sidebar Files tab: local workspace browser (saved projects, tree) + scanned-files fallback |
+| `RsPreviewTab.tsx` | Right-sidebar Preview tab: file viewer with finding-line highlights |
+| `RsRunsTab.tsx` | Right-sidebar Scan Runs tab: stored scan list |
+| `RsDetailsTab.tsx` | Right-sidebar Details tab: scan metadata + summary JSON |
+| `OverviewCharts.tsx` | Overview donut + trend + severity cards (pure SVG from run/stats) |
+| `OverviewSideCards.tsx` | Overview artifacts/storage, this-month/services, and activity/recent-scans row |
+| `overviewUtils.ts` | Overview formatting helpers (relative time, bytes, month range, heatmap palette) |
+| `CustomSelect.tsx` | Styled single-select dropdown used across settings/forms |
+| `ContextPanel.tsx` | Context usage breakdown panel + ring (opened from composer/right sidebar) |
+| `BottomDock.tsx` | Bottom dock: terminal, trace/agent activity, history panels under the center column |
+| `TrajectoryView.tsx` | Agent trajectory visualization (bottom dock) |
 | `ComposerPanel.tsx` | Composer chat orchestration: messages, send flow, attachments handling, effort/model state |
 | `ComposerDock.tsx` | Bottom composer dock: input, + menu (attach/commands/context/shell), slash + @ menus, model pill, send button |
 | `ModelPicker.tsx` | Model picker popover: search, discover, model list, effort selector (Minimal..Max) |

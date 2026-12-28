@@ -2,9 +2,9 @@
 
 ## 1. Mandatory Hackathon Deliverables
 
-- [ ] **Working Build & Live Deployment:** Public URL where judges can run real scans on pre-loaded demos or any public GitHub repo URL / pasted config file.
+- [ ] **Working Build & Live Deployment:** Public URL where judges can run real scans on any public GitHub repo URL, their connected GitHub repos, a local workspace (local server), or pasted config files.
 - [ ] **Source Code / Repository Access:** Fresh public GitHub repo created inside Dec 28–31, 2026 with modular Rust + React code, automated tests, and full third-party disclosures.
-- [ ] **Technical Walkthrough Video:** 2–3 minute end-to-end demo showing: real config scan → blast-radius graph → Skeptic rejecting a false positive → Patch & Re-Verify loop (including a real pass/retry proof) → downloadable `git diff` & SHA-256 receipt.
+- [ ] **Technical Walkthrough Video:** 2–3 minute end-to-end demo showing: real config scan → blast-radius graph → deterministic context rule handling a benign case → Patch & Re-Verify loop (including a real pass/retry proof) → downloadable `git diff` & SHA-256 receipt.
 - [ ] **Architecture & Setup Summary:** Clear `README.md` + Devpost write-up detailing design, rule set, LLM/fallback handling, security boundaries, and local/Docker setup.
 
 ---
@@ -16,7 +16,7 @@
 | **Technical Architecture** | **35%** | Concurrent Rust/Tokio 4-agent pipeline, deterministic YAML/Dockerfile parsers & rule engine, bounded patch/re-verify retry loop, SQLite persistence, SSE live stream, SHA-256 audit chain. |
 | **Innovation** | **25%** | Closed-loop **Detect → Challenge False Positives → Patch → Re-Parse & Re-Verify** combined with an interactive **permission & exposure blast-radius graph** (never trusts raw LLM output). |
 | **Real-World Utility** | **25%** | Zero institutional partnerships needed. Works **today** on real public GitHub repos, `Dockerfile`, `docker-compose.yml`, and `.github/workflows/*.yml`, producing ready-to-apply `git diff` patches. |
-| **Execution & Demo** | **15%** | Zero signup friction, 3 one-click demo targets + custom GitHub repo URL, animated React Flow graph, live SSE trace, clear Before → After proof, downloadable diff & audit JSON. |
+| **Execution & Demo** | **15%** | Zero signup friction, real GitHub repo/local workspace scan in seconds, React Flow blast-radius graph, live agent trace (swarm panel + audit), clear Before → After proof, downloadable diff & audit JSON. |
 
 ---
 
@@ -26,7 +26,7 @@
 - Accept:
   1. **Public GitHub repo URL** (`https://github.com/owner/repo`) — fetches *only* `Dockerfile*`, `docker-compose*.yml/yaml`, and `.github/workflows/*.yml/yaml` via GitHub REST API (bounded file count & size limits; handles 404/rate-limit cleanly).
   2. **Direct paste / file upload** for any single or multi-file config set.
-  3. **3 built-in demo presets** showcasing real misconfigurations *plus* at least one intentional benign/false-positive case for the Skeptic Agent to reject transparently.
+  3. **Real-repo verification:** scans run against actual public/connected repos and local workspaces; misconfigured fixtures exist only in the automated test suite (including a benign localhost case for the deterministic context rule).
 
 ### FR-2: Deterministic Rule Scanner + Line Citations
 - Every finding must include: `rule_id`, `severity`, `file_path`, `line_number`, verbatim `snippet`, and plain-English explanation.

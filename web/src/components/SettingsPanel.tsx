@@ -217,7 +217,6 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
           </section>
         )}
         {section === 'github' && <GitHubSettings />}
-
         {section === 'integrations' && <McpPanel />}
         {section === 'data' && (
           <section className="card">

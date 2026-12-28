@@ -34,7 +34,6 @@ import {
   DEFAULT_SETTINGS,
   type GateLoomSettings,
 } from './settings.ts';
-
 export default function App() {
   const [health, setHealth] = useState<{ ok: boolean; llmMode: string } | null>(null);
   const [history, setHistory] = useState<ScanListItem[]>([]);
@@ -54,11 +53,9 @@ export default function App() {
   const [composerMsgStats, setComposerMsgStats] = useState<{ count: number; chars: number }>({ count: 0, chars: 0 });
   const [settings, setSettings] = useState<GateLoomSettings>(() => loadSettings());
   const [llmKey, setLlmKey] = useState<string>(() => loadApiKey());
-
   const refreshHistory = useCallback(() => {
     fetchScans().then(setHistory).catch(() => { });
   }, []);
-
   useEffect(() => {
     fetchHealth().then(setHealth).catch(() => { });
     fetchScans()
@@ -74,11 +71,9 @@ export default function App() {
       })
       .catch(() => { });
   }, []);
-
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
   }, [settings.theme]);
-
   async function execute(payload: Parameters<typeof runScan>[0]) {
     setLoading(true);
     setError(null);
@@ -94,7 +89,6 @@ export default function App() {
       setLoading(false);
     }
   }
-
   async function openHistoryRun(id: string, stayInView = false) {
     setLoading(true);
     setError(null);
@@ -109,32 +103,27 @@ export default function App() {
       setLoading(false);
     }
   }
-
   function handleSaveSettings(next: GateLoomSettings, key: string) {
     setSettings(next);
     saveSettings(next);
     saveApiKey(key);
     setLlmKey(key.trim());
   }
-
   async function handleClearHistory(): Promise<number> {
     const removed = await clearScans();
     setHistory([]);
     setRun(null);
     return removed;
   }
-
   function handleResetAll() {
     clearSavedSettings();
     setSettings({ ...DEFAULT_SETTINGS });
     setLlmKey('');
   }
-
   function jumpToFinding(findingId: string) {
     setSelectedFindingId(findingId);
     setView('findings');
   }
-
   function handleRightWidthChange(next: number) {
     const clamped = Math.max(260, Math.min(720, Math.round(next)));
     setRightWidth(clamped);
@@ -144,14 +133,12 @@ export default function App() {
       // ignore storage errors
     }
   }
-
   return (
     <div
       className={`layout ${rightOpen ? 'layout-right-open' : ''} ${resizing ? 'layout-resizing' : ''}`}
       style={rightOpen ? ({ '--rs-width': `${rightWidth}px` } as React.CSSProperties) : undefined}
     >
       <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} hasRun={run !== null} profileName={settings.profileName} rightOpen={rightOpen} onToggleRight={() => setRightOpen((v) => !v)} />
-
       <div className={`center-col ${view === 'composer' ? 'center-col-composer' : ''}`}>
         <main className={`main ${view === 'composer' ? 'main-composer' : ''}`}>
           {view === 'composer' && (
@@ -179,10 +166,7 @@ export default function App() {
               onMessageStats={(count, chars) => setComposerMsgStats({ count, chars })}
             />
           )}
-
-
           {view === 'integrations' && <McpPanel />}
-
           {view === 'settings' && (
             <SettingsPanel
               initial={settings}
@@ -192,11 +176,9 @@ export default function App() {
               onResetAll={handleResetAll}
             />
           )}
-
           {view === 'history' && (
             <HistoryPanel scans={history} loading={loading} onSelect={openHistoryRun} onRefresh={refreshHistory} />
           )}
-
           {view !== 'history' && view !== 'integrations' && view !== 'settings' && view !== 'composer' && !run && !loading && (
             <section className="empty-state">
               <h2>No scan yet</h2>
@@ -207,7 +189,6 @@ export default function App() {
               </div>
             </section>
           )}
-
           {run && view === 'overview' && (
             <OverviewPanel
               run={run}
@@ -222,7 +203,6 @@ export default function App() {
               }}
             />
           )}
-
           {run && view === 'findings' && (
             <FindingsList
               run={run}
@@ -237,7 +217,6 @@ export default function App() {
               }}
             />
           )}
-
           {run && view === 'graph' && (
             <section className="card" style={{ marginBottom: 0 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
@@ -258,11 +237,9 @@ export default function App() {
               />
             </section>
           )}
-
           {run && view === 'diff' && <DiffPanel run={run} />}
           {run && view === 'audit' && <AuditPanel run={run} />}
         </main>
-
         <BottomDock
           run={run}
           llmOverride={buildLlmOverride(settings, llmKey)}
@@ -274,7 +251,6 @@ export default function App() {
           onRefreshHistory={refreshHistory}
         />
       </div>
-
       <RightSidebar
         run={run}
         history={history}

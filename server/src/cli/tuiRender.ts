@@ -2,20 +2,17 @@ export interface TuiMessageView {
   role: 'user' | 'assistant';
   text: string;
 }
-
 export interface TuiMenuState {
   title: string;
   items: Array<{ label: string; hint: string }>;
   hi: number;
 }
-
 export interface TuiSettingsOverlay {
   rows: Array<{ label: string; value: string }>;
   selected: number;
   editing: boolean;
   editBuffer: string;
 }
-
 export interface TuiFrameState {
   title: string;
   sessionId: string;
@@ -35,7 +32,6 @@ export interface TuiFrameState {
   height: number;
   color: boolean;
 }
-
 function wrapText(text: string, width: number): string[] {
   const out: string[] = [];
   for (const paragraph of text.split('\n')) {
@@ -60,7 +56,6 @@ function wrapText(text: string, width: number): string[] {
   }
   return out;
 }
-
 function transcriptLines(state: TuiFrameState, width: number): string[] {
   const lines: string[] = [];
   for (const m of state.messages) {
@@ -72,24 +67,20 @@ function transcriptLines(state: TuiFrameState, width: number): string[] {
   if (state.busy) lines.push('  Agents working…');
   return lines;
 }
-
 function padEndVisible(text: string, width: number): string {
   // Strip ANSI for length purposes when measuring.
   const plain = text.replace(/\[[0-9;]*m/g, '');
   if (plain.length >= width) return text;
   return text + ' '.repeat(width - plain.length);
 }
-
 /** Renders one full TUI frame (caller writes it after moving cursor home). */
 export function renderTui(state: TuiFrameState): string {
   const { width, height } = state;
   const c = state.color
     ? { reset: '[0m', bold: '[1m', dim: '[2m', accent: '[36m', rev: '[7m' }
     : { reset: '', bold: '', dim: '', accent: '', rev: '' };
-
   const header = `${c.bold}GateLoom TUI${c.reset} · ${state.title} · ${state.sessionId.slice(0, 18)} · ${state.model} · ${state.effort} · ws=${state.workspace}`;
   const help = `${c.dim}enter send · / commands · @ context · tab effort · ctrl+m model · ctrl+, settings · ctrl+o context · ctrl+n new · ctrl+c quit${c.reset}`;
-
   const menuLines: string[] = [];
   if (state.settingsOverlay) {
     const ov = state.settingsOverlay;
@@ -108,19 +99,15 @@ export function renderTui(state: TuiFrameState): string {
     });
     if (state.menu.items.length === 0) menuLines.push('  (none)');
   }
-
   const dockLines = 3 + menuLines.length;
   const bodyHeight = Math.max(1, height - 2 - dockLines - 1); // header + rule + dock + help
-
   const transcriptWidth = state.showContext ? Math.floor(width * 0.66) : width;
   let body = transcriptLines(state, transcriptWidth);
   const visible = body.slice(Math.max(0, body.length - bodyHeight - state.scrollOffset));
   while (visible.length < bodyHeight) visible.push('');
-
   const frame: string[] = [];
   frame.push(padEndVisible(header, width).slice(0, width));
   frame.push('-'.repeat(width));
-
   const contextWidth = width - transcriptWidth - 1;
   for (let i = 0; i < bodyHeight; i++) {
     let line = padEndVisible(visible[i] ?? '', transcriptWidth);
@@ -130,7 +117,6 @@ export function renderTui(state: TuiFrameState): string {
     }
     frame.push(line.slice(0, width));
   }
-
   frame.push(...menuLines.map((l) => l.slice(0, width)));
   frame.push('+' + '-'.repeat(Math.max(0, width - 2)) + '+');
   const before = state.input.slice(0, state.cursor);

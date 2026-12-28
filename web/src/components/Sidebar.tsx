@@ -10,7 +10,6 @@ import {
   Settings,
 } from 'lucide-react';
 import { fetchGhStatus, validateGitHubToken, type GitHubUser } from '../api.ts';
-
 export type AppView =
   | 'overview'
   | 'composer'
@@ -21,7 +20,6 @@ export type AppView =
   | 'history'
   | 'integrations'
   | 'settings';
-
 const NAV: Array<{ view: AppView; label: string; icon: typeof BarChart3 }> = [
   { view: 'overview', label: 'Overview', icon: BarChart3 },
   { view: 'composer', label: 'Composer', icon: MessagesSquare },
@@ -30,7 +28,6 @@ const NAV: Array<{ view: AppView; label: string; icon: typeof BarChart3 }> = [
   { view: 'diff', label: 'Verified Diff', icon: ListChecks },
   { view: 'audit', label: 'Audit Trail', icon: ScrollText },
 ];
-
 function GitHubIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -38,7 +35,6 @@ function GitHubIcon({ size = 16 }: { size?: number }) {
     </svg>
   );
 }
-
 interface SidebarProps {
   view: AppView;
   onNavigate: (view: AppView) => void;
@@ -48,12 +44,10 @@ interface SidebarProps {
   rightOpen: boolean;
   onToggleRight: () => void;
 }
-
 export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName }: SidebarProps) {
   const [ghUser, setGhUser] = useState<GitHubUser | null>(null);
   const [ghCliLogin, setGhCliLogin] = useState<string | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
-
   useEffect(() => {
     const token = sessionStorage.getItem('gateloom-github-token') ?? '';
     if (token) {
@@ -70,19 +64,16 @@ export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName }: Side
       })
       .catch(() => { });
   }, [view]);
-
   function handleLogout() {
     sessionStorage.removeItem('gateloom-github-token');
     setGhUser(null);
     setAvatarFailed(false);
   }
-
   const activeLogin = ghUser?.login ?? ghCliLogin ?? null;
   const displayName = activeLogin ?? (profileName?.trim() || 'Guest');
   const subLabel = ghUser ? 'GitHub connected' : ghCliLogin ? 'gh CLI active' : 'Local session';
   const avatarSrc = ghUser?.avatarUrl ?? (ghCliLogin ? `https://github.com/${ghCliLogin}.png?size=64` : null);
   const profileUrl = activeLogin ? `https://github.com/${activeLogin}` : 'https://github.com';
-
   return (
     <aside className="sidebar">
       <div className="brand sidebar-brand">
@@ -107,7 +98,6 @@ export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName }: Side
           );
         })}
       </nav>
-
       <div className="sidebar-bottom">
         <div className="sidebar-meta-row">
           <span className={`status-dot ${llmMode === 'live_llm' ? 'status-dot-live' : ''}`} />
@@ -123,7 +113,6 @@ export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName }: Side
             <GitHubIcon size={14} />
           </a>
         </div>
-
         <div className="sidebar-profile-card">
           <div className="sidebar-avatar">
             {avatarSrc && !avatarFailed ? (

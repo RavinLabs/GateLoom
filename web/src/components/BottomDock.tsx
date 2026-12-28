@@ -13,29 +13,24 @@ import { postComposer, type ScanRun } from '../api.ts';
 import type { LlmOverride } from '../settings.ts';
 import { TrajectoryView } from './TrajectoryView.tsx';
 import './bottomDock.css';
-
+import './bottomDockPanels.css';
 export type DockTab = 'terminal' | 'actions' | 'trace';
-
 interface TermLine {
   kind: 'sys' | 'cmd' | 'out' | 'err';
   text: string;
 }
-
 interface BottomDockProps {
   run: ScanRun | null;
   llmOverride?: LlmOverride;
   onRunLoaded: (run: ScanRun) => void;
   onRefreshHistory: () => void;
 }
-
 const DEFAULT_HEIGHT = 228;
 const MIN_HEIGHT = 120;
-
 function getMaxHeight(): number {
   if (typeof window === 'undefined') return 820;
   return Math.max(540, window.innerHeight - 92);
 }
-
 export function BottomDock({
   run,
   llmOverride,
@@ -56,11 +51,9 @@ export function BottomDock({
   ]);
   const dragRef = useRef<{ startY: number; startHeight: number } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [lines, open, tab]);
-
   useEffect(() => {
     function onPointerMove(e: PointerEvent) {
       if (!dragRef.current) return;
@@ -85,13 +78,11 @@ export function BottomDock({
       window.removeEventListener('pointerup', onPointerUp);
     };
   }, []);
-
   function startResize(e: React.PointerEvent<HTMLDivElement>) {
     e.preventDefault();
     dragRef.current = { startY: e.clientY, startHeight: height };
     setResizing(true);
   }
-
   function selectTab(next: DockTab) {
     if (open && tab === next) {
       setOpen(false);
@@ -100,7 +91,6 @@ export function BottomDock({
       setOpen(true);
     }
   }
-
   async function runCommand(raw?: string) {
     const cmd = (raw ?? cmdInput).trim();
     if (!cmd || busy) return;
@@ -129,9 +119,7 @@ export function BottomDock({
       setBusy(false);
     }
   }
-
   const isMaximized = height >= getMaxHeight() - 24;
-
   function toggleMaximize() {
     const next = isMaximized ? DEFAULT_HEIGHT : getMaxHeight();
     setOpen(true);
@@ -142,10 +130,8 @@ export function BottomDock({
       // ignore
     }
   }
-
   const actionCount = run ? run.patchAttempts.length + (run.agents?.length ?? 0) : 0;
   const traceCount = run ? run.auditTrail.length : 0;
-
   return (
     <section
       className={`bd-wrap ${open ? 'bd-open' : 'bd-closed'} ${resizing ? 'bd-resizing' : ''}`}
@@ -169,7 +155,6 @@ export function BottomDock({
           }}
         />
       )}
-
       <div className="bd-panel">
         <div className="bd-bar" role="tablist" aria-label="Console and trace tabs">
           <div className="bd-tabs">
@@ -198,7 +183,6 @@ export function BottomDock({
               <Layers size={14} /> Trace <span className="bd-count">{traceCount}</span>
             </button>
           </div>
-
           <div className="bd-right">
             <span className="bd-hint">TERMINAL · APP COMMANDS</span>
             <button
@@ -239,7 +223,6 @@ export function BottomDock({
             </button>
           </div>
         </div>
-
         <div
           className="bd-body"
           style={{ height: open ? height : 0 }}
@@ -275,9 +258,7 @@ export function BottomDock({
                 </form>
               </div>
             )}
-
             {tab === 'actions' && <TrajectoryView run={run} />}
-
             {tab === 'trace' && (
               <div className="bd-scroll">
                 {!run ? (

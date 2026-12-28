@@ -1,11 +1,9 @@
 /* Shared modern polish for Audit Trail & Verified Diff views */
-
 .pnl-root {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
-
 .pnl-hero {
   display: flex;
   flex-wrap: wrap;
@@ -38,7 +36,6 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-
 .pnl-status-pill {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -58,7 +55,6 @@
   background: rgba(248, 113, 113, 0.1);
   border-color: rgba(248, 113, 113, 0.3);
 }
-
 .pnl-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -112,7 +108,6 @@
   color: var(--text);
   font-size: 11.5px;
 }
-
 /* Audit event list (full height, never clipped) */
 .aud-list {
   display: flex;
@@ -199,7 +194,6 @@
   color: #cbd5e1;
   word-break: break-all;
 }
-
 /* Verified Diff */
 .dif-empty {
   display: flex;
@@ -214,7 +208,6 @@
 }
 .dif-empty h3 { margin: 0; font-size: 15px; }
 .dif-empty p { margin: 0; max-width: 480px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
-
 .dif-code {
   margin: 0;
   padding: 12px 0;
@@ -235,7 +228,6 @@
 .dif-line-hunk { color: #38bdf8; background: rgba(56, 189, 248, 0.08); }
 .dif-line-add { color: #86efac; background: rgba(74, 222, 128, 0.1); }
 .dif-line-del { color: #fca5a5; background: rgba(248, 113, 113, 0.1); }
-
 .dif-attempts {
   display: flex;
   flex-direction: column;

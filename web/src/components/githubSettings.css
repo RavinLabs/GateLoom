@@ -3,7 +3,6 @@
   flex-direction: column;
   gap: 14px;
 }
-
 .ghs-head {
   display: flex;
   flex-wrap: wrap;
@@ -19,7 +18,6 @@
 .ghs-title h2 { margin: 0; font-size: 15px; }
 .ghs-sub { font-size: 11.5px; color: var(--muted); }
 .ghs-actions { display: flex; align-items: center; gap: 6px; }
-
 .ghs-status-pill {
   display: inline-flex;
   align-items: center;
@@ -37,7 +35,6 @@
   border-color: rgba(16, 185, 129, 0.35);
   background: rgba(16, 185, 129, 0.1);
 }
-
 .ghs-repo-grid {
   display: flex;
   flex-wrap: wrap;
@@ -63,7 +60,6 @@
   border-color: rgba(125, 211, 252, 0.45);
   background: rgba(125, 211, 252, 0.08);
 }
-
 .ghs-tabs {
   display: flex;
   gap: 4px;
@@ -92,7 +88,6 @@
   background: var(--panel-3);
   border-color: var(--border-strong);
 }
-
 .ghs-list {
   display: flex;
   flex-direction: column;
@@ -134,7 +129,6 @@
   gap: 6px;
   flex-shrink: 0;
 }
-
 .ghs-badge {
   font-family: var(--font-mono);
   font-size: 9.5px;
@@ -147,7 +141,6 @@
 .ghs-b-red { background: rgba(248, 113, 113, 0.15); color: #fca5a5; }
 .ghs-b-amber { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
 .ghs-b-dim { background: var(--panel-3); color: var(--muted); }
-
 .ghs-empty {
   font-size: 12px;
   color: var(--faint);

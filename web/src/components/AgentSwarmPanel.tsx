@@ -1,6 +1,5 @@
 import { Bot } from 'lucide-react';
 import type { AgentRecord } from '../api.ts';
-
 function depthOf(agent: AgentRecord, byId: Map<string, AgentRecord>): number {
   let depth = 0;
   let current = agent.parentId ? byId.get(agent.parentId) : undefined;
@@ -10,17 +9,14 @@ function depthOf(agent: AgentRecord, byId: Map<string, AgentRecord>): number {
   }
   return depth;
 }
-
 function statusBadge(status: AgentRecord['status']): string {
   if (status === 'completed') return 'badge-green';
   if (status === 'failed') return 'badge-red';
   return 'badge-amber';
 }
-
 export function AgentSwarmPanel({ agents }: { agents: AgentRecord[] }) {
   const byId = new Map(agents.map((a) => [a.id, a]));
   const failed = agents.filter((a) => a.status === 'failed').length;
-
   return (
     <section className="card">
       <h2><Bot size={18} /> Agent Swarm ({agents.length} agents{failed > 0 ? `, ${failed} failed (isolated)` : ''})</h2>

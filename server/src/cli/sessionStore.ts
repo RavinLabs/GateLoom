@@ -2,13 +2,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-
 export interface TuiMessage {
   role: 'user' | 'assistant';
   text: string;
   ts: number;
 }
-
 export interface TuiSession {
   id: string;
   title: string;
@@ -16,11 +14,9 @@ export interface TuiSession {
   updatedAt: number;
   messages: TuiMessage[];
 }
-
 export function tuiSessionPath(homeDir: string = os.homedir()): string {
   return path.join(homeDir, '.gateloom', 'tui-session.json');
 }
-
 export function newTuiSession(now = Date.now()): TuiSession {
   return {
     id: `tui-${crypto.randomUUID()}`,
@@ -30,14 +26,12 @@ export function newTuiSession(now = Date.now()): TuiSession {
     messages: [],
   };
 }
-
 export function sessionTitle(messages: TuiMessage[]): string {
   const first = messages.find((m) => m.role === 'user');
   if (!first) return 'New session';
   const text = first.text.replace(/\s+/g, ' ').trim();
   return text.length > 48 ? `${text.slice(0, 48)}…` : text;
 }
-
 /** Loads the persisted TUI session, or creates a fresh one when none exists. */
 export function loadTuiSession(homeDir?: string): TuiSession {
   try {
@@ -59,7 +53,6 @@ export function loadTuiSession(homeDir?: string): TuiSession {
   }
   return newTuiSession();
 }
-
 export function saveTuiSession(session: TuiSession, homeDir?: string): void {
   const file = tuiSessionPath(homeDir);
   fs.mkdirSync(path.dirname(file), { recursive: true });

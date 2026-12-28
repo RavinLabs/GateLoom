@@ -78,13 +78,11 @@ export function ComposerPanel({ initialWorkspace,
     setSessions(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages, currentSessionId]);
-
   function startNewSession() {
     setCurrentSessionId(newSessionId());
     setMessages([]);
     appendLog('$ new composer session started', 'cmd');
   }
-
   function selectSession(id: string) {
     const found = sessions.find((s) => s.id === id) ?? loadSessions().find((s) => s.id === id);
     if (!found) return;
@@ -92,7 +90,6 @@ export function ComposerPanel({ initialWorkspace,
     setMessages(found.messages);
     appendLog(`$ resumed session: ${found.title}`, 'cmd');
   }
-
   function exportCurrentSession() {
     const session: ComposerSession = {
       id: currentSessionId,
@@ -110,7 +107,6 @@ export function ComposerPanel({ initialWorkspace,
     URL.revokeObjectURL(url);
     appendLog(`$ exported transcript ${session.id}.md`, 'ok');
   }
-
   useEffect(() => {
     if (messages.some((m) => !m.id)) {
       setMessages((prev) =>
@@ -120,7 +116,6 @@ export function ComposerPanel({ initialWorkspace,
       );
     }
   }, [messages, currentSessionId]);
-
   function appendLog(line: string, cls?: string) {
     setLog((l) => [...l.slice(-60), cls ? `\u0001${cls}\u0001${line}` : line]);
   }
@@ -234,13 +229,10 @@ export function ComposerPanel({ initialWorkspace,
   const empty = messages.length === 0;
   const messageChars = useMemo(() => messages.reduce((sum, m) => sum + m.text.length, 0), [messages]);
   const ctxStats = useMemo(() => computeContextStats(run, messages.length, messageChars), [run, messages.length, messageChars]);
-
   useEffect(() => {
     onMessageStats?.(messages.length, messageChars);
   }, [messages.length, messageChars, onMessageStats]);
-
   const sessionTitle = run ? `${run.sourceRef.replace(/^https:\/\/github\.com\//, '').replace(/^local:/, '')}` : 'New session';
-
   return (
     <div className="composer-layout">
       <div className="composer-topbar">

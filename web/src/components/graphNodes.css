@@ -1,0 +1,134 @@
+/* Blast-radius graph nodes: file / finding / chain */
+/* Nodes */
+.gg-node {
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  border-left-width: 3px;
+  background: #14171e;
+  color: var(--text);
+  padding: 9px 12px;
+  font-family: var(--font-sans);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
+  cursor: pointer;
+}
+.gg-node:hover {
+  border-color: rgba(148, 163, 184, 0.65);
+}
+.gg-node-selected {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25), 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+.gg-node-dim { opacity: 0.2; }
+/* File node */
+.gg-file { width: 224px; }
+.gg-file-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gg-file-kind {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.gg-file-syntax {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-transform: lowercase;
+}
+.gg-file-name {
+  font-size: 13px;
+  font-weight: 650;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gg-file-path {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--faint);
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gg-file-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 6px;
+  font-family: var(--font-mono);
+}
+/* Finding node */
+.gg-finding { width: 280px; padding: 8px 11px; }
+.gg-finding-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gg-sev { width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; }
+.gg-sev-critical, .gg-sev-high { background: #f87171; }
+.gg-sev-medium { background: #fbbf24; }
+.gg-sev-low { background: #94a3b8; }
+.gg-finding-rule {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+.gg-finding-line {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--faint);
+}
+.gg-finding-badge {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.gg-finding-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Chain node */
+.gg-chain { width: 256px; }
+.gg-chain-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gg-chain-id {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.gg-chain-title {
+  font-size: 11.5px;
+  color: #e2e8f0;
+  margin-top: 4px;
+  line-height: 1.38;
+}
+.gg-chain-status {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--faint);
+  margin-top: 5px;
+}

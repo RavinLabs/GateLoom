@@ -1,6 +1,6 @@
 import { PieChart, TrendingUp } from 'lucide-react';
 import type { OverviewStats, ScanRun } from '../api.ts';
-
+import './overviewCharts.css';
 export function OverviewDonutCard({ run }: { run: ScanRun }) {
   const s = run.summary;
   // Donut SVG math (circumference = 2 * pi * 42)
@@ -37,7 +37,6 @@ export function OverviewDonutCard({ run }: { run: ScanRun }) {
       offsetAcc += len;
       return arc;
     });
-
   return (
         <section className="card ov-card">
           <h3><PieChart size={14} /> Findings Breakdown</h3>
@@ -59,10 +58,8 @@ export function OverviewDonutCard({ run }: { run: ScanRun }) {
             </div>
           </div>
         </section>
-
   );
 }
-
 export function OverviewTrendCard({ stats }: { stats: OverviewStats | null }) {
   // Trend SVG chart math
   const trend = stats?.trend ?? [];
@@ -85,7 +82,6 @@ export function OverviewTrendCard({ stats }: { stats: OverviewStats | null }) {
   const fixedArea = trend.length > 0
     ? `${fixedLine} L${xAt(trend.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)} L${xAt(0).toFixed(1)},${(padT + plotH).toFixed(1)} Z`
     : '';
-
   return (
       <section className="card ov-card">
         <div className="ov-card-head">
@@ -142,10 +138,8 @@ export function OverviewTrendCard({ stats }: { stats: OverviewStats | null }) {
           </svg>
         )}
       </section>
-
   );
 }
-
 export function OverviewSeverityCard({ run }: { run: ScanRun }) {
   const sevCounts = {
     critical: run.findings.filter((f) => f.severity === 'critical' && f.status !== 'suppressed_context').length,
@@ -170,6 +164,5 @@ export function OverviewSeverityCard({ run }: { run: ScanRun }) {
           <span><i style={{ background: '#94a3b8' }} /> Low <b>{sevCounts.low}</b></span>
         </div>
       </section>
-
   );
 }

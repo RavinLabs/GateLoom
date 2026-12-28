@@ -15,14 +15,11 @@ import type { ProviderConfig } from './config.js';
 import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
 import { RunStore } from './store.js';
 import type { ScannedFileInput } from './types.js';
-
 export const app = express();
 const store = new RunStore();
 const providerConfig = resolveProviderConfig();
-
 app.use(cors());
 app.use(express.json({ limit: '512kb' }));
-
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
@@ -33,7 +30,6 @@ app.get('/api/health', (_req, res) => {
     disclaimer: HONEST_DISCLAIMER,
   });
 });
-
 app.post('/api/github/validate', async (req, res) => {
   try {
     const token = String((req.body as { token?: unknown })?.token ?? '');
@@ -44,7 +40,6 @@ app.post('/api/github/validate', async (req, res) => {
     res.status(status).json({ error: err instanceof Error ? err.message : 'GitHub validation failed' });
   }
 });
-
 app.get('/api/github/repos', async (req, res) => {
   try {
     const token = String(req.header('x-gateloom-github-token') ?? '');
@@ -55,11 +50,9 @@ app.get('/api/github/repos', async (req, res) => {
     res.status(status).json({ error: err instanceof Error ? err.message : 'GitHub repo list failed' });
   }
 });
-
 app.get('/api/scans', (_req, res) => {
   res.json(store.list());
 });
-
 app.get('/api/overview/stats', (_req, res) => {
   const list = store.list();
   const now = new Date();
@@ -71,7 +64,6 @@ app.get('/api/overview/stats', (_req, res) => {
   const totalManual = list.reduce((sum, s) => sum + s.summary.manualReview, 0);
   const monthFindings = thisMonthScans.reduce((sum, s) => sum + s.summary.totalFindings, 0);
   const monthFixed = thisMonthScans.reduce((sum, s) => sum + s.summary.fixedVerified, 0);
-
   let storageBytes = 0;
   try {
     const dataDir = path.resolve(process.env.GATELOOM_DATA_DIR || path.join(process.cwd(), 'data'));
@@ -80,7 +72,6 @@ app.get('/api/overview/stats', (_req, res) => {
   } catch {
     storageBytes = 0;
   }
-
   const trend = list
     .slice(0, 14)
     .reverse()
@@ -92,7 +83,6 @@ app.get('/api/overview/stats', (_req, res) => {
       fixed: s.summary.fixedVerified,
       chains: s.summary.crossFileChains,
     }));
-
   res.json({
     totalScans: list.length,
     thisMonthScans: thisMonthScans.length,
@@ -112,12 +102,10 @@ app.get('/api/overview/stats', (_req, res) => {
     trend,
   });
 });
-
 app.delete('/api/scans', (_req, res) => {
   const removed = store.clear();
   res.json({ ok: true, removed });
 });
-
 app.delete('/api/scans/:id', (req, res) => {
   const removed = store.remove(req.params.id);
   if (!removed) {
@@ -126,10 +114,8 @@ app.delete('/api/scans/:id', (req, res) => {
   }
   res.json({ ok: true, removed: 1 });
 });
-
 registerIntegrationRoutes(app);
 registerWorkspaceRoutes(app);
-
 app.post('/api/composer', async (req, res) => {
   try {
     const body = (req.body ?? {}) as { message?: unknown; githubToken?: unknown; llm?: unknown; sessionId?: unknown };
@@ -159,7 +145,6 @@ app.post('/api/composer', async (req, res) => {
     res.status(400).json({ error: err instanceof Error ? err.message : 'Composer request failed' });
   }
 });
-
 app.post('/api/scans', async (req, res) => {
   try {
     const body = req.body as {
@@ -171,11 +156,9 @@ app.post('/api/scans', async (req, res) => {
       useGhCli?: boolean;
       llm?: unknown;
     };
-
     let sourceType: 'local' | 'paste' | 'github' = 'paste';
     let sourceRef = 'pasted-configs';
     let inputs: ScannedFileInput[] = [];
-
     if (body.repoUrl) {
       sourceType = 'github';
       sourceRef = body.repoUrl.trim();
@@ -213,7 +196,6 @@ app.post('/api/scans', async (req, res) => {
       res.status(400).json({ error: 'Provide repoUrl, localPath, or files[].' });
       return;
     }
-
     const run = await executeScanPipeline(sourceType, sourceRef, inputs, buildProviderConfigOverride(providerConfig, body.llm), { sessionId: body.sessionId });
     store.save(run);
     res.status(201).json(run);
@@ -222,7 +204,6 @@ app.post('/api/scans', async (req, res) => {
     res.status(400).json({ error: message });
   }
 });
-
 app.get('/api/scans/:id', (req, res) => {
   const run = store.get(req.params.id);
   if (!run) {
@@ -231,7 +212,6 @@ app.get('/api/scans/:id', (req, res) => {
   }
   res.json(run);
 });
-
 app.get('/api/scans/:id/diff', (req, res) => {
   const run = store.get(req.params.id);
   if (!run) {
@@ -242,7 +222,6 @@ app.get('/api/scans/:id/diff', (req, res) => {
   res.setHeader('Content-Disposition', `attachment; filename="gateloom-${run.id}.diff"`);
   res.send(run.combinedDiff || '# No auto-applied verified patches for this scan.\n');
 });
-
 app.get('/api/scans/:id/audit', (req, res) => {
   const run = store.get(req.params.id);
   if (!run) {
@@ -261,7 +240,6 @@ app.get('/api/scans/:id/audit', (req, res) => {
     auditTrail: run.auditTrail,
   });
 });
-
 // Serve built React frontend in production single-container or desktop mode
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webDist = path.resolve(process.env.GATELOOM_STATIC_DIR || path.join(__dirname, '../../../web/dist'));

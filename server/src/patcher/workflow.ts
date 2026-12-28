@@ -1,16 +1,13 @@
 import type { Finding } from '../types.js';
-
 export function applyDeterministicWorkflowPatch(content: string, findings: Finding[]): { patched: string; summary: string[]; targeted: string[] } {
   let out = content;
   const summary: string[] = [];
   const targeted: string[] = [];
-
   const hasGh002 = findings.some((f) => f.ruleId === 'GH-002' && f.status === 'open');
   const hasGh001 = findings.some((f) => f.ruleId === 'GH-001' && f.status === 'open');
   const hasGh003 = findings.some((f) => f.ruleId === 'GH-003' && f.status === 'open');
   const hasGh004 = findings.some((f) => f.ruleId === 'GH-004' && f.status === 'open');
   const gh006s = findings.filter((f) => f.ruleId === 'GH-006' && f.status === 'open' && f.meta?.buildArg);
-
   if (hasGh002) {
     out = out.replace(/^permissions:[ \t]*write-all[ \t]*$/m, 'permissions:\n  contents: read');
     targeted.push('GH-002');
@@ -20,14 +17,12 @@ export function applyDeterministicWorkflowPatch(content: string, findings: Findi
     targeted.push('GH-001');
     summary.push('Added explicit top-level `permissions: { contents: read }`');
   }
-
   if (hasGh003) {
     out = out.replace(/pull_request_target(\s*:)/g, 'pull_request$1');
     out = out.replace(/^[ \t]*ref:[ \t]*\$\{\{[ \t]*github\.event\.pull_request\.head\.[^}]+\}\}[ \t]*\r?\n?/gm, '');
     targeted.push('GH-003');
     summary.push('Switched `pull_request_target` to `pull_request` and removed untrusted PR head ref checkout');
   }
-
   if (hasGh004) {
     const lineMatch = out.match(/^(\s*)(run:\s*|\s*)(.*\$\{\{\s*(github\.event\.[^}]+)\s*\}\}.*)$/m);
     if (lineMatch) {
@@ -44,7 +39,6 @@ export function applyDeterministicWorkflowPatch(content: string, findings: Findi
       summary.push('Moved untrusted event expression into `env:` and referenced quoted `"$UNTRUSTED_EVENT_INPUT"`');
     }
   }
-
   if (gh006s.length > 0) {
     for (const f of gh006s) {
       const argName = f.meta!.buildArg;
@@ -69,6 +63,5 @@ export function applyDeterministicWorkflowPatch(content: string, findings: Findi
       }
     }
   }
-
   return { patched: out, summary, targeted: [...new Set(targeted)] };
 }

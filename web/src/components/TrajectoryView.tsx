@@ -2,9 +2,7 @@ import { useMemo, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, Search } from 'lucide-react';
 import type { ScanRun } from '../api.ts';
 import './trajectory.css';
-
 type FilterKind = 'all' | 'agent' | 'patch' | 'audit';
-
 interface TrajectoryEvent {
   id: string;
   kind: 'agent' | 'patch' | 'audit';
@@ -16,17 +14,14 @@ interface TrajectoryEvent {
   hash?: string;
   detailJson: unknown;
 }
-
 export function TrajectoryView({ run }: { run: ScanRun | null }) {
   const [filter, setFilter] = useState<FilterKind>('all');
   const [query, setQuery] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-
   const events = useMemo<TrajectoryEvent[]>(() => {
     if (!run) return [];
     const list: TrajectoryEvent[] = [];
-
     for (const a of run.agents ?? []) {
       list.push({
         id: `agent:${a.id}`,
@@ -39,7 +34,6 @@ export function TrajectoryView({ run }: { run: ScanRun | null }) {
         detailJson: a,
       });
     }
-
     for (const p of run.patchAttempts) {
       list.push({
         id: `patch:${p.id}`,
@@ -51,7 +45,6 @@ export function TrajectoryView({ run }: { run: ScanRun | null }) {
         detailJson: p,
       });
     }
-
     for (const ev of run.auditTrail) {
       list.push({
         id: `audit:${ev.seq}`,
@@ -64,15 +57,12 @@ export function TrajectoryView({ run }: { run: ScanRun | null }) {
         detailJson: ev,
       });
     }
-
     return list;
   }, [run]);
-
   const maxDuration = useMemo(
     () => Math.max(1, ...events.map((e) => e.durationMs ?? 0)),
     [events]
   );
-
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return events.filter((e) => {
@@ -85,17 +75,14 @@ export function TrajectoryView({ run }: { run: ScanRun | null }) {
       );
     });
   }, [events, filter, query]);
-
   if (!run) {
     return <p className="bd-empty">Run a scan to inspect the full agent trajectory, durations, patch checks, and audit steps.</p>;
   }
-
   function copyJson(ev: TrajectoryEvent) {
     navigator.clipboard?.writeText(JSON.stringify(ev.detailJson, null, 2)).catch(() => {});
     setCopiedId(ev.id);
     setTimeout(() => setCopiedId((prev) => (prev === ev.id ? null : prev)), 1400);
   }
-
   return (
     <div className="traj-root">
       <div className="traj-toolbar">
@@ -126,7 +113,6 @@ export function TrajectoryView({ run }: { run: ScanRun | null }) {
           />
         </div>
       </div>
-
       <div className="traj-list">
         {filtered.length === 0 ? (
           <p className="bd-empty">No trajectory events match the current filter.</p>

@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import type { ScanRun } from '../api.ts';
 import './panels.css';
-
 function stageTone(stage: string): string {
   const s = stage.toUpperCase();
   if (s.includes('COMPLETED') || s.includes('VERIF') || s.includes('PASS')) return 'aud-stage-ok';
@@ -20,13 +19,11 @@ function stageTone(stage: string): string {
   if (s.includes('AGENT') || s.includes('INGEST')) return 'aud-stage-agent';
   return '';
 }
-
 export function AuditPanel({ run }: { run: ScanRun }) {
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<string>('all');
   const [expandedSeq, setExpandedSeq] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
-
   const stages = useMemo(() => {
     const groups = new Set<string>();
     for (const ev of run.auditTrail) {
@@ -34,7 +31,6 @@ export function AuditPanel({ run }: { run: ScanRun }) {
     }
     return ['all', ...groups];
   }, [run.auditTrail]);
-
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return run.auditTrail.filter((ev) => {
@@ -43,9 +39,7 @@ export function AuditPanel({ run }: { run: ScanRun }) {
       return `${ev.seq} ${ev.stage} ${ev.actor} ${ev.message} ${ev.hash}`.toLowerCase().includes(q);
     });
   }, [run.auditTrail, stageFilter, query]);
-
   const headHash = run.auditTrail[run.auditTrail.length - 1]?.hash ?? '—';
-
   async function copyJson() {
     try {
       await navigator.clipboard.writeText(JSON.stringify(run.auditTrail, null, 2));
@@ -55,7 +49,6 @@ export function AuditPanel({ run }: { run: ScanRun }) {
       // ignore
     }
   }
-
   return (
     <div className="pnl-root">
       <section className="pnl-hero">
@@ -84,7 +77,6 @@ export function AuditPanel({ run }: { run: ScanRun }) {
           </a>
         </div>
       </section>
-
       <div className="pnl-toolbar">
         <div className="pnl-pills" role="tablist" aria-label="Filter audit events by stage">
           {stages.map((st) => (
@@ -108,7 +100,6 @@ export function AuditPanel({ run }: { run: ScanRun }) {
           />
         </label>
       </div>
-
       <div className="aud-list">
         {filtered.length === 0 ? (
           <div className="dif-empty">

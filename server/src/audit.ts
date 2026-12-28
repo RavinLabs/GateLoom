@@ -1,8 +1,6 @@
 import crypto from 'node:crypto';
 import type { AuditEvent } from './types.js';
-
 const GENESIS_HASH = '0'.repeat(64);
-
 function computeHash(
   seq: number,
   timestamp: string,
@@ -14,10 +12,8 @@ function computeHash(
   const payload = JSON.stringify({ seq, timestamp, stage, actor, message, prevHash });
   return crypto.createHash('sha256').update(payload).digest('hex');
 }
-
 export class AuditLog {
   private events: AuditEvent[] = [];
-
   append(stage: string, actor: string, message: string): AuditEvent {
     const seq = this.events.length + 1;
     const timestamp = new Date().toISOString();
@@ -27,12 +23,10 @@ export class AuditLog {
     this.events.push(event);
     return event;
   }
-
   getEvents(): AuditEvent[] {
     return [...this.events];
   }
 }
-
 export function verifyAuditChain(events: AuditEvent[]): boolean {
   let expectedPrev = GENESIS_HASH;
   for (let i = 0; i < events.length; i++) {

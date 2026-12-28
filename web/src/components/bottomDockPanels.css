@@ -1,0 +1,111 @@
+/* Bottom dock panels: terminal, lists, trajectory */
+/* Terminal tab */
+.bd-term {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.bd-term-output {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.bd-line-sys { color: var(--faint); }
+.bd-line-cmd { color: var(--accent); font-weight: 600; margin-top: 4px; }
+.bd-line-out { color: #d4d4d8; }
+.bd-line-err { color: var(--red); }
+.bd-term-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+.bd-prompt {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #34d399;
+}
+.bd-term-input input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+/* Action Log / Trace / History lists */
+.bd-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.bd-empty {
+  margin: 12px 0;
+  font-size: 12px;
+  color: var(--faint);
+}
+.bd-row,
+.bd-hist-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.bd-hist-row {
+  width: 100%;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+.bd-hist-row:hover {
+  border-color: var(--accent);
+  background: rgba(125, 211, 252, 0.05);
+}
+.bd-row-main {
+  flex: 1;
+  color: #d4d4d8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bd-seq { color: var(--faint); font-size: 11px; flex-shrink: 0; }
+.bd-meta { color: var(--faint); font-size: 10.5px; flex-shrink: 0; }
+.bd-hash { color: var(--green); font-size: 10.5px; flex-shrink: 0; }
+.bd-pill {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.bd-pill-blue { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; }
+.bd-pill-green { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+.bd-pill-amber { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+.bd-pill-red { background: rgba(248, 113, 113, 0.16); color: #fca5a5; }
+.bd-pill-dim { background: var(--panel-3); color: var(--muted); }
+@container dock (max-width: 760px) {
+  .bd-hint { display: none; }
+}
+@media (max-width: 900px) {
+  .bd-hint { display: none; }
+}

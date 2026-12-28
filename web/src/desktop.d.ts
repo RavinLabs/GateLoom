@@ -1,5 +1,4 @@
 /// <reference types="vite/client" />
-
 interface GateLoomDesktopBridge {
   isDesktop: boolean;
   platform: string;
@@ -7,7 +6,6 @@ interface GateLoomDesktopBridge {
   openExternal: (url: string) => Promise<void>;
   onFolderPicked: (cb: (folderPath: string) => void) => () => void;
 }
-
 interface Window {
   gateloomDesktop?: GateLoomDesktopBridge;
 }

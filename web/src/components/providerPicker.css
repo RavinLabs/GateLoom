@@ -1,11 +1,9 @@
 /* Provider preset custom dropdown — solid rounded-square dark menu */
-
 .provider-picker-anchor {
   position: relative;
   width: 100%;
   margin-top: 4px;
 }
-
 .provider-picker-trigger {
   display: flex;
   align-items: center;
@@ -42,7 +40,6 @@
 .provider-picker-chevron.open {
   transform: rotate(180deg);
 }
-
 .provider-tile {
   display: inline-flex;
   align-items: center;
@@ -57,7 +54,6 @@
   letter-spacing: 0.02em;
   flex-shrink: 0;
 }
-
 .provider-picker-pop {
   position: absolute;
   top: calc(100% + 6px);
@@ -71,7 +67,6 @@
   overflow: hidden;
   padding: 6px;
 }
-
 .provider-picker-search {
   display: flex;
   align-items: center;
@@ -91,7 +86,6 @@
   color: var(--text);
   font-size: 12.5px;
 }
-
 .provider-picker-list {
   display: flex;
   flex-direction: column;
@@ -99,7 +93,6 @@
   max-height: 280px;
   overflow-y: auto;
 }
-
 .provider-picker-row {
   display: flex;
   align-items: center;
@@ -122,7 +115,6 @@
   background: rgba(56, 189, 248, 0.1);
   border-color: rgba(56, 189, 248, 0.35);
 }
-
 .provider-picker-meta {
   display: flex;
   flex-direction: column;

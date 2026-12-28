@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import type { ProviderConfig } from '../config.js';
 import type { CrossFileChain } from '../types.js';
 import { resolveProvider, type LlmProvider } from './provider.js';
-
 export interface LlmCallRecord {
   task: string;
   provider: string;
@@ -11,16 +10,13 @@ export interface LlmCallRecord {
   promptHash: string;
   responseChars: number;
 }
-
 export interface AdvisorResult {
   mode: ProviderConfig['mode'];
   chains: CrossFileChain[];
   call: LlmCallRecord | null;
 }
-
 const ADVISOR_SYSTEM =
   'You are a concise CI/CD security advisor. For each cross-file chain, add one clear sentence explaining practical impact and first review step. Never claim a system is 100% secure and never suppress findings.';
-
 /**
  * Advisory-only LLM enrichment. Never suppresses or overrides deterministic findings.
  * The call (provider, model, prompt hash, response size) is returned for the audit log,
@@ -35,7 +31,6 @@ export async function enrichChainExplanations(
   if (config.mode === 'deterministic_fallback' || chains.length === 0) {
     return { mode: config.mode, chains, call: null };
   }
-
   const userPrompt = JSON.stringify(
     chains.map((c) => ({ id: c.id, title: c.title, explanation: c.explanation }))
   );
@@ -44,7 +39,6 @@ export async function enrichChainExplanations(
   if (!note) {
     return { mode: config.mode, chains, call: null };
   }
-
   return {
     mode: config.mode,
     chains: chains.map((c) => ({

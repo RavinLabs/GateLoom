@@ -1,5 +1,4 @@
 import type { LlmProvider } from '../providers/provider.js';
-
 export type ComposerIntentKind =
   | 'github_connect'
   | 'list_prs'
@@ -16,7 +15,6 @@ export type ComposerIntentKind =
   | 'status'
   | 'help'
   | 'unknown';
-
 export interface ComposerIntent {
   kind: ComposerIntentKind;
   repoUrl?: string;
@@ -26,13 +24,11 @@ export interface ComposerIntent {
   exportKind?: 'diff' | 'audit';
   via: 'rules' | 'llm';
 }
-
 const GITHUB_URL_RE = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+/;
 const WIN_PATH_RE = /[A-Za-z]:\\[^\s"']+/;
 const POSIX_PATH_RE = /(?:\/[\w.\-]+)+\/?|~\//;
 const SCAN_ID_RE = /\b(scan\s+)?([a-f0-9]{8})\b/;
 const CHAIN_OR_RULE_RE = /\b(CF-\d{3}|GH-\d{3}|DF-\d{3}|DC-\d{3})\b/i;
-
 function extractLocalPath(message: string): string | undefined {
   const win = message.match(WIN_PATH_RE);
   if (win) return win[0].replace(/[.,)]$/, '');
@@ -45,42 +41,33 @@ function extractLocalPath(message: string): string | undefined {
   }
   return candidate.replace(/[.,)]$/, '');
 }
-
 /** Deterministic natural-language intent parser. No model required. */
 export function parseIntentDeterministic(message: string): ComposerIntent {
   const text = message.trim();
   const lower = text.toLowerCase();
-
   if (!text || /^(help|what can you do|commands|\?)$/i.test(text)) {
     return { kind: 'help', via: 'rules' };
   }
-
   const repoUrl = text.match(GITHUB_URL_RE)?.[0];
   const repoSlug = repoUrl ?? text.match(/\b([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\b/)?.[1];
   const localPath = repoUrl ? undefined : extractLocalPath(text);
   const wantsScan = /\b(scan|check|run|analyze|analyse|inspect|test)\b/i.test(text);
-
   if (/\b(rerun|re-run)\b/i.test(text) && /\b(action|run|workflow)\b/i.test(text)) {
     const runId = text.match(/\b(\d{6,})\b/)?.[1];
     return { kind: 'rerun_action', repoUrl: repoSlug, query: runId, via: 'rules' };
   }
-
   if (/\b(dispatch|trigger|start)\b/i.test(text) && /\b(workflow|action)\b/i.test(text)) {
     const wfFile = text.match(/([\w.-]+\.ya?ml)\b/i)?.[1];
     return { kind: 'dispatch_workflow', repoUrl: repoSlug, query: wfFile, via: 'rules' };
   }
-
   if (/\b(pr|prs|pull request|pull requests)\b/i.test(text) && /\b(list|show|get|open|check|read|all|my)\b/i.test(text)) {
     return { kind: 'list_prs', repoUrl: repoSlug, via: 'rules' };
   }
-
   if (/\b(action|actions|workflow runs?|ci runs?)\b/i.test(text) && /\b(list|show|get|check|status|read|all|recent)\b/i.test(text)) {
     return { kind: 'list_actions', repoUrl: repoSlug, via: 'rules' };
   }
-
   if (wantsScan && repoUrl) return { kind: 'scan_repo', repoUrl, via: 'rules' };
   if (wantsScan && localPath) return { kind: 'scan_local', localPath, via: 'rules' };
-
   if (/\bexport\b.*\b(diff|audit)\b/i.test(text) || /\bdownload\b.*\b(diff|audit)\b/i.test(text)) {
     const scanId = text.match(SCAN_ID_RE)?.[2];
     return {
@@ -90,43 +77,33 @@ export function parseIntentDeterministic(message: string): ComposerIntent {
       via: 'rules',
     };
   }
-
   if (/\b(explain|why|what is|details?)\b/i.test(text)) {
     const query = text.match(CHAIN_OR_RULE_RE)?.[1]?.toUpperCase();
     return { kind: 'explain', query, via: 'rules' };
   }
-
   if (/\b(show|open|view|details of)\b/i.test(text) && (text.match(SCAN_ID_RE) || /\blast\b/i.test(text))) {
     return { kind: 'show_scan', scanId: text.match(SCAN_ID_RE)?.[2], via: 'rules' };
   }
-
   if (/\b(history|previous scans|past scans|list scans)\b/i.test(text)) {
     return { kind: 'history', via: 'rules' };
   }
-
   if (/\b(connect|login|log in|sign in)\b.*\bgithub\b|\bgithub\b.*\b(connect|login)\b/i.test(text)) {
     return { kind: 'github_connect', via: 'rules' };
   }
-
   if (/\b(doctor|health|status of (the )?(server|system|provider))|gh auth|github cli\b/i.test(text)) {
     return { kind: 'doctor', via: 'rules' };
   }
-
   if (/\b(findings|what did you find|results|summary)\b/i.test(text)) {
     return { kind: 'status', via: 'rules' };
   }
-
   if (wantsScan) {
     // Scan verb but no target found — workspace context from the UI fills this in.
     return { kind: repoUrl ? 'scan_repo' : 'scan_local', repoUrl, localPath, via: 'rules' };
   }
-
   return { kind: 'unknown', via: 'rules' };
 }
-
 const LLM_SYSTEM =
   'Classify the user request for the GateLoom security scanner app. Respond with JSON only: {"kind":"github_connect|scan_repo|scan_local|history|show_scan|explain|export|doctor|status|help|unknown","repoUrl":string|null,"localPath":string|null,"scanId":string|null,"query":string|null,"exportKind":"diff"|"audit"|null}. Use nulls when absent.';
-
 function sanitizeLlmIntent(raw: string, fallback: ComposerIntent): ComposerIntent {
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
@@ -148,7 +125,6 @@ function sanitizeLlmIntent(raw: string, fallback: ComposerIntent): ComposerInten
     return fallback;
   }
 }
-
 /**
  * Parses a composer message into an intent. Deterministic rules first;
  * when a live LLM provider is configured and rules find nothing actionable,
@@ -177,7 +153,6 @@ export async function parseComposerIntent(
   ];
   if (actionable.includes(deterministic.kind)) return deterministic;
   if (!provider) return deterministic;
-
   const text = await provider.complete({ task: 'advisor', system: LLM_SYSTEM, user: message });
   if (!text) return deterministic;
   return sanitizeLlmIntent(text, deterministic);

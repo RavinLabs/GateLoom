@@ -1,5 +1,5 @@
 import readline from 'node:readline';
-import { executeComposerMessage } from '../composer/service.js';
+import { sendChatMessage } from './tuiActions.js';
 import type { RunStore } from '../store.js';
 import type { ScanRun } from '../types.js';
 import { discoverModels } from '../llmDiscovery.js';
@@ -13,37 +13,13 @@ import {
 } from './settings.js';
 import { loadTuiSession, newTuiSession, saveTuiSession, sessionTitle, type TuiMessage } from './sessionStore.js';
 import { renderTui, type TuiMenuState, type TuiSettingsOverlay } from './tuiRender.js';
-
+import { buildContextLines, buildSettingsOverlay, buildTuiMenu } from './tuiMenus.js';
+import { handleSettingsKey as handleSettingsKeyExternal } from './tuiSettingsKeys.js';
 export interface ChatTuiOptions {
   store: RunStore;
   initialRun?: ScanRun;
   homeDir?: string;
 }
-
-const SLASH_COMMANDS = [
-  { cmd: '/scan ', hint: 'scan a repo URL or local path' },
-  { cmd: '/explain ', hint: 'explain a chain/rule (CF-001, GH-002…)' },
-  { cmd: '/history', hint: 'list previous scans' },
-  { cmd: '/doctor', hint: 'runtime, provider and gh status' },
-  { cmd: '/export diff', hint: 'download hint for the verified diff' },
-  { cmd: '/connect github', hint: 'native gh login/status' },
-  { cmd: '/help', hint: 'list what GateLoom can do' },
-];
-
-const SETTINGS_FIELDS: Array<{ key: keyof CliSettings; label: string; cycle?: boolean }> = [
-  { key: 'baseUrl', label: 'Base URL' },
-  { key: 'apiKey', label: 'API key' },
-  { key: 'model', label: 'Model' },
-  { key: 'fastModel', label: 'Fast model' },
-  { key: 'strongModel', label: 'Strong model' },
-  { key: 'effort', label: 'Effort', cycle: true },
-];
-
-function maskKey(key: string): string {
-  if (!key) return '(empty — server env / deterministic)';
-  return key.length > 4 ? `••••${key.slice(-4)}` : '••••';
-}
-
 /**
  * Full-screen chat TUI for GateLoom (same engine as the web Composer).
  * Works in any modern terminal: VS Code integrated terminal, Windows Terminal,
@@ -68,7 +44,6 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       ts: Date.now(),
     });
   }
-
   let input = '';
   let cursor = 0;
   let busy = false;
@@ -83,73 +58,36 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
   let settingsSel = 0;
   let settingsEditing = false;
   let editBuffer = '';
-
   const color = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
   const inputStream = process.stdin;
   const output = process.stdout;
-
   const persist = () => {
     session = { ...session, title: sessionTitle(messages), messages };
     saveTuiSession(session, opts.homeDir);
   };
-
   function contextLines(): string[] {
-    const lines: string[] = [`session ${session.id.slice(0, 24)}`, `model ${slotModel(settings)} · ${settings.effort}`];
-    lines.push('', 'workspace files:');
-    if (lastRun) {
-      for (const f of lastRun.files) {
-        const n = lastRun.findings.filter((x) => x.filePath === f.path).length;
-        lines.push(` ${f.path} (${n})`);
-      }
-    } else {
-      lines.push(' (no scan yet — ask me to scan)');
-    }
-    lines.push('', 'recent scans:');
-    for (const s of store.list().slice(0, 6)) {
-      lines.push(` ${s.id} ${s.summary.totalFindings}f/${s.summary.fixedVerified}✓`);
-    }
-    return lines;
+    return buildContextLines({ sessionId: session.id, settings, lastRun, store });
   }
-
   function currentMenu(): TuiMenuState | null {
-    if (modelPickerOpen) {
-      return {
-        title: modelBusy ? 'Models — discovering…' : 'Models (enter select · esc close)',
-        items: modelItems.map((m) => ({ label: m, hint: m === slotModel(settings) ? 'current' : '' })),
-        hi: menuHi,
-      };
-    }
-    if (input.startsWith('/') && !input.includes(' ')) {
-      const q = input.slice(1).toLowerCase();
-      const items = SLASH_COMMANDS.filter((c) => c.cmd.slice(1).trim().startsWith(q)).map((c) => ({
-        label: c.cmd.trim(),
-        hint: c.hint,
-      }));
-      return items.length ? { title: 'Commands', items, hi: menuHi } : null;
-    }
-    const at = input.match(/@([\w./-]*)$/);
-    if (at) {
-      const files = (lastRun?.files.map((f) => f.path) ?? []).filter((f) =>
-        f.toLowerCase().includes(at[1].toLowerCase())
-      );
-      return { title: 'Context files', items: files.slice(0, 8).map((f) => ({ label: f, hint: 'context' })), hi: menuHi };
-    }
-    return null;
+    return buildTuiMenu({
+      input,
+      contextFiles: lastRun?.files.map((f) => f.path) ?? [],
+      modelPickerOpen,
+      modelBusy,
+      modelItems,
+      currentModel: slotModel(settings),
+      hi: menuHi,
+    });
   }
-
   function settingsOverlay(): TuiSettingsOverlay | null {
-    if (!settingsOpen) return null;
-    return {
-      rows: SETTINGS_FIELDS.map((f) => ({
-        label: f.label,
-        value: f.key === 'apiKey' ? maskKey(settings.apiKey) : String(settings[f.key]),
-      })),
+    return buildSettingsOverlay({
+      open: settingsOpen,
+      settings,
       selected: settingsSel,
       editing: settingsEditing,
       editBuffer,
-    };
+    });
   }
-
   function draw() {
     const width = output.columns ?? 100;
     const height = output.rows ?? 30;
@@ -174,7 +112,6 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
     });
     output.write(`[H[2J${frame}`);
   }
-
   async function openModelPicker() {
     modelPickerOpen = true;
     menuHi = 0;
@@ -188,7 +125,6 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       draw();
     }
   }
-
   async function send(raw: string) {
     const text = raw.trim();
     if (!text || busy) return;
@@ -197,11 +133,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
     busy = true;
     draw();
     try {
-      const res = await executeComposerMessage(
-        text.replace(/^!/, ''),
-        { store, providerConfig: providerConfigFromCliSettings(settings), sessionId: session.id },
-        { githubToken: process.env.GITHUB_TOKEN, localPathsAllowed: true }
-      );
+      const res = await sendChatMessage(text, { store, settings, sessionId: session.id });
       messages = [...messages, { role: 'assistant', text: res.reply, ts: Date.now() }];
       if (res.scan) lastRun = res.scan;
     } catch (err) {
@@ -215,76 +147,53 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       draw();
     }
   }
-
   function cycleEffort(dir: 1 | -1) {
     const idx = CLI_EFFORTS.indexOf(settings.effort);
     const next = CLI_EFFORTS[(idx + dir + CLI_EFFORTS.length) % CLI_EFFORTS.length];
     settings = { ...settings, effort: next };
     saveCliSettings(settings, opts.homeDir);
   }
-
   function handleSettingsKey(key: readline.Key): boolean {
-    if (key.name === 'escape') {
-      settingsOpen = false;
-      settingsEditing = false;
-      return true;
-    }
-    if (settingsEditing) {
-      if (key.name === 'return' || key.name === 'enter') {
-        const field = SETTINGS_FIELDS[settingsSel];
-        if (!field.cycle) {
-          settings = { ...settings, [field.key]: editBuffer };
-          saveCliSettings(settings, opts.homeDir);
-        }
-        settingsEditing = false;
-        return true;
-      }
-      if (key.name === 'backspace') {
-        editBuffer = editBuffer.slice(0, -1);
-        return true;
-      }
-      if (key.sequence && key.sequence.length === 1 && !key.ctrl && !key.meta) {
-        editBuffer += key.sequence;
-        return true;
-      }
-      return true;
-    }
-    if (key.name === 'up' || key.name === 'k') {
-      settingsSel = (settingsSel - 1 + SETTINGS_FIELDS.length) % SETTINGS_FIELDS.length;
-      return true;
-    }
-    if (key.name === 'down' || key.name === 'j') {
-      settingsSel = (settingsSel + 1) % SETTINGS_FIELDS.length;
-      return true;
-    }
-    if (key.name === 'return' || key.name === 'enter') {
-      const field = SETTINGS_FIELDS[settingsSel];
-      if (field.cycle) {
-        cycleEffort(1);
-      } else {
-        settingsEditing = true;
-        editBuffer = field.key === 'apiKey' ? '' : String(settings[field.key]);
-      }
-      return true;
-    }
+    handleSettingsKeyExternal(
+      {
+        settings,
+        setSettings: (s) => {
+          settings = s;
+          saveCliSettings(s, opts.homeDir);
+        },
+        sel: settingsSel,
+        setSel: (n) => {
+          settingsSel = n;
+        },
+        editing: settingsEditing,
+        setEditing: (v) => {
+          settingsEditing = v;
+        },
+        editBuffer,
+        setEditBuffer: (v) => {
+          editBuffer = v;
+        },
+        close: () => {
+          settingsOpen = false;
+        },
+        cycleEffort,
+      },
+      key
+    );
     return true;
   }
-
   const restore = () => {
     if (inputStream.isTTY) inputStream.setRawMode(false);
     output.write('[?25h[?1049l');
   };
-
   output.write('[?1049h[?25l');
   inputStream.setRawMode(true);
   inputStream.resume();
   readline.emitKeypressEvents(inputStream);
   draw();
-
   await new Promise<void>((resolve) => {
     const onResize = () => draw();
     output.on('resize', onResize);
-
     const onKey = (str: string, key: readline.Key) => {
       void (async () => {
         if (key.ctrl && key.name === 'c') {
@@ -323,7 +232,6 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           draw();
           return;
         }
-
         const menu = currentMenu();
         if (modelPickerOpen) {
           if (key.name === 'escape') {
@@ -349,7 +257,6 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           draw();
           return;
         }
-
         if (menu && !menuDismissed) {
           if (key.name === 'up' || key.name === 'k') {
             menuHi = (menuHi - 1 + menu.items.length) % menu.items.length;
@@ -376,7 +283,6 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
             return;
           }
         }
-
         if (key.name === 'tab') {
           cycleEffort(1);
           draw();
@@ -435,11 +341,9 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
         }
       })();
     };
-
     function setMenuDismissedFlag(v: boolean) {
       menuDismissed = v;
     }
-
     function insertText(text: string) {
       if (input.startsWith('/')) {
         input = text;
@@ -454,7 +358,6 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       setMenuDismissedFlag(false);
       draw();
     }
-
     function cleanup() {
       inputStream.off('keypress', onKey);
       output.off('resize', onResize);
@@ -462,7 +365,6 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       inputStream.pause();
       inputStream.destroy();
     }
-
     inputStream.on('keypress', onKey);
   });
 }

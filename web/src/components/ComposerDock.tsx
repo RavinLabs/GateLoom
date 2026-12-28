@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, ChevronDown, FileText, Paperclip, Plus, X, Zap } from 'lucide-react';
 import { ModelPicker } from './ModelPicker.tsx';
+import './composerDock.css';
+import './composerPicker.css';
 import type { Effort } from '../settings.ts';
-
 export interface Attachment {
   name: string;
   content: string;
   isImage: boolean;
 }
-
 interface ComposerDockProps {
   value: string;
   onChange: (value: string) => void;
@@ -31,7 +31,6 @@ interface ComposerDockProps {
   contextFiles: string[];
   onInsertText: (text: string) => void;
 }
-
 const SLASH_COMMANDS = [
   { cmd: '/scan ', hint: 'Scan a repo URL or local path' },
   { cmd: '/explain ', hint: 'Explain a chain/rule, e.g. /explain CF-001' },
@@ -40,7 +39,6 @@ const SLASH_COMMANDS = [
   { cmd: '/export diff', hint: 'Download verified diff of last scan' },
   { cmd: '/help', hint: 'List what composer can do' },
 ];
-
 async function filesToAttachments(list: FileList | null): Promise<Attachment[]> {
   if (!list) return [];
   const out: Attachment[] = [];
@@ -51,14 +49,12 @@ async function filesToAttachments(list: FileList | null): Promise<Attachment[]> 
   }
   return out;
 }
-
 export function ComposerDock(props: ComposerDockProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const plusWrapRef = useRef<HTMLDivElement>(null);
   const [plusOpen, setPlusOpen] = useState(false);
   const [hi, setHi] = useState(0);
   const [menuDismissed, setMenuDismissed] = useState(false);
-
   useEffect(() => {
     if (!plusOpen) return;
     function onDocClick(e: MouseEvent) {
@@ -81,24 +77,19 @@ export function ComposerDock(props: ComposerDockProps) {
   const showAt = Boolean(atMatch && props.contextFiles.length > 0);
   const atQuery = (atMatch?.[1] ?? '').toLowerCase();
   const atFiles = props.contextFiles.filter((f) => f.toLowerCase().includes(atQuery)).slice(0, 8);
-
   useEffect(() => {
     setHi(0);
     setMenuDismissed(false);
   }, [props.value]);
-
   const slashOpen = showSlash && !menuDismissed;
   const atOpen = showAt && !menuDismissed && !slashOpen;
   const menuCount = slashOpen ? SLASH_COMMANDS.length : atOpen ? atFiles.length : 0;
-
   function insertSlash(cmd: string) {
     props.onInsertText(cmd === '/scan ' ? '/scan ' : cmd + ' ');
   }
-
   function insertAtFile(path: string) {
     props.onChange(props.value.replace(/@([\w./-]*)$/, `@${path} `));
   }
-
   return (
     <div className="composer-dock-wrap">
       {slashOpen && (
@@ -123,7 +114,6 @@ export function ComposerDock(props: ComposerDockProps) {
           ))}
         </div>
       )}
-
       <div className="composer-dock">
         {props.attachments.length > 0 && (
           <div className="dock-attachments">
@@ -270,7 +260,6 @@ export function ComposerDock(props: ComposerDockProps) {
           </button>
         </div>
       </div>
-
       <ModelPicker
         providerLabel={props.providerLabel}
         open={props.pickerOpen}
@@ -286,4 +275,3 @@ export function ComposerDock(props: ComposerDockProps) {
     </div>
   );
 }
-
