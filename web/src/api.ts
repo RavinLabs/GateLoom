@@ -152,6 +152,19 @@ export async function fetchGhStatus(): Promise<{ available: boolean; authenticat
   const res = await fetch('/api/github/gh-status');
   return res.json();
 }
+export interface WorkspaceGitRemote {
+  isGit: boolean;
+  root: string;
+  remoteUrl: string | null;
+  githubSlug: string | null;
+  branch: string | null;
+}
+export async function fetchWorkspaceGitRemote(root: string): Promise<WorkspaceGitRemote> {
+  const res = await fetch(`/api/workspace/git-remote?root=${encodeURIComponent(root)}`);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data as WorkspaceGitRemote;
+}
 export async function fetchWorkspaceStatus(): Promise<{ localEnabled: boolean; defaultRoot?: string; projects?: SavedWorkspace[] }> {
   const res = await fetch('/api/workspace/status');
   return res.json();

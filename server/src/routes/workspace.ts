@@ -1,7 +1,18 @@
 import type { Express } from 'express';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { WorkspaceRegistry } from '../workspaceRegistry.js';
+
+/** Extracts `owner/repo` from HTTPS or SSH GitHub remote URLs. */
+export function parseGitHubSlug(remoteUrl: string): string | null {
+  const s = remoteUrl.trim();
+  const https = s.match(/^https?:\/\/github\.com\/([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i);
+  if (https) return `${https[1]}/${https[2]}`;
+  const ssh = s.match(/^git@github\.com:([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i);
+  if (ssh) return `${ssh[1]}/${ssh[2]}`;
+  return null;
+}
 const workspaceRegistry = new WorkspaceRegistry();
 const IGNORED_DIRS = new Set([
   'node_modules',
@@ -88,6 +99,40 @@ export function registerWorkspaceRoutes(app: Express): void {
       defaultRoot: undefined,
       projects: isLocalAllowed() ? workspaceRegistry.list() : [],
     });
+  });
+  app.get('/api/workspace/git-remote', (req, res) => {
+    if (!isLocalAllowed()) {
+      res.status(403).json({ error: 'Local workspaces disabled. Start with GATELOOM_ALLOW_LOCAL_PATHS=1.' });
+      return;
+    }
+    const rawRoot = typeof req.query.root === 'string' ? req.query.root.trim() : '';
+    if (!rawRoot) {
+      res.status(400).json({ error: 'Missing root query parameter.' });
+      return;
+    }
+    const root = path.resolve(rawRoot);
+    if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+      res.status(404).json({ error: 'Directory not found.' });
+      return;
+    }
+    try {
+      const remoteUrl = execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: root, encoding: 'utf8' }).trim();
+      let branch = '';
+      try {
+        branch = execFileSync('git', ['branch', '--show-current'], { cwd: root, encoding: 'utf8' }).trim();
+      } catch {
+        branch = '';
+      }
+      res.json({
+        isGit: true,
+        root,
+        remoteUrl,
+        githubSlug: parseGitHubSlug(remoteUrl),
+        branch: branch || null,
+      });
+    } catch {
+      res.json({ isGit: false, root, remoteUrl: null, githubSlug: null, branch: null });
+    }
   });
   app.get('/api/workspace/projects', (_req, res) => {
     if (!isLocalAllowed()) {

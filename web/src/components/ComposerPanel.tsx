@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import {
   discoverLlmModels,
+  fetchWorkspaceGitRemote,
   respondComposerPermission,
   streamComposer,
   type ScanListItem,
@@ -50,8 +51,32 @@ export function ComposerPanel({ initialWorkspace,
   const [messages, setMessages] = useState<ComposerMsg[]>(() => sessions.find((s) => s.id === currentSessionId)?.messages ?? []);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [wsKind, setWsKind] = useState<ComposerWorkspaceKind>(initialWorkspace && initialWorkspace !== 'paste' ? initialWorkspace : 'none');
+  const [wsKind, setWsKind] = useState<ComposerWorkspaceKind>(initialWorkspace && initialWorkspace !== 'paste' ? initialWorkspace : 'github');
   const [wsValue, setWsValue] = useState('');
+  const [workMode, setWorkMode] = useState<'github' | 'local'>('github');
+  const [linkedGitRepo, setLinkedGitRepo] = useState<{ slug: string; branch: string | null } | null>(null);
+  useEffect(() => {
+    if (wsKind !== 'local' || !wsValue.trim()) {
+      setLinkedGitRepo(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchWorkspaceGitRemote(wsValue.trim())
+      .then((info) => {
+        if (!cancelled && info.githubSlug) {
+          setLinkedGitRepo({ slug: info.githubSlug, branch: info.branch });
+          appendLog(`$ linked git remote: ${info.githubSlug}${info.branch ? ` (${info.branch})` : ''}`, 'ok');
+        } else if (!cancelled) {
+          setLinkedGitRepo(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLinkedGitRepo(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [wsKind, wsValue]);
   const [log, setLog] = useState<string[]>(['$ gateloom composer ready', '$ native gh + server tools linked']);
   const [effort, setEffort] = useState<Effort>('medium');
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -200,6 +225,11 @@ export function ComposerPanel({ initialWorkspace,
     if (!hasTarget && target && /\b(scan|check|run|analyze|inspect)\b/i.test(effective)) {
       effective = `${effective} ${target}`;
       appendLog(`$ workspace context applied: ${target}`);
+    }
+    if (workMode === 'local' && wsKind === 'local' && wsValue.trim() && linkedGitRepo) {
+      effective = `[Active mode: Local+GitHub | localPath=${wsValue.trim()} | linkedRepo=${linkedGitRepo.slug}${linkedGitRepo.branch ? ` | branch=${linkedGitRepo.branch}` : ''}]\n${effective}`;
+    } else if (workMode === 'github' && target?.includes('github.com/')) {
+      effective = `[Active mode: GitHub | repo=${target}]\n${effective}`;
     }
     const appendTextPart = (parts: ComposerPart[] | undefined, type: 'reasoning' | 'text', delta: string): ComposerPart[] => {
       const next = [...(parts ?? [])];
@@ -477,6 +507,12 @@ export function ComposerPanel({ initialWorkspace,
           onSubmit={() => void send()}
           onStop={() => abortRef.current?.abort()}
           busy={busy}
+          workMode={workMode}
+          onWorkModeChange={(m) => {
+            setWorkMode(m);
+            setWsKind(m === 'local' ? 'local' : 'github');
+          }}
+          linkedRepo={linkedGitRepo?.slug ?? null}
           modelLabel={slotModelForEffort(settings, effort)}
           providerLabel={PROVIDER_PRESETS.find((p) => p.id === settings.providerPreset)?.label ?? 'Custom'}
           effort={effort}
