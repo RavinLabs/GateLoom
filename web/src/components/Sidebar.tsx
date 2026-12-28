@@ -1,6 +1,6 @@
-import { BarChart3, FileSearch, GitBranch, History, ListChecks, ScrollText } from 'lucide-react';
+import { BarChart3, Blocks, FileSearch, GitBranch, History, ListChecks, ScrollText } from 'lucide-react';
 
-export type AppView = 'overview' | 'findings' | 'graph' | 'diff' | 'audit' | 'history';
+export type AppView = 'overview' | 'findings' | 'graph' | 'diff' | 'audit' | 'history' | 'integrations';
 
 const NAV: Array<{ view: AppView; label: string; icon: typeof BarChart3 }> = [
   { view: 'overview', label: 'Overview', icon: BarChart3 },
@@ -9,6 +9,7 @@ const NAV: Array<{ view: AppView; label: string; icon: typeof BarChart3 }> = [
   { view: 'diff', label: 'Verified Diff', icon: ListChecks },
   { view: 'audit', label: 'Audit Trail', icon: ScrollText },
   { view: 'history', label: 'Scan History', icon: History },
+  { view: 'integrations', label: 'Integrations', icon: Blocks },
 ];
 
 interface SidebarProps {
@@ -29,7 +30,7 @@ export function Sidebar({ view, onNavigate, llmMode, hasRun }: SidebarProps) {
       <div className="sidebar-label">Workspace</div>
       <nav className="sidebar-nav">
         {NAV.map(({ view: v, label, icon: Icon }) => {
-          const disabled = !hasRun && v !== 'overview' && v !== 'history';
+          const disabled = !hasRun && v !== 'overview' && v !== 'history' && v !== 'integrations';
           return (
             <button
               key={v}

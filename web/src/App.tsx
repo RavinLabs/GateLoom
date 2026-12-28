@@ -18,6 +18,7 @@ import { DiffPanel } from './components/DiffPanel.tsx';
 import { FindingsList } from './components/FindingsList.tsx';
 import { HistoryPanel } from './components/HistoryPanel.tsx';
 import { KpiGrid } from './components/KpiGrid.tsx';
+import { McpPanel } from './components/McpPanel.tsx';
 import { ScanInput } from './components/ScanInput.tsx';
 import { Sidebar, type AppView } from './components/Sidebar.tsx';
 
@@ -87,15 +88,18 @@ export default function App() {
           loading={loading}
           error={error}
           onDemo={(demoId) => execute({ demoId })}
-          onRepo={(repoUrl) => execute({ repoUrl })}
+          onRepo={(repoUrl, token) => execute({ repoUrl, githubToken: token })}
           onPaste={(files) => execute({ files })}
+          onLocalPath={(localPath) => execute({ localPath })}
         />
+
+        {view === 'integrations' && <McpPanel />}
 
         {view === 'history' && (
           <HistoryPanel scans={history} loading={loading} onSelect={openHistoryRun} onRefresh={refreshHistory} />
         )}
 
-        {view !== 'history' && !run && !loading && (
+        {view !== 'history' && view !== 'integrations' && !run && !loading && (
           <section className="empty-state">
             <p>Click a demo preset above or paste any public GitHub repository URL to inspect cross-file risk chains, deterministic checks, and verified patches.</p>
           </section>

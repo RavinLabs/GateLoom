@@ -3,9 +3,11 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { collectConfigFiles } from './cli/collect.js';
 import { resolveProviderConfig } from './config.js';
 import { DEMO_PRESETS } from './demos.js';
 import { fetchGitHubConfigs } from './github.js';
+import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.js';
 import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
 import { RunStore } from './store.js';
 import type { ScannedFileInput } from './types.js';
@@ -40,6 +42,28 @@ app.get('/api/demos', (_req, res) => {
   );
 });
 
+app.post('/api/github/validate', async (req, res) => {
+  try {
+    const token = String((req.body as { token?: unknown })?.token ?? '');
+    const user = await validateGitHubToken(token);
+    res.json({ ok: true, user });
+  } catch (err) {
+    const status = err instanceof GitHubApiError ? (err.status ?? 400) : 500;
+    res.status(status).json({ error: err instanceof Error ? err.message : 'GitHub validation failed' });
+  }
+});
+
+app.get('/api/github/repos', async (req, res) => {
+  try {
+    const token = String(req.header('x-gateloom-github-token') ?? '');
+    const repos = await listUserRepos(token);
+    res.json({ repos });
+  } catch (err) {
+    const status = err instanceof GitHubApiError ? (err.status ?? 400) : 500;
+    res.status(status).json({ error: err instanceof Error ? err.message : 'GitHub repo list failed' });
+  }
+});
+
 app.get('/api/scans', (_req, res) => {
   res.json(store.list());
 });
@@ -50,6 +74,8 @@ app.post('/api/scans', async (req, res) => {
       demoId?: string;
       repoUrl?: string;
       files?: ScannedFileInput[];
+      localPath?: string;
+      githubToken?: string;
     };
 
     let sourceType: 'demo' | 'paste' | 'github' = 'paste';
@@ -68,7 +94,18 @@ app.post('/api/scans', async (req, res) => {
     } else if (body.repoUrl) {
       sourceType = 'github';
       sourceRef = body.repoUrl.trim();
-      inputs = await fetchGitHubConfigs(sourceRef);
+      inputs = await fetchGitHubConfigs(sourceRef, body.githubToken);
+    } else if (typeof body.localPath === 'string' && body.localPath.trim().length > 0) {
+      if (process.env.GATELOOM_ALLOW_LOCAL_PATHS !== '1') {
+        res.status(403).json({
+          error:
+            'Local-path scanning is disabled on this server. It is enabled only when the server runs on your own machine with GATELOOM_ALLOW_LOCAL_PATHS=1 (local dev / CLI). On the hosted demo, use a GitHub URL or paste files.',
+        });
+        return;
+      }
+      sourceType = 'paste';
+      sourceRef = `local:${body.localPath.trim()}`;
+      inputs = await collectConfigFiles(body.localPath.trim());
     } else if (Array.isArray(body.files) && body.files.length > 0) {
       sourceType = 'paste';
       sourceRef = body.files.map((f) => f.path).join(', ');

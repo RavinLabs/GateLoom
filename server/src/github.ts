@@ -10,19 +10,20 @@ export function parseGitHubRepoUrl(url: string): { owner: string; repo: string }
   return { owner: match[1], repo: match[2] };
 }
 
-function buildHeaders(): Record<string, string> {
+function buildHeaders(token?: string): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'Gateloom-Hackathon-v0.1',
+    'User-Agent': 'GateLoom-Hackathon-v0.1',
   };
-  if (process.env.GITHUB_TOKEN) {
-    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  const effective = token?.trim() || process.env.GITHUB_TOKEN;
+  if (effective) {
+    headers.Authorization = `Bearer ${effective}`;
   }
   return headers;
 }
 
-async function fetchText(url: string): Promise<string | null> {
-  const res = await fetch(url, { headers: buildHeaders(), signal: AbortSignal.timeout(10_000) });
+async function fetchText(url: string, token?: string): Promise<string | null> {
+  const res = await fetch(url, { headers: buildHeaders(token), signal: AbortSignal.timeout(10_000) });
   if (!res.ok) return null;
   const text = await res.text();
   if (text.length > MAX_FILE_BYTES) return null;
@@ -33,15 +34,15 @@ async function fetchText(url: string): Promise<string | null> {
  * Safely fetches ONLY configuration files (Dockerfile, docker-compose*.yml, .github/workflows/*.yml)
  * from a public GitHub repository. Never clones or executes untrusted repository code.
  */
-export async function fetchGitHubConfigs(repoUrl: string): Promise<ScannedFileInput[]> {
+export async function fetchGitHubConfigs(repoUrl: string, token?: string): Promise<ScannedFileInput[]> {
   const parsed = parseGitHubRepoUrl(repoUrl);
   if (!parsed) {
-    throw new Error('Only public https://github.com/<owner>/<repo> URLs are allowed.');
+    throw new Error('Only https://github.com/<owner>/<repo> URLs are allowed.');
   }
 
   const { owner, repo } = parsed;
   const repoRes = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
-    headers: buildHeaders(),
+    headers: buildHeaders(token),
     signal: AbortSignal.timeout(10_000),
   });
   if (!repoRes.ok) {
@@ -52,7 +53,7 @@ export async function fetchGitHubConfigs(repoUrl: string): Promise<ScannedFileIn
 
   const treeRes = await fetch(
     `https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
-    { headers: buildHeaders(), signal: AbortSignal.timeout(10_000) }
+    { headers: buildHeaders(token), signal: AbortSignal.timeout(10_000) }
   );
   if (!treeRes.ok) {
     throw new Error(`Could not list repository tree (HTTP ${treeRes.status}).`);
@@ -80,7 +81,7 @@ export async function fetchGitHubConfigs(repoUrl: string): Promise<ScannedFileIn
   const files: ScannedFileInput[] = [];
   for (const entry of selected) {
     const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${encodeURIComponent(branch)}/${entry.path}`;
-    const content = await fetchText(rawUrl);
+    const content = await fetchText(rawUrl, token);
     if (content !== null) {
       files.push({ path: entry.path, content });
     }

@@ -147,10 +147,44 @@ export async function fetchScan(id: string): Promise<ScanRun> {
   return data;
 }
 
+export interface GitHubUser {
+  login: string;
+  id: number;
+  avatarUrl?: string;
+}
+
+export interface GitHubRepoSummary {
+  fullName: string;
+  htmlUrl: string;
+  private: boolean;
+  description: string | null;
+  updatedAt: string;
+}
+
+export async function validateGitHubToken(token: string): Promise<GitHubUser> {
+  const res = await fetch('/api/github/validate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data.user as GitHubUser;
+}
+
+export async function listGitHubRepos(token: string): Promise<GitHubRepoSummary[]> {
+  const res = await fetch('/api/github/repos', { headers: { 'x-gateloom-github-token': token } });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data.repos as GitHubRepoSummary[];
+}
+
 export async function runScan(payload: {
   demoId?: string;
   repoUrl?: string;
   files?: Array<{ path: string; content: string }>;
+  localPath?: string;
+  githubToken?: string;
 }): Promise<ScanRun> {
   const res = await fetch('/api/scans', {
     method: 'POST',

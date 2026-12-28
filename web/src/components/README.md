@@ -14,6 +14,7 @@ One component per file, props in, JSX out. No fetching inside components.
 | `AuditPanel.tsx` | SHA-256 audit trail with chain-valid indicator |
 | `HistoryPanel.tsx` | Past scans list; click reloads a full run |
 | `AgentSwarmPanel.tsx` | Agent tree (supervisor + subagents) with status/duration per agent |
+| `McpPanel.tsx` | Integrations view: MCP server config snippet + tool list |
 | `statusClass.ts` | Shared status → CSS badge class mapping |
 
 New views (History, detail drawer) get their own files here — `App.tsx` must stay a thin shell.

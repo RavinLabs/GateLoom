@@ -117,6 +117,17 @@ Exit codes: `0` ok · `1` open critical/high findings or runtime error · `2` us
 full-screen terminal UI (arrows/j/k, enter = details, q = quit).
 See [server/src/cli/README.md](./server/src/cli/README.md).
 
+### MCP Server & GitHub Connect
+
+GateLoom also ships an **MCP server** (`cd server && npm run build && npm run mcp`) exposing
+`gateloom_scan_demo`, `gateloom_scan_repo`, `gateloom_scan_local`, `gateloom_list_scans`,
+`gateloom_get_scan`, `gateloom_doctor` to any MCP client over stdio.
+In the web app, the **My GitHub** workspace tab connects with a read-only token (stored only in
+your browser session) to pick and scan your repositories including private ones; the **Local Path**
+tab scans a workspace on the machine running the server (enable with `GATELOOM_ALLOW_LOCAL_PATHS=1`;
+CLI/MCP scan your disk directly). See [server/src/mcp/README.md](./server/src/mcp/README.md) and the
+in-app Integrations view for client config.
+
 ---
 
 ## 🔌 API Surface

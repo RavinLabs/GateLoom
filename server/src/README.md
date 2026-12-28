@@ -16,6 +16,8 @@ Backend source. One responsibility per file; folders group related tools.
 | `providers/` | Pluggable LLM layer: provider interface, advisor, deterministic fallback (see its README) |
 | `tools/` | Typed tool registry; pipeline stages execute as tools (see its README) |
 | `cli/` | `gateloom` terminal app: scan/demos/history/show/export/doctor/serve, server client, TUI (see its README) |
+| `mcp/` | MCP stdio server exposing GateLoom scan tools to AI clients (see its README) |
+| `githubApi.ts` | GitHub token validation + repo listing for the connect-GitHub workspace flow |
 | `demos.ts` | Built-in demo presets |
 | `store.ts` | Persistent run history (`data/runs.json`, max 30 runs) |
 | `audit.ts` | SHA-256 hash-chained audit log |
