@@ -21,10 +21,23 @@ concurrency:
 
 jobs:
   server:
-    name: Server & CLI/TUI tests (Node 22)
+    name: Server ${{ matrix.label }} (Node 22)
     runs-on: ubuntu-latest
     if: github.actor != 'github-actions[bot]' && !startsWith(github.event.head_commit.message, 'chore(release):')
-    timeout-minutes: 10
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: unit tests
+            pattern: dist/test/unit/**/*.test.js
+            check_desktop: false
+          - label: integration tests
+            pattern: dist/test/integration/**/*.test.js
+            check_desktop: false
+          - label: E2E & desktop launcher
+            pattern: dist/test/e2e/**/*.test.js
+            check_desktop: true
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -39,10 +52,14 @@ jobs:
       - name: Install server dependencies
         run: npm --prefix server ci
 
-      - name: Compile & run server test suite
-        run: npm --prefix server test
+      - name: Compile server TypeScript
+        run: npm --prefix server run build
+
+      - name: Run server ${{ matrix.label }}
+        run: node --test "server/${{ matrix.pattern }}"
 
       - name: Check desktop launcher & main process syntax
+        if: matrix.check_desktop
         run: |
           node --check desktop/main.cjs
           node --check desktop/preload.cjs
@@ -51,10 +68,18 @@ jobs:
           desktop/bin/gateloom doctor
 
   web:
-    name: Web tests & production build (Node 22)
+    name: Web ${{ matrix.label }} (Node 22)
     runs-on: ubuntu-latest
     if: github.actor != 'github-actions[bot]' && !startsWith(github.event.head_commit.message, 'chore(release):')
-    timeout-minutes: 10
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Vitest suite
+            cmd: npm --prefix web test
+          - label: production build
+            cmd: npm --prefix web run build
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -69,11 +94,8 @@ jobs:
       - name: Install web dependencies
         run: npm --prefix web ci
 
-      - name: Run web Vitest suite
-        run: npm --prefix web test
-
-      - name: Build web production bundle
-        run: npm --prefix web run build
+      - name: Run web ${{ matrix.label }}
+        run: ${{ matrix.cmd }}
 
   hygiene:
     name: Security & repo hygiene
