@@ -44,8 +44,8 @@ button { font: inherit; }
   flex-direction: column;
   gap: 16px;
   position: sticky;
-  top: 10px;
-  height: calc(100vh - 20px);
+  top: calc(var(--titlebar-h, 0px) + 10px);
+  height: calc(100vh - var(--titlebar-h, 0px) - 20px);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
 }
 .brand { display: flex; align-items: center; gap: 9px; padding: 2px 8px; }

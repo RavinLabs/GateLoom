@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 16px;
   position: sticky;
-  top: 20px;
+  top: calc(var(--titlebar-h, 0px) + 20px);
 }
 .composer-side section {
   margin-bottom: 0;

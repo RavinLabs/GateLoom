@@ -14,8 +14,8 @@
 /* Outer dock container: always in normal grid flow (never an overlay) */
 .rs-dock-wrap {
   position: sticky;
-  top: 0;
-  height: 100vh;
+  top: var(--titlebar-h, 0px);
+  height: calc(100vh - var(--titlebar-h, 0px));
   padding: 10px 8px 10px 0;
   display: flex;
   min-width: 0;
@@ -146,8 +146,8 @@
   gap: 2px;
   padding: 10px 0;
   position: sticky;
-  top: 0;
-  height: 100vh;
+  top: var(--titlebar-h, 0px);
+  height: calc(100vh - var(--titlebar-h, 0px));
 }
 .rs-rail-btn {
   display: inline-flex;

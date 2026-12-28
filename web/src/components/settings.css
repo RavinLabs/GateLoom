@@ -18,7 +18,7 @@
   flex-direction: column;
   gap: 4px;
   position: sticky;
-  top: 16px;
+  top: calc(var(--titlebar-h, 0px) + 16px);
 }
 .settings-nav-item {
   display: flex;
