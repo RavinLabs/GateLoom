@@ -58,7 +58,6 @@ interface RightSidebarProps {
 
 const RAIL: Array<{ tab: RsTab; label: string; icon: typeof FolderTree }> = [
   { tab: 'start', label: 'Start', icon: LayoutGrid },
-  { tab: 'context', label: 'Context', icon: CircleDot },
   { tab: 'files', label: 'Files', icon: FolderTree },
   { tab: 'preview', label: 'Preview', icon: FileText },
   { tab: 'details', label: 'Details', icon: Info },
