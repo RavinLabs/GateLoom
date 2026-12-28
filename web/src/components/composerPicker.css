@@ -182,12 +182,15 @@
     grid-template-columns: 1fr;
   }
 }
-/* Floating capability card shown ONLY on model hover */
+/* Floating capability card shown ONLY on model hover — anchored above picker so it never clips on the right */
 .model-picker-hover-card {
   position: absolute;
-  left: calc(100% + 10px);
-  top: 44px;
-  width: 210px;
+  left: auto;
+  right: 0;
+  top: auto;
+  bottom: calc(100% + 8px);
+  width: 248px;
+  max-width: calc(100vw - 48px);
   background: #17171a;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 11px;
@@ -196,15 +199,6 @@
   z-index: 130;
   pointer-events: none;
   animation: rsFadeUp 0.12s ease both;
-}
-@media (max-width: 1180px) {
-  .model-picker-hover-card {
-    left: auto;
-    right: 0;
-    top: auto;
-    bottom: calc(100% + 8px);
-    width: 220px;
-  }
 }
 /* Composer sessions row + dock menu keyboard highlight */
 .composer-sessions-row { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 4px 10px; }
