@@ -3,10 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "bin": {
+    "gateloom": "dist/src/cli/index.js"
+  },
   "scripts": {
     "build": "tsc",
     "start": "node dist/src/index.js",
     "dev": "tsc && node dist/src/index.js",
+    "gate": "tsc && node dist/src/cli/index.js",
     "test": "tsc && node --test dist/test/*.test.js"
   },
   "dependencies": {

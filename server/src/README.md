@@ -15,6 +15,7 @@ Backend source. One responsibility per file; folders group related tools.
 | `config.ts` | Explicit env resolution: `resolveServerConfig()` + `resolveProviderConfig()` (validated, typed `ConfigError`) |
 | `providers/` | Pluggable LLM layer: provider interface, advisor, deterministic fallback (see its README) |
 | `tools/` | Typed tool registry; pipeline stages execute as tools (see its README) |
+| `cli/` | `gateloom` terminal app: scan/demos/history/show/export/doctor/serve, server client, TUI (see its README) |
 | `demos.ts` | Built-in demo presets |
 | `store.ts` | Persistent run history (`data/runs.json`, max 30 runs) |
 | `audit.ts` | SHA-256 hash-chained audit log |

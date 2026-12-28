@@ -1,0 +1,119 @@
+export type CliCommand = 'scan' | 'demos' | 'history' | 'show' | 'export' | 'doctor' | 'serve' | 'help';
+
+export interface CliArgs {
+  command: CliCommand;
+  /** Positional arguments after the command (target path/url, scan id, ...). */
+  positional: string[];
+  json: boolean;
+  tui: boolean;
+  server?: string;
+  out?: string;
+  limit: number;
+  help: boolean;
+}
+
+export class CliUsageError extends Error {
+  readonly code = 'CLI_USAGE';
+  constructor(message: string) {
+    super(message);
+    this.name = 'CliUsageError';
+  }
+}
+
+const COMMANDS: CliCommand[] = ['scan', 'demos', 'history', 'show', 'export', 'doctor', 'serve', 'help'];
+
+export const USAGE = `GateLoom CLI — CI/CD & container security correlation
+
+Usage:
+  gateloom scan <path|github-url|demo:<id>> [--server <url>] [--json] [--tui]
+  gateloom demos [--json]
+  gateloom history [--limit <n>] [--server <url>] [--json]
+  gateloom show <scan-id> [--server <url>] [--json]
+  gateloom export <diff|audit> <scan-id> -o <file> [--server <url>]
+  gateloom doctor [--json]
+  gateloom serve [--port <n>]
+
+Defaults: local mode runs the full pipeline in-process (no server needed).
+--server connects to a running GateLoom server instead (default http://localhost:8787).
+Exit codes: 0 ok · 1 scan completed with critical/high findings or runtime error · 2 usage error.
+Set GATELOOM_URL to change the default server URL. Honors NO_COLOR.`;
+
+export function parseArgs(argv: string[]): CliArgs {
+  const args: CliArgs = {
+    command: 'help',
+    positional: [],
+    json: false,
+    tui: false,
+    limit: 20,
+    help: false,
+  };
+
+  let i = 0;
+  const first = argv[0];
+  if (!first || first === '--help' || first === '-h' || first === 'help') {
+    args.help = true;
+    return args;
+  }
+  if (!COMMANDS.includes(first as CliCommand)) {
+    throw new CliUsageError(`Unknown command "${first}". Run \`gateloom --help\`.`);
+  }
+  args.command = first as CliCommand;
+  i = 1;
+
+  while (i < argv.length) {
+    const token = argv[i];
+    switch (token) {
+      case '--json':
+        args.json = true;
+        break;
+      case '--tui':
+        args.tui = true;
+        break;
+      case '--help':
+      case '-h':
+        args.help = true;
+        break;
+      case '--server':
+        args.server = argv[++i] ?? throwMissing('--server');
+        break;
+      case '--port': {
+        const raw = argv[++i] ?? throwMissing('--port');
+        const port = Number(raw);
+        if (!Number.isInteger(port) || port < 1 || port > 65535) {
+          throw new CliUsageError(`Invalid --port "${raw}".`);
+        }
+        args.positional.push(`--port=${port}`);
+        break;
+      }
+      case '--limit': {
+        const raw = argv[++i] ?? throwMissing('--limit');
+        const limit = Number(raw);
+        if (!Number.isInteger(limit) || limit < 1) {
+          throw new CliUsageError(`Invalid --limit "${raw}".`);
+        }
+        args.limit = limit;
+        break;
+      }
+      case '-o':
+      case '--out':
+        args.out = argv[++i] ?? throwMissing('-o');
+        break;
+      default:
+        if (token.startsWith('--server=')) args.server = token.slice('--server='.length);
+        else if (token.startsWith('--out=')) args.out = token.slice('--out='.length);
+        else if (token.startsWith('-')) throw new CliUsageError(`Unknown flag "${token}".`);
+        else args.positional.push(token);
+        break;
+    }
+    i++;
+  }
+  return args;
+}
+
+function throwMissing(flag: string): never {
+  throw new CliUsageError(`Flag ${flag} requires a value.`);
+}
+
+export function defaultServerUrl(args: CliArgs): string {
+  return args.server ?? process.env.GATELOOM_URL ?? 'http://localhost:8787';
+}

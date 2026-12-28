@@ -101,6 +101,22 @@ docker build -t gateloom .
 docker run -p 8787:8787 gateloom
 ```
 
+### CLI & TUI (Windows + Linux — cmd / PowerShell / bash)
+
+One Node codebase, no shell-specific scripts. Local mode runs the full pipeline in-process;
+`--server <url>` (or `GATELOOM_URL`) connects to a running GateLoom server instead.
+
+```bash
+cd server && npm install && npm run gate -- --help
+node dist/src/cli/index.js scan <path|https://github.com/owner/repo|demo:cross-file-secret-leak> [--json] [--tui] [--server <url>]
+node dist/src/cli/index.js demos | history | show <id> | export diff <id> -o fix.diff | doctor | serve
+```
+
+Exit codes: `0` ok · `1` open critical/high findings or runtime error · `2` usage error.
+`--json` makes every command scriptable by other tools; `--tui` opens an interactive
+full-screen terminal UI (arrows/j/k, enter = details, q = quit).
+See [server/src/cli/README.md](./server/src/cli/README.md).
+
 ---
 
 ## 🔌 API Surface
