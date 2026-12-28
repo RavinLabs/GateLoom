@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, ChevronDown, FileText, Info, Paperclip, Plus, Square, X, Zap } from 'lucide-react';
+import { ArrowUp, ChevronDown, FileText, Info, Paperclip, Plus, Search, Square, Wrench, X, Zap } from 'lucide-react';
 import { ModelPicker } from './ModelPicker.tsx';
 import './composerDock.css';
 import './composerPicker.css';
+import './toolsPopover.css';
 import type { Effort } from '../settings.ts';
 export interface Attachment {
   name: string;
@@ -60,6 +61,8 @@ export function ComposerDock(props: ComposerDockProps) {
   const [toolsOpen, setToolsOpen] = useState(false);
   const [toolsInfo, setToolsInfo] = useState<{ count: number; tools: { name: string; description: string; category: string }[] } | null>(null);
   const [toolsError, setToolsError] = useState<string | null>(null);
+  const [toolsQuery, setToolsQuery] = useState('');
+  const [toolsTab, setToolsTab] = useState<'all' | 'gateloom' | 'local'>('all');
   const toolsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!toolsOpen) return;
@@ -376,51 +379,88 @@ export function ComposerDock(props: ComposerDockProps) {
                 <Info size={13} />
                 {toolsInfo && <span>{toolsInfo.count}</span>}
               </button>
-              {toolsOpen && (
-                <div
-                  role="dialog"
-                  aria-label="Callable agent tools"
-                  style={{
-                    position: 'absolute',
-                    bottom: 'calc(100% + 8px)',
-                    left: 0,
-                    width: 320,
-                    maxHeight: 300,
-                    overflowY: 'auto',
-                    padding: 10,
-                    borderRadius: 12,
-                    background: 'var(--panel, #111827)',
-                    border: '1px solid var(--border-strong, rgba(148,163,184,0.22))',
-                    boxShadow: '0 14px 36px rgba(0,0,0,0.48)',
-                    zIndex: 40,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, paddingBottom: 6, borderBottom: '1px solid var(--border, rgba(148,163,184,0.14))' }}>
-                    <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text, #e5e7eb)' }}>
-                      Callable Agent Tools
-                    </span>
-                    <span style={{ fontSize: 10.5, color: 'var(--accent, #38bdf8)', fontFamily: 'var(--font-mono)' }}>
-                      {toolsInfo ? `${toolsInfo.count} total` : 'loading…'}
-                    </span>
-                  </div>
-                  {toolsError && <div style={{ fontSize: 11, color: '#f87171' }}>{toolsError}</div>}
-                  {toolsInfo && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {toolsInfo.tools.map((t) => (
-                        <div key={t.name} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <code style={{ fontSize: 10.5, color: 'var(--text, #e5e7eb)', fontFamily: 'var(--font-mono)' }}>{t.name}</code>
-                            <span style={{ fontSize: 9.5, padding: '1px 5px', borderRadius: 6, background: t.category === 'local' ? 'rgba(245,158,11,0.14)' : 'rgba(56,189,248,0.14)', color: t.category === 'local' ? '#fbbf24' : '#7dd3fc' }}>
+              {toolsOpen && (() => {
+                const allTools = toolsInfo?.tools ?? [];
+                const glCount = allTools.filter((t) => t.category !== 'local').length;
+                const localCount = allTools.filter((t) => t.category === 'local').length;
+                const q = toolsQuery.trim().toLowerCase();
+                const filtered = allTools.filter((t) => {
+                  if (toolsTab === 'gateloom' && t.category === 'local') return false;
+                  if (toolsTab === 'local' && t.category !== 'local') return false;
+                  return !q || t.name.toLowerCase().includes(q) || t.description.toLowerCase().includes(q);
+                });
+                return (
+                  <div className="tools-popover" role="dialog" aria-label="Callable agent tools">
+                    <div className="tools-pop-head">
+                      <div className="tools-pop-title-row">
+                        <span className="tools-pop-title">
+                          <Wrench size={13} style={{ color: 'var(--accent, #38bdf8)' }} />
+                          Callable Agent Tools
+                        </span>
+                        <span className="tools-pop-count">
+                          {toolsInfo ? `${toolsInfo.count} total` : 'loading…'}
+                        </span>
+                      </div>
+                      <label className="tools-pop-search">
+                        <Search size={12} style={{ color: 'var(--faint, #64748b)', flexShrink: 0 }} />
+                        <input
+                          type="text"
+                          value={toolsQuery}
+                          onChange={(e) => setToolsQuery(e.target.value)}
+                          placeholder="Filter tools by name or purpose…"
+                          aria-label="Filter callable agent tools"
+                        />
+                        {toolsQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setToolsQuery('')}
+                            aria-label="Clear filter"
+                            style={{ border: 'none', background: 'transparent', color: 'var(--faint, #64748b)', cursor: 'pointer', display: 'inline-flex', padding: 0 }}
+                          >
+                            <X size={12} />
+                          </button>
+                        )}
+                      </label>
+                      <div className="tools-pop-tabs" role="tablist" aria-label="Tool category filter">
+                        {([
+                          ['all', 'All', allTools.length],
+                          ['gateloom', 'GateLoom', glCount],
+                          ['local', 'Local', localCount],
+                        ] as const).map(([id, label, n]) => (
+                          <button
+                            key={id}
+                            type="button"
+                            role="tab"
+                            aria-selected={toolsTab === id}
+                            onClick={() => setToolsTab(id)}
+                            className={`tools-pop-tab ${toolsTab === id ? 'tools-pop-tab-active' : ''}`}
+                          >
+                            <span>{label}</span>
+                            <span className="tools-pop-tab-n">{n}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="tools-pop-list">
+                      {toolsError && <div style={{ fontSize: 11, color: '#f87171', padding: 6 }}>{toolsError}</div>}
+                      {!toolsError && toolsInfo && filtered.length === 0 && (
+                        <div className="tools-pop-empty">No tools match “{toolsQuery}”.</div>
+                      )}
+                      {filtered.map((t) => (
+                        <div key={t.name} className="tools-pop-card">
+                          <div className="tools-pop-card-top">
+                            <code className="tools-pop-name">{t.name}</code>
+                            <span className={`tools-pop-badge ${t.category === 'local' ? 'tools-pop-badge-local' : 'tools-pop-badge-gl'}`}>
                               {t.category}
                             </span>
                           </div>
-                          <span style={{ fontSize: 10.5, color: 'var(--muted, #94a3b8)', lineHeight: 1.35 }}>{t.description}</span>
+                          <span className="tools-pop-desc">{t.description}</span>
                         </div>
                       ))}
                     </div>
-                  )}
-                </div>
-              )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
           {props.busy && props.onStop ? (

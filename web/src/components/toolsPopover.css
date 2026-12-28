@@ -1,0 +1,205 @@
+.tools-popover {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  width: 390px;
+  max-width: calc(100vw - 32px);
+  max-height: 410px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel, #11161d) 94%, transparent);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-strong, rgba(148, 163, 184, 0.22));
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+  overflow: hidden;
+  z-index: 45;
+  animation: toolsPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes toolsPopIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.tools-pop-head {
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid var(--border, rgba(148, 163, 184, 0.14));
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.tools-pop-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tools-pop-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text, #f1f5f9);
+  letter-spacing: -0.01em;
+}
+
+.tools-pop-count {
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--accent, #38bdf8);
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.tools-pop-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.16));
+  transition: border-color 0.14s ease;
+}
+
+.tools-pop-search:focus-within {
+  border-color: rgba(56, 189, 248, 0.5);
+}
+
+.tools-pop-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text, #f1f5f9);
+  font-size: 11.5px;
+}
+
+.tools-pop-search input::placeholder {
+  color: var(--faint, #64748b);
+}
+
+.tools-pop-tabs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tools-pop-tab {
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted, #94a3b8);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.tools-pop-tab:hover {
+  color: var(--text, #f1f5f9);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tools-pop-tab-active {
+  color: #e0f2fe;
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.38);
+}
+
+.tools-pop-tab-n {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  opacity: 0.85;
+}
+
+.tools-pop-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tools-pop-card {
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.tools-pop-card:hover {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+.tools-pop-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tools-pop-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text, #f1f5f9);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tools-pop-badge {
+  flex-shrink: 0;
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.tools-pop-badge-gl {
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+
+.tools-pop-badge-local {
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.tools-pop-desc {
+  font-size: 11px;
+  color: var(--muted, #94a3b8);
+  line-height: 1.4;
+}
+
+.tools-pop-empty {
+  padding: 20px 10px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--faint, #64748b);
+}
