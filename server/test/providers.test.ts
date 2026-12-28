@@ -30,6 +30,15 @@ test('resolveServerConfig rejects invalid PORT with a typed ConfigError', () => 
   assert.equal(resolveServerConfig({}).port, 8787);
 });
 
+test('buildProviderConfigOverride whitelists reasoningEffort and drops anything else', async () => {
+  const { buildProviderConfigOverride } = await import('../src/config.js');
+  const base = resolveProviderConfig({ LLM_API_KEY: 'k' });
+  const ok = buildProviderConfigOverride(base, { reasoningEffort: 'high' });
+  assert.equal(ok.reasoningEffort, 'high');
+  const bogus = buildProviderConfigOverride(base, { reasoningEffort: 'inject-everything' });
+  assert.equal(bogus.reasoningEffort, undefined);
+});
+
 test('advisor in deterministic mode returns chains untouched and records no LLM call', async () => {
   const chains: CrossFileChain[] = [
     {

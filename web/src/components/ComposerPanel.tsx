@@ -5,7 +5,8 @@ import {
   type ScanListItem,
   type ScanRun,
 } from '../api.ts';
-import { buildLlmOverride, type Effort, type GateLoomSettings } from '../settings.ts';
+import { buildLlmOverride, PROVIDER_PRESETS, type Effort, type GateLoomSettings } from '../settings.ts';
+import { slotModelForEffort } from '../modelCatalog.ts';
 import { ComposerDock, type Attachment } from './ComposerDock.tsx';
 import { ComposerMessage, type ComposerMsg } from './ComposerMessage.tsx';
 import { type ComposerWorkspaceKind } from './ComposerSidebar.tsx';
@@ -192,7 +193,8 @@ export function ComposerPanel({
           onChange={setInput}
           onSubmit={() => void send()}
           busy={busy}
-          modelLabel={settings.model || 'gpt-4o-mini'}
+          modelLabel={slotModelForEffort(settings, effort)}
+          providerLabel={PROVIDER_PRESETS.find((p) => p.id === settings.providerPreset)?.label ?? 'Custom'}
           effort={effort}
           models={models}
           discovering={discovering}

@@ -1,3 +1,5 @@
+import { apiReasoningEffort, slotModelForEffort } from './modelCatalog.ts';
+
 export type DefaultWorkspace = 'github' | 'mine' | 'local' | 'paste';
 
 export interface GateLoomSettings {
@@ -91,6 +93,7 @@ export interface LlmOverride {
   fastModel?: string;
   strongModel?: string;
   apiKey?: string;
+  reasoningEffort?: string;
 }
 
 export type Effort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
@@ -113,13 +116,13 @@ export function buildLlmOverride(
   const base = settings.model.trim() || 'gpt-4o-mini';
   const fast = settings.fastModel.trim() || base;
   const strong = settings.strongModel.trim() || base;
-  const model =
-    effort === 'minimal' || effort === 'low' ? fast : effort === 'medium' ? base : strong;
+  const model = slotModelForEffort(settings, effort);
   return {
     baseUrl: settings.baseUrl.trim(),
     model,
     fastModel: fast,
     strongModel: strong,
     apiKey: key || undefined,
+    reasoningEffort: apiReasoningEffort(model, effort),
   };
 }

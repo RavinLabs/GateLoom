@@ -15,6 +15,7 @@ interface ComposerDockProps {
   onSubmit: () => void;
   busy: boolean;
   modelLabel: string;
+  providerLabel: string;
   effort: Effort;
   models: string[];
   discovering: boolean;
@@ -214,6 +215,7 @@ export function ComposerDock(props: ComposerDockProps) {
       </div>
 
       <ModelPicker
+        providerLabel={props.providerLabel}
         open={props.pickerOpen}
         models={props.models}
         currentModel={props.modelLabel}

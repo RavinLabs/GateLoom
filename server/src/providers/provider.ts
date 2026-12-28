@@ -39,6 +39,7 @@ export function createOpenAiCompatibleProvider(config: ProviderConfig, task: Llm
           },
           body: JSON.stringify({
             model,
+            ...(config.reasoningEffort ? { reasoning_effort: config.reasoningEffort } : {}),
             temperature: 0.1,
             messages: [
               { role: 'system', content: request.system },

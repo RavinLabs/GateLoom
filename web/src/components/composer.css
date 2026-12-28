@@ -153,3 +153,23 @@
   .composer-side { position: static; }
   .composer-main { height: auto; min-height: 560px; }
 }
+
+/* Model picker: split list + capability detail card (auto-detected per model) */
+.model-picker-wide { width: 560px; }
+.model-picker-grid { display: grid; grid-template-columns: minmax(0, 1fr) 208px; gap: 10px; }
+.model-picker-detail {
+  border: 1px solid var(--border); border-radius: 9px; background: var(--bg);
+  padding: 11px 12px; display: flex; flex-direction: column; min-width: 0;
+}
+.mp-detail-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; }
+.mp-detail-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); padding: 2px 0; }
+.mp-detail-row strong { color: var(--text); font-weight: 600; font-family: var(--font-mono); font-size: 11px; }
+.mp-caps { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+.mp-cap-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.mp-cap-row span { flex: 1; }
+.mp-cap-yes { color: var(--green); }
+.model-picker-effort button:disabled { opacity: 0.35; cursor: not-allowed; }
+@media (max-width: 640px) {
+  .model-picker-wide { width: calc(100vw - 32px); }
+  .model-picker-grid { grid-template-columns: 1fr; }
+}

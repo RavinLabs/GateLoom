@@ -22,6 +22,8 @@ export interface ProviderConfig {
   strongModel: string;
   timeoutMs: number;
   maxCallsPerScan: number;
+  /** OpenAI-compatible reasoning_effort sent when the selected model supports it. */
+  reasoningEffort?: string;
 }
 
 export class ConfigError extends Error {
@@ -88,11 +90,17 @@ export function buildProviderConfigOverride(base: ProviderConfig, llm: unknown):
     throw new Error('LLM base URL must start with http:// or https://');
   }
   const apiKey = typeof body.apiKey === 'string' && body.apiKey.trim() ? body.apiKey.trim() : base.apiKey;
+  const allowedEfforts = ['minimal', 'low', 'medium', 'high', 'xhigh'];
+  const reasoningEffort =
+    typeof body.reasoningEffort === 'string' && allowedEfforts.includes(body.reasoningEffort)
+      ? body.reasoningEffort
+      : undefined;
   const model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : base.model;
   const fastModel = typeof body.fastModel === 'string' && body.fastModel.trim() ? body.fastModel.trim() : model;
   const strongModel = typeof body.strongModel === 'string' && body.strongModel.trim() ? body.strongModel.trim() : model;
   return {
     ...base,
+    reasoningEffort,
     baseUrl: baseUrl.replace(/\/$/, ''),
     apiKey,
     model,
