@@ -372,9 +372,9 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
   }
   const restore = () => {
     if (inputStream.isTTY) inputStream.setRawMode(false);
-    output.write('[?25h[?1049l');
+    output.write('\x1b[?1006l\x1b[?1000l\x1b[?25h\x1b[?1049l');
   };
-  output.write('[?1049h[?25l');
+  output.write('\x1b[?1049h\x1b[?25l\x1b[?1000h\x1b[?1006h');
   inputStream.setRawMode(true);
   inputStream.resume();
   readline.emitKeypressEvents(inputStream);
@@ -382,7 +382,54 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
   await new Promise<void>((resolve) => {
     const onResize = () => draw();
     output.on('resize', onResize);
+
+    // SGR mouse tracking: click tabs, "+", and scroll wheel up/down
+    const onMouseData = (chunk: Buffer) => {
+      const data = chunk.toString('utf8');
+      if (!data.includes('\x1b[<')) return;
+      const re = /\x1b\[<(\d+);(\d+);(\d+)([Mm])/g;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(data)) !== null) {
+        const btn = Number(m[1]);
+        const col = Number(m[2]);
+        const row = Number(m[3]);
+        const kind = m[4];
+        if (btn === 64) {
+          scrollOffset += 3;
+          draw();
+          continue;
+        }
+        if (btn === 65) {
+          scrollOffset = Math.max(0, scrollOffset - 3);
+          draw();
+          continue;
+        }
+        if (btn === 0 && kind === 'M' && row === 1) {
+          let x = ' ◆ GateLoom TUI '.length + 2;
+          let hit = false;
+          for (let i = 0; i < tabs.length; i++) {
+            const title = (sessionTitle(tabs[i].messages) || 'New session').slice(0, 18);
+            const labelLen = ` ${i + 1}: ${title} `.length;
+            if (col >= x && col < x + labelLen) {
+              syncTabOut();
+              loadTabIn(i);
+              draw();
+              hit = true;
+              break;
+            }
+            x += labelLen + 1;
+          }
+          if (!hit && col >= x && col <= x + 3) {
+            createNewTab();
+          }
+        }
+      }
+    };
+    inputStream.on('data', onMouseData);
+
     const onKey = (str: string, key: readline.Key) => {
+      if (str && str.startsWith('\x1b[<')) return;
+      if (key?.sequence && key.sequence.startsWith('\x1b[<')) return;
       void (async () => {
         if (key.ctrl && key.name === 'c') {
           cleanup();
@@ -607,6 +654,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       draw();
     }
     function cleanup() {
+      inputStream.off('data', onMouseData);
       inputStream.off('keypress', onKey);
       output.off('resize', onResize);
       restore();
