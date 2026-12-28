@@ -2,6 +2,11 @@ name: Build Desktop Apps (Unsigned)
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to attach desktop binaries to (leave blank for latest v* tag)'
+        required: false
+        type: string
   push:
     tags:
       - 'v*'
@@ -10,8 +15,37 @@ permissions:
   contents: write
 
 jobs:
+  resolve-tag:
+    name: Resolve release tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.get.outputs.tag }}
+    steps:
+      - name: Checkout tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pick tag
+        id: get
+        run: |
+          if [ -n "${{ github.event.inputs.tag }}" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="$(git tag -l 'v*' --sort=-v:refname | head -n 1)"
+          fi
+          if [ -z "$TAG" ]; then
+            echo "No v* tag found — create a release first or pass a tag input." >&2
+            exit 1
+          fi
+          echo "Resolved tag: $TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
   build:
     name: ${{ matrix.os_label }} (${{ matrix.arch }})
+    needs: resolve-tag
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -43,8 +77,10 @@ jobs:
             target: --mac dmg zip --arm64
 
     steps:
-      - name: Checkout repository
+      - name: Checkout tag ${{ needs.resolve-tag.outputs.tag }}
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -69,7 +105,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npx electron-builder ${{ matrix.target }}
 
-      - name: Upload artifacts
+      - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
           name: gateloom-${{ matrix.os_label }}-${{ matrix.arch }}
@@ -81,3 +117,40 @@ jobs:
             desktop/dist/*.dmg
             desktop/dist/*.zip
           if-no-files-found: warn
+
+  publish:
+    name: Upload desktop binaries & checksums to GitHub Release
+    needs: [resolve-tag, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tag ${{ needs.resolve-tag.outputs.tag }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
+
+      - name: Download all built desktop artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: desktop-artifacts
+          merge-multiple: true
+
+      - name: Compute SHA-256 checksums for desktop installers
+        run: |
+          cd desktop-artifacts
+          ls -lh
+          sha256sum * > SHA256SUMS-desktop.txt
+          cat SHA256SUMS-desktop.txt
+
+      - name: Attach desktop binaries to GitHub Release ${{ needs.resolve-tag.outputs.tag }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.resolve-tag.outputs.tag }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            NOTES_ARG="--generate-notes"
+            if [ -f "changelog/${TAG}.md" ]; then
+              NOTES_ARG="--notes-file changelog/${TAG}.md"
+            fi
+            gh release create "$TAG" --title "GateLoom ${TAG}" $NOTES_ARG
+          fi
+          gh release upload "$TAG" --clobber desktop-artifacts/*
