@@ -172,10 +172,10 @@
 .dock-menu-label { font-weight: 500; flex-shrink: 0; }
 .dock-menu-hint { color: var(--faint); font-size: 11px; margin-left: auto; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Model picker popover */
+/* Model picker popover — always fits cleanly inside the middle pane without clipping */
 .model-picker {
-  position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); z-index: 120;
-  width: 380px; max-width: calc(100% - 32px); background: #17171a;
+  position: absolute; bottom: calc(100% + 8px); left: 20px; right: 20px; transform: none; z-index: 120;
+  width: auto; max-width: 440px; margin: 0 auto; background: #17171a;
   border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,0.72);
   padding: 10px; animation: rsFadeUp 0.16s ease both;
 }
@@ -217,9 +217,12 @@
   .composer-main { height: auto; min-height: 560px; }
 }
 
-/* Model picker: split list + capability detail card (auto-detected per model) */
-.model-picker-wide { width: 560px; }
-.model-picker-grid { display: grid; grid-template-columns: minmax(0, 1fr) 208px; gap: 10px; }
+/* Model picker: split list + capability detail card (never clips inside narrow panes) */
+.model-picker-wide { max-width: 540px; }
+.model-picker-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 190px); gap: 10px; }
+.model-picker-search { flex-wrap: nowrap; }
+.model-picker-search .btn { flex-shrink: 0; white-space: nowrap; }
+.model-picker-effort { flex-wrap: wrap; }
 .model-picker-detail {
   border: 1px solid var(--border); border-radius: 9px; background: var(--bg);
   padding: 11px 12px; display: flex; flex-direction: column; min-width: 0;
