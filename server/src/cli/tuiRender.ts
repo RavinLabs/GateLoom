@@ -168,6 +168,12 @@ function renderWordmark(width: number, t: Theme): string[] {
   ];
 }
 
+/** Replaces every SGR reset with reset + active background so card fills stay seamless. */
+function withBg(text: string, bg: string): string {
+  if (!bg) return text;
+  return bg + text.replaceAll('\x1b[0m', `\x1b[0m${bg}`);
+}
+
 /** Renders the signature elevated dark prompt card with a thick cyan left bar. */
 function renderPromptCard(state: TuiFrameState, cardW: number, t: Theme): string[] {
   const innerW = Math.max(20, cardW - 4);
@@ -182,15 +188,17 @@ function renderPromptCard(state: TuiFrameState, cardW: number, t: Theme): string
   const inputRow =
     state.input.length === 0
       ? ` ${t.rev} ${t.reset} ${t.faint}Ask anything…  "scan ."  or type / for commands${t.reset}`
-      : ` ${t.text}${before}${t.rev}${at}${t.reset}${bg}${t.text}${after}${t.reset}`;
+      : ` ${t.text}${before}${t.rev}${at}${t.reset}${t.text}${after}${t.reset}`;
 
-  const metaLeft = ` ${t.accent}Scan${t.reset}${bg}  ${t.text}${modelText}${t.reset}${bg}  ${t.faint}· ${state.effort}${t.reset}`;
+  const metaLeft = ` ${t.accent}Scan${t.reset}  ${t.text}${modelText}${t.reset}  ${t.faint}· ${state.effort}${t.reset}`;
   const metaRight = `${t.faint}tab effort  ctrl+m models${t.reset} `;
   const metaGap = Math.max(1, innerW - visLen(metaLeft) - visLen(metaRight));
   const metaRow = sliceVis(`${metaLeft}${' '.repeat(metaGap)}${metaRight}`, innerW);
 
-  const makeRow = (content: string) =>
-    `${bar}${padVis(sliceVis(content, innerW), innerW)}${bg}   ${t.reset}`;
+  const makeRow = (content: string) => {
+    const padded = padVis(sliceVis(content, innerW), innerW);
+    return `${bar}${withBg(padded, bg)}   ${t.reset}`;
+  };
 
   return [
     makeRow(''),
@@ -207,15 +215,16 @@ function renderOverlay(state: TuiFrameState, boxW: number, t: Theme): string[] {
   const lines: string[] = [];
 
   const top = (title: string) => {
-    const label = ` ${t.bold}${t.accent}${title}${t.reset}${t.border}${bg} `;
+    const label = ` ${t.bold}${t.accent}${title}${t.reset}${t.border} `;
     const fill = Math.max(0, innerW - visLen(` ${title} `));
-    return `${bg}${t.border}╭${label}${'─'.repeat(fill)}╮${t.reset}`;
+    return `${withBg(`${t.border}╭${label}${'─'.repeat(fill)}╮`, bg)}${t.reset}`;
   };
   const row = (content: string, active = false) => {
     const rbg = active ? t.surfaceHi : bg;
-    return `${rbg}${t.border}│${t.reset}${rbg}${padVis(sliceVis(content, innerW), innerW)}${rbg}${t.border}│${t.reset}`;
+    const body = padVis(sliceVis(content, innerW), innerW);
+    return `${withBg(`${t.border}│${t.reset}${body}${t.border}│`, rbg)}${t.reset}`;
   };
-  const bottom = () => `${bg}${t.border}╰${'─'.repeat(innerW)}╯${t.reset}`;
+  const bottom = () => `${withBg(`${t.border}╰${'─'.repeat(innerW)}╯`, bg)}${t.reset}`;
 
   if (state.settingsOverlay) {
     const ov = state.settingsOverlay;
