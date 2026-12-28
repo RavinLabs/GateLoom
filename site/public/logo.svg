@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Gateloom logo">
+  <defs>
+    <linearGradient id="gl-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#020617" />
+    </linearGradient>
+    <linearGradient id="gl-blue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+    <linearGradient id="gl-cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+    <linearGradient id="gl-emerald" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded dark container -->
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#gl-bg)" stroke="#334155" stroke-width="6" />
+
+  <!-- Subtle architectural grid -->
+  <g stroke="#1e293b" stroke-width="2" opacity="0.6">
+    <line x1="256" y1="76" x2="256" y2="436" />
+    <line x1="76" y1="256" x2="436" y2="256" />
+  </g>
+
+  <!-- Gate diamond frame -->
+  <path d="M256 92 L408 256 L256 420 L104 256 Z" fill="none" stroke="#334155" stroke-width="14" stroke-linejoin="round" />
+
+  <!-- Cross-file woven strands (Workflow blue + Dockerfile cyan) -->
+  <path d="M132 184 C196 184 206 328 288 328 L372 328" fill="none" stroke="url(#gl-blue)" stroke-width="26" stroke-linecap="round" />
+  <path d="M132 328 C196 328 206 184 288 184 L372 184" fill="none" stroke="url(#gl-cyan)" stroke-width="26" stroke-linecap="round" />
+
+  <!-- Center woven over-under mask & verified emerald lock node -->
+  <circle cx="256" cy="256" r="52" fill="#0f172a" stroke="url(#gl-emerald)" stroke-width="12" />
+  <path d="M234 257 L249 272 L280 241" fill="none" stroke="#34d399" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Endpoints: Left sources (Workflow & Dockerfile) -->
+  <circle cx="132" cy="184" r="20" fill="#0f172a" stroke="#60a5fa" stroke-width="10" />
+  <circle cx="132" cy="328" r="20" fill="#0f172a" stroke="#22d3ee" stroke-width="10" />
+
+  <!-- Endpoints: Right verified outputs -->
+  <circle cx="372" cy="184" r="18" fill="#0f172a" stroke="#22d3ee" stroke-width="10" />
+  <circle cx="372" cy="328" r="18" fill="#0f172a" stroke="#60a5fa" stroke-width="10" />
+</svg>

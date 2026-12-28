@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="Gateloom 3D isometric layered pipeline architecture">
+  <defs>
+    <linearGradient id="bg3d" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#030712" />
+      <stop offset="50%" stop-color="#0b1224" />
+      <stop offset="100%" stop-color="#040914" />
+    </linearGradient>
+    <pattern id="isoDots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="0.9" fill="#334155" opacity="0.5" />
+    </pattern>
+    <linearGradient id="topBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a8a" />
+      <stop offset="100%" stop-color="#172554" />
+    </linearGradient>
+    <linearGradient id="topCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#155e75" />
+      <stop offset="100%" stop-color="#083344" />
+    </linearGradient>
+    <linearGradient id="topRed" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7f1d1d" />
+      <stop offset="100%" stop-color="#450a0a" />
+    </linearGradient>
+    <linearGradient id="topEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#065f46" />
+      <stop offset="100%" stop-color="#022c22" />
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.55" />
+    </filter>
+  </defs>
+
+  <rect width="1200" height="420" rx="18" fill="url(#bg3d)" />
+  <rect width="1200" height="420" rx="18" fill="url(#isoDots)" />
+  <rect x="0.75" y="0.75" width="1198.5" height="418.5" rx="17.5" fill="none" stroke="#1e293b" stroke-width="1.5" />
+
+  <!-- Title -->
+  <text x="48" y="48" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" fill="#f8fafc" letter-spacing="-0.3">Gateloom Deterministic Pipeline</text>
+  <text x="48" y="70" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#94a3b8">LLM advises only · Parsers &amp; rules are always the source of truth · Zero untrusted code execution</text>
+
+  <!-- 3D Isometric Tile 1: Ingest -->
+  <g transform="translate(52, 130)" filter="url(#softGlow)">
+    <!-- Left extruded side -->
+    <polygon points="0,48 112,96 112,130 0,82" fill="#0f172a" stroke="#3b82f6" stroke-width="1.2" />
+    <!-- Right extruded side -->
+    <polygon points="112,96 224,48 224,82 112,130" fill="#172554" stroke="#3b82f6" stroke-width="1.2" />
+    <!-- Top isometric face -->
+    <polygon points="112,0 224,48 112,96 0,48" fill="url(#topBlue)" stroke="#60a5fa" stroke-width="1.8" />
+    <text x="112" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#93c5fd" text-anchor="middle">01 · INGEST</text>
+    <text x="112" y="56" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc" text-anchor="middle">GitHub REST / Paste</text>
+    <text x="112" y="158" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#cbd5e1" text-anchor="middle">Workflow · Dockerfile</text>
+    <text x="112" y="175" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#64748b" text-anchor="middle">optional docker-compose</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M286 196 L326 196" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-dasharray="5 3" />
+  <polygon points="326,190 338,196 326,202" fill="#60a5fa" />
+
+  <!-- 3D Isometric Tile 2: Scan & Context -->
+  <g transform="translate(342, 130)" filter="url(#softGlow)">
+    <polygon points="0,48 112,96 112,130 0,82" fill="#082f49" stroke="#22d3ee" stroke-width="1.2" />
+    <polygon points="112,96 224,48 224,82 112,130" fill="#0c4a6e" stroke="#22d3ee" stroke-width="1.2" />
+    <polygon points="112,0 224,48 112,96 0,48" fill="url(#topCyan)" stroke="#22d3ee" stroke-width="1.8" />
+    <text x="112" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#a5f3fc" text-anchor="middle">02 · PARSE &amp; SCAN</text>
+    <text x="112" y="56" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc" text-anchor="middle">YAML AST + Rules</text>
+    <text x="112" y="158" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#cbd5e1" text-anchor="middle">Exact LineCounter spans</text>
+    <text x="112" y="175" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#64748b" text-anchor="middle">CTX-LOCAL-DEV exception</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M576 196 L616 196" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="5 3" />
+  <polygon points="616,190 628,196 616,202" fill="#f87171" />
+
+  <!-- 3D Isometric Tile 3: Correlate -->
+  <g transform="translate(632, 130)" filter="url(#softGlow)">
+    <polygon points="0,48 112,96 112,130 0,82" fill="#450a0a" stroke="#f87171" stroke-width="1.2" />
+    <polygon points="112,96 224,48 224,82 112,130" fill="#7f1d1d" stroke="#f87171" stroke-width="1.2" />
+    <polygon points="112,0 224,48 112,96 0,48" fill="url(#topRed)" stroke="#f87171" stroke-width="1.8" />
+    <text x="112" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#fecaca" text-anchor="middle">03 · CORRELATE</text>
+    <text x="112" y="56" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc" text-anchor="middle">Cross-File Chains</text>
+    <text x="112" y="158" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#cbd5e1" text-anchor="middle">CF-001 · CF-002 · CF-003</text>
+    <text x="112" y="175" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#64748b" text-anchor="middle">React Flow Blast Radius</text>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <path d="M866 196 L906 196" fill="none" stroke="#34d399" stroke-width="2.5" stroke-dasharray="5 3" />
+  <polygon points="906,190 918,196 906,202" fill="#34d399" />
+
+  <!-- 3D Isometric Tile 4: Verify & Seal -->
+  <g transform="translate(922, 130)" filter="url(#softGlow)">
+    <polygon points="0,48 112,96 112,130 0,82" fill="#022c22" stroke="#34d399" stroke-width="1.2" />
+    <polygon points="112,96 224,48 224,82 112,130" fill="#064e3b" stroke="#34d399" stroke-width="1.2" />
+    <polygon points="112,0 224,48 112,96 0,48" fill="url(#topEmerald)" stroke="#34d399" stroke-width="1.8" />
+    <text x="112" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#a7f3d0" text-anchor="middle">04 · VERIFY &amp; SEAL</text>
+    <text x="112" y="56" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc" text-anchor="middle">Re-Scan + SHA-256</text>
+    <text x="112" y="158" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#cbd5e1" text-anchor="middle">git diff · audit.json</text>
+    <text x="112" y="175" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#fbbf24" text-anchor="middle">manual_review guardrails</text>
+  </g>
+
+  <!-- Bottom honesty bar -->
+  <rect x="48" y="352" width="1104" height="40" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.2" />
+  <circle cx="72" cy="372" r="5" fill="#fbbf24" />
+  <text x="86" y="376" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#fde68a">HONEST VERIFICATION:</text>
+  <text x="234" y="376" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#cbd5e1">Re-verify proves syntax valid + targeted rule cleared + 0 new configured regressions — NOT that the entire app/system is secure.</text>
+</svg>
