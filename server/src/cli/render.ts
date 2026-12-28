@@ -24,6 +24,7 @@ function severityBadge(severity: string): string {
 export function renderScanSummary(run: ScanRun): string {
   const lines: string[] = [];
   lines.push(paint(c.bold, `GateLoom scan ${run.id}`) + paint(c.dim, `  (${run.sourceType}: ${run.sourceRef}, ${run.llmMode})`));
+  if (run.sessionId) lines.push(paint(c.dim, `  session: ${run.sessionId}  conversation: ${run.conversationId ?? run.sessionId}`));
   lines.push('');
   lines.push(
     `Files: ${run.summary.totalFiles}   Findings: ${run.summary.totalFindings}   ` +

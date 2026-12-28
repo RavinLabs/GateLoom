@@ -24,6 +24,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
       properties: {
         repoUrl: { type: 'string', description: 'https://github.com/<owner>/<repo>' },
         githubToken: { type: 'string', description: 'Optional read token for private repos (prefer GITHUB_TOKEN env).' },
+        sessionId: { type: 'string', description: 'Optional composer/session thread id stamped on the scan.' },
       },
     },
   },
@@ -34,7 +35,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       required: ['path'],
-      properties: { path: { type: 'string', description: 'Absolute or relative local path to a repo directory or config file.' } },
+      properties: { path: { type: 'string', description: 'Absolute or relative local path to a repo directory or config file.' }, sessionId: { type: 'string', description: 'Optional composer/session thread id stamped on the scan.' } },
     },
   },
   {
@@ -61,6 +62,8 @@ export const MCP_TOOLS: McpToolDefinition[] = [
 function summarizeRun(run: ScanRun): Record<string, unknown> {
   return {
     scanId: run.id,
+    sessionId: run.sessionId ?? null,
+    conversationId: run.conversationId ?? null,
     status: run.status,
     sourceRef: run.sourceRef,
     llmMode: run.llmMode,
@@ -80,10 +83,14 @@ function summarizeRun(run: ScanRun): Record<string, unknown> {
   };
 }
 
-async function runAndStore(sourceRef: string, inputs: ScannedFileInput[]): Promise<Record<string, unknown>> {
-  const run = await executeScanPipeline('paste', sourceRef, inputs, resolveProviderConfig());
+async function runAndStore(sourceRef: string, inputs: ScannedFileInput[], sessionId?: string): Promise<Record<string, unknown>> {
+  const run = await executeScanPipeline('paste', sourceRef, inputs, resolveProviderConfig(), { sessionId });
   store.save(run);
   return summarizeRun(run);
+}
+
+function sessionArg(args: Record<string, unknown>): string | undefined {
+  return typeof args.sessionId === 'string' && args.sessionId.trim() ? args.sessionId.trim() : undefined;
 }
 
 function argString(args: Record<string, unknown>, key: string): string {
@@ -101,12 +108,12 @@ export async function callTool(name: string, rawArgs: unknown): Promise<unknown>
       const repoUrl = argString(args, 'repoUrl');
       const token = typeof args.githubToken === 'string' && args.githubToken ? args.githubToken : undefined;
       const inputs = await fetchGitHubConfigs(repoUrl, token);
-      return runAndStore(repoUrl, inputs);
+      return runAndStore(repoUrl, inputs, sessionArg(args));
     }
     case 'gateloom_scan_local': {
       const target = argString(args, 'path');
       const inputs = await collectConfigFiles(target);
-      return runAndStore(`local:${target}`, inputs);
+      return runAndStore(`local:${target}`, inputs, sessionArg(args));
     }
     case 'gateloom_list_scans':
       return store.list();

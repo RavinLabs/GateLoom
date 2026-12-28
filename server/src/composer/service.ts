@@ -10,6 +10,8 @@ import type { ScanRun } from '../types.js';
 import { parseComposerIntent, type ComposerIntent } from './parse.js';
 
 export interface ComposerResponse {
+  sessionId?: string;
+  conversationId?: string;
   reply: string;
   intent: ComposerIntent;
   scan?: ScanRun;
@@ -51,6 +53,7 @@ function summarizeText(run: ScanRun): string {
 export interface ComposerDeps {
   store: RunStore;
   providerConfig: ProviderConfig;
+  sessionId?: string;
 }
 
 /** Executes one composer message against GateLoom and returns a human reply + any resulting scan. */
@@ -224,7 +227,7 @@ export async function executeComposerMessage(
         return { reply: 'Which repo should I scan? Paste a URL like https://github.com/owner/repo, or pick one in the workspace sidebar.', intent };
       }
       const inputs = await fetchGitHubConfigs(intent.repoUrl, options?.githubToken);
-      const run = await executeScanPipeline('github', intent.repoUrl, inputs, deps.providerConfig);
+      const run = await executeScanPipeline('github', intent.repoUrl, inputs, deps.providerConfig, { sessionId: deps.sessionId });
       store.save(run);
       return { reply: summarizeText(run), intent, scan: run };
     }
@@ -240,7 +243,7 @@ export async function executeComposerMessage(
         };
       }
       const inputs = await collectConfigFiles(intent.localPath);
-      const run = await executeScanPipeline('local', `local:${intent.localPath}`, inputs, deps.providerConfig);
+      const run = await executeScanPipeline('local', `local:${intent.localPath}`, inputs, deps.providerConfig, { sessionId: deps.sessionId });
       store.save(run);
       return { reply: summarizeText(run), intent, scan: run };
     }

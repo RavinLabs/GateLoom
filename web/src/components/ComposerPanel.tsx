@@ -25,7 +25,7 @@ interface ComposerPanelProps {
   onRunLoaded: (run: ScanRun) => void;
   onOpenScan: (id: string) => void;
   onRefreshHistory: () => void;
-  onScanFiles: (files: Array<{ path: string; content: string }>) => Promise<ScanRun>;
+  onScanFiles: (files: Array<{ path: string; content: string }>, sessionId?: string) => Promise<ScanRun>;
   onOpenContext?: () => void;
   onMessageStats?: (count: number, chars: number) => void;
 }
@@ -111,6 +111,16 @@ export function ComposerPanel({ initialWorkspace,
     appendLog(`$ exported transcript ${session.id}.md`, 'ok');
   }
 
+  useEffect(() => {
+    if (messages.some((m) => !m.id)) {
+      setMessages((prev) =>
+        prev.map((m, i) =>
+          m.id ? m : { ...m, id: `${currentSessionId}-m${i}`, sessionId: currentSessionId, ts: m.ts ?? Date.now() }
+        )
+      );
+    }
+  }, [messages, currentSessionId]);
+
   function appendLog(line: string, cls?: string) {
     setLog((l) => [...l.slice(-60), cls ? `\u0001${cls}\u0001${line}` : line]);
   }
@@ -166,7 +176,7 @@ export function ComposerPanel({ initialWorkspace,
       }
       setBusy(true);
       try {
-        const run = await onScanFiles(textFiles.map((a) => ({ path: a.name, content: a.content })));
+        const run = await onScanFiles(textFiles.map((a) => ({ path: a.name, content: a.content })), currentSessionId);
         applyRun(run, 'scan_files', started);
       } catch (e) {
         appendLog(`error: ${e instanceof Error ? e.message : 'scan failed'}`, 'err');
@@ -192,6 +202,7 @@ export function ComposerPanel({ initialWorkspace,
       const res = await postComposer(effective, {
         githubToken: token,
         llm: buildLlmOverride(settings, llmKey, effort),
+        sessionId: currentSessionId,
       });
       if (res.scan) {
         applyRun(res.scan, res.intent.kind, started);

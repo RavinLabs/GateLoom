@@ -85,6 +85,8 @@ export interface ScanRun {
   sourceType: string;
   sourceRef: string;
   llmMode: string;
+  sessionId?: string;
+  conversationId?: string;
   createdAt: string;
   files: Array<{ path: string; kind: string; content: string; patchedContent?: string; syntaxValid: boolean }>;
   findings: Finding[];
@@ -314,6 +316,7 @@ export async function runScan(payload: {
   localPath?: string;
   githubToken?: string;
   llm?: unknown;
+  sessionId?: string;
   useGhCli?: boolean;
 }): Promise<ScanRun> {
   const res = await fetch('/api/scans', {

@@ -23,7 +23,16 @@ export function loadSessions(): ComposerSession[] {
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((s) => s && typeof s.id === 'string' && Array.isArray(s.messages))
-      .slice(0, MAX_SESSIONS);
+      .slice(0, MAX_SESSIONS)
+      .map((s) => ({
+        ...s,
+        messages: s.messages.map((m, i) => ({
+          ...m,
+          id: m.id ?? `${s.id}-m${i}`,
+          sessionId: m.sessionId ?? s.id,
+          ts: m.ts ?? s.createdAt,
+        })),
+      }));
   } catch {
     return [];
   }

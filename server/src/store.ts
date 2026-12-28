@@ -45,6 +45,8 @@ export class RunStore {
   list() {
     return this.runs.map((r) => ({
       id: r.id,
+      sessionId: r.sessionId,
+      conversationId: r.conversationId,
       sourceType: r.sourceType,
       sourceRef: r.sourceRef,
       llmMode: r.llmMode,

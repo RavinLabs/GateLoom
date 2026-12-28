@@ -24,11 +24,16 @@ const SUBAGENT_CONCURRENCY = 3;
  * recorded in the agent tree and audit log and the run continues without it.
  * Every agent execution emits typed events, so the run is fully reconstructable.
  */
+export interface ScanMeta {
+  sessionId?: string;
+}
+
 export async function executeScanPipeline(
   sourceType: ScanRun['sourceType'],
   sourceRef: string,
   inputs: ScannedFileInput[],
-  providerConfig: ProviderConfig = resolveProviderConfig()
+  providerConfig: ProviderConfig = resolveProviderConfig(),
+  meta?: ScanMeta
 ): Promise<ScanRun> {
   const id = crypto.randomUUID().slice(0, 8);
   const createdAt = new Date().toISOString();
@@ -53,7 +58,7 @@ export async function executeScanPipeline(
     }
   }
 
-  audit.append('ingest', 'ingestor', `Loaded ${inputs.length} configuration file(s) from ${sourceType}: ${sourceRef}`);
+  audit.append('ingest', 'ingestor', `Loaded ${inputs.length} configuration file(s) from ${sourceType}: ${sourceRef}${meta?.sessionId ? ` session=${meta.sessionId}` : ''}`);
 
   // --- Scanner subagents: one per input file, in parallel -------------------
   const scanResults = await mapWithConcurrency(inputs, SUBAGENT_CONCURRENCY, async (input) => {
@@ -207,6 +212,8 @@ export async function executeScanPipeline(
     sourceType,
     sourceRef,
     llmMode: providerConfig.mode,
+    sessionId: meta?.sessionId,
+    conversationId: meta?.sessionId,
     status: 'completed',
     createdAt,
     completedAt,

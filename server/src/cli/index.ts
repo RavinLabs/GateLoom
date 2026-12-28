@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { resolveProviderConfig } from '../config.js';
 import { fetchGitHubConfigs } from '../github.js';
@@ -50,7 +51,7 @@ async function doScan(args: CliArgs): Promise<number> {
     run = await remoteScan(base, payload);
   } else {
     const { inputs, sourceRef } = await resolveLocalInputs(target);
-    run = await executeScanPipeline('paste', sourceRef, inputs, resolveProviderConfig());
+    run = await executeScanPipeline('paste', sourceRef, inputs, resolveProviderConfig(), { sessionId: `cli-${crypto.randomUUID()}` });
     store.save(run);
   }
 

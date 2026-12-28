@@ -1,6 +1,9 @@
 import { Check, Copy } from 'lucide-react';
 
 export interface ComposerMsg {
+  id?: string;
+  sessionId?: string;
+  ts?: number;
   role: 'user' | 'assistant';
   text: string;
   intent?: string;
@@ -25,6 +28,7 @@ export function ComposerMessage({ msg, copied, onCopy }: ComposerMessageProps) {
             {copied ? <Check size={12} /> : <Copy size={12} />}
           </button>
           {msg.meta && <span>{msg.meta}</span>}
+          {msg.id && <span title={msg.id}>#{msg.id.slice(0, 8)}</span>}
           {msg.agents && msg.agents.length > 0 && (
             <details>
               <summary style={{ cursor: 'pointer' }}>agents</summary>

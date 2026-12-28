@@ -130,6 +130,9 @@ export interface ScanRun {
   sourceType: 'local' | 'paste' | 'github';
   sourceRef: string;
   llmMode: LlmMode;
+  /** Composer/CLI/MCP session that produced this scan (conversation thread id). */
+  sessionId?: string;
+  conversationId?: string;
   status: 'completed' | 'failed';
   createdAt: string;
   completedAt: string;

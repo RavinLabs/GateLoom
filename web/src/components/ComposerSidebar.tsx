@@ -95,7 +95,7 @@ export function ComposerSidebar({ run, history, wsKind, onWsKindChange, wsValue,
                 <button key={s.id} className="history-item" onClick={() => onOpenScan(s.id)}>
                   <span className="history-main">
                     <code>{s.sourceRef}</code>
-                    <span className="muted">{s.summary.totalFindings} finding(s) · {s.summary.fixedVerified} fixed</span>
+                    <span className="muted">{s.summary.totalFindings} finding(s) · {s.summary.fixedVerified} fixed{s.sessionId ? ` · session ${s.sessionId.slice(0, 8)}` : ''}</span>
                   </span>
                 </button>
               ))}

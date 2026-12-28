@@ -544,6 +544,7 @@ export function RightSidebar({
                   <p><strong>Scan id</strong><br /><code>{run.id}</code></p>
                   <p><strong>Mode</strong><br />{run.llmMode} · {run.summary.totalFiles} file(s) · {run.summary.totalFindings} finding(s)</p>
                   <p><strong>Agents</strong><br />{run.agents.length} executed (see Trajectory in bottom dock)</p>
+              {run.sessionId && <p><strong>Session / Conversation</strong><br /><code>{run.sessionId}</code></p>}
                   {githubUrl && (
                     <p>
                       <a className="btn btn-ghost" href={githubUrl} target="_blank" rel="noreferrer">
