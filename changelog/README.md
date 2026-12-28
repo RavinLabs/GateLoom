@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.17.1`** | 2026-12-28 | fix(site): add critical marketing content to initial HTML for immediate visibility | [v0.17.1.md](./v0.17.1.md) |
 | **`v0.17.0`** | 2026-12-28 | docs(site): add end-to-end README and site docs folder | [v0.17.0.md](./v0.17.0.md) |
 | **`v0.16.0`** | 2026-12-28 | feat(desktop): decouple standalone CLI/TUI from Electron desktop installer | [v0.16.0.md](./v0.16.0.md) |
 | **`v0.15.0`** | 2026-12-28 | style(composer): redesign callable tools popover with search, category tabs & cards | [v0.15.0.md](./v0.15.0.md) |
