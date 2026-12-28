@@ -239,10 +239,23 @@ export default function App() {
           )}
 
           {run && view === 'graph' && (
-            <section className="card">
-              <h2>Blast-Radius Graph</h2>
-              <p className="muted">Click a finding node to open it in Findings.</p>
-              <BlastRadiusGraph nodes={run.graph.nodes} edges={run.graph.edges} onFindingClick={jumpToFinding} />
+            <section className="card" style={{ marginBottom: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
+                <h2 style={{ margin: 0 }}>Blast-Radius Graph</h2>
+                <span className="muted" style={{ fontSize: 11.5 }}>
+                  {run.sourceRef}
+                </span>
+              </div>
+              <BlastRadiusGraph
+                nodes={run.graph.nodes}
+                edges={run.graph.edges}
+                run={run}
+                onFindingClick={jumpToFinding}
+                onPreviewFile={(filePath) => {
+                  setPreviewPath(filePath);
+                  setRightOpen(true);
+                }}
+              />
             </section>
           )}
 
