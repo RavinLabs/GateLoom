@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, dialog, ipcMain, Menu, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell, Tray } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -11,6 +11,8 @@ const DEV_URL = process.env.GATELOOM_DEV_URL || '';
 let mainWindow = null;
 let serverProc = null;
 let serverPort = 8787;
+let tray = null;
+let isQuitting = false;
 
 // CLI / TUI pass-through: if invoked from a terminal with CLI args (e.g.
 // `GateLoom --tui`, `GateLoom tui`, `GateLoom scan .`, `GateLoom --help`),
@@ -360,9 +362,60 @@ async function createWindow() {
     app.quit();
   }
 
+  mainWindow.on('close', (event) => {
+    if (!isQuitting && tray) {
+      event.preventDefault();
+      mainWindow.hide();
+    }
+  });
+
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
+}
+
+function createTray() {
+  const iconPath = getIconPath();
+  if (!iconPath) return;
+  try {
+    const img = nativeImage.createFromPath(iconPath).resize({ width: 18, height: 18 });
+    tray = new Tray(img);
+    tray.setToolTip('GateLoom — Running in background');
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        {
+          label: 'Open GateLoom',
+          click: () => {
+            if (!mainWindow) {
+              void createWindow();
+            } else {
+              mainWindow.show();
+              mainWindow.focus();
+            }
+          },
+        },
+        { type: 'separator' },
+        {
+          label: 'Quit GateLoom Completely',
+          click: () => {
+            isQuitting = true;
+            stopEmbeddedServer();
+            app.quit();
+          },
+        },
+      ])
+    );
+    tray.on('click', () => {
+      if (!mainWindow) return;
+      if (mainWindow.isVisible()) mainWindow.focus();
+      else {
+        mainWindow.show();
+        mainWindow.focus();
+      }
+    });
+  } catch {
+    tray = null;
+  }
 }
 
 ipcMain.handle('gateloom:pick-folder', async () => {
@@ -383,18 +436,27 @@ ipcMain.handle('gateloom:open-external', async (_event, url) => {
 
 app.whenReady().then(() => {
   buildMenu();
+  createTray();
   void createWindow();
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
+    if (!mainWindow) {
       void createWindow();
+    } else {
+      mainWindow.show();
+      mainWindow.focus();
     }
   });
 });
 
-app.on('before-quit', stopEmbeddedServer);
-app.on('window-all-closed', () => {
+app.on('before-quit', () => {
+  isQuitting = true;
   stopEmbeddedServer();
-  if (process.platform !== 'darwin') app.quit();
+});
+app.on('window-all-closed', () => {
+  if (isQuitting || !tray) {
+    stopEmbeddedServer();
+    if (process.platform !== 'darwin') app.quit();
+  }
 });
 }

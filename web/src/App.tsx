@@ -163,7 +163,9 @@ export default function App() {
       <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} hasRun={run !== null} profileName={settings.profileName} rightOpen={rightOpen} onToggleRight={() => setRightOpen((v) => !v)} />
       <div className={`center-col ${view === 'composer' ? 'center-col-composer' : ''}`}>
         <main className={`main ${view === 'composer' ? 'main-composer' : ''}`}>
-          {view === 'composer' && (
+          {/* Keep-alive views: stay mounted when switching pages so in-flight prompts,
+              scans, unsaved settings, filters, and graph state never reset or interrupt. */}
+          <div style={{ display: view === 'composer' ? 'contents' : 'none' }}>
             <ComposerPanel
               initialWorkspace={settings.defaultWorkspace}
               run={run}
@@ -187,9 +189,11 @@ export default function App() {
               }}
               onMessageStats={(count, chars) => setComposerMsgStats({ count, chars })}
             />
-          )}
-          {view === 'integrations' && <McpPanel />}
-          {view === 'settings' && (
+          </div>
+          <div style={{ display: view === 'integrations' ? undefined : 'none' }}>
+            <McpPanel />
+          </div>
+          <div style={{ display: view === 'settings' ? undefined : 'none' }}>
             <SettingsPanel
               initial={settings}
               initialApiKey={llmKey}
@@ -197,10 +201,10 @@ export default function App() {
               onClearHistory={handleClearHistory}
               onResetAll={handleResetAll}
             />
-          )}
-          {view === 'history' && (
+          </div>
+          <div style={{ display: view === 'history' ? undefined : 'none' }}>
             <HistoryPanel scans={history} loading={loading} onSelect={openHistoryRun} onRefresh={refreshHistory} />
-          )}
+          </div>
           {view !== 'history' && view !== 'integrations' && view !== 'settings' && view !== 'composer' && !run && !loading && (
             <section className="empty-state">
               <h2>No scan yet</h2>
@@ -211,56 +215,64 @@ export default function App() {
               </div>
             </section>
           )}
-          {run && view === 'overview' && (
-            <OverviewPanel
-              run={run}
-              history={history}
-              onNavigate={setView}
-              onPreviewFile={(filePath) => {
-                setPreviewPath(filePath);
-                setRightOpen(true);
-              }}
-              onOpenScan={(scanId) => {
-                void openHistoryRun(scanId, false);
-              }}
-            />
-          )}
-          {run && view === 'findings' && (
-            <FindingsList
-              run={run}
-              selectedId={selectedFindingId}
-              onSelect={(id) => {
-                setSelectedFindingId(id);
-                const f = id ? run.findings.find((x) => x.id === id) : undefined;
-                if (f) {
-                  setPreviewPath(f.filePath);
-                  setRightOpen(true);
-                }
-              }}
-            />
-          )}
-          {run && view === 'graph' && (
-            <section className="card" style={{ marginBottom: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
-                <h2 style={{ margin: 0 }}>Blast-Radius Graph</h2>
-                <span className="muted" style={{ fontSize: 11.5 }}>
-                  {run.sourceRef}
-                </span>
+          {run && (
+            <>
+              <div style={{ display: view === 'overview' ? undefined : 'none' }}>
+                <OverviewPanel
+                  run={run}
+                  history={history}
+                  onNavigate={setView}
+                  onPreviewFile={(filePath) => {
+                    setPreviewPath(filePath);
+                    setRightOpen(true);
+                  }}
+                  onOpenScan={(scanId) => {
+                    void openHistoryRun(scanId, false);
+                  }}
+                />
               </div>
-              <BlastRadiusGraph
-                nodes={run.graph.nodes}
-                edges={run.graph.edges}
-                run={run}
-                onFindingClick={jumpToFinding}
-                onPreviewFile={(filePath) => {
-                  setPreviewPath(filePath);
-                  setRightOpen(true);
-                }}
-              />
-            </section>
+              <div style={{ display: view === 'findings' ? undefined : 'none' }}>
+                <FindingsList
+                  run={run}
+                  selectedId={selectedFindingId}
+                  onSelect={(id) => {
+                    setSelectedFindingId(id);
+                    const f = id ? run.findings.find((x) => x.id === id) : undefined;
+                    if (f) {
+                      setPreviewPath(f.filePath);
+                      setRightOpen(true);
+                    }
+                  }}
+                />
+              </div>
+              <div style={{ display: view === 'graph' ? undefined : 'none' }}>
+                <section className="card" style={{ marginBottom: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
+                    <h2 style={{ margin: 0 }}>Blast-Radius Graph</h2>
+                    <span className="muted" style={{ fontSize: 11.5 }}>
+                      {run.sourceRef}
+                    </span>
+                  </div>
+                  <BlastRadiusGraph
+                    nodes={run.graph.nodes}
+                    edges={run.graph.edges}
+                    run={run}
+                    onFindingClick={jumpToFinding}
+                    onPreviewFile={(filePath) => {
+                      setPreviewPath(filePath);
+                      setRightOpen(true);
+                    }}
+                  />
+                </section>
+              </div>
+              <div style={{ display: view === 'diff' ? undefined : 'none' }}>
+                <DiffPanel run={run} />
+              </div>
+              <div style={{ display: view === 'audit' ? undefined : 'none' }}>
+                <AuditPanel run={run} />
+              </div>
+            </>
           )}
-          {run && view === 'diff' && <DiffPanel run={run} />}
-          {run && view === 'audit' && <AuditPanel run={run} />}
         </main>
         <BottomDock
           run={run}
