@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, ChevronDown, FileText, Paperclip, Plus, X, Zap } from 'lucide-react';
 import { ModelPicker } from './ModelPicker.tsx';
 import type { Effort } from '../settings.ts';
@@ -54,7 +54,26 @@ async function filesToAttachments(list: FileList | null): Promise<Attachment[]> 
 
 export function ComposerDock(props: ComposerDockProps) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const plusWrapRef = useRef<HTMLDivElement>(null);
   const [plusOpen, setPlusOpen] = useState(false);
+
+  useEffect(() => {
+    if (!plusOpen) return;
+    function onDocClick(e: MouseEvent) {
+      if (plusWrapRef.current && !plusWrapRef.current.contains(e.target as Node)) {
+        setPlusOpen(false);
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setPlusOpen(false);
+    }
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [plusOpen]);
   const showSlash = props.value.startsWith('/');
   const atMatch = props.value.match(/@([\w./-]*)$/);
   const showAt = Boolean(atMatch && props.contextFiles.length > 0);
@@ -118,7 +137,7 @@ export function ComposerDock(props: ComposerDockProps) {
         />
         <div className="dock-bottom-row">
           <div className="dock-bottom-left">
-            <div className="dock-plus-anchor">
+            <div className="dock-plus-anchor" ref={plusWrapRef}>
               <button
                 className="dock-icon-btn"
                 onClick={() => setPlusOpen((v) => !v)}
