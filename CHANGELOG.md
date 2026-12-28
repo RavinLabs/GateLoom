@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.16.0](./changelog/v0.16.0.md)** (2026-12-28) — feat(desktop): decouple standalone CLI/TUI from Electron desktop installer
 - **[v0.15.0](./changelog/v0.15.0.md)** (2026-12-28) — style(composer): redesign callable tools popover with search, category tabs & cards
 - **[v0.14.0](./changelog/v0.14.0.md)** (2026-12-28) — feat: add Origin guard, rate limiter, structured JSON logs, X-Request-Id & Playwright E2
 - **[v0.13.0](./changelog/v0.13.0.md)** (2026-12-28) — docs: add Mermaid sequence/architecture diagrams, bundle chart, and update ENGINEERING c
