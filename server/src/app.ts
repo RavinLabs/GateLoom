@@ -7,6 +7,8 @@ import { collectConfigFiles } from './cli/collect.js';
 import { resolveProviderConfig } from './config.js';
 import { fetchGitHubConfigs } from './github.js';
 import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.js';
+import { executeComposerMessage } from './composer/service.js';
+import { getGhStatus } from './ghCli.js';
 import { LlmDiscoveryError, discoverModels, testProviderConnection } from './llmDiscovery.js';
 import type { ProviderConfig } from './config.js';
 import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
@@ -131,6 +133,32 @@ function providerConfigFromBody(llm: unknown): ProviderConfig {
         : 'deterministic_fallback',
   };
 }
+
+app.get('/api/github/gh-status', (_req, res) => {
+  res.json(getGhStatus());
+});
+
+app.post('/api/composer', async (req, res) => {
+  try {
+    const body = (req.body ?? {}) as { message?: unknown; githubToken?: unknown; llm?: unknown };
+    const message = String(body.message ?? '').trim();
+    if (!message) {
+      res.status(400).json({ error: 'Composer message is empty.' });
+      return;
+    }
+    const result = await executeComposerMessage(
+      message,
+      { store, providerConfig: providerConfigFromBody(body.llm) },
+      {
+        githubToken: typeof body.githubToken === 'string' && body.githubToken ? body.githubToken : undefined,
+        localPathsAllowed: process.env.GATELOOM_ALLOW_LOCAL_PATHS === '1',
+      }
+    );
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Composer request failed' });
+  }
+});
 
 app.post('/api/scans', async (req, res) => {
   try {

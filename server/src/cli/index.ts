@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { resolveProviderConfig } from '../config.js';
 import { fetchGitHubConfigs } from '../github.js';
+import { getGhStatus } from '../ghCli.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { RunStore } from '../store.js';
 import type { ScannedFileInput, ScanRun } from '../types.js';
@@ -143,10 +144,12 @@ async function doDoctor(args: CliArgs): Promise<number> {
       serverHealth = `unreachable: ${err instanceof Error ? err.message : String(err)}`;
     }
   }
+  const gh = getGhStatus();
   const report = {
     node: process.version,
     platform: `${process.platform}/${process.arch}`,
     git: gitVersion(),
+    gh: gh.available ? `gh ${gh.version ?? ''} (${gh.detail})` : gh.detail,
     llmMode: provider.mode,
     llmModel: provider.mode === 'live_llm' ? provider.model : 'none (deterministic fallback)',
     server: serverHealth,
@@ -154,7 +157,7 @@ async function doDoctor(args: CliArgs): Promise<number> {
   if (args.json) printJson(report);
   else {
     process.stdout.write(
-      `GateLoom doctor\n  Node:    ${report.node}\n  Platform:${report.platform}\n  git:     ${report.git}\n  LLM:     ${report.llmMode} (${report.llmModel})\n  Server:  ${typeof serverHealth === 'string' ? serverHealth : 'reachable'}\n`
+      `GateLoom doctor\n  Node:    ${report.node}\n  Platform:${report.platform}\n  git:     ${report.git}\n  gh:      ${report.gh}\n  LLM:     ${report.llmMode} (${report.llmModel})\n  Server:  ${typeof serverHealth === 'string' ? serverHealth : 'reachable'}\n`
     );
   }
   return 0;

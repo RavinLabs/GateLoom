@@ -1,9 +1,10 @@
-import { BarChart3, Blocks, FileSearch, GitBranch, History, ListChecks, ScrollText, Settings } from 'lucide-react';
+import { BarChart3, Blocks, FileSearch, GitBranch, History, ListChecks, MessagesSquare, ScrollText, Settings } from 'lucide-react';
 
-export type AppView = 'overview' | 'findings' | 'graph' | 'diff' | 'audit' | 'history' | 'integrations' | 'settings';
+export type AppView = 'overview' | 'composer' | 'findings' | 'graph' | 'diff' | 'audit' | 'history' | 'integrations' | 'settings';
 
 const NAV: Array<{ view: AppView; label: string; icon: typeof BarChart3 }> = [
   { view: 'overview', label: 'Overview', icon: BarChart3 },
+  { view: 'composer', label: 'Composer', icon: MessagesSquare },
   { view: 'findings', label: 'Findings', icon: FileSearch },
   { view: 'graph', label: 'Blast-Radius Graph', icon: GitBranch },
   { view: 'diff', label: 'Verified Diff', icon: ListChecks },
@@ -32,7 +33,7 @@ export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName }: Side
       <div className="sidebar-label">Workspace</div>
       <nav className="sidebar-nav">
         {NAV.map(({ view: v, label, icon: Icon }) => {
-          const disabled = !hasRun && v !== 'overview' && v !== 'history' && v !== 'integrations' && v !== 'settings';
+          const disabled = !hasRun && v !== 'overview' && v !== 'composer' && v !== 'history' && v !== 'integrations' && v !== 'settings';
           return (
             <button
               key={v}

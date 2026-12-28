@@ -86,6 +86,7 @@ export interface ScanRun {
   sourceRef: string;
   llmMode: string;
   createdAt: string;
+  files: Array<{ path: string; kind: string; syntaxValid: boolean }>;
   findings: Finding[];
   chains: CrossFileChain[];
   graph: { nodes: GraphNodeData[]; edges: GraphEdgeData[] };
@@ -201,6 +202,32 @@ export async function deleteScan(id: string): Promise<void> {
     const data = await res.json().catch(() => ({}));
     throw new Error(data.error ?? `HTTP ${res.status}`);
   }
+}
+
+export interface ComposerResponse {
+  reply: string;
+  intent: { kind: string; via?: string };
+  scan?: ScanRun;
+  downloadUrl?: string;
+}
+
+export async function postComposer(
+  message: string,
+  opts?: { githubToken?: string; llm?: unknown }
+): Promise<ComposerResponse> {
+  const res = await fetch('/api/composer', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message, githubToken: opts?.githubToken, llm: opts?.llm }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data as ComposerResponse;
+}
+
+export async function fetchGhStatus(): Promise<{ available: boolean; authenticated: boolean; login?: string; detail: string }> {
+  const res = await fetch('/api/github/gh-status');
+  return res.json();
 }
 
 export async function runScan(payload: {

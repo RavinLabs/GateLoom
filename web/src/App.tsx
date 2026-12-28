@@ -11,6 +11,7 @@ import {
 } from './api.ts';
 import { AgentSwarmPanel } from './components/AgentSwarmPanel.tsx';
 import { AuditPanel } from './components/AuditPanel.tsx';
+import { ComposerPanel } from './components/ComposerPanel.tsx';
 import { BlastRadiusGraph } from './components/BlastRadiusGraph.tsx';
 import { ChainList } from './components/ChainList.tsx';
 import { DiffPanel } from './components/DiffPanel.tsx';
@@ -68,14 +69,14 @@ export default function App() {
     }
   }
 
-  async function openHistoryRun(id: string) {
+  async function openHistoryRun(id: string, stayInView = false) {
     setLoading(true);
     setError(null);
     try {
       const result = await fetchScan(id);
       setRun(result);
       setSelectedFindingId(null);
-      setView('overview');
+      if (!stayInView) setView('overview');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load scan');
     } finally {
@@ -113,6 +114,24 @@ export default function App() {
       <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} hasRun={run !== null} profileName={settings.profileName} />
 
       <main className="main">
+        {view === 'composer' && (
+          <ComposerPanel
+            run={run}
+            history={history}
+            llmOverride={buildLlmOverride(settings, llmKey)}
+            onRunLoaded={(r) => {
+              setRun(r);
+              setSelectedFindingId(null);
+              refreshHistory();
+            }}
+            onOpenScan={(scanId) => {
+              void openHistoryRun(scanId, true);
+            }}
+            onRefreshHistory={refreshHistory}
+          />
+        )}
+
+        {view !== 'composer' && (
         <ScanInput
           defaultMode={settings.defaultWorkspace}
           loading={loading}
@@ -121,6 +140,7 @@ export default function App() {
           onPaste={(files) => execute({ files })}
           onLocalPath={(localPath) => execute({ localPath })}
         />
+        )}
 
         {view === 'integrations' && <McpPanel />}
 
@@ -138,7 +158,7 @@ export default function App() {
           <HistoryPanel scans={history} loading={loading} onSelect={openHistoryRun} onRefresh={refreshHistory} />
         )}
 
-        {view !== 'history' && view !== 'integrations' && view !== 'settings' && !run && !loading && (
+        {view !== 'history' && view !== 'integrations' && view !== 'settings' && view !== 'composer' && !run && !loading && (
           <section className="empty-state">
             <p>Enter a real GitHub repository URL, connect your GitHub, give a local workspace path, or paste config files to inspect cross-file risk chains, deterministic checks, and verified patches.</p>
           </section>

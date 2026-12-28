@@ -1,0 +1,165 @@
+import { collectConfigFiles } from '../cli/collect.js';
+import type { ProviderConfig } from '../config.js';
+import { fetchGitHubConfigs } from '../github.js';
+import { getGhStatus } from '../ghCli.js';
+import { executeScanPipeline } from '../pipeline.js';
+import { resolveProvider } from '../providers/index.js';
+import { RunStore } from '../store.js';
+import type { ScanRun } from '../types.js';
+import { parseComposerIntent, type ComposerIntent } from './parse.js';
+
+export interface ComposerResponse {
+  reply: string;
+  intent: ComposerIntent;
+  scan?: ScanRun;
+  downloadUrl?: string;
+}
+
+const HELP_TEXT = [
+  'I operate GateLoom for you. Try:',
+  '- "scan https://github.com/owner/repo" — scan a real GitHub repo',
+  '- "scan /path/to/your/repo" — scan a local workspace (needs a local server with GATELOOM_ALLOW_LOCAL_PATHS=1, or use CLI/MCP locally)',
+  '- "show last scan" / "what did you find" — latest results',
+  '- "explain CF-001" — why a cross-file chain matters',
+  '- "history" — list previous scans',
+  '- "export diff" — download the verified patch for the last scan',
+  '- "doctor" — runtime, provider and GitHub CLI status',
+].join('\n');
+
+function summarizeText(run: ScanRun): string {
+  const s = run.summary;
+  const lines = [
+    `Scan ${run.id} (${run.sourceRef}) — ${s.totalFiles} file(s), ${s.totalFindings} finding(s), ${s.crossFileChains} cross-file chain(s), ${s.fixedVerified} fixed+verified, ${s.manualReview} manual review. Audit chain: ${run.auditChainValid ? 'VALID' : 'BROKEN'}.`,
+  ];
+  for (const chain of run.chains) {
+    lines.push(`- ${chain.chainId} [${chain.status}] ${chain.title}`);
+  }
+  const open = run.findings.filter((f) => f.status === 'open');
+  for (const f of open.slice(0, 8)) {
+    lines.push(`- OPEN ${f.ruleId} (${f.severity}) ${f.filePath}:${f.line} — ${f.title}`);
+  }
+  if (open.length > 8) lines.push(`- ...and ${open.length - 8} more open finding(s). Open the Findings view for all.`);
+  return lines.join('\n');
+}
+
+export interface ComposerDeps {
+  store: RunStore;
+  providerConfig: ProviderConfig;
+}
+
+/** Executes one composer message against GateLoom and returns a human reply + any resulting scan. */
+export async function executeComposerMessage(
+  message: string,
+  deps: ComposerDeps,
+  options?: { githubToken?: string; localPathsAllowed?: boolean }
+): Promise<ComposerResponse> {
+  const provider = resolveProvider(deps.providerConfig, 'advisor');
+  const intent = await parseComposerIntent(message, provider.name === 'deterministic' ? undefined : provider);
+  const store = deps.store;
+
+  switch (intent.kind) {
+    case 'help':
+      return { reply: HELP_TEXT, intent };
+    case 'doctor': {
+      const gh = getGhStatus();
+      return {
+        reply: [
+          `Node ${process.version} · ${process.platform}/${process.arch}`,
+          `LLM: ${deps.providerConfig.mode} (${deps.providerConfig.mode === 'live_llm' ? deps.providerConfig.model : 'deterministic fallback'})`,
+          `GitHub CLI: ${gh.detail}`,
+        ].join('\n'),
+        intent,
+      };
+    }
+    case 'history': {
+      const items = store.list().slice(0, 10);
+      if (items.length === 0) return { reply: 'No scans stored yet. Ask me to scan a repo or a local path.', intent };
+      return {
+        reply:
+          'Recent scans:\n' +
+          items.map((s) => `- ${s.id} · ${s.sourceRef} · ${s.summary.totalFindings} finding(s), ${s.summary.fixedVerified} fixed`).join('\n'),
+        intent,
+      };
+    }
+    case 'show_scan': {
+      const run = intent.scanId ? store.get(intent.scanId) : store.list()[0] && store.get(store.list()[0].id);
+      if (!run) return { reply: 'No such scan stored. Say "history" to list scan ids.', intent };
+      return { reply: summarizeText(run), intent, scan: run };
+    }
+    case 'status': {
+      const latest = store.list()[0] && store.get(store.list()[0].id);
+      if (!latest) return { reply: 'No scans yet. Give me a GitHub repo URL or a local path to scan.', intent };
+      return { reply: summarizeText(latest), intent, scan: latest };
+    }
+    case 'explain': {
+      const latestId = store.list()[0]?.id;
+      const run = latestId ? store.get(latestId) : undefined;
+      if (!run) return { reply: 'Run a scan first, then I can explain its findings and chains.', intent };
+      const q = (intent.query ?? '').toUpperCase();
+      const chain = run.chains.find((c) => c.chainId === q);
+      if (chain) {
+        return {
+          reply: `${chain.chainId} — ${chain.title}\nStatus: ${chain.status} (severity ${chain.severity})\n${chain.whyCrossFileMatters}\n${chain.explanation}`,
+          intent,
+          scan: run,
+        };
+      }
+      const finding = run.findings.find((f) => f.ruleId === q);
+      if (finding) {
+        return {
+          reply: `${finding.ruleId} — ${finding.title}\n${finding.filePath}:${finding.line} · severity ${finding.severity} · status ${finding.status}\n${finding.description}\nFix: ${finding.remediationHint}`,
+          intent,
+          scan: run,
+        };
+      }
+      return {
+        reply: q
+          ? `No ${q} in the last scan. Latest scan ${run.id} has ${run.summary.totalFindings} finding(s) and ${run.summary.crossFileChains} chain(s).`
+          : `Latest scan ${run.id}: ${run.chains.map((c) => c.chainId).join(', ') || 'no chains'}; rules seen: ${[...new Set(run.findings.map((f) => f.ruleId))].join(', ') || 'none'}. Ask "explain CF-001" or a rule id like GH-002.`,
+        intent,
+        scan: run,
+      };
+    }
+    case 'export': {
+      const run = intent.scanId ? store.get(intent.scanId) : store.list()[0] && store.get(store.list()[0].id);
+      if (!run) return { reply: 'No scan available to export yet. Run a scan first.', intent };
+      const kind = intent.exportKind ?? 'diff';
+      return {
+        reply: `Export ready for scan ${run.id}: ${kind === 'diff' ? 'verified git diff' : 'SHA-256 audit receipt'}. Use the download in the Diff/Audit views, or the CLI: gateloom export ${kind} ${run.id} -o file`,
+        intent,
+        scan: run,
+        downloadUrl: `/api/scans/${run.id}/${kind}`,
+      };
+    }
+    case 'scan_repo': {
+      if (!intent.repoUrl) {
+        return { reply: 'Which repo should I scan? Paste a URL like https://github.com/owner/repo, or pick one in the workspace sidebar.', intent };
+      }
+      const inputs = await fetchGitHubConfigs(intent.repoUrl, options?.githubToken);
+      const run = await executeScanPipeline('github', intent.repoUrl, inputs, deps.providerConfig);
+      store.save(run);
+      return { reply: summarizeText(run), intent, scan: run };
+    }
+    case 'scan_local': {
+      if (!intent.localPath) {
+        return { reply: 'Which local workspace? Give me a path (e.g. /home/you/project or C:\\Users\\you\\project), or pick one in the sidebar.', intent };
+      }
+      if (!options?.localPathsAllowed) {
+        return {
+          reply:
+            `Local scanning is disabled on this server. To scan ${intent.localPath} here, run the server on your machine with GATELOOM_ALLOW_LOCAL_PATHS=1 — or use the CLI (\`gateloom scan ${intent.localPath}\`) or MCP server locally, which read your disk directly.`,
+          intent,
+        };
+      }
+      const inputs = await collectConfigFiles(intent.localPath);
+      const run = await executeScanPipeline('local', `local:${intent.localPath}`, inputs, deps.providerConfig);
+      store.save(run);
+      return { reply: summarizeText(run), intent, scan: run };
+    }
+    default:
+      return {
+        reply: `I understood that as "${intent.kind}", but I need a clearer instruction.\n${HELP_TEXT}`,
+        intent,
+      };
+  }
+}
