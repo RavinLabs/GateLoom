@@ -1,0 +1,13 @@
+# GateLoom Changelog
+
+Versioned release notes for **GateLoom**, organized one markdown file per milestone. Every entry references real commits on `main` and real observed verification outputs.
+
+| Version | Date | Summary | File |
+| :--- | :--- | :--- | :--- |
+| **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.4.0`** | 2026-12-28 | Multi-tab TUI redesign, SGR mouse controller, full test suites & hardening | [v0.4.0.md](./v0.4.0.md) |
+| **`v0.3.0`** | 2026-12-28 | Electron desktop app, unsigned multi-OS packaging, SSE real-time sync & 31 LLM providers | [v0.3.0.md](./v0.3.0.md) |
+| **`v0.2.0`** | 2026-12-28 | Composer, two-pane Settings, GitHub PRs/Actions, Overview dashboard & Graph rebuild | [v0.2.0.md](./v0.2.0.md) |
+| **`v0.1.0`** | 2026-12-28 | Initial static cross-file scanner, verified patch loop, SHA-256 audit, CLI, swarm & MCP | [v0.1.0.md](./v0.1.0.md) |
+
+> **Note:** No git tags have been pushed yet; these version files group real committed milestones on `main` and are ready to pair with `git tag v0.x.0` at release time.
