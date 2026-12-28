@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
-  ChevronDown,
   ChevronUp,
   HelpCircle,
   Layers,
@@ -223,7 +222,7 @@ export function BottomDock({
               <Trash2 size={14} />
             </button>
             <button
-              className="bd-icon-btn"
+              className={`bd-icon-btn bd-max-btn ${isMaximized ? 'is-max' : ''}`}
               title={isMaximized ? 'Restore height' : 'Maximize height'}
               aria-label={isMaximized ? 'Restore height' : 'Maximize height'}
               onClick={toggleMaximize}
@@ -231,18 +230,21 @@ export function BottomDock({
               {isMaximized ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
             </button>
             <button
-              className="bd-icon-btn"
+              className={`bd-icon-btn bd-chevron-btn ${open ? 'is-open' : ''}`}
               title={open ? 'Collapse panel' : 'Expand panel'}
               aria-label={open ? 'Collapse panel' : 'Expand panel'}
               onClick={() => setOpen((v) => !v)}
             >
-              {open ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+              <ChevronUp size={15} className="bd-chevron-icon" />
             </button>
           </div>
         </div>
 
-        {open && (
-          <div className="bd-body" style={{ height }}>
+        <div
+          className="bd-body"
+          style={{ height: open ? height : 0 }}
+          aria-hidden={!open}
+        >
             {tab === 'terminal' && (
               <div className="bd-term">
                 <div className="bd-term-output" role="log" aria-label="Gateloom terminal output">
@@ -293,7 +295,6 @@ export function BottomDock({
               </div>
             )}
           </div>
-        )}
       </div>
     </section>
   );
