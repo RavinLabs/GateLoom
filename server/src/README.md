@@ -1,0 +1,20 @@
+# server/src/
+
+Backend source. One responsibility per file; folders group related tools.
+
+| File / folder | Responsibility |
+|---|---|
+| `index.ts` | Entry point only: listen on `PORT`. No logic. |
+| `app.ts` | Express app: routes (`/api/health`, `/api/demos`, `/api/scans`, diff/audit downloads), static web serving |
+| `pipeline.ts` | Agent pipeline orchestration: scan → correlate → patch/verify → advise → audit |
+| `types.ts` | Shared domain types (files, findings, chains, graph, patches, audit) |
+| `scanner/` | Deterministic rule scanners per file kind (see its README) |
+| `patcher/` | Deterministic patchers + re-verify loop (see its README) |
+| `graph/` | Cross-file chains + blast-radius graph builder (see its README) |
+| `github.ts` | Safe public-GitHub config fetching (strict URL validation, size/count caps) |
+| `llm.ts` | Optional LLM advisor (advisory only, deterministic fallback) |
+| `demos.ts` | Built-in demo presets |
+| `store.ts` | Persistent run history (`data/runs.json`, max 30 runs) |
+| `audit.ts` | SHA-256 hash-chained audit log |
+
+Rules: ESM with `.js` import suffixes; deterministic code decides validity; LLM never suppresses findings. See `../../docs/ENGINEERING.md`.

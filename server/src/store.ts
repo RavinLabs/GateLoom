@@ -1,0 +1,59 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import type { ScanRun } from './types.js';
+
+const DATA_DIR = path.resolve(process.cwd(), 'data');
+const RUNS_FILE = path.join(DATA_DIR, 'runs.json');
+const MAX_STORED_RUNS = 30;
+
+export class RunStore {
+  private runs: ScanRun[] = [];
+
+  constructor() {
+    this.load();
+  }
+
+  private load() {
+    try {
+      if (fs.existsSync(RUNS_FILE)) {
+        const raw = fs.readFileSync(RUNS_FILE, 'utf8');
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) this.runs = parsed;
+      }
+    } catch {
+      this.runs = [];
+    }
+  }
+
+  private persist() {
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(RUNS_FILE, JSON.stringify(this.runs.slice(0, MAX_STORED_RUNS), null, 2), 'utf8');
+    } catch {
+      // Non-fatal in read-only demo environments
+    }
+  }
+
+  save(run: ScanRun) {
+    this.runs.unshift(run);
+    if (this.runs.length > MAX_STORED_RUNS) {
+      this.runs = this.runs.slice(0, MAX_STORED_RUNS);
+    }
+    this.persist();
+  }
+
+  list() {
+    return this.runs.map((r) => ({
+      id: r.id,
+      sourceType: r.sourceType,
+      sourceRef: r.sourceRef,
+      llmMode: r.llmMode,
+      createdAt: r.createdAt,
+      summary: r.summary,
+    }));
+  }
+
+  get(id: string): ScanRun | undefined {
+    return this.runs.find((r) => r.id === id);
+  }
+}
