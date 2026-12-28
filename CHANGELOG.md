@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.4.2](./changelog/v0.4.2.md)** (2026-12-28) — ci: parallelize server tests (unit/integration/e2e) and web test/build into 6 jobs
 - **[v0.4.1](./changelog/v0.4.1.md)** (2026-12-28) — fix(ci): prevent gh-login hang in tests and reject non-map workflow YAML
 - **[v0.4.0](./changelog/v0.4.0.md)** (2026-12-28) — Multi-tab TUI redesign, SGR mouse controller, full test suites & hardening (`2ee509e` → `f286939`)
 - **[v0.3.0](./changelog/v0.3.0.md)** (2026-12-28) — Electron desktop app, unsigned multi-OS packaging, SSE real-time sync & 31 LLM providers (`2534da0` → `d47a2b2`)

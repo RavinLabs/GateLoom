@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.4.2`** | 2026-12-28 | ci: parallelize server tests (unit/integration/e2e) and web test/build into 6 jobs | [v0.4.2.md](./v0.4.2.md) |
 | **`v0.4.1`** | 2026-12-28 | fix(ci): prevent gh-login hang in tests and reject non-map workflow YAML | [v0.4.1.md](./v0.4.1.md) |
 | **`v0.4.0`** | 2026-12-28 | Multi-tab TUI redesign, SGR mouse controller, full test suites & hardening | [v0.4.0.md](./v0.4.0.md) |
 | **`v0.3.0`** | 2026-12-28 | Electron desktop app, unsigned multi-OS packaging, SSE real-time sync & 31 LLM providers | [v0.3.0.md](./v0.3.0.md) |
