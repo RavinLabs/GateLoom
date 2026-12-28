@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { postComposer, type ScanListItem, type ScanRun } from '../api.ts';
 import type { LlmOverride } from '../settings.ts';
+import { TrajectoryView } from './TrajectoryView.tsx';
 import './bottomDock.css';
 
 export type DockTab = 'terminal' | 'actions' | 'trace' | 'history';
@@ -193,7 +194,7 @@ export function BottomDock({
               className={`bd-tab ${open && tab === 'actions' ? 'bd-tab-active' : ''}`}
               onClick={() => selectTab('actions')}
             >
-              <Activity size={14} /> Action Log <span className="bd-count">{actionCount}</span>
+              <Activity size={14} /> Trajectory <span className="bd-count">{actionCount + traceCount}</span>
             </button>
             <button
               role="tab"
@@ -287,38 +288,7 @@ export function BottomDock({
               </div>
             )}
 
-            {tab === 'actions' && (
-              <div className="bd-scroll">
-                {!run ? (
-                  <p className="bd-empty">Run a scan to inspect agent trajectory and patch verification actions.</p>
-                ) : (
-                  <>
-                    {(run.agents ?? []).map((a) => (
-                      <div key={a.id} className="bd-row">
-                        <span className="bd-pill bd-pill-blue">agent</span>
-                        <span className={`bd-pill ${a.status === 'failed' ? 'bd-pill-red' : 'bd-pill-green'}`}>
-                          {a.status}
-                        </span>
-                        <span className="bd-row-main"><strong>{a.name}</strong> — {a.summary}</span>
-                        <code className="bd-meta">{a.durationMs ?? 0}ms</code>
-                      </div>
-                    ))}
-                    {run.patchAttempts.map((p) => (
-                      <div key={p.id} className="bd-row">
-                        <span className="bd-pill bd-pill-dim">patch</span>
-                        <span className={`bd-pill ${p.verificationStatus === 'passed' ? 'bd-pill-green' : 'bd-pill-amber'}`}>
-                          {p.verificationStatus}
-                        </span>
-                        <span className="bd-row-main">
-                          <code>{p.filePath}</code> ({p.targetedRuleIds.join(', ')}) — {p.summary}
-                        </span>
-                        <code className="bd-meta">{p.parseOk ? 'parse:ok' : 'parse:err'}</code>
-                      </div>
-                    ))}
-                  </>
-                )}
-              </div>
-            )}
+            {tab === 'actions' && <TrajectoryView run={run} />}
 
             {tab === 'trace' && (
               <div className="bd-scroll">

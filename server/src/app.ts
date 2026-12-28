@@ -10,6 +10,7 @@ import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.
 import { executeComposerMessage } from './composer/service.js';
 import { getGhToken } from './ghCli.js';
 import { registerIntegrationRoutes } from './routes/integrations.js';
+import { registerWorkspaceRoutes } from './routes/workspace.js';
 import type { ProviderConfig } from './config.js';
 import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
 import { RunStore } from './store.js';
@@ -74,6 +75,7 @@ app.delete('/api/scans/:id', (req, res) => {
 });
 
 registerIntegrationRoutes(app);
+registerWorkspaceRoutes(app);
 
 app.post('/api/composer', async (req, res) => {
   try {

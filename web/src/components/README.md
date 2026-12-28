@@ -15,6 +15,7 @@ One component per file, props in, JSX out. No fetching inside components.
 | `HistoryPanel.tsx` | Past scans list; click reloads a full run |
 | `AgentSwarmPanel.tsx` | Agent tree (supervisor + subagents) with status/duration per agent |
 | `McpPanel.tsx` | Integrations view: MCP server config snippet + tool list |
+| `ProviderPicker.tsx` | Searchable provider catalog popover (15 OpenAI-compatible providers, tiles + hosts) |
 | `SettingsPanel.tsx` | Settings page: left section nav (Profile / AI Provider / Data) + right content pane, sticky save bar (`settings.css` alongside) |
 | `ModelsPreview.tsx` | Discovered-models preview list inside AI Provider settings; click to assign advisor/fast/strong |
 | `ComposerPanel.tsx` | Composer chat orchestration: messages, send flow, attachments handling, effort/model state |

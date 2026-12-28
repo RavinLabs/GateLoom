@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { CheckCircle2, KeyRound, Loader2, Radar, Trash2, User } from 'lucide-react';
+import { Blocks, CheckCircle2, KeyRound, Loader2, Radar, Trash2, User } from 'lucide-react';
 import { discoverLlmModels, testLlmConnection } from '../api.ts';
 import { PROVIDER_PRESETS, type DefaultWorkspace, type GateLoomSettings } from '../settings.ts';
+import { CustomSelect } from './CustomSelect.tsx';
+import { McpPanel } from './McpPanel.tsx';
 import { ModelsPreview } from './ModelsPreview.tsx';
+import { ProviderPicker } from './ProviderPicker.tsx';
 import './settings.css';
-
-type SettingsSection = 'profile' | 'provider' | 'data';
-
+type SettingsSection = 'profile' | 'provider' | 'integrations' | 'data';
 interface SettingsPanelProps {
   initial: GateLoomSettings;
   initialApiKey: string;
@@ -14,13 +15,12 @@ interface SettingsPanelProps {
   onClearHistory: () => Promise<number>;
   onResetAll: () => void;
 }
-
 const SECTIONS: Array<{ id: SettingsSection; label: string; desc: string; icon: typeof User }> = [
   { id: 'profile', label: 'Profile & General', desc: 'Name and workspace defaults', icon: User },
   { id: 'provider', label: 'AI Provider & Models', desc: 'Key, discovery, model selection', icon: KeyRound },
+  { id: 'integrations', label: 'Integrations', desc: 'MCP server, CLI and GitHub tools', icon: Blocks },
   { id: 'data', label: 'Data & Reset', desc: 'Delete history and local data', icon: Trash2 },
 ];
-
 export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, onResetAll }: SettingsPanelProps) {
   const [section, setSection] = useState<SettingsSection>('profile');
   const [form, setForm] = useState<GateLoomSettings>(initial);
@@ -29,18 +29,10 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
   const [busy, setBusy] = useState<'discover' | 'test' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
   const preset = PROVIDER_PRESETS.find((p) => p.id === form.providerPreset);
-
   function set<K extends keyof GateLoomSettings>(key: K, value: GateLoomSettings[K]) {
     setForm((f) => ({ ...f, [key]: value }));
   }
-
-  function applyPreset(id: string) {
-    const p = PROVIDER_PRESETS.find((x) => x.id === id);
-    setForm((f) => ({ ...f, providerPreset: id, baseUrl: p?.baseUrl ?? f.baseUrl }));
-  }
-
   async function discover() {
     setBusy('discover');
     setError(null);
@@ -55,7 +47,6 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
       setBusy(null);
     }
   }
-
   async function testConnection() {
     setBusy('test');
     setError(null);
@@ -69,7 +60,6 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
       setBusy(null);
     }
   }
-
   async function clearHistory() {
     if (!window.confirm('Delete ALL stored scan history on this server? This cannot be undone.')) return;
     setError(null);
@@ -80,7 +70,6 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
       setError(e instanceof Error ? e.message : 'Failed to clear history');
     }
   }
-
   function resetAll() {
     if (!window.confirm('Reset all GateLoom settings and stored API keys in this browser?')) return;
     onResetAll();
@@ -89,7 +78,6 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
     setModels([]);
     setNotice('All local settings cleared. Reloaded defaults.');
   }
-
   return (
     <div className="settings-layout">
       <nav className="settings-nav" aria-label="Settings sections">
@@ -108,7 +96,6 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
           </button>
         ))}
       </nav>
-
       <div className="settings-content" key={section}>
         {section === 'profile' && (
           <section className="card">
@@ -118,22 +105,26 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
                 Display name
                 <input type="text" placeholder="Your name (shown in sidebar)" value={form.profileName} onChange={(e) => set('profileName', e.target.value)} />
               </label>
-              <label className="small-label">
+              <div className="small-label">
                 Default workspace when app opens
-                <select value={form.defaultWorkspace} onChange={(e) => set('defaultWorkspace', e.target.value as DefaultWorkspace)}>
-                  <option value="github">GitHub URL</option>
-                  <option value="mine">My GitHub</option>
-                  <option value="local">Local Path</option>
-                  <option value="paste">Paste Files</option>
-                </select>
-              </label>
+                <CustomSelect
+                  ariaLabel="Default workspace"
+                  value={form.defaultWorkspace}
+                  onChange={(v) => set('defaultWorkspace', v as DefaultWorkspace)}
+                  options={[
+                    { value: 'github', label: 'GitHub URL' },
+                    { value: 'mine', label: 'My GitHub' },
+                    { value: 'local', label: 'Local Path' },
+                    { value: 'paste', label: 'Paste Files' },
+                  ]}
+                />
+              </div>
             </div>
             <p className="muted" style={{ marginTop: 10 }}>
               These preferences are saved in this browser and applied when the app loads.
             </p>
           </section>
         )}
-
         {section === 'provider' && (
           <section className="card">
             <h2><KeyRound size={18} /> AI Provider &amp; Models</h2>
@@ -145,14 +136,19 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
                   environment configuration, or run fully deterministic (no LLM).
                 </p>
                 <div className="settings-grid" style={{ marginTop: 10 }}>
-                  <label className="small-label">
+                  <div className="small-label">
                     Provider preset
-                    <select value={form.providerPreset} onChange={(e) => applyPreset(e.target.value)}>
-                      {PROVIDER_PRESETS.map((p) => (
-                        <option key={p.id} value={p.id}>{p.label}</option>
-                      ))}
-                    </select>
-                  </label>
+                    <ProviderPicker
+                      selectedId={form.providerPreset}
+                      onSelect={(preset) =>
+                        setForm((f) => ({
+                          ...f,
+                          providerPreset: preset.id,
+                          baseUrl: preset.baseUrl || f.baseUrl,
+                        }))
+                      }
+                    />
+                  </div>
                   <label className="small-label">
                     Base URL
                     <input type="url" placeholder="https://api.openai.com/v1" value={form.baseUrl} onChange={(e) => set('baseUrl', e.target.value)} />
@@ -192,7 +188,6 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
                 </datalist>
                 <p className="muted">Discover fills the models preview on the right. Click a model to select it, or type any model id manually.</p>
               </div>
-
               <ModelsPreview
                 models={models}
                 model={form.model}
@@ -205,7 +200,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
             </div>
           </section>
         )}
-
+        {section === 'integrations' && <McpPanel />}
         {section === 'data' && (
           <section className="card">
             <h2><Trash2 size={18} /> Data &amp; Reset</h2>
@@ -218,10 +213,8 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
             </p>
           </section>
         )}
-
         {notice && <div className="disclaimer-banner" style={{ background: 'rgba(74,222,128,0.08)', borderColor: 'rgba(74,222,128,0.3)', color: '#bbf7d0', marginTop: 14 }}>{notice}</div>}
         {error && <div className="error-box" style={{ marginTop: 14 }}>{error}</div>}
-
         <div className="settings-savebar">
           <button
             className="btn btn-primary"

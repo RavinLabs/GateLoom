@@ -54,11 +54,11 @@ export default function App() {
   const [llmKey, setLlmKey] = useState<string>(() => loadApiKey());
 
   const refreshHistory = useCallback(() => {
-    fetchScans().then(setHistory).catch(() => {});
+    fetchScans().then(setHistory).catch(() => { });
   }, []);
 
   useEffect(() => {
-    fetchHealth().then(setHealth).catch(() => {});
+    fetchHealth().then(setHealth).catch(() => { });
     refreshHistory();
   }, [refreshHistory]);
 
@@ -135,111 +135,98 @@ export default function App() {
     >
       <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} hasRun={run !== null} profileName={settings.profileName} rightOpen={rightOpen} onToggleRight={() => setRightOpen((v) => !v)} />
 
-      <div className="center-col">
-        <main className="main">
-        {view === 'composer' && (
-          <ComposerPanel
-            run={run}
-            history={history}
-            settings={settings}
-            llmKey={llmKey}
-            onSelectModel={(model) => {
-              const next = { ...settings, model };
-              setSettings(next);
-              saveSettings(next);
-            }}
-            onScanFiles={async (files) => {
-              const result = await runScan({
-                files,
-                llm: buildLlmOverride(settings, llmKey),
-              });
-              setRun(result);
-              setSelectedFindingId(null);
-              refreshHistory();
-              return result;
-            }}
-            onRunLoaded={(r) => {
-              setRun(r);
-              setSelectedFindingId(null);
-              refreshHistory();
-            }}
-            onOpenScan={(scanId) => {
-              void openHistoryRun(scanId, true);
-            }}
-            onRefreshHistory={refreshHistory}
-          />
-        )}
+      <div className={`center-col ${view === 'composer' ? 'center-col-composer' : ''}`}>
+        <main className={`main ${view === 'composer' ? 'main-composer' : ''}`}>
+          {view === 'composer' && (
+            <ComposerPanel
+              run={run}
+              history={history}
+              settings={settings}
+              llmKey={llmKey}
+              onSelectModel={(model) => handleSaveSettings({ ...settings, model }, llmKey)}
+              onRunLoaded={(r) => {
+                setRun(r);
+                setSelectedFindingId(null);
+                refreshHistory();
+              }}
+              onOpenScan={(scanId) => {
+                void openHistoryRun(scanId, true);
+              }}
+              onRefreshHistory={refreshHistory}
+              onScanFiles={(files) => runScan({ files, llm: buildLlmOverride(settings, llmKey) })}
+            />
+          )}
 
-        {view !== 'composer' && (
-        <ScanInput
-          defaultMode={settings.defaultWorkspace}
-          loading={loading}
-          error={error}
-            onRepo={(repoUrl, token, useGhCli) => execute({ repoUrl, githubToken: token, useGhCli })}
-          onPaste={(files) => execute({ files })}
-          onLocalPath={(localPath) => execute({ localPath })}
-        />
-        )}
+          {view !== 'composer' && (
+            <ScanInput
+              defaultMode={settings.defaultWorkspace}
+              loading={loading}
+              error={error}
+              onRepo={(repoUrl, token, useGhCli) => execute({ repoUrl, githubToken: token, useGhCli })}
+              onPaste={(files) => execute({ files })}
+              onLocalPath={(localPath) => execute({ localPath })}
+            />
+          )}
 
-        {view === 'integrations' && <McpPanel />}
+          {view === 'integrations' && <McpPanel />}
 
-        {view === 'settings' && (
-          <SettingsPanel
-            initial={settings}
-            initialApiKey={llmKey}
-            onSave={handleSaveSettings}
-            onClearHistory={handleClearHistory}
-            onResetAll={handleResetAll}
-          />
-        )}
+          {view === 'settings' && (
+            <SettingsPanel
+              initial={settings}
+              initialApiKey={llmKey}
+              onSave={handleSaveSettings}
+              onClearHistory={handleClearHistory}
+              onResetAll={handleResetAll}
+            />
+          )}
 
-        {view === 'history' && (
-          <HistoryPanel scans={history} loading={loading} onSelect={openHistoryRun} onRefresh={refreshHistory} />
-        )}
+          {view === 'history' && (
+            <HistoryPanel scans={history} loading={loading} onSelect={openHistoryRun} onRefresh={refreshHistory} />
+          )}
 
-        {view !== 'history' && view !== 'integrations' && view !== 'settings' && view !== 'composer' && !run && !loading && (
-          <section className="empty-state">
-            <p>Enter a real GitHub repository URL, connect your GitHub, give a local workspace path, or paste config files to inspect cross-file risk chains, deterministic checks, and verified patches.</p>
-          </section>
-        )}
+          {view !== 'history' && view !== 'integrations' && view !== 'settings' && view !== 'composer' && !run && !loading && (
+            <section className="empty-state">
+              <p>Enter a real GitHub repository URL, connect your GitHub, give a local workspace path, or paste config files to inspect cross-file risk chains, deterministic checks, and verified patches.</p>
+            </section>
+          )}
 
-        {run && view === 'overview' && (
-          <>
-            <KpiGrid run={run} />
-            <div className="disclaimer-banner">
-              <AlertTriangle size={16} />
-              <span>{run.summary.disclaimer}</span>
-            </div>
-            <ChainList run={run} />
-            <AgentSwarmPanel agents={run.agents ?? []} />
-          </>
-        )}
+          {run && view === 'overview' && (
+            <>
+              <KpiGrid run={run} />
+              <div className="disclaimer-banner">
+                <AlertTriangle size={16} />
+                <span>{run.summary.disclaimer}</span>
+              </div>
+              <ChainList run={run} />
+              <AgentSwarmPanel agents={run.agents ?? []} />
+            </>
+          )}
 
-        {run && view === 'findings' && (
-          <FindingsList
-            run={run}
-            selectedId={selectedFindingId}
-            onSelect={(id) => {
-              setSelectedFindingId(id);
-              const f = id ? run.findings.find((x) => x.id === id) : undefined;
-              if (f) {
-                setPreviewPath(f.filePath);
-                setRightOpen(true);
-              }
-            }}
-          />
-        )}
+          {run && view === 'findings' && (
+            <FindingsList
+              run={run}
+              selectedId={selectedFindingId}
+              onSelect={(id) => {
+                setSelectedFindingId(id);
+                const f = id ? run.findings.find((x) => x.id === id) : undefined;
+                if (f) {
+                  setPreviewPath(f.filePath);
+                  setRightOpen(true);
+                }
+              }}
+            />
+          )}
 
-        {run && view === 'graph' && (
-          <section className="card">
-            <h2>Blast-Radius Graph</h2>
-            <p className="muted">Click a finding node to open it in Findings.</p>
-            <BlastRadiusGraph nodes={run.graph.nodes} edges={run.graph.edges} onFindingClick={jumpToFinding} />
-          </section>
-        )}
+          {run && view === 'graph' && (
+            <section className="card">
+              <h2>Blast-Radius Graph</h2>
+              <p className="muted">Click a finding node to open it in Findings.</p>
+              <BlastRadiusGraph nodes={run.graph.nodes} edges={run.graph.edges} onFindingClick={jumpToFinding} />
+            </section>
+          )}
 
-        {run && view === 'diff' && <DiffPanel run={run} />}
-        {run && view === 'audit' && <AuditPanel run={run} />}
+          {run && view === 'diff' && <DiffPanel run={run} />}
+          {run && view === 'audit' && <AuditPanel run={run} />}
         </main>
 
         <BottomDock

@@ -1,4 +1,4 @@
-import { ChevronRight, FileText, FolderTree, GitBranch, History, Info, MessagesSquare, ShieldCheck, SquareTerminal } from 'lucide-react';
+import { ChevronRight, FileText, FolderTree, GitBranch, History, Info, MessagesSquare, ShieldCheck } from 'lucide-react';
 import type { ScanRun } from '../api.ts';
 import type { RsTab } from '../rightSidebarUtils.ts';
 import type { AppView } from './Sidebar.tsx';
@@ -20,7 +20,6 @@ export function RsStartPage({ run, onOpenSurface, onOpenView }: RsStartPageProps
   }> = [
     { tab: 'files', icon: FolderTree, tint: '#7dd3fc', title: 'Files', desc: run ? `${run.files.length} scanned file(s) — browse the workspace tree` : 'Browse scanned workspace files' },
     { tab: 'preview', icon: FileText, tint: '#c4b5fd', title: 'Preview', desc: 'Read a file with finding lines highlighted' },
-    { tab: 'terminal', icon: SquareTerminal, tint: '#4ade80', title: 'Terminal', desc: 'Scan activity log, agent by agent' },
     { tab: 'details', icon: Info, tint: '#fbbf24', title: 'Details', desc: 'Scan metadata, agents and summary JSON' },
     { view: 'graph', icon: GitBranch, tint: '#f472b6', title: 'Blast-radius graph', desc: 'Visualize exposure paths across files' },
     { view: 'history', icon: History, tint: '#a1a1aa', title: 'History', desc: 'Reopen previous scans' },

@@ -232,6 +232,54 @@
 .rs-empty { text-align: center; padding-top: 40px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 
 /* Files / preview / terminal / details */
+.rs-ws-form {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.rs-ws-form input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 5px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.rs-ws-form .btn { padding: 5px 10px; font-size: 11px; }
+.rs-search-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--faint);
+}
+.rs-search-box input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 11.5px;
+}
+.rs-dir-row { color: var(--muted); font-weight: 500; }
+.rs-clear-ws {
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+  padding: 0;
+}
+.rs-clear-ws:hover { text-decoration: underline; }
 .rs-group-label {
   font-family: var(--font-mono);
   font-size: 10px;

@@ -9,6 +9,19 @@
   flex: 1;
   padding-bottom: 18px;
 }
+.center-col-composer {
+  height: 100vh;
+  overflow: hidden;
+}
+.center-col-composer > .main-composer {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  max-width: none;
+  overflow: hidden;
+}
 
 .bd-wrap {
   position: sticky;

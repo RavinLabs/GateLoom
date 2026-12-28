@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
 import {
   discoverLlmModels,
   postComposer,
@@ -9,7 +8,7 @@ import {
 import { buildLlmOverride, type Effort, type GateLoomSettings } from '../settings.ts';
 import { ComposerDock, type Attachment } from './ComposerDock.tsx';
 import { ComposerMessage, type ComposerMsg } from './ComposerMessage.tsx';
-import { ComposerSidebar, type ComposerWorkspaceKind } from './ComposerSidebar.tsx';
+import { type ComposerWorkspaceKind } from './ComposerSidebar.tsx';
 import './composer.css';
 interface ComposerPanelProps {
   run: ScanRun | null;
@@ -164,12 +163,12 @@ export function ComposerPanel({
   const empty = messages.length === 0;
   return (
     <div className="composer-layout">
-      <section className="card composer-main">
+      <section className="composer-main">
         <div className="composer-scroll">
           <div className="composer-column">
             {empty && (
               <div className="composer-hero">
-                <div className="rs-medallion"><ShieldCheck size={22} /></div>
+                <img src="/logo.svg" alt="Gateloom" width={46} height={46} className="composer-hero-logo" />
                 <h2>What should GateLoom inspect?</h2>
                 <p>Ask in plain language or type / for commands. Every action executes against the deterministic scanner, cross-file graph, and audit verifier.</p>
                 <div className="composer-chips">
@@ -210,16 +209,6 @@ export function ComposerPanel({
           onInsertText={(text) => setInput((v) => (v.endsWith(text) ? v : v + text))}
         />
       </section>
-      <ComposerSidebar
-        run={run}
-        history={history}
-        wsKind={wsKind}
-        onWsKindChange={setWsKind}
-        wsValue={wsValue}
-        onWsValueChange={setWsValue}
-        log={log}
-        onOpenScan={onOpenScan}
-      />
     </div>
   );
 }

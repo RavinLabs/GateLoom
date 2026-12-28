@@ -33,11 +33,20 @@ button { font: inherit; }
 .layout { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
 .main { padding: 20px 24px 64px; max-width: 1160px; width: 100%; margin: 0 auto; min-width: 0; }
 
-/* Sidebar */
+/* Sidebar: matching rounded-square docked pane */
 .sidebar {
-  background: var(--panel); border-right: 1px solid var(--border);
-  padding: 16px 10px; display: flex; flex-direction: column; gap: 16px;
-  position: sticky; top: 0; height: 100vh;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 16px 10px 12px;
+  margin: 10px 0 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: 10px;
+  height: calc(100vh - 20px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
 }
 .brand { display: flex; align-items: center; gap: 9px; padding: 2px 8px; }
 .brand-logo { display: block; border-radius: 7px; flex-shrink: 0; }

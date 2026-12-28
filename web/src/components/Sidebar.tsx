@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   BarChart3,
-  Blocks,
   FileSearch,
   GitBranch,
   ListChecks,
@@ -30,7 +29,6 @@ const NAV: Array<{ view: AppView; label: string; icon: typeof BarChart3 }> = [
   { view: 'graph', label: 'Blast-Radius Graph', icon: GitBranch },
   { view: 'diff', label: 'Verified Diff', icon: ListChecks },
   { view: 'audit', label: 'Audit Trail', icon: ScrollText },
-  { view: 'integrations', label: 'Integrations', icon: Blocks },
 ];
 
 function GitHubIcon({ size = 16 }: { size?: number }) {
@@ -95,7 +93,7 @@ export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName }: Side
       <div className="sidebar-label">Workspace</div>
       <nav className="sidebar-nav">
         {NAV.map(({ view: v, label, icon: Icon }) => {
-          const disabled = !hasRun && v !== 'overview' && v !== 'composer' && v !== 'integrations';
+          const disabled = !hasRun && v !== 'overview' && v !== 'composer';
           return (
             <button
               key={v}

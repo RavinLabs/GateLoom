@@ -230,6 +230,33 @@ export async function fetchGhStatus(): Promise<{ available: boolean; authenticat
   return res.json();
 }
 
+export interface WorkspaceTreeNode {
+  name: string;
+  relPath: string;
+  kind: 'dir' | 'file';
+  size?: number;
+  children?: WorkspaceTreeNode[];
+}
+
+export async function fetchWorkspaceStatus(): Promise<{ localEnabled: boolean; defaultRoot?: string }> {
+  const res = await fetch('/api/workspace/status');
+  return res.json();
+}
+
+export async function fetchWorkspaceTree(root: string, depth = 3): Promise<{ root: string; truncated: boolean; entries: number; tree: WorkspaceTreeNode[] }> {
+  const res = await fetch(`/api/workspace/tree?root=${encodeURIComponent(root)}&depth=${depth}`);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data;
+}
+
+export async function fetchWorkspaceFile(root: string, relPath: string): Promise<{ root: string; path: string; size: number; lines: number; content: string }> {
+  const res = await fetch(`/api/workspace/file?root=${encodeURIComponent(root)}&path=${encodeURIComponent(relPath)}`);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data;
+}
+
 export interface GhRepoSummary {
   fullName: string;
   url: string;

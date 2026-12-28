@@ -1,18 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ChevronDown,
+  ChevronRight,
   FileCode2,
   FileText,
+  Folder,
+  FolderOpen,
   FolderTree,
   Info,
   LayoutGrid,
   Maximize2,
   Minimize2,
   Plus,
+  Search,
   ShieldCheck,
-  SquareTerminal,
   X,
 } from 'lucide-react';
-import type { ScanRun } from '../api.ts';
+import {
+  fetchWorkspaceFile,
+  fetchWorkspaceStatus,
+  fetchWorkspaceTree,
+  type ScanRun,
+  type WorkspaceTreeNode,
+} from '../api.ts';
 import type { AppView } from './Sidebar.tsx';
 import {
   findingCountByFile,
@@ -23,7 +33,6 @@ import {
 } from '../rightSidebarUtils.ts';
 import { RsStartPage } from './RsStartPage.tsx';
 import './rightSidebar.css';
-
 
 interface RightSidebarProps {
   run: ScanRun | null;
@@ -42,9 +51,84 @@ const RAIL: Array<{ tab: RsTab; label: string; icon: typeof FolderTree }> = [
   { tab: 'start', label: 'Start', icon: LayoutGrid },
   { tab: 'files', label: 'Files', icon: FolderTree },
   { tab: 'preview', label: 'Preview', icon: FileText },
-  { tab: 'terminal', label: 'Terminal', icon: SquareTerminal },
   { tab: 'details', label: 'Details', icon: Info },
 ];
+
+function TreeRows({
+  nodes,
+  depth,
+  query,
+  expanded,
+  onToggle,
+  activeRel,
+  counts,
+  onOpenFile,
+}: {
+  nodes: WorkspaceTreeNode[];
+  depth: number;
+  query: string;
+  expanded: Set<string>;
+  onToggle: (relPath: string) => void;
+  activeRel: string | null;
+  counts: Map<string, number>;
+  onOpenFile: (relPath: string) => void;
+}) {
+  const q = query.trim().toLowerCase();
+  return (
+    <>
+      {nodes.map((node) => {
+        if (node.kind === 'dir') {
+          const isOpen = q.length > 0 || expanded.has(node.relPath);
+          const children = node.children ?? [];
+          if (q.length > 0) {
+            const hasMatch = JSON.stringify(children).toLowerCase().includes(q) || node.name.toLowerCase().includes(q);
+            if (!hasMatch) return null;
+          }
+          return (
+            <div key={node.relPath}>
+              <button
+                className="rs-file-row rs-dir-row"
+                style={{ paddingLeft: 6 + depth * 12 }}
+                onClick={() => onToggle(node.relPath)}
+              >
+                {isOpen ? <ChevronDown size={13} className="muted" /> : <ChevronRight size={13} className="muted" />}
+                {isOpen ? <FolderOpen size={13} style={{ color: '#fbbf24' }} /> : <Folder size={13} style={{ color: '#fbbf24' }} />}
+                <span>{node.name}</span>
+              </button>
+              {isOpen && (
+                <TreeRows
+                  nodes={children}
+                  depth={depth + 1}
+                  query={query}
+                  expanded={expanded}
+                  onToggle={onToggle}
+                  activeRel={activeRel}
+                  counts={counts}
+                  onOpenFile={onOpenFile}
+                />
+              )}
+            </div>
+          );
+        }
+        if (q.length > 0 && !node.relPath.toLowerCase().includes(q)) return null;
+        return (
+          <button
+            key={node.relPath}
+            className={`rs-file-row ${node.relPath === activeRel ? 'rs-file-active' : ''}`}
+            style={{ paddingLeft: 20 + depth * 12 }}
+            onClick={() => onOpenFile(node.relPath)}
+          >
+            <FileCode2 size={13} className="muted" />
+            <span>{node.name}</span>
+            {(counts.get(node.relPath) ?? 0) > 0 && (
+              <span className="badge badge-red rs-file-count">{counts.get(node.relPath)}</span>
+            )}
+          </button>
+        );
+      })}
+    </>
+  );
+}
 
 export function RightSidebar({
   run,
@@ -60,7 +144,24 @@ export function RightSidebar({
 }: RightSidebarProps) {
   const [openTabs, setOpenTabs] = useState<RsTab[]>(['start']);
   const [activeTab, setActiveTab] = useState<RsTab>('start');
+  const [localEnabled, setLocalEnabled] = useState(false);
+  const [wsRoot, setWsRoot] = useState('');
+  const [wsTree, setWsTree] = useState<WorkspaceTreeNode[] | null>(null);
+  const [wsError, setWsError] = useState<string | null>(null);
+  const [wsBusy, setWsBusy] = useState(false);
+  const [fileQuery, setFileQuery] = useState('');
+  const [expandedDirs, setExpandedDirs] = useState<Set<string>>(() => new Set(['server', 'web', 'docs', '.github']));
+  const [diskPreview, setDiskPreview] = useState<{ path: string; content: string } | null>(null);
   const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
+
+  useEffect(() => {
+    fetchWorkspaceStatus()
+      .then((s) => {
+        setLocalEnabled(s.localEnabled);
+        if (s.defaultRoot) setWsRoot((prev) => prev || s.defaultRoot || '');
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     function onPointerMove(e: PointerEvent) {
@@ -94,15 +195,20 @@ export function RightSidebar({
   const flaggedLines = useMemo(() => (run ? findingLinesByFile(run) : new Map<string, Set<number>>()), [run]);
 
   const activePath =
-    previewPath && run?.files.some((f) => f.path === previewPath) ? previewPath : (run?.files[0]?.path ?? null);
-  const activeFile = run?.files.find((f) => f.path === activePath) ?? null;
-  const activeLines = activeFile?.content?.split('\n') ?? [];
+    previewPath && run?.files.some((f) => f.path === previewPath)
+      ? previewPath
+      : (diskPreview?.path ?? run?.files[0]?.path ?? null);
+  const activeScannedFile = run?.files.find((f) => f.path === activePath) ?? null;
+  const activeContent = diskPreview && diskPreview.path === activePath ? diskPreview.content : (activeScannedFile?.content ?? null);
+  const activeLines = activeContent !== null ? activeContent.split('\n') : [];
   const activeFlagged = activePath ? flaggedLines.get(activePath) : undefined;
   const githubUrl = run && activePath ? githubFileUrl(run.sourceRef, activePath) : null;
 
-  // External preview requests (finding click) open/activate the Preview tab.
   useEffect(() => {
-    if (previewPath) openSurface('preview');
+    if (previewPath) {
+      setDiskPreview(null);
+      openSurface('preview');
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewPath]);
 
@@ -122,9 +228,48 @@ export function RightSidebar({
     });
   }
 
-  function openFile(path: string) {
+  function openScannedFile(path: string) {
+    setDiskPreview(null);
     onSelectFile(path);
     openSurface('preview');
+  }
+
+  async function loadFolder(e?: React.FormEvent) {
+    e?.preventDefault();
+    if (!wsRoot.trim()) return;
+    setWsBusy(true);
+    setWsError(null);
+    try {
+      const res = await fetchWorkspaceTree(wsRoot.trim(), 3);
+      setWsRoot(res.root);
+      setWsTree(res.tree);
+    } catch (err) {
+      setWsError(err instanceof Error ? err.message : 'Failed to load folder');
+      setWsTree(null);
+    } finally {
+      setWsBusy(false);
+    }
+  }
+
+  async function openDiskFile(relPath: string) {
+    setWsError(null);
+    try {
+      const res = await fetchWorkspaceFile(wsRoot.trim(), relPath);
+      setDiskPreview({ path: res.path, content: res.content });
+      onSelectFile(res.path);
+      openSurface('preview');
+    } catch (err) {
+      setWsError(err instanceof Error ? err.message : 'Failed to read file');
+    }
+  }
+
+  function toggleDir(relPath: string) {
+    setExpandedDirs((prev) => {
+      const next = new Set(prev);
+      if (next.has(relPath)) next.delete(relPath);
+      else next.add(relPath);
+      return next;
+    });
   }
 
   const rail = (
@@ -147,7 +292,6 @@ export function RightSidebar({
   );
 
   if (!open) return rail;
-
 
   return (
     <>
@@ -190,113 +334,159 @@ export function RightSidebar({
             </button>
           </div>
 
-        <div className="rs-body" key={activeTab}>
-          {activeTab === 'start' && <RsStartPage run={run} onOpenSurface={openSurface} onOpenView={onOpenView} />}
+          <div className="rs-body" key={activeTab}>
+            {activeTab === 'start' && <RsStartPage run={run} onOpenSurface={openSurface} onOpenView={onOpenView} />}
 
-          {activeTab !== 'start' && !run && (
-            <div className="rs-empty">
-              <div className="rs-medallion"><ShieldCheck size={22} /></div>
-              <p>No scan loaded yet.</p>
-              <button className="btn btn-primary" onClick={() => onOpenView('composer')}>
-                Open Composer to scan
-              </button>
-            </div>
-          )}
-
-          {run && activeTab === 'files' && (
-            <div>
-              {groups.map((g) => (
-                <div key={g.dir}>
-                  <div className="rs-group-label">{g.dir === '.' ? 'workspace root' : g.dir}</div>
-                  {g.files.map((f) => (
-                    <button
-                      key={f.path}
-                      className={`rs-file-row ${f.path === activePath ? 'rs-file-active' : ''}`}
-                      onClick={() => openFile(f.path)}
-                    >
-                      <FileCode2 size={14} className="muted" />
-                      <span>{f.path.split('/').pop()}</span>
-                      {(counts.get(f.path) ?? 0) > 0 && (
-                        <span className="badge badge-red rs-file-count">{counts.get(f.path)}</span>
-                      )}
+            {activeTab === 'files' && (
+              <div>
+                {localEnabled ? (
+                  <form className="rs-ws-form" onSubmit={(e) => void loadFolder(e)}>
+                    <input
+                      type="text"
+                      value={wsRoot}
+                      onChange={(e) => setWsRoot(e.target.value)}
+                      placeholder="/path/to/any/local/repo"
+                      aria-label="Local workspace folder path"
+                    />
+                    <button className="btn btn-primary" type="submit" disabled={wsBusy}>
+                      {wsBusy ? '…' : 'Open'}
                     </button>
-                  ))}
-                </div>
-              ))}
-            </div>
-          )}
+                  </form>
+                ) : (
+                  <p className="muted" style={{ marginBottom: 8, fontSize: 11 }}>
+                    Local folder browsing requires <code>GATELOOM_ALLOW_LOCAL_PATHS=1</code>. Showing scanned repo files.
+                  </p>
+                )}
 
-          {run && activeTab === 'preview' && (
-            <div>
-              <div className="section-head">
-                <code style={{ fontSize: 12 }}>{activePath ?? '—'}</code>
-                {githubUrl && (
-                  <a className="btn btn-ghost" href={githubUrl} target="_blank" rel="noreferrer">
-                    Open on GitHub
-                  </a>
+                <div className="rs-search-box">
+                  <Search size={12} />
+                  <input
+                    type="text"
+                    value={fileQuery}
+                    onChange={(e) => setFileQuery(e.target.value)}
+                    placeholder="Filter files…"
+                    aria-label="Filter files"
+                  />
+                </div>
+
+                {wsError && <div className="error-box" style={{ marginBottom: 8, fontSize: 11 }}>{wsError}</div>}
+
+                {wsTree ? (
+                  <div className="rs-tree">
+                    <div className="rs-group-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>local folder</span>
+                      <button className="rs-clear-ws" onClick={() => setWsTree(null)}>use scan</button>
+                    </div>
+                    <TreeRows
+                      nodes={wsTree}
+                      depth={0}
+                      query={fileQuery}
+                      expanded={expandedDirs}
+                      onToggle={toggleDir}
+                      activeRel={activePath}
+                      counts={counts}
+                      onOpenFile={(rel) => void openDiskFile(rel)}
+                    />
+                  </div>
+                ) : !run ? (
+                  <div className="rs-empty">
+                    <div className="rs-medallion"><ShieldCheck size={22} /></div>
+                    <p>Open a local folder above or run a scan.</p>
+                    <button className="btn btn-primary" onClick={() => onOpenView('composer')}>
+                      Open Composer to scan
+                    </button>
+                  </div>
+                ) : (
+                  <div>
+                    {groups.map((g) => {
+                      const matched = g.files.filter(
+                        (f) => !fileQuery.trim() || f.path.toLowerCase().includes(fileQuery.trim().toLowerCase())
+                      );
+                      if (matched.length === 0) return null;
+                      return (
+                        <div key={g.dir}>
+                          <div className="rs-group-label">{g.dir === '.' ? 'workspace root' : g.dir}</div>
+                          {matched.map((f) => (
+                            <button
+                              key={f.path}
+                              className={`rs-file-row ${f.path === activePath ? 'rs-file-active' : ''}`}
+                              onClick={() => openScannedFile(f.path)}
+                            >
+                              <FileCode2 size={14} className="muted" />
+                              <span>{f.path.split('/').pop()}</span>
+                              {(counts.get(f.path) ?? 0) > 0 && (
+                                <span className="badge badge-red rs-file-count">{counts.get(f.path)}</span>
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
-              {activeFile ? (
-                <div className="rs-preview" role="region" aria-label={`Preview of ${activePath}`}>
-                  {activeLines.map((line, i) => {
-                    const lineNo = i + 1;
-                    const flagged = activeFlagged?.has(lineNo);
-                    return (
-                      <div key={i} className={`rs-preview-line ${flagged ? 'rs-line-flagged' : ''}`}>
-                        <span className="rs-preview-lineno">{lineNo}</span>
-                        <span className="rs-preview-text">{line || ' '}</span>
-                      </div>
-                    );
-                  })}
+            )}
+
+            {activeTab === 'preview' && (
+              <div>
+                <div className="section-head">
+                  <code style={{ fontSize: 12 }}>{activePath ?? '—'}</code>
+                  {githubUrl && (
+                    <a className="btn btn-ghost" href={githubUrl} target="_blank" rel="noreferrer">
+                      Open on GitHub
+                    </a>
+                  )}
+                </div>
+                {activeContent !== null ? (
+                  <div className="rs-preview" role="region" aria-label={`Preview of ${activePath}`}>
+                    {activeLines.map((line, i) => {
+                      const lineNo = i + 1;
+                      const flagged = activeFlagged?.has(lineNo);
+                      return (
+                        <div key={i} className={`rs-preview-line ${flagged ? 'rs-line-flagged' : ''}`}>
+                          <span className="rs-preview-lineno">{lineNo}</span>
+                          <span className="rs-preview-text">{line || ' '}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="muted">Select a file in the Files tab.</p>
+                )}
+                {activeFlagged && activeFlagged.size > 0 && (
+                  <p className="muted" style={{ marginTop: 8 }}>
+                    Highlighted lines have findings ({[...activeFlagged].join(', ')}).
+                  </p>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'details' && (
+              !run ? (
+                <div className="rs-empty">
+                  <div className="rs-medallion"><ShieldCheck size={22} /></div>
+                  <p>No scan loaded yet.</p>
                 </div>
               ) : (
-                <p className="muted">Select a file in the Files tab.</p>
-              )}
-              {activeFlagged && activeFlagged.size > 0 && (
-                <p className="muted" style={{ marginTop: 8 }}>
-                  Highlighted lines have findings ({[...activeFlagged].join(', ')}).
-                </p>
-              )}
-            </div>
-          )}
-
-          {run && activeTab === 'terminal' && (
-            <div>
-              <div className="rs-terminal" role="log" aria-label="Scan activity terminal">
-                <div><span className="tl-stage">$</span> gateloom scan {run.sourceRef}</div>
-                {run.auditTrail.map((ev) => (
-                  <div key={ev.seq}>
-                    <span className="tl-stage">#{ev.seq} {ev.stage}</span> {ev.message}
-                  </div>
-                ))}
-                <div><span className="tl-stage">$</span> exit: scan completed, audit chain {run.auditChainValid ? 'VALID' : 'BROKEN'}</div>
-              </div>
-              <p className="muted" style={{ marginTop: 8 }}>
-                Activity log of the current scan. For a live shell use the CLI:{' '}
-                <code>cd server && npm run gate -- scan &lt;path|url&gt;</code>
-              </p>
-            </div>
-          )}
-
-          {run && activeTab === 'details' && (
-            <div className="rs-details">
-              <p><strong>Source</strong><br /><code>{run.sourceRef}</code></p>
-              <p><strong>Scan id</strong><br /><code>{run.id}</code></p>
-              <p><strong>Mode</strong><br />{run.llmMode} · {run.summary.totalFiles} file(s) · {run.summary.totalFindings} finding(s)</p>
-              <p><strong>Agents</strong><br />{run.agents.length} executed (see Overview swarm panel)</p>
-              {githubUrl && (
-                <p>
-                  <a className="btn btn-ghost" href={githubUrl} target="_blank" rel="noreferrer">
-                    Open {activePath} on GitHub
-                  </a>
-                </p>
-              )}
-              <p className="kicker" style={{ marginTop: 12 }}>Summary JSON</p>
-              <pre className="rs-json">{JSON.stringify(run.summary, null, 2)}</pre>
-            </div>
-          )}
-        </div>
-      </aside>
+                <div className="rs-details">
+                  <p><strong>Source</strong><br /><code>{run.sourceRef}</code></p>
+                  <p><strong>Scan id</strong><br /><code>{run.id}</code></p>
+                  <p><strong>Mode</strong><br />{run.llmMode} · {run.summary.totalFiles} file(s) · {run.summary.totalFindings} finding(s)</p>
+                  <p><strong>Agents</strong><br />{run.agents.length} executed (see Trajectory in bottom dock)</p>
+                  {githubUrl && (
+                    <p>
+                      <a className="btn btn-ghost" href={githubUrl} target="_blank" rel="noreferrer">
+                        Open {activePath} on GitHub
+                      </a>
+                    </p>
+                  )}
+                  <p className="kicker" style={{ marginTop: 12 }}>Summary JSON</p>
+                  <pre className="rs-json">{JSON.stringify(run.summary, null, 2)}</pre>
+                </div>
+              )
+            )}
+          </div>
+        </aside>
       </div>
       {rail}
     </>
