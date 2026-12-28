@@ -238,9 +238,36 @@ export interface WorkspaceTreeNode {
   children?: WorkspaceTreeNode[];
 }
 
-export async function fetchWorkspaceStatus(): Promise<{ localEnabled: boolean; defaultRoot?: string }> {
+export interface SavedWorkspace {
+  id: string;
+  title: string;
+  path: string;
+  addedAt: string;
+  lastOpenedAt: string;
+  available: boolean;
+}
+
+export async function fetchWorkspaceStatus(): Promise<{ localEnabled: boolean; defaultRoot?: string; projects?: SavedWorkspace[] }> {
   const res = await fetch('/api/workspace/status');
   return res.json();
+}
+
+export async function addWorkspaceProject(folderPath: string, title?: string): Promise<{ project: SavedWorkspace; projects: SavedWorkspace[] }> {
+  const res = await fetch('/api/workspace/projects', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: folderPath, title }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data;
+}
+
+export async function removeWorkspaceProject(id: string): Promise<SavedWorkspace[]> {
+  const res = await fetch(`/api/workspace/projects/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data.projects as SavedWorkspace[];
 }
 
 export async function fetchWorkspaceTree(root: string, depth = 3): Promise<{ root: string; truncated: boolean; entries: number; tree: WorkspaceTreeNode[] }> {

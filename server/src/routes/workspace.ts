@@ -1,6 +1,9 @@
 import type { Express } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
+import { WorkspaceRegistry } from '../workspaceRegistry.js';
+
+const workspaceRegistry = new WorkspaceRegistry();
 
 const IGNORED_DIRS = new Set([
   'node_modules',
@@ -93,7 +96,46 @@ export function registerWorkspaceRoutes(app: Express): void {
     res.json({
       localEnabled: isLocalAllowed(),
       defaultRoot: isLocalAllowed() ? path.resolve(process.cwd(), '..') : undefined,
+      projects: isLocalAllowed() ? workspaceRegistry.list() : [],
     });
+  });
+
+  app.get('/api/workspace/projects', (_req, res) => {
+    if (!isLocalAllowed()) {
+      res.status(403).json({ error: 'Local workspaces disabled. Start with GATELOOM_ALLOW_LOCAL_PATHS=1.' });
+      return;
+    }
+    res.json({ projects: workspaceRegistry.list() });
+  });
+
+  app.post('/api/workspace/projects', (req, res) => {
+    if (!isLocalAllowed()) {
+      res.status(403).json({ error: 'Local workspaces disabled. Start with GATELOOM_ALLOW_LOCAL_PATHS=1.' });
+      return;
+    }
+    try {
+      const body = (req.body ?? {}) as { path?: unknown; title?: unknown };
+      const project = workspaceRegistry.add(
+        String(body.path ?? ''),
+        typeof body.title === 'string' ? body.title : undefined
+      );
+      res.status(201).json({ project, projects: workspaceRegistry.list() });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid workspace path' });
+    }
+  });
+
+  app.delete('/api/workspace/projects/:id', (req, res) => {
+    if (!isLocalAllowed()) {
+      res.status(403).json({ error: 'Local workspaces disabled.' });
+      return;
+    }
+    const removed = workspaceRegistry.remove(req.params.id);
+    if (!removed) {
+      res.status(404).json({ error: 'Workspace not found' });
+      return;
+    }
+    res.json({ ok: true, projects: workspaceRegistry.list() });
   });
 
   app.get('/api/workspace/tree', (req, res) => {

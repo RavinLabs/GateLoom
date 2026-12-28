@@ -18,9 +18,12 @@ import {
   X,
 } from 'lucide-react';
 import {
+  addWorkspaceProject,
   fetchWorkspaceFile,
   fetchWorkspaceStatus,
   fetchWorkspaceTree,
+  removeWorkspaceProject,
+  type SavedWorkspace,
   type ScanRun,
   type WorkspaceTreeNode,
 } from '../api.ts';
@@ -156,6 +159,7 @@ export function RightSidebar({
   const [openTabs, setOpenTabs] = useState<RsTab[]>(['start']);
   const [activeTab, setActiveTab] = useState<RsTab>('start');
   const [localEnabled, setLocalEnabled] = useState(false);
+  const [savedProjects, setSavedProjects] = useState<SavedWorkspace[]>([]);
   const [wsRoot, setWsRoot] = useState('');
   const [wsTree, setWsTree] = useState<WorkspaceTreeNode[] | null>(null);
   const [wsError, setWsError] = useState<string | null>(null);
@@ -170,6 +174,7 @@ export function RightSidebar({
       .then((s) => {
         setLocalEnabled(s.localEnabled);
         if (s.defaultRoot) setWsRoot((prev) => prev || s.defaultRoot || '');
+        if (s.projects) setSavedProjects(s.projects);
       })
       .catch(() => { });
   }, []);
@@ -253,20 +258,33 @@ export function RightSidebar({
     openSurface('preview');
   }
 
-  async function loadFolder(e?: React.FormEvent) {
+  async function loadFolder(e?: React.FormEvent, explicitPath?: string) {
     e?.preventDefault();
-    if (!wsRoot.trim()) return;
+    const target = (explicitPath ?? wsRoot).trim();
+    if (!target) return;
     setWsBusy(true);
     setWsError(null);
     try {
-      const res = await fetchWorkspaceTree(wsRoot.trim(), 3);
+      const res = await fetchWorkspaceTree(target, 3);
       setWsRoot(res.root);
       setWsTree(res.tree);
+      addWorkspaceProject(res.root)
+        .then((saved) => setSavedProjects(saved.projects))
+        .catch(() => { });
     } catch (err) {
       setWsError(err instanceof Error ? err.message : 'Failed to load folder');
       setWsTree(null);
     } finally {
       setWsBusy(false);
+    }
+  }
+
+  async function removeSaved(id: string) {
+    try {
+      const next = await removeWorkspaceProject(id);
+      setSavedProjects(next);
+    } catch {
+      // ignore
     }
   }
 
@@ -363,18 +381,49 @@ export function RightSidebar({
             {activeTab === 'files' && (
               <div>
                 {localEnabled ? (
-                  <form className="rs-ws-form" onSubmit={(e) => void loadFolder(e)}>
-                    <input
-                      type="text"
-                      value={wsRoot}
-                      onChange={(e) => setWsRoot(e.target.value)}
-                      placeholder="/path/to/any/local/repo"
-                      aria-label="Local workspace folder path"
-                    />
-                    <button className="btn btn-primary" type="submit" disabled={wsBusy}>
-                      {wsBusy ? '…' : 'Open'}
-                    </button>
-                  </form>
+                  <>
+                    <form className="rs-ws-form" onSubmit={(e) => void loadFolder(e)}>
+                      <input
+                        type="text"
+                        value={wsRoot}
+                        onChange={(e) => setWsRoot(e.target.value)}
+                        placeholder="/path/to/any/local/repo"
+                        aria-label="Local workspace folder path"
+                      />
+                      <button className="btn btn-primary" type="submit" disabled={wsBusy}>
+                        {wsBusy ? '…' : 'Open'}
+                      </button>
+                    </form>
+                    {savedProjects.length > 0 && (
+                      <div className="rs-saved-list" aria-label="Saved workspaces">
+                        {savedProjects.map((proj) => (
+                          <span
+                            key={proj.id}
+                            className={`rs-saved-pill ${proj.path === wsRoot && wsTree ? 'rs-saved-pill-active' : ''} ${!proj.available ? 'rs-saved-pill-missing' : ''}`}
+                          >
+                            <button
+                              type="button"
+                              className="rs-saved-open"
+                              title={proj.available ? proj.path : `Missing on disk: ${proj.path}`}
+                              disabled={!proj.available}
+                              onClick={() => void loadFolder(undefined, proj.path)}
+                            >
+                              <Folder size={11} /> {proj.title}
+                            </button>
+                            <button
+                              type="button"
+                              className="rs-saved-rm"
+                              title="Remove from saved list (files stay untouched)"
+                              aria-label={`Remove ${proj.title}`}
+                              onClick={() => void removeSaved(proj.id)}
+                            >
+                              <X size={10} />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <p className="muted" style={{ marginBottom: 8, fontSize: 11 }}>
                     Local folder browsing requires <code>GATELOOM_ALLOW_LOCAL_PATHS=1</code>. Showing scanned repo files.
