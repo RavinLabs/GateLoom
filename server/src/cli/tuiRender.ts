@@ -196,7 +196,7 @@ function renderPromptCard(state: TuiFrameState, cardW: number, t: Theme): string
       : ` ${t.text}${before}${t.rev}${at}${t.reset}${t.text}${after}${t.reset}`;
 
   const metaLeft = ` ${t.accent}Scan${t.reset}  ${t.text}${modelText}${t.reset}  ${t.faint}· ${state.effort}${t.reset}`;
-  const metaRight = `${t.faint}tab effort  ctrl+m models${t.reset} `;
+  const metaRight = `${t.faint}tab effort  ctrl+p models${t.reset} `;
   const metaGap = Math.max(1, innerW - visLen(metaLeft) - visLen(metaRight));
   const metaRow = sliceVis(`${metaLeft}${' '.repeat(metaGap)}${metaRight}`, innerW);
 

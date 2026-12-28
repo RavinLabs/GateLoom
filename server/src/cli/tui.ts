@@ -22,6 +22,9 @@ export interface ChatTuiOptions {
   store: RunStore;
   initialRun?: ScanRun;
   homeDir?: string;
+  /** Injectable streams for in-process tests (defaults to process stdio). */
+  stdin?: NodeJS.ReadStream;
+  stdout?: NodeJS.WriteStream;
 }
 /**
  * Full-screen chat TUI for GateLoom (same engine as the web Composer).
@@ -30,7 +33,9 @@ export interface ChatTuiOptions {
  * portable Node — no shell-specific scripts involved.
  */
 export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
-  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+  const inputStream = opts.stdin ?? process.stdin;
+  const output = opts.stdout ?? process.stdout;
+  if (!inputStream.isTTY || !output.isTTY) {
     throw new Error(
       'TUI requires an interactive terminal. Open VS Code integrated terminal, Windows Terminal, or bash and run `gateloom --tui` there.'
     );
@@ -126,9 +131,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
   let settingsSel = 0;
   let settingsEditing = false;
   let editBuffer = '';
-  const color = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
-  const inputStream = process.stdin;
-  const output = process.stdout;
+  const color = Boolean(output.isTTY) && !process.env.NO_COLOR;
   const persist = () => {
     session = { ...session, title: sessionTitle(messages), messages };
     saveTuiSession(session, opts.homeDir);
@@ -373,11 +376,11 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
     return true;
   }
   const restore = () => {
-    if (inputStream.isTTY) inputStream.setRawMode(false);
+    if (inputStream.isTTY && typeof inputStream.setRawMode === 'function') inputStream.setRawMode(false);
     output.write('\x1b[?1006l\x1b[?1000l\x1b[?25h\x1b[?1049l');
   };
   output.write('\x1b[?1049h\x1b[?25l\x1b[?1000h\x1b[?1006h');
-  inputStream.setRawMode(true);
+  if (typeof inputStream.setRawMode === 'function') inputStream.setRawMode(true);
   inputStream.resume();
   // Filter SGR mouse escape sequences out BEFORE readline parses keypresses,
   // so sequences like \x1b[<0;28;1M never leak as "0;28;1M" text into the prompt.
@@ -490,11 +493,11 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           draw();
           return;
         }
-        if (key.ctrl && key.name === 'm') {
+        if (key.ctrl && (key.name === 'm' || key.name === 'p')) {
           void openModelPicker();
           return;
         }
-        if (key.ctrl && key.name === ',') {
+        if ((key.ctrl && key.name === ',') || key.sequence === '\x1c') {
           settingsOpen = true;
           settingsSel = 0;
           draw();

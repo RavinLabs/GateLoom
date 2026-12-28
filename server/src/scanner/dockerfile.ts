@@ -15,6 +15,9 @@ export function scanDockerfile(filePath: string, content: string): ScanFileResul
     const fromMatch = trimmed.match(/^FROM\s+(?:--[^\s]+\s+)?([^\s]+)/i);
     if (fromMatch) {
       hasFrom = true;
+      // New build stage: USER from a previous stage does not carry over.
+      hasUser = false;
+      lastUserValue = '';
       const image = fromMatch[1];
       const isPinnedDigest = image.includes('@sha256:');
       const isLatest = image.endsWith(':latest');
