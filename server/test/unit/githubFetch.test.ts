@@ -96,6 +96,21 @@ test('validateGitHubToken + listUserRepos: success mapping and 401/empty errors'
   }
 });
 
+test('ghFetchJson maps malformed JSON bodies to GitHubApiError with status preserved', async () => {
+  const restore = stubFetch(() => new Response('this is not json', { status: 200 }));
+  try {
+    const { listPullRequests } = await import('../../src/githubOpsApi.js');
+    await assert.rejects(listPullRequests('tok', 'o/r'), (err: unknown) => {
+      assert.ok(err instanceof GitHubApiError);
+      assert.equal((err as GitHubApiError).status, 200);
+      assert.match((err as Error).message, /Invalid JSON/);
+      return true;
+    });
+  } finally {
+    restore();
+  }
+});
+
 test('ghCli with PATH emptied: status unavailable, login start refuses, token null, repos error shape', async () => {
   const prevPath = process.env.PATH;
   process.env.PATH = '';

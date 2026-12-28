@@ -54,7 +54,12 @@ async function ghFetchJson<T>(url: string, token: string, init?: RequestInit): P
   if (!res.ok) throw new GitHubApiError(`GitHub API error: HTTP ${res.status}`, res.status);
   if (res.status === 204) return {} as T;
   const text = await res.text();
-  return (text ? JSON.parse(text) : {}) as T;
+  if (!text) return {} as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new GitHubApiError(`Invalid JSON from GitHub API (HTTP ${res.status}).`, res.status);
+  }
 }
 export async function listPullRequests(
   token: string,
