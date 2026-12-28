@@ -9,6 +9,7 @@ import { liveClientCount, subscribeEvents } from './events.js';
 import { fetchGitHubConfigs } from './github.js';
 import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.js';
 import { runComposerAgentLoop } from './composer/agentLoop.js';
+import { resolvePermission, type PermissionDecision } from './composer/permissions.js';
 import { executeComposerMessage } from './composer/service.js';
 import { getGhToken } from './ghCli.js';
 import { registerIntegrationRoutes } from './routes/integrations.js';
@@ -122,6 +123,21 @@ app.delete('/api/scans/:id', (req, res) => {
 });
 registerIntegrationRoutes(app);
 registerWorkspaceRoutes(app);
+app.post('/api/composer/permission', (req, res) => {
+  const body = (req.body ?? {}) as { id?: unknown; decision?: unknown };
+  const id = typeof body.id === 'string' ? body.id.trim() : '';
+  const decision = body.decision;
+  if (!id || (decision !== 'allow' && decision !== 'always' && decision !== 'deny')) {
+    res.status(400).json({ error: 'Provide id and decision ("allow" | "always" | "deny").' });
+    return;
+  }
+  const ok = resolvePermission(id, decision as PermissionDecision);
+  if (!ok) {
+    res.status(404).json({ error: 'Permission request not found or already resolved.' });
+    return;
+  }
+  res.json({ ok: true, id, decision });
+});
 app.post('/api/composer/stream', async (req, res) => {
   const body = (req.body ?? {}) as {
     message?: unknown;
@@ -151,11 +167,12 @@ app.post('/api/composer/stream', async (req, res) => {
   const githubToken = typeof body.githubToken === 'string' && body.githubToken ? body.githubToken : undefined;
   const localPathsAllowed = process.env.GATELOOM_ALLOW_LOCAL_PATHS === '1';
   const history = Array.isArray(body.history)
-    ? body.history
-        .filter((h): h is { role: 'user' | 'assistant'; content: string } =>
-          Boolean(h) && ((h as { role?: string }).role === 'user' || (h as { role?: string }).role === 'assistant') && typeof (h as { content?: unknown }).content === 'string'
-        )
-        .slice(-16)
+    ? body.history.filter(
+        (h): h is { role: 'user' | 'assistant'; content: string } =>
+          Boolean(h) &&
+          ((h as { role?: string }).role === 'user' || (h as { role?: string }).role === 'assistant') &&
+          typeof (h as { content?: unknown }).content === 'string'
+      )
     : [];
   try {
     if (cfg.mode === 'live_llm') {
@@ -166,6 +183,7 @@ app.post('/api/composer/stream', async (req, res) => {
         githubToken,
         localPathsAllowed,
         history,
+        requirePermissions: true,
         signal: controller.signal,
         onEvent: (ev) => sendEvent(ev.type, ev),
       });

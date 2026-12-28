@@ -1,6 +1,8 @@
 import readline from 'node:readline';
 import { PassThrough } from 'node:stream';
 import { sendChatMessage } from './tuiActions.js';
+import { runComposerAgentLoop } from '../composer/agentLoop.js';
+import { resolvePermission } from '../composer/permissions.js';
 import type { RunStore } from '../store.js';
 import type { ScanRun } from '../types.js';
 import { discoverModels } from '../llmDiscovery.js';
@@ -190,6 +192,8 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
   let sessionsList: TuiSessionSummary[] = [];
   let helpOpen = false;
   let cancelRequested = false;
+  let pendingPerm: { id: string; tool: string } | null = null;
+  let streamAbort: AbortController | null = null;
   let histIdx = -1;
   let histStash = '';
   let settingsSel = 0;
@@ -412,11 +416,60 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       return;
     }
 
+    const history = messages.map((m) => ({ role: m.role, content: m.text }));
     messages = [...messages, { role: 'user', text, ts: Date.now() }];
     persist();
     busy = true;
     draw();
     try {
+      const cfg = providerConfigFromCliSettings(settings);
+      if (cfg.mode === 'live_llm') {
+        const abort = new AbortController();
+        streamAbort = abort;
+        const streamIdx = messages.length;
+        let streamedText = '';
+        let activeTool = '';
+        messages = [...messages, { role: 'assistant', text: '…', ts: Date.now() }];
+        draw();
+        const agent = await runComposerAgentLoop(text, {
+          store,
+          providerConfig: cfg,
+          sessionId: session.id,
+          localPathsAllowed: process.env.GATELOOM_ALLOW_LOCAL_PATHS === '1',
+          history,
+          requirePermissions: true,
+          signal: abort.signal,
+          onEvent: (ev) => {
+            if (ev.type === 'text') {
+              streamedText += ev.delta;
+            } else if (ev.type === 'tool_start') {
+              activeTool = `⚙ ${ev.name}…`;
+            } else if (ev.type === 'tool_done') {
+              activeTool = `✓ ${ev.call.name} (${ev.call.durationMs}ms)`;
+            } else if (ev.type === 'permission_request') {
+              pendingPerm = { id: ev.id, tool: ev.tool };
+              activeTool = `[Permission: ${ev.tool}] press y allow · a always · n deny`;
+            } else if (ev.type === 'scan') {
+              lastRun = ev.scan;
+            } else if (ev.type === 'compacted') {
+              activeTool = `(compacted ${ev.count} earlier turn(s))`;
+            }
+            const nextText = [activeTool, streamedText].filter(Boolean).join('\n') || '…';
+            messages = messages.map((m, idx) => (idx === streamIdx ? { ...m, text: nextText } : m));
+            draw();
+          },
+        });
+        streamAbort = null;
+        pendingPerm = null;
+        if (agent) {
+          const finalBody = cancelRequested ? 'Cancelled by user.' : agent.reply;
+          cancelRequested = false;
+          messages = messages.map((m, idx) => (idx === streamIdx ? { ...m, text: finalBody } : m));
+          if (agent.scan) lastRun = agent.scan;
+          return;
+        }
+        messages = messages.slice(0, streamIdx);
+      }
       const res = await sendChatMessage(text, { store, settings, sessionId: session.id });
       if (cancelRequested) {
         cancelRequested = false;
@@ -426,6 +479,8 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       }
       if (res.scan) lastRun = res.scan;
     } catch (err) {
+      streamAbort = null;
+      pendingPerm = null;
       messages = [
         ...messages,
         { role: 'assistant', text: `Error: ${err instanceof Error ? err.message : String(err)}`, ts: Date.now() },
@@ -592,9 +647,32 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       if (str && str.startsWith('\x1b[<')) return;
       if (key?.sequence && key.sequence.startsWith('\x1b[<')) return;
       void (async () => {
+        if (pendingPerm) {
+          const permId = pendingPerm.id;
+          if (key.name === 'y') {
+            pendingPerm = null;
+            resolvePermission(permId, 'allow');
+            draw();
+            return;
+          }
+          if (key.name === 'a') {
+            pendingPerm = null;
+            resolvePermission(permId, 'always');
+            draw();
+            return;
+          }
+          if (key.name === 'n' || key.name === 'escape') {
+            pendingPerm = null;
+            resolvePermission(permId, 'deny');
+            draw();
+            return;
+          }
+          return;
+        }
         if (key.ctrl && key.name === 'c') {
           if (busy && !cancelRequested) {
             cancelRequested = true;
+            streamAbort?.abort();
             messages = [...messages, { role: 'assistant', text: 'Cancelling… (press Ctrl+C again to quit)', ts: Date.now() }];
             persist();
             draw();

@@ -80,6 +80,20 @@ export interface ComposerStreamEvent {
   event: string;
   data: Record<string, unknown>;
 }
+export async function respondComposerPermission(
+  id: string,
+  decision: 'allow' | 'always' | 'deny'
+): Promise<void> {
+  const res = await fetch('/api/composer/permission', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, decision }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error ?? `HTTP ${res.status}`);
+  }
+}
 export async function streamComposer(
   message: string,
   opts: {

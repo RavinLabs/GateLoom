@@ -42,7 +42,8 @@ Exit codes: `0` ok · `1` high/critical open findings or runtime error · `2` us
 ## Interactive TUI Slash Commands
 - **Scanning & Results:** `/scan <url|path>`, `/findings`, `/chains`, `/audit`, `/explain <rule>`, `/export diff`, `/export audit`, `/history`
 - **Providers, Models & Settings:** `/provider` (31 providers), `/models` (live `/models` discovery), `/thinking <minimal|low|medium|high|xhigh|max>`, `/settings` (`Ctrl+,`)
-- **Sessions & System:** `/new` (`Ctrl+N` new tab), `/close` (`Ctrl+W` close tab), `/clear`, `/connect github`, `/doctor`, `/help`, `/exit`
+- **Sessions & System:** `/sessions` (browse, search, resume, `Ctrl+D` delete saved sessions), `/new` (`Ctrl+N` new tab), `/close` (`Ctrl+W` close tab or click **`×`**), `/clear`, `/connect github`, `/doctor`, `/help`, `/exit`
+- **Live Autonomous Agent Streaming:** When a live LLM provider is configured, non-slash prompts stream live tool calls, reasoning, and text deltas right inside the TUI with interactive permission prompts (`y` allow · `a` always · `n` deny).
 
 Zero-arg commands execute on the **first `Enter`**. `@file` autocompletes files from the active scan.
 

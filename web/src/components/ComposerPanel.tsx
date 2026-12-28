@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import {
   discoverLlmModels,
+  respondComposerPermission,
   streamComposer,
   type ScanListItem,
   type ScanRun,
 } from '../api.ts';
-import type { AgentUsage, ComposerToolCallRecord } from '../apiTypes.ts';
+import type { AgentUsage, ComposerPart, ComposerToolCallRecord, PendingPermission, PermissionDecision } from '../apiTypes.ts';
 import { computeContextStats, formatTokens } from '../contextStats.ts';
 import { buildLlmOverride, PROVIDER_PRESETS, type Effort, type GateLoomSettings } from '../settings.ts';
 import { slotModelForEffort } from '../modelCatalog.ts';
@@ -194,16 +195,25 @@ export function ComposerPanel({ initialWorkspace,
       effective = `${effective} ${target}`;
       appendLog(`$ workspace context applied: ${target}`);
     }
+    const appendTextPart = (parts: ComposerPart[] | undefined, type: 'reasoning' | 'text', delta: string): ComposerPart[] => {
+      const next = [...(parts ?? [])];
+      const last = next[next.length - 1];
+      if (last && last.type === type) {
+        next[next.length - 1] = { type, text: last.text + delta };
+      } else {
+        next.push({ type, text: delta });
+      }
+      return next;
+    };
     const history = messages
       .filter((m) => m.text && (m.role === 'user' || m.role === 'assistant'))
-      .slice(-16)
       .map((m) => ({ role: m.role, content: m.text }));
     const streamId = `${currentSessionId}-s${Date.now()}`;
     const controller = new AbortController();
     abortRef.current = controller;
     setMessages((m) => [
       ...m,
-      { id: streamId, sessionId: currentSessionId, ts: Date.now(), role: 'assistant', text: '', reasoning: '', toolCalls: [], streaming: true },
+      { id: streamId, sessionId: currentSessionId, ts: Date.now(), role: 'assistant', text: '', reasoning: '', toolCalls: [], parts: [], streaming: true },
     ]);
     setBusy(true);
     let finalReply = '';
@@ -224,12 +234,28 @@ export function ComposerPanel({ initialWorkspace,
           signal: controller.signal,
         },
         ({ event, data }) => {
-          if (event === 'reasoning' && typeof data.delta === 'string') {
-            finalReasoning += data.delta;
-            setMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, reasoning: (m.reasoning ?? '') + data.delta } : m)));
+          if (event === 'compacted' && typeof data.count === 'number') {
+            setMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, compactedCount: data.count as number } : m)));
+          } else if (event === 'reasoning' && typeof data.delta === 'string') {
+            const delta = data.delta;
+            finalReasoning += delta;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamId
+                  ? { ...m, reasoning: (m.reasoning ?? '') + delta, parts: appendTextPart(m.parts, 'reasoning', delta) }
+                  : m
+              )
+            );
           } else if (event === 'text' && typeof data.delta === 'string') {
-            finalReply += data.delta;
-            setMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, text: m.text + data.delta } : m)));
+            const delta = data.delta;
+            finalReply += delta;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamId
+                  ? { ...m, text: m.text + delta, parts: appendTextPart(m.parts, 'text', delta) }
+                  : m
+              )
+            );
           } else if (event === 'tool_start') {
             const call: ComposerToolCallRecord = {
               id: String(data.id ?? `tc-${Date.now()}`),
@@ -241,7 +267,37 @@ export function ComposerPanel({ initialWorkspace,
               summary: '',
             };
             appendLog(`$ tool → ${call.name}`, 'cmd');
-            setMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, toolCalls: [...(m.toolCalls ?? []), call] } : m)));
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamId
+                  ? {
+                      ...m,
+                      toolCalls: [...(m.toolCalls ?? []), call],
+                      parts: [...(m.parts ?? []), { type: 'tool', call, output: '' }],
+                    }
+                  : m
+              )
+            );
+          } else if (event === 'tool_output' && typeof data.id === 'string' && typeof data.chunk === 'string') {
+            const tid = data.id;
+            const chunk = data.chunk;
+            setMessages((prev) =>
+              prev.map((m) => {
+                if (m.id !== streamId) return m;
+                const parts = (m.parts ?? []).map((p) =>
+                  p.type === 'tool' && p.call.id === tid ? { ...p, output: (p.output ?? '') + chunk } : p
+                );
+                return { ...m, parts };
+              })
+            );
+          } else if (event === 'permission_request' && typeof data.id === 'string') {
+            const perm: PendingPermission = {
+              id: data.id,
+              tool: String(data.tool ?? 'tool'),
+              args: (data.args as Record<string, unknown>) ?? {},
+            };
+            appendLog(`$ permission requested: ${perm.tool}`, 'cmd');
+            setMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, pendingPermission: perm } : m)));
           } else if (event === 'tool_done' && data.call) {
             const done = data.call as ComposerToolCallRecord;
             appendLog(`$ tool ${done.ok ? '✓' : '✗'} ${done.name} (${done.durationMs}ms)`, done.ok ? 'ok' : 'err');
@@ -250,12 +306,14 @@ export function ComposerPanel({ initialWorkspace,
                 if (m.id !== streamId) return m;
                 const list = m.toolCalls ?? [];
                 const idx = done.id ? list.findIndex((c) => c.id === done.id) : -1;
-                if (idx >= 0) {
-                  const next = [...list];
-                  next[idx] = { ...done, running: false };
-                  return { ...m, toolCalls: next };
-                }
-                return { ...m, toolCalls: [...list, { ...done, running: false }] };
+                const nextCalls = idx >= 0 ? list.map((c, i) => (i === idx ? { ...done, running: false } : c)) : [...list, { ...done, running: false }];
+                const parts = m.parts ?? [];
+                const pIdx = done.id ? parts.findIndex((p) => p.type === 'tool' && p.call.id === done.id) : -1;
+                const nextParts =
+                  pIdx >= 0
+                    ? parts.map((p, i) => (i === pIdx && p.type === 'tool' ? { ...p, call: { ...done, running: false } } : p))
+                    : [...parts, { type: 'tool' as const, call: { ...done, running: false } }];
+                return { ...m, toolCalls: nextCalls, parts: nextParts };
               })
             );
           } else if (event === 'scan' && data.scan) {
@@ -389,7 +447,19 @@ export function ComposerPanel({ initialWorkspace,
               </div>
             )}
             {messages.map((m, i) => (
-              <ComposerMessage key={i} msg={m} copied={copiedIdx === i} onCopy={() => void copyMessage(i, m.text)} />
+              <ComposerMessage
+                key={i}
+                msg={m}
+                copied={copiedIdx === i}
+                onCopy={() => void copyMessage(i, m.text)}
+                onPermission={(permId, decision: PermissionDecision) => {
+                  setMessages((prev) =>
+                    prev.map((msg) => (msg.pendingPermission?.id === permId ? { ...msg, pendingPermission: null } : msg))
+                  );
+                  appendLog(`$ permission ${decision}: ${permId}`, decision === 'deny' ? 'err' : 'ok');
+                  void respondComposerPermission(permId, decision).catch(() => {});
+                }}
+              />
             ))}
             {busy && <div className="composer-msg composer-msg-system">Agents working…</div>}
             <div ref={endRef} />

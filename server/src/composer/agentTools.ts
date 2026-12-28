@@ -1,4 +1,4 @@
-import { exec } from 'node:child_process';
+import { exec, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -22,6 +22,8 @@ export interface AgentToolDeps {
   sessionId?: string;
   githubToken?: string;
   localPathsAllowed?: boolean;
+  signal?: AbortSignal;
+  onOutput?: (chunk: string) => void;
 }
 
 export const AGENT_TOOL_SCHEMAS = [
@@ -293,9 +295,47 @@ export async function execAgentTool(
       const command = String(args.command ?? '').trim();
       if (!command) throw new Error('Command is empty.');
       const cwd = typeof args.cwd === 'string' && args.cwd.trim() ? path.resolve(args.cwd.trim()) : process.cwd();
-      const { stdout, stderr } = await execAsync(command, { cwd, timeout: 30_000, maxBuffer: 512 * 1024 });
-      const combined = `${stdout}${stderr ? `\n[stderr]\n${stderr}` : ''}`.slice(0, MAX_CMD_OUT);
-      return { output: { cwd, exitCode: 0, output: combined }, summary: `Ran: ${command.slice(0, 60)}` };
+      const { exitCode, output } = await new Promise<{ exitCode: number; output: string }>((resolve, reject) => {
+        const child = spawn(command, { cwd, shell: true });
+        let combined = '';
+        let truncated = false;
+        const append = (chunk: Buffer | string, prefix = '') => {
+          const text = prefix + chunk.toString();
+          deps.onOutput?.(text);
+          if (combined.length < MAX_CMD_OUT) {
+            const room = MAX_CMD_OUT - combined.length;
+            combined += text.slice(0, room);
+            if (text.length > room) truncated = true;
+          } else {
+            truncated = true;
+          }
+        };
+        const timer = setTimeout(() => {
+          child.kill('SIGTERM');
+          append('\n[timeout after 30s]');
+        }, 30_000);
+        const onAbort = () => {
+          child.kill('SIGTERM');
+        };
+        deps.signal?.addEventListener('abort', onAbort, { once: true });
+        child.stdout?.on('data', (c: Buffer) => append(c));
+        child.stderr?.on('data', (c: Buffer) => append(c, ''));
+        child.on('error', (err) => {
+          clearTimeout(timer);
+          deps.signal?.removeEventListener('abort', onAbort);
+          reject(err);
+        });
+        child.on('close', (code) => {
+          clearTimeout(timer);
+          deps.signal?.removeEventListener('abort', onAbort);
+          if (truncated) combined += '\n[output truncated]';
+          resolve({ exitCode: code ?? 0, output: combined });
+        });
+      });
+      return {
+        output: { cwd, exitCode, output },
+        summary: `exit ${exitCode}: ${command.slice(0, 60)}`,
+      };
     }
     case 'git_status_diff': {
       assertLocalAllowed(deps);

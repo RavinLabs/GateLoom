@@ -135,6 +135,16 @@ export interface ComposerToolCallRecord {
   durationMs: number;
   summary: string;
 }
+export type PermissionDecision = 'allow' | 'always' | 'deny';
+export interface PendingPermission {
+  id: string;
+  tool: string;
+  args: Record<string, unknown>;
+}
+export type ComposerPart =
+  | { type: 'reasoning'; text: string }
+  | { type: 'text'; text: string }
+  | { type: 'tool'; call: ComposerToolCallRecord; output?: string };
 export interface AgentUsage {
   promptTokens: number;
   completionTokens: number;

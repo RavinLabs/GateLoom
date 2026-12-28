@@ -2,6 +2,8 @@ import type { ProviderConfig } from '../config.js';
 import type { RunStore } from '../store.js';
 import type { ScanRun } from '../types.js';
 import { AGENT_TOOL_SCHEMAS, execAgentTool } from './agentTools.js';
+import { compactHistory } from './compact.js';
+import { requestPermission, requiresPermission, type PermissionRequestEvent } from './permissions.js';
 
 export interface ComposerToolCallRecord {
   id?: string;
@@ -24,7 +26,10 @@ export type AgentStreamEvent =
   | { type: 'reasoning'; delta: string }
   | { type: 'text'; delta: string }
   | { type: 'tool_start'; id: string; name: string; args: Record<string, unknown> }
+  | { type: 'tool_output'; id: string; chunk: string }
   | { type: 'tool_done'; call: ComposerToolCallRecord }
+  | PermissionRequestEvent
+  | { type: 'compacted'; count: number }
   | { type: 'scan'; scan: ScanRun }
   | { type: 'usage'; usage: AgentUsage };
 
@@ -43,6 +48,7 @@ export interface AgentLoopDeps {
   githubToken?: string;
   localPathsAllowed?: boolean;
   history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  requirePermissions?: boolean;
   maxRounds?: number;
   signal?: AbortSignal;
   onEvent?: (ev: AgentStreamEvent) => void;
@@ -169,13 +175,13 @@ export async function runComposerAgentLoop(
   if (cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
   const emit = deps.onEvent ?? (() => {});
 
-  const prior: ChatMessage[] = (deps.history ?? []).slice(-16).map((m) => ({
-    role: m.role,
-    content: m.content,
-  }));
+  const compacted = compactHistory(deps.history ?? []);
+  if (compacted.compactedCount > 0) {
+    emit({ type: 'compacted', count: compacted.compactedCount });
+  }
   const messages: ChatMessage[] = [
     { role: 'system', content: SYSTEM_PROMPT },
-    ...prior,
+    ...compacted.messages,
     { role: 'user', content: userMessage },
   ];
 
@@ -286,9 +292,38 @@ export async function runComposerAgentLoop(
         continue;
       }
 
+      if (deps.requirePermissions && requiresPermission(tc.function.name)) {
+        const decision = await requestPermission({
+          sessionId: deps.sessionId ?? 'default',
+          tool: tc.function.name,
+          toolArgs: args,
+          signal: deps.signal,
+          onRequest: (ev) => emit(ev),
+        });
+        if (decision === 'deny') {
+          const deniedMsg = `Permission denied by user for tool ${tc.function.name}.`;
+          const record: ComposerToolCallRecord = {
+            id: tc.id,
+            name: tc.function.name,
+            args,
+            ok: false,
+            durationMs: Date.now() - started,
+            summary: deniedMsg,
+          };
+          toolCalls.push(record);
+          emit({ type: 'tool_done', call: record });
+          messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify({ error: deniedMsg }) });
+          continue;
+        }
+      }
+
       emit({ type: 'tool_start', id: tc.id, name: tc.function.name, args });
       try {
-        const result = await execAgentTool(tc.function.name, args, deps);
+        const result = await execAgentTool(tc.function.name, args, {
+          ...deps,
+          signal: deps.signal,
+          onOutput: (chunk) => emit({ type: 'tool_output', id: tc.id, chunk }),
+        });
         if (result.scan) {
           lastScan = result.scan;
           emit({ type: 'scan', scan: result.scan });
