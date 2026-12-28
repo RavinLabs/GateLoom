@@ -14,6 +14,13 @@ import { executeComposerMessage } from './composer/service.js';
 import { getGhToken } from './ghCli.js';
 import { registerIntegrationRoutes } from './routes/integrations.js';
 import { registerWorkspaceRoutes } from './routes/workspace.js';
+import {
+  createOriginGuardMiddleware,
+  createRateLimiterMiddleware,
+  createRequestIdMiddleware,
+  createStructuredLoggerMiddleware,
+  isAllowedOrigin,
+} from './middleware.js';
 import type { ProviderConfig } from './config.js';
 import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
 import { RunStore } from './store.js';
@@ -21,7 +28,17 @@ import type { ScannedFileInput } from './types.js';
 export const app = express();
 const store = new RunStore();
 const providerConfig = resolveProviderConfig();
-app.use(cors());
+app.use(createRequestIdMiddleware());
+app.use(createStructuredLoggerMiddleware());
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      callback(null, isAllowedOrigin(origin));
+    },
+  }),
+);
+app.use(createOriginGuardMiddleware());
+app.use(createRateLimiterMiddleware());
 app.use(express.json({ limit: '512kb' }));
 app.get('/api/health', (_req, res) => {
   res.json({

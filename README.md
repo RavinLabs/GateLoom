@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React_Flow-12-22d3ee?style=for-the-badge" alt="React Flow" />
-  <img src="https://img.shields.io/badge/tests-154%20server%20%2B%2068%20web%20%2B%204%20desktop-10b981?style=for-the-badge" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/tests-158%20server%20%2B%2068%20web%20%2B%204%20desktop%20%2B%20E2E-10b981?style=for-the-badge" alt="Tests Passing" />
   <img src="https://img.shields.io/badge/execution-static_only-f59e0b?style=for-the-badge" alt="Static Only" />
 </p>
 
@@ -78,7 +78,8 @@
 
 | Check | Command | Result |
 | :--- | :--- | :--- |
-| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **154 / 154 passed** (`0` failures, deterministic `--test-concurrency=1` — includes `workspaceGuardrail`, SSE streaming agent loop, 15 tools, interactive permissions, auto-compaction, OS keychain integration, TUI keyboard/sessions/settings, MCP, E2E CLI & server) |
+| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **158 / 158 passed** (`0` failures, deterministic `--test-concurrency=1` — includes `middleware.ts`, `workspaceGuardrail`, SSE streaming agent loop, 15 tools, interactive permissions, auto-compaction, OS keychain integration, TUI keyboard/sessions/settings, MCP, E2E CLI & server) |
+| **Playwright Headless Chromium E2E** | `python3 scripts/e2e-playwright.py <url>` | **All checks passed** (`X-Request-Id`, foreign-origin `403`, Composer `GitHub ↔ Local` toggle, lazy-loaded Settings, Overview navigation, `0` console/page errors) |
 | **Web Unit & Component Tests** | `cd web && npx vitest run --coverage` | **68 / 68 passed** across `14` test files (`2.65s`, `0` failures; Markdown streaming renderer, interleaved parts timeline, React Testing Library + jsdom + V8 coverage) |
 | **Desktop Packaging & IPC Smoke Tests** | `cd desktop && npm test` | **4 / 4 passed** (`package.json`, assets, BMPs, `installer.nsh`, IPC channels & Electron isolation) |
 | **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded (`2.29s`, 0 errors) |

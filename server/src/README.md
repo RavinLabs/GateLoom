@@ -6,6 +6,7 @@ Backend source. One responsibility per file; folders group related tools.
 |---|---|
 | `index.ts` | Entry point only: listen on `PORT`. No logic. |
 | `app.ts` | Express app: routes (`/api/health`, `/api/github/*`, `/api/scans`, diff/audit downloads), static web serving |
+| `middleware.ts` | Request ID (`X-Request-Id`), structured JSON request logger, loopback/allowlist Origin CSRF guard, and per-IP sliding-window rate limiter |
 | `pipeline.ts` | Agent pipeline orchestration: scan → correlate → patch/verify → advise → audit |
 | `types.ts` | Shared domain types (files, findings, chains, graph, patches, audit) |
 | `scanner/` | Deterministic rule scanners per file kind (see its README) |
