@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.14.0](./changelog/v0.14.0.md)** (2026-12-28) — feat: add Origin guard, rate limiter, structured JSON logs, X-Request-Id & Playwright E2
 - **[v0.13.0](./changelog/v0.13.0.md)** (2026-12-28) — docs: add Mermaid sequence/architecture diagrams, bundle chart, and update ENGINEERING c
 - **[v0.11.0](./changelog/v0.11.0.md)** (2026-12-28) — feat(desktop): add custom frameless GateLoom title bar with native window controls
 - **[v0.10.1](./changelog/v0.10.1.md)** (2026-12-28) — fix(workspace): never auto-assign a local folder path by default (GitHub-first)
