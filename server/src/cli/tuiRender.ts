@@ -326,8 +326,8 @@ export function renderTui(state: TuiFrameState): string {
   const hdrGap = Math.max(1, width - visLen(hdrL) - visLen(hdrR));
   const header = sliceVis(`${hdrL}${' '.repeat(hdrGap)}${hdrR}`, width);
 
-  const cardW = Math.max(30, mainW - 4);
-  const cardPad = '  ';
+  const cardW = Math.min(78, Math.max(32, mainW - 4));
+  const cardPad = ' '.repeat(Math.max(0, Math.floor((mainW - cardW) / 2)));
   const overlay = renderOverlay(state, cardW, t).map((l) => cardPad + l);
   const card = renderPromptCard(state, cardW, t).map((l) => cardPad + l);
   const statusBar = renderStatusBar(state, width, t);

@@ -426,10 +426,28 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           if (key.name === 'return' || key.name === 'enter') {
             const item = menu.items[menuHi];
             if (item) {
-              if (menu.title === 'Commands') insertText(item.label.startsWith('/scan') ? '/scan ' : `${item.label} `);
-              else insertText(item.label);
+              if (menu.title === 'Commands') {
+                const needsArg = item.label === '/scan' || item.label === '/explain' || item.label === '/thinking';
+                if (needsArg) {
+                  input = `${item.label} `;
+                  cursor = input.length;
+                  setMenuDismissedFlag(true);
+                  draw();
+                } else {
+                  const cmd = item.label;
+                  input = '';
+                  cursor = 0;
+                  setMenuDismissedFlag(false);
+                  draw();
+                  await send(cmd, () => {
+                    cleanup();
+                    resolve();
+                  });
+                }
+              } else {
+                insertText(item.label);
+              }
             }
-            draw();
             return;
           }
         }
@@ -464,6 +482,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           if (cursor > 0) {
             input = input.slice(0, cursor - 1) + input.slice(cursor);
             cursor--;
+            menuHi = 0;
             setMenuDismissedFlag(false);
           }
           draw();
@@ -508,6 +527,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
         input = input.slice(0, cursor) + text + input.slice(cursor);
         cursor += text.length;
       }
+      menuHi = 0;
       setMenuDismissedFlag(false);
       draw();
     }
