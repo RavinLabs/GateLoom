@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 import {
   discoverLlmModels,
   postComposer,
   type ScanListItem,
   type ScanRun,
 } from '../api.ts';
+import { computeContextStats, formatTokens } from '../contextStats.ts';
 import { buildLlmOverride, PROVIDER_PRESETS, type Effort, type GateLoomSettings } from '../settings.ts';
 import { slotModelForEffort } from '../modelCatalog.ts';
 import { ComposerDock, type Attachment } from './ComposerDock.tsx';
 import { ComposerMessage, type ComposerMsg } from './ComposerMessage.tsx';
+import { ContextRing } from './ContextPanel.tsx';
 import { type ComposerWorkspaceKind } from './ComposerSidebar.tsx';
 import './composer.css';
 interface ComposerPanelProps {
@@ -21,6 +24,8 @@ interface ComposerPanelProps {
   onOpenScan: (id: string) => void;
   onRefreshHistory: () => void;
   onScanFiles: (files: Array<{ path: string; content: string }>) => Promise<ScanRun>;
+  onOpenContext?: () => void;
+  onMessageStats?: (count: number, chars: number) => void;
 }
 const QUICK_PROMPTS = ['Scan my workspace', 'Explain CF-001', 'What did you find?', 'Export verified diff', 'Scan history', 'System doctor'];
 export function ComposerPanel({
@@ -33,6 +38,8 @@ export function ComposerPanel({
   onOpenScan,
   onRefreshHistory,
   onScanFiles,
+  onOpenContext,
+  onMessageStats,
 }: ComposerPanelProps) {
   const [messages, setMessages] = useState<ComposerMsg[]>([]);
   const [input, setInput] = useState('');
@@ -162,8 +169,43 @@ export function ComposerPanel({
   }
   const files = run?.files ?? [];
   const empty = messages.length === 0;
+  const messageChars = useMemo(() => messages.reduce((sum, m) => sum + m.text.length, 0), [messages]);
+  const ctxStats = useMemo(() => computeContextStats(run, messages.length, messageChars), [run, messages.length, messageChars]);
+
+  useEffect(() => {
+    onMessageStats?.(messages.length, messageChars);
+  }, [messages.length, messageChars, onMessageStats]);
+
+  const sessionTitle = run ? `${run.sourceRef.replace(/^https:\/\/github\.com\//, '').replace(/^local:/, '')}` : 'New session';
+
   return (
     <div className="composer-layout">
+      <div className="composer-topbar">
+        <div className="composer-tab-row">
+          <div className="composer-session-tab">
+            <img src="/logo.svg" alt="" width={14} height={14} className="composer-tab-logo" />
+            <span>{sessionTitle}</span>
+          </div>
+          <button
+            type="button"
+            className="composer-new-btn"
+            title="New session"
+            aria-label="New session"
+            onClick={() => setMessages([])}
+          >
+            <Plus size={14} />
+          </button>
+        </div>
+        <button
+          type="button"
+          className="composer-ctx-trigger"
+          title={`Estimated context used: ${formatTokens(ctxStats.used)} / ${formatTokens(ctxStats.budget)} — click to open Context panel`}
+          onClick={() => onOpenContext?.()}
+        >
+          <ContextRing pct={ctxStats.pct} size={15} />
+          <span>{formatTokens(ctxStats.used)}</span>
+        </button>
+      </div>
       <section className="composer-main">
         <div className="composer-scroll">
           <div className="composer-column">

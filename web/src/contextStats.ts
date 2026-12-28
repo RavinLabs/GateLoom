@@ -1,4 +1,4 @@
-import type { ScanRun } from '../api.ts';
+import type { ScanRun } from './api.ts';
 
 export type ContextCategoryId = 'configs' | 'findings' | 'diffs' | 'audit' | 'messages' | 'system';
 
