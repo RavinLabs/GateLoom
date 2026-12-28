@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, ChevronDown, FileText, Paperclip, Plus, Square, X, Zap } from 'lucide-react';
+import { ArrowUp, ChevronDown, FileText, Info, Paperclip, Plus, Square, X, Zap } from 'lucide-react';
 import { ModelPicker } from './ModelPicker.tsx';
 import './composerDock.css';
 import './composerPicker.css';
@@ -57,6 +57,39 @@ export function ComposerDock(props: ComposerDockProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const plusWrapRef = useRef<HTMLDivElement>(null);
   const [plusOpen, setPlusOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [toolsInfo, setToolsInfo] = useState<{ count: number; tools: { name: string; description: string; category: string }[] } | null>(null);
+  const [toolsError, setToolsError] = useState<string | null>(null);
+  const toolsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!toolsOpen) return;
+    function onDocClick(e: MouseEvent) {
+      if (toolsRef.current && !toolsRef.current.contains(e.target as Node)) setToolsOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setToolsOpen(false);
+    }
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [toolsOpen]);
+  async function toggleToolsInfo() {
+    const next = !toolsOpen;
+    setToolsOpen(next);
+    if (next && !toolsInfo) {
+      setToolsError(null);
+      try {
+        const res = await fetch('/api/composer/tools');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setToolsInfo((await res.json()) as { count: number; tools: { name: string; description: string; category: string }[] });
+      } catch (err) {
+        setToolsError(err instanceof Error ? err.message : 'Failed to load tools');
+      }
+    }
+  }
   const [hi, setHi] = useState(0);
   const [menuDismissed, setMenuDismissed] = useState(false);
   useEffect(() => {
@@ -317,6 +350,78 @@ export function ComposerDock(props: ComposerDockProps) {
                 ))}
               </div>
             )}
+            <div ref={toolsRef} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+              <button
+                type="button"
+                aria-label="Available agent tools"
+                aria-expanded={toolsOpen}
+                title={toolsInfo ? `${toolsInfo.count} callable agent tools` : 'View callable agent tools'}
+                onClick={() => void toggleToolsInfo()}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 4,
+                  height: 26,
+                  padding: '0 7px',
+                  borderRadius: 999,
+                  border: '1px solid rgba(148,163,184,0.16)',
+                  background: toolsOpen ? 'rgba(56,189,248,0.14)' : 'rgba(255,255,255,0.04)',
+                  color: toolsOpen ? '#e0f2fe' : '#94a3b8',
+                  fontSize: 10.5,
+                  cursor: 'pointer',
+                  transition: 'background 0.15s ease, color 0.15s ease',
+                }}
+              >
+                <Info size={13} />
+                {toolsInfo && <span>{toolsInfo.count}</span>}
+              </button>
+              {toolsOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Callable agent tools"
+                  style={{
+                    position: 'absolute',
+                    bottom: 'calc(100% + 8px)',
+                    left: 0,
+                    width: 320,
+                    maxHeight: 300,
+                    overflowY: 'auto',
+                    padding: 10,
+                    borderRadius: 12,
+                    background: 'var(--panel, #111827)',
+                    border: '1px solid var(--border-strong, rgba(148,163,184,0.22))',
+                    boxShadow: '0 14px 36px rgba(0,0,0,0.48)',
+                    zIndex: 40,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, paddingBottom: 6, borderBottom: '1px solid var(--border, rgba(148,163,184,0.14))' }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text, #e5e7eb)' }}>
+                      Callable Agent Tools
+                    </span>
+                    <span style={{ fontSize: 10.5, color: 'var(--accent, #38bdf8)', fontFamily: 'var(--font-mono)' }}>
+                      {toolsInfo ? `${toolsInfo.count} total` : 'loading…'}
+                    </span>
+                  </div>
+                  {toolsError && <div style={{ fontSize: 11, color: '#f87171' }}>{toolsError}</div>}
+                  {toolsInfo && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {toolsInfo.tools.map((t) => (
+                        <div key={t.name} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <code style={{ fontSize: 10.5, color: 'var(--text, #e5e7eb)', fontFamily: 'var(--font-mono)' }}>{t.name}</code>
+                            <span style={{ fontSize: 9.5, padding: '1px 5px', borderRadius: 6, background: t.category === 'local' ? 'rgba(245,158,11,0.14)' : 'rgba(56,189,248,0.14)', color: t.category === 'local' ? '#fbbf24' : '#7dd3fc' }}>
+                              {t.category}
+                            </span>
+                          </div>
+                          <span style={{ fontSize: 10.5, color: 'var(--muted, #94a3b8)', lineHeight: 1.35 }}>{t.description}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
           {props.busy && props.onStop ? (
             <button

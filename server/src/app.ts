@@ -9,6 +9,7 @@ import { liveClientCount, subscribeEvents } from './events.js';
 import { fetchGitHubConfigs } from './github.js';
 import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.js';
 import { runComposerAgentLoop } from './composer/agentLoop.js';
+import { AGENT_TOOL_SCHEMAS } from './composer/agentTools.js';
 import { resolvePermission, type PermissionDecision } from './composer/permissions.js';
 import { executeComposerMessage } from './composer/service.js';
 import { getGhToken } from './ghCli.js';
@@ -53,6 +54,14 @@ app.get('/api/health', (_req, res) => {
 });
 app.get('/api/events', (_req, res) => {
   subscribeEvents(res);
+});
+app.get('/api/composer/tools', (_req, res) => {
+  const tools = AGENT_TOOL_SCHEMAS.map((t) => ({
+    name: t.function.name,
+    description: t.function.description,
+    category: t.function.name.startsWith('workspace_') ? 'local' : 'gateloom',
+  }));
+  res.json({ count: tools.length, tools });
 });
 app.post('/api/github/validate', async (req, res) => {
   try {
