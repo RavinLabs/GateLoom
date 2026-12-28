@@ -10,17 +10,17 @@ import {
 import type { GraphEdgeData, GraphNodeData } from '../api.ts';
 
 function nodeColor(n: GraphNodeData): { bg: string; border: string } {
-  if (n.kind === 'workflow') return { bg: '#172554', border: '#60a5fa' };
-  if (n.kind === 'dockerfile') return { bg: '#164e63', border: '#22d3ee' };
-  if (n.kind === 'compose') return { bg: '#312e81', border: '#818cf8' };
+  if (n.kind === 'workflow') return { bg: '#17171a', border: '#71717a' };
+  if (n.kind === 'dockerfile') return { bg: '#17171a', border: '#7dd3fc' };
+  if (n.kind === 'compose') return { bg: '#17171a', border: '#a5b4fc' };
   if (n.kind === 'chain') {
-    if (n.status === 'mitigated_verified') return { bg: '#064e3b', border: '#34d399' };
-    return { bg: '#450a0a', border: '#f87171' };
+    if (n.status === 'mitigated_verified') return { bg: 'rgba(74,222,128,0.12)', border: '#4ade80' };
+    return { bg: 'rgba(248,113,113,0.12)', border: '#f87171' };
   }
-  if (n.status === 'fixed_verified') return { bg: '#064e3b', border: '#34d399' };
-  if (n.status === 'suppressed_context') return { bg: '#1e293b', border: '#94a3b8' };
-  if (n.status === 'manual_review') return { bg: '#451a03', border: '#fbbf24' };
-  return { bg: '#3f1d1d', border: '#fb7185' };
+  if (n.status === 'fixed_verified') return { bg: 'rgba(74,222,128,0.12)', border: '#4ade80' };
+  if (n.status === 'suppressed_context') return { bg: '#17171a', border: '#52525b' };
+  if (n.status === 'manual_review') return { bg: 'rgba(251,191,36,0.12)', border: '#fbbf24' };
+  return { bg: 'rgba(248,113,113,0.12)', border: '#f87171' };
 }
 
 export function BlastRadiusGraph({
@@ -104,7 +104,7 @@ export function BlastRadiusGraph({
       label: e.label,
       animated: Boolean(e.animated),
       markerEnd: { type: MarkerType.ArrowClosed, color: '#94a3b8' },
-      style: { stroke: e.label === 'verified_fix' ? '#34d399' : e.label === 'ctx_allow' ? '#64748b' : '#f87171', strokeWidth: 1.5 },
+      style: { stroke: e.label === 'verified_fix' ? '#4ade80' : e.label === 'ctx_allow' ? '#52525b' : '#f87171', strokeWidth: 1.5 },
       labelStyle: { fill: '#cbd5e1', fontSize: 10 },
       labelBgStyle: { fill: '#0f172a', fillOpacity: 0.85 },
     }));

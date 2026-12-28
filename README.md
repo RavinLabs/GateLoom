@@ -18,7 +18,7 @@
 
 ---
 
-## ⚡ At a Glance
+## ⚡ Core Capabilities
 
 <table>
   <tr>
@@ -43,10 +43,10 @@
 
 ---
 
-## 🧊 3D Layered Pipeline Architecture
+## ⚙️ Verification Pipeline
 
 <p align="center">
-  <img src="./assets/architecture-3d.svg" alt="Gateloom 3D Isometric Pipeline Architecture" width="100%" />
+  <img src="./assets/architecture-3d.svg" alt="Gateloom Verification Pipeline" width="100%" />
 </p>
 
 > **Core Principle:** *LLM advises only — deterministic parsers and rules are always the source of truth.*  

@@ -1,4 +1,4 @@
-import { BarChart3, FileSearch, GitBranch, History, ListChecks, ScrollText, ShieldCheck } from 'lucide-react';
+import { BarChart3, FileSearch, GitBranch, History, ListChecks, ScrollText } from 'lucide-react';
 
 export type AppView = 'overview' | 'findings' | 'graph' | 'diff' | 'audit' | 'history';
 
@@ -22,10 +22,11 @@ export function Sidebar({ view, onNavigate, llmMode, hasRun }: SidebarProps) {
   return (
     <aside className="sidebar">
       <div className="brand sidebar-brand">
-        <ShieldCheck size={24} className="accent-icon" />
+        <img src="/logo.svg" alt="" width="26" height="26" className="brand-logo" />
         <h1>GateLoom</h1>
         <span className="pill">v0.1</span>
       </div>
+      <div className="sidebar-label">Workspace</div>
       <nav className="sidebar-nav">
         {NAV.map(({ view: v, label, icon: Icon }) => {
           const disabled = !hasRun && v !== 'overview' && v !== 'history';
@@ -43,6 +44,7 @@ export function Sidebar({ view, onNavigate, llmMode, hasRun }: SidebarProps) {
         })}
       </nav>
       <div className="sidebar-foot">
+        <span className={`status-dot ${llmMode === 'live_llm' ? 'status-dot-live' : ''}`} />
         <span className={`badge ${llmMode === 'live_llm' ? 'badge-green' : 'badge-slate'}`}>
           {llmMode ?? 'checking...'}
         </span>
