@@ -13,7 +13,8 @@ import {
 } from './settings.js';
 import { loadTuiSession, newTuiSession, saveTuiSession, sessionTitle, type TuiMessage } from './sessionStore.js';
 import { renderTui, type TuiMenuState, type TuiSettingsOverlay } from './tuiRender.js';
-import { buildContextLines, buildSettingsOverlay, buildTuiMenu } from './tuiMenus.js';
+import { buildContextLines, buildSettingsOverlay, buildTuiMenu, SLASH_COMMANDS } from './tuiMenus.js';
+import { CLI_PROVIDERS } from './providers.js';
 import { handleSettingsKey as handleSettingsKeyExternal } from './tuiSettingsKeys.js';
 export interface ChatTuiOptions {
   store: RunStore;
@@ -54,6 +55,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
   let modelPickerOpen = false;
   let modelItems: string[] = [];
   let modelBusy = false;
+  let providerPickerOpen = false;
   let settingsOpen = false;
   let settingsSel = 0;
   let settingsEditing = false;
@@ -75,6 +77,9 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       modelPickerOpen,
       modelBusy,
       modelItems,
+      providerPickerOpen,
+      providerItems: CLI_PROVIDERS,
+      currentBaseUrl: settings.baseUrl,
       currentModel: slotModel(settings),
       hi: menuHi,
     });
@@ -125,9 +130,127 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       draw();
     }
   }
-  async function send(raw: string) {
+  async function send(raw: string, onExit?: () => void) {
     const text = raw.trim();
     if (!text || busy) return;
+    const lower = text.toLowerCase();
+
+    // Local TUI-only GateLoom slash commands
+    if (lower === '/models' || lower === '/model') {
+      void openModelPicker();
+      return;
+    }
+    if (lower === '/provider' || lower === '/providers') {
+      providerPickerOpen = true;
+      modelPickerOpen = false;
+      menuHi = Math.max(0, CLI_PROVIDERS.findIndex((p) => p.baseUrl && p.baseUrl === settings.baseUrl));
+      draw();
+      return;
+    }
+    if (lower === '/settings' || lower === '/config') {
+      settingsOpen = true;
+      settingsSel = 0;
+      draw();
+      return;
+    }
+    if (lower === '/thinking' || lower === '/effort') {
+      cycleEffort(1);
+      messages = [...messages, { role: 'assistant', text: `Thinking effort set to: ${settings.effort} (model: ${slotModel(settings) || 'unset'})`, ts: Date.now() }];
+      persist();
+      draw();
+      return;
+    }
+    if (lower.startsWith('/thinking ') || lower.startsWith('/effort ')) {
+      const wanted = lower.split(/\s+/)[1] as CliSettings['effort'];
+      if (!CLI_EFFORTS.includes(wanted)) {
+        messages = [...messages, { role: 'assistant', text: `Valid thinking efforts: ${CLI_EFFORTS.join(' | ')}`, ts: Date.now() }];
+      } else {
+        settings = { ...settings, effort: wanted };
+        saveCliSettings(settings, opts.homeDir);
+        messages = [...messages, { role: 'assistant', text: `Thinking effort set to: ${wanted} (model: ${slotModel(settings) || 'unset'})`, ts: Date.now() }];
+      }
+      persist();
+      draw();
+      return;
+    }
+    if (lower === '/findings') {
+      if (!lastRun) {
+        messages = [...messages, { role: 'assistant', text: 'No active scan yet. Run `/scan <url|path>` first.', ts: Date.now() }];
+      } else if (lastRun.findings.length === 0) {
+        messages = [...messages, { role: 'assistant', text: `Scan ${lastRun.id}: 0 findings across ${lastRun.summary.totalFiles} file(s).`, ts: Date.now() }];
+      } else {
+        const lines = lastRun.findings.slice(0, 20).map((f) => `[${f.severity.toUpperCase()}] ${f.ruleId} ${f.filePath}:${f.line} (${f.status}) — ${f.title}`);
+        messages = [...messages, { role: 'assistant', text: `Findings (${lastRun.findings.length}):\n${lines.join('\n')}`, ts: Date.now() }];
+      }
+      persist();
+      draw();
+      return;
+    }
+    if (lower === '/chains') {
+      if (!lastRun) {
+        messages = [...messages, { role: 'assistant', text: 'No active scan yet. Run `/scan <url|path>` first.', ts: Date.now() }];
+      } else if (lastRun.chains.length === 0) {
+        messages = [...messages, { role: 'assistant', text: `Scan ${lastRun.id}: 0 cross-file chains detected.`, ts: Date.now() }];
+      } else {
+        const lines = lastRun.chains.map((c) => `${c.chainId} [${c.severity.toUpperCase()}] (${c.status}) — ${c.title}`);
+        messages = [...messages, { role: 'assistant', text: `Cross-file chains (${lastRun.chains.length}):\n${lines.join('\n')}`, ts: Date.now() }];
+      }
+      persist();
+      draw();
+      return;
+    }
+    if (lower === '/audit') {
+      if (!lastRun) {
+        messages = [...messages, { role: 'assistant', text: 'No active scan yet. Run `/scan <url|path>` first.', ts: Date.now() }];
+      } else {
+        const head = lastRun.auditTrail[lastRun.auditTrail.length - 1]?.hash ?? '—';
+        messages = [
+          ...messages,
+          {
+            role: 'assistant',
+            text: `Audit trail: ${lastRun.auditChainValid ? 'VALID' : 'BROKEN'} · ${lastRun.auditTrail.length} events · head ${head.slice(0, 16)}…`,
+            ts: Date.now(),
+          },
+        ];
+      }
+      persist();
+      draw();
+      return;
+    }
+    if (lower === '/help' || lower === '/commands') {
+      const list = SLASH_COMMANDS.map((c) => `  ${c.cmd.trim().padEnd(18)} ${c.hint}`).join('\n');
+      messages = [
+        ...messages,
+        {
+          role: 'assistant',
+          text: `GateLoom Commands:\n${list}\n\nShortcuts: Ctrl+M models · Ctrl+, settings · Ctrl+O context · Tab effort · Ctrl+N new · Ctrl+C quit`,
+          ts: Date.now(),
+        },
+      ];
+      persist();
+      draw();
+      return;
+    }
+    if (lower === '/clear') {
+      messages = [];
+      scrollOffset = 0;
+      persist();
+      draw();
+      return;
+    }
+    if (lower === '/new') {
+      session = newTuiSession();
+      messages = [];
+      scrollOffset = 0;
+      saveTuiSession(session, opts.homeDir);
+      draw();
+      return;
+    }
+    if (lower === '/exit' || lower === '/quit') {
+      onExit?.();
+      return;
+    }
+
     messages = [...messages, { role: 'user', text, ts: Date.now() }];
     persist();
     busy = true;
@@ -233,6 +356,33 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           return;
         }
         const menu = currentMenu();
+        if (providerPickerOpen) {
+          if (key.name === 'escape') {
+            providerPickerOpen = false;
+            draw();
+            return;
+          }
+          if (key.name === 'up' || key.name === 'k') {
+            menuHi = (menuHi - 1 + CLI_PROVIDERS.length) % CLI_PROVIDERS.length;
+            draw();
+            return;
+          }
+          if (key.name === 'down' || key.name === 'j') {
+            menuHi = (menuHi + 1) % CLI_PROVIDERS.length;
+            draw();
+            return;
+          }
+          if ((key.name === 'return' || key.name === 'enter') && CLI_PROVIDERS[menuHi]) {
+            const p = CLI_PROVIDERS[menuHi];
+            settings = { ...settings, baseUrl: p.baseUrl, model: '' };
+            saveCliSettings(settings, opts.homeDir);
+            providerPickerOpen = false;
+            messages = [...messages, { role: 'assistant', text: `Provider set to ${p.label}${p.baseUrl ? ` (${p.baseUrl})` : ''}. Use /settings (Ctrl+,) to set API key, then /models (Ctrl+M) to discover models.`, ts: Date.now() }];
+            persist();
+          }
+          draw();
+          return;
+        }
         if (modelPickerOpen) {
           if (key.name === 'escape') {
             modelPickerOpen = false;
@@ -304,7 +454,10 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           cursor = 0;
           scrollOffset = 0;
           draw();
-          await send(text);
+          await send(text, () => {
+            cleanup();
+            resolve();
+          });
           return;
         }
         if (key.name === 'backspace' || key.name === 'delete') {

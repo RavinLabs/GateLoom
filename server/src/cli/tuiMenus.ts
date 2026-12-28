@@ -5,12 +5,23 @@ import { slotModel } from './settings.js';
 import type { TuiMenuState, TuiSettingsOverlay } from './tuiRender.js';
 export const SLASH_COMMANDS = [
   { cmd: '/scan ', hint: 'scan a repo URL or local path' },
+  { cmd: '/findings', hint: 'list findings for the active scan' },
+  { cmd: '/chains', hint: 'list cross-file risk chains' },
+  { cmd: '/audit', hint: 'SHA-256 audit chain status & head hash' },
   { cmd: '/explain ', hint: 'explain a chain/rule (CF-001, GH-002…)' },
-  { cmd: '/history', hint: 'list previous scans' },
+  { cmd: '/export diff', hint: 'export verified unified diff' },
+  { cmd: '/export audit', hint: 'export SHA-256 audit JSON' },
+  { cmd: '/models', hint: 'discover and pick a live LLM model' },
+  { cmd: '/provider', hint: 'pick from 31 LLM providers' },
+  { cmd: '/thinking ', hint: 'set effort (minimal|low|medium|high|xhigh|max)' },
+  { cmd: '/settings', hint: 'open terminal settings overlay (Ctrl+,)' },
+  { cmd: '/history', hint: 'list saved scan runs' },
+  { cmd: '/connect github', hint: 'native gh CLI login/status' },
   { cmd: '/doctor', hint: 'runtime, provider and gh status' },
-  { cmd: '/export diff', hint: 'download hint for the verified diff' },
-  { cmd: '/connect github', hint: 'native gh login/status' },
-  { cmd: '/help', hint: 'list what GateLoom can do' },
+  { cmd: '/new', hint: 'start a fresh session' },
+  { cmd: '/clear', hint: 'clear visible transcript' },
+  { cmd: '/help', hint: 'show GateLoom commands & shortcuts' },
+  { cmd: '/exit', hint: 'quit GateLoom TUI' },
 ];
 export const SETTINGS_FIELDS: Array<{ key: keyof CliSettings; label: string; cycle?: boolean }> = [
   { key: 'baseUrl', label: 'Base URL' },
@@ -53,10 +64,23 @@ export function buildTuiMenu(args: {
   modelPickerOpen: boolean;
   modelBusy: boolean;
   modelItems: string[];
+  providerPickerOpen?: boolean;
+  providerItems?: Array<{ id: string; label: string; baseUrl: string }>;
+  currentBaseUrl?: string;
   currentModel: string;
   hi: number;
 }): TuiMenuState | null {
-  const { input, contextFiles, modelPickerOpen, modelBusy, modelItems, currentModel, hi } = args;
+  const { input, contextFiles, modelPickerOpen, modelBusy, modelItems, providerPickerOpen, providerItems, currentBaseUrl, currentModel, hi } = args;
+  if (providerPickerOpen && providerItems) {
+    return {
+      title: 'Providers (enter select · esc close)',
+      items: providerItems.map((p) => ({
+        label: p.label,
+        hint: p.baseUrl === currentBaseUrl && currentBaseUrl ? 'current' : p.baseUrl || 'custom URL',
+      })),
+      hi,
+    };
+  }
   if (modelPickerOpen) {
     return {
       title: modelBusy ? 'Models — discovering…' : 'Models (enter select · esc close)',
