@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import {
   discoverLlmModels,
-  postComposer,
+  streamComposer,
   type ScanListItem,
   type ScanRun,
 } from '../api.ts';
+import type { AgentUsage, ComposerToolCallRecord } from '../apiTypes.ts';
 import { computeContextStats, formatTokens } from '../contextStats.ts';
 import { buildLlmOverride, PROVIDER_PRESETS, type Effort, type GateLoomSettings } from '../settings.ts';
 import { slotModelForEffort } from '../modelCatalog.ts';
@@ -60,6 +61,7 @@ export function ComposerPanel({ initialWorkspace,
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, busy]);
@@ -192,37 +194,117 @@ export function ComposerPanel({ initialWorkspace,
       effective = `${effective} ${target}`;
       appendLog(`$ workspace context applied: ${target}`);
     }
+    const history = messages
+      .filter((m) => m.text && (m.role === 'user' || m.role === 'assistant'))
+      .slice(-16)
+      .map((m) => ({ role: m.role, content: m.text }));
+    const streamId = `${currentSessionId}-s${Date.now()}`;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setMessages((m) => [
+      ...m,
+      { id: streamId, sessionId: currentSessionId, ts: Date.now(), role: 'assistant', text: '', reasoning: '', toolCalls: [], streaming: true },
+    ]);
     setBusy(true);
+    let finalReply = '';
+    let finalIntent = 'agent';
+    let finalToolCalls: ComposerToolCallRecord[] = [];
+    let finalReasoning = '';
+    let finalUsage: AgentUsage | undefined;
+    let sawScan = false;
     try {
       const token = sessionStorage.getItem('gateloom-github-token') ?? undefined;
-      const res = await postComposer(effective, {
-        githubToken: token,
-        llm: buildLlmOverride(settings, llmKey, effort),
-        sessionId: currentSessionId,
-      });
-      if (res.scan) {
-        applyRun(res.scan, res.intent.kind, started, res.toolCalls);
-      } else {
-        const secs = ((performance.now() - started) / 1000).toFixed(1);
-        const toolMeta = res.toolCalls?.length ? ` · ${res.toolCalls.length} tool call(s)` : '';
-        setMessages((m) => [
-          ...m,
-          {
-            role: 'assistant',
-            text: res.reply,
-            intent: res.intent.kind,
-            meta: `${res.intent.kind}${toolMeta} · ${secs}s`,
-            toolCalls: res.toolCalls,
-          },
-        ]);
-      }
-      appendLog(`intent=${res.intent.kind}`, 'ok');
-      if (res.downloadUrl) appendLog(`download: ${res.downloadUrl}`);
+      await streamComposer(
+        effective,
+        {
+          githubToken: token,
+          llm: buildLlmOverride(settings, llmKey, effort),
+          sessionId: currentSessionId,
+          history,
+          signal: controller.signal,
+        },
+        ({ event, data }) => {
+          if (event === 'reasoning' && typeof data.delta === 'string') {
+            finalReasoning += data.delta;
+            setMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, reasoning: (m.reasoning ?? '') + data.delta } : m)));
+          } else if (event === 'text' && typeof data.delta === 'string') {
+            finalReply += data.delta;
+            setMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, text: m.text + data.delta } : m)));
+          } else if (event === 'tool_start') {
+            const call: ComposerToolCallRecord = {
+              id: String(data.id ?? `tc-${Date.now()}`),
+              name: String(data.name ?? 'tool'),
+              args: (data.args as Record<string, unknown>) ?? {},
+              ok: false,
+              running: true,
+              durationMs: 0,
+              summary: '',
+            };
+            appendLog(`$ tool → ${call.name}`, 'cmd');
+            setMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, toolCalls: [...(m.toolCalls ?? []), call] } : m)));
+          } else if (event === 'tool_done' && data.call) {
+            const done = data.call as ComposerToolCallRecord;
+            appendLog(`$ tool ${done.ok ? '✓' : '✗'} ${done.name} (${done.durationMs}ms)`, done.ok ? 'ok' : 'err');
+            setMessages((prev) =>
+              prev.map((m) => {
+                if (m.id !== streamId) return m;
+                const list = m.toolCalls ?? [];
+                const idx = done.id ? list.findIndex((c) => c.id === done.id) : -1;
+                if (idx >= 0) {
+                  const next = [...list];
+                  next[idx] = { ...done, running: false };
+                  return { ...m, toolCalls: next };
+                }
+                return { ...m, toolCalls: [...list, { ...done, running: false }] };
+              })
+            );
+          } else if (event === 'scan' && data.scan) {
+            sawScan = true;
+            onRunLoaded(data.scan as ScanRun);
+          } else if (event === 'usage' && data.usage) {
+            finalUsage = data.usage as AgentUsage;
+            setMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, usage: finalUsage } : m)));
+          } else if (event === 'done') {
+            if (typeof data.reply === 'string' && data.reply) finalReply = data.reply;
+            if (typeof data.reasoning === 'string' && data.reasoning) finalReasoning = data.reasoning;
+            if (Array.isArray(data.toolCalls)) finalToolCalls = data.toolCalls as ComposerToolCallRecord[];
+            if (data.usage) finalUsage = data.usage as AgentUsage;
+            const intentObj = data.intent as { kind?: string } | undefined;
+            if (intentObj?.kind) finalIntent = intentObj.kind;
+            if (typeof data.downloadUrl === 'string') appendLog(`download: ${data.downloadUrl}`);
+          } else if (event === 'error' && typeof data.error === 'string') {
+            finalReply = `Error: ${data.error}`;
+          }
+        }
+      );
+      const secs = ((performance.now() - started) / 1000).toFixed(1);
+      const toolMeta = finalToolCalls.length ? ` · ${finalToolCalls.length} tool call(s)` : '';
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === streamId
+            ? {
+                ...m,
+                text: finalReply || m.text || (controller.signal.aborted ? 'Stopped by user.' : ''),
+                reasoning: finalReasoning || m.reasoning,
+                toolCalls: finalToolCalls.length ? finalToolCalls : m.toolCalls,
+                usage: finalUsage ?? m.usage,
+                intent: finalIntent,
+                meta: `${finalIntent}${toolMeta} · ${secs}s`,
+                streaming: false,
+              }
+            : m
+        )
+      );
+      appendLog(`intent=${finalIntent}${sawScan ? ' (scan loaded)' : ''}`, 'ok');
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Composer request failed';
-      setMessages((m) => [...m, { role: 'assistant', text: `Error: ${msg}` }]);
-      appendLog(`error: ${msg}`, 'err');
+      const aborted = controller.signal.aborted;
+      const msg = aborted ? 'Stopped by user.' : e instanceof Error ? e.message : 'Composer request failed';
+      setMessages((prev) =>
+        prev.map((m) => (m.id === streamId ? { ...m, text: m.text || msg, streaming: false } : m))
+      );
+      if (!aborted) appendLog(`error: ${msg}`, 'err');
     } finally {
+      abortRef.current = null;
       setBusy(false);
       onRefreshHistory();
     }
@@ -317,6 +399,7 @@ export function ComposerPanel({ initialWorkspace,
           value={input}
           onChange={setInput}
           onSubmit={() => void send()}
+          onStop={() => abortRef.current?.abort()}
           busy={busy}
           modelLabel={slotModelForEffort(settings, effort)}
           providerLabel={PROVIDER_PRESETS.find((p) => p.id === settings.providerPreset)?.label ?? 'Custom'}

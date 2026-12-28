@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, ChevronDown, FileText, Paperclip, Plus, X, Zap } from 'lucide-react';
+import { ArrowUp, ChevronDown, FileText, Paperclip, Plus, Square, X, Zap } from 'lucide-react';
 import { ModelPicker } from './ModelPicker.tsx';
 import './composerDock.css';
 import './composerPicker.css';
@@ -13,6 +13,7 @@ interface ComposerDockProps {
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
+  onStop?: () => void;
   busy: boolean;
   modelLabel: string;
   providerLabel: string;
@@ -249,15 +250,26 @@ export function ComposerDock(props: ComposerDockProps) {
               <ChevronDown size={13} className="muted" />
             </button>
           </div>
-          <button
-            className="dock-send-btn"
-            onClick={props.onSubmit}
-            disabled={props.busy || (!props.value.trim() && props.attachments.length === 0)}
-            aria-label="Send"
-            title="Send (Enter)"
-          >
-            <ArrowUp size={16} />
-          </button>
+          {props.busy && props.onStop ? (
+            <button
+              className="dock-send-btn"
+              onClick={props.onStop}
+              aria-label="Stop"
+              title="Stop agent run"
+            >
+              <Square size={14} fill="currentColor" />
+            </button>
+          ) : (
+            <button
+              className="dock-send-btn"
+              onClick={props.onSubmit}
+              disabled={props.busy || (!props.value.trim() && props.attachments.length === 0)}
+              aria-label="Send"
+              title="Send (Enter)"
+            >
+              <ArrowUp size={16} />
+            </button>
+          )}
         </div>
       </div>
       <ModelPicker

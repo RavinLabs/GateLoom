@@ -8,6 +8,7 @@ import { buildProviderConfigOverride, resolveProviderConfig } from './config.js'
 import { liveClientCount, subscribeEvents } from './events.js';
 import { fetchGitHubConfigs } from './github.js';
 import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.js';
+import { runComposerAgentLoop } from './composer/agentLoop.js';
 import { executeComposerMessage } from './composer/service.js';
 import { getGhToken } from './ghCli.js';
 import { registerIntegrationRoutes } from './routes/integrations.js';
@@ -121,6 +122,86 @@ app.delete('/api/scans/:id', (req, res) => {
 });
 registerIntegrationRoutes(app);
 registerWorkspaceRoutes(app);
+app.post('/api/composer/stream', async (req, res) => {
+  const body = (req.body ?? {}) as {
+    message?: unknown;
+    githubToken?: unknown;
+    llm?: unknown;
+    sessionId?: unknown;
+    history?: unknown;
+  };
+  const message = String(body.message ?? '').trim();
+  if (!message) {
+    res.status(400).json({ error: 'Composer message is empty.' });
+    return;
+  }
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+  const sendEvent = (event: string, data: unknown) => {
+    if (res.writableEnded) return;
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+  const controller = new AbortController();
+  res.on('close', () => controller.abort());
+  const cfg = buildProviderConfigOverride(providerConfig, body.llm);
+  const sessionId = typeof body.sessionId === 'string' && body.sessionId ? body.sessionId : undefined;
+  const githubToken = typeof body.githubToken === 'string' && body.githubToken ? body.githubToken : undefined;
+  const localPathsAllowed = process.env.GATELOOM_ALLOW_LOCAL_PATHS === '1';
+  const history = Array.isArray(body.history)
+    ? body.history
+        .filter((h): h is { role: 'user' | 'assistant'; content: string } =>
+          Boolean(h) && ((h as { role?: string }).role === 'user' || (h as { role?: string }).role === 'assistant') && typeof (h as { content?: unknown }).content === 'string'
+        )
+        .slice(-16)
+    : [];
+  try {
+    if (cfg.mode === 'live_llm') {
+      const agent = await runComposerAgentLoop(message, {
+        store,
+        providerConfig: cfg,
+        sessionId,
+        githubToken,
+        localPathsAllowed,
+        history,
+        signal: controller.signal,
+        onEvent: (ev) => sendEvent(ev.type, ev),
+      });
+      if (agent) {
+        sendEvent('done', {
+          ok: true,
+          reply: agent.reply,
+          reasoning: agent.reasoning,
+          toolCalls: agent.toolCalls,
+          usage: agent.usage,
+          intent: { kind: agent.scan ? 'scan_repo' : 'agent', via: 'llm' },
+        });
+        res.end();
+        return;
+      }
+    }
+    const fallback = await executeComposerMessage(
+      message,
+      { store, providerConfig: cfg, sessionId },
+      { githubToken, localPathsAllowed }
+    );
+    if (fallback.scan) sendEvent('scan', { scan: fallback.scan });
+    sendEvent('text', { delta: fallback.reply });
+    sendEvent('done', {
+      ok: true,
+      reply: fallback.reply,
+      intent: fallback.intent,
+      toolCalls: fallback.toolCalls,
+      downloadUrl: fallback.downloadUrl,
+    });
+    res.end();
+  } catch (err) {
+    sendEvent('error', { error: err instanceof Error ? err.message : 'Composer stream failed' });
+    res.end();
+  }
+});
 app.post('/api/composer', async (req, res) => {
   try {
     const body = (req.body ?? {}) as { message?: unknown; githubToken?: unknown; llm?: unknown; sessionId?: unknown };

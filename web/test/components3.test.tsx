@@ -4,11 +4,20 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({
   postComposer: vi.fn(async () => ({ reply: 'Node v22 · deterministic fallback', intent: { kind: 'doctor' } })),
+  streamComposer: vi.fn(async (_msg: string, _opts: unknown, onEvent: (ev: { event: string; data: Record<string, unknown> }) => void) => {
+    onEvent({ event: 'reasoning', data: { delta: 'Checking runtime status…' } });
+    onEvent({ event: 'tool_start', data: { id: 'tc1', name: 'gateloom_doctor', args: {} } });
+    onEvent({ event: 'tool_done', data: { call: { id: 'tc1', name: 'gateloom_doctor', args: {}, ok: true, durationMs: 4, summary: 'Node v22' } } });
+    onEvent({ event: 'text', data: { delta: 'Node v22 · deterministic fallback' } });
+    onEvent({ event: 'usage', data: { usage: { promptTokens: 10, completionTokens: 8, reasoningTokens: 4, totalTokens: 18, steps: 2 } } });
+    onEvent({ event: 'done', data: { ok: true, reply: 'Node v22 · deterministic fallback', intent: { kind: 'doctor' } } });
+  }),
   discoverLlmModels: vi.fn(async () => ['gpt-5']),
 }));
 
 vi.mock('../src/api.ts', () => ({
   postComposer: mocks.postComposer,
+  streamComposer: mocks.streamComposer,
   discoverLlmModels: mocks.discoverLlmModels,
   fetchGhStatus: vi.fn(async () => ({ available: true, authenticated: false, detail: 'gh not authenticated' })),
   fetchGhRepos: vi.fn(async () => []),
@@ -138,6 +147,7 @@ describe('ComposerPanel send flow (mocked composer API)', () => {
     fireEvent.change(screen.getByLabelText('Composer message'), { target: { value: 'doctor' } });
     fireEvent.click(screen.getByLabelText('Send'));
     await waitFor(() => expect(screen.getByText(/deterministic fallback/)).toBeTruthy());
-    expect(mocks.postComposer).toHaveBeenCalled();
+    expect(screen.getByText('gateloom_doctor')).toBeTruthy();
+    expect(mocks.streamComposer).toHaveBeenCalled();
   });
 });

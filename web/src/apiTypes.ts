@@ -127,11 +127,20 @@ export interface GitHubRepoSummary {
   updatedAt: string;
 }
 export interface ComposerToolCallRecord {
+  id?: string;
   name: string;
   args: Record<string, unknown>;
   ok: boolean;
+  running?: boolean;
   durationMs: number;
   summary: string;
+}
+export interface AgentUsage {
+  promptTokens: number;
+  completionTokens: number;
+  reasoningTokens: number;
+  totalTokens: number;
+  steps: number;
 }
 export interface ComposerResponse {
   reply: string;
@@ -139,6 +148,8 @@ export interface ComposerResponse {
   scan?: ScanRun;
   downloadUrl?: string;
   toolCalls?: ComposerToolCallRecord[];
+  reasoning?: string;
+  usage?: AgentUsage;
 }
 export interface WorkspaceTreeNode {
   name: string;

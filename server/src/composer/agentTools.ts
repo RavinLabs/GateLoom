@@ -1,0 +1,311 @@
+import { exec } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { collectConfigFiles } from '../cli/collect.js';
+import type { ProviderConfig } from '../config.js';
+import { getGhStatus, getGhToken } from '../ghCli.js';
+import { fetchGitHubConfigs } from '../github.js';
+import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun } from '../githubOpsApi.js';
+import { executeScanPipeline } from '../pipeline.js';
+import type { RunStore } from '../store.js';
+import type { ScanRun } from '../types.js';
+
+const execAsync = promisify(exec);
+const SECRET_FILE_RE = /(^|[\\/])(\.env(\..*)?|.*\.pem|.*\.key|id_rsa|id_ed25519|credentials\.json)$/i;
+const MAX_IO_BYTES = 120_000;
+const MAX_CMD_OUT = 24_000;
+
+export interface AgentToolDeps {
+  store: RunStore;
+  providerConfig: ProviderConfig;
+  sessionId?: string;
+  githubToken?: string;
+  localPathsAllowed?: boolean;
+}
+
+export const AGENT_TOOL_SCHEMAS = [
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_scan_repo',
+      description: 'Scan a GitHub repository URL for cross-file CI/CD and container risks.',
+      parameters: { type: 'object', required: ['repoUrl'], properties: { repoUrl: { type: 'string', description: 'https://github.com/owner/repo' } } },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_scan_local',
+      description: 'Scan a local directory for Dockerfile, compose, and workflow risks (requires GATELOOM_ALLOW_LOCAL_PATHS=1).',
+      parameters: { type: 'object', required: ['path'], properties: { path: { type: 'string' } } },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_list_scans',
+      description: 'List recent saved GateLoom scan runs.',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_get_scan',
+      description: 'Get summary, findings, chains, and audit status for a scan ID or latest scan.',
+      parameters: { type: 'object', properties: { scanId: { type: 'string' } } },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_explain',
+      description: 'Explain a cross-file chain (CF-001..CF-003) or rule ID (GH-*, DF-*, DC-*) from the latest scan.',
+      parameters: { type: 'object', required: ['id'], properties: { id: { type: 'string' } } },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_doctor',
+      description: 'Inspect Node runtime, LLM provider mode/model, and native GitHub CLI status.',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_list_prs',
+      description: 'List open pull requests in a GitHub repository.',
+      parameters: { type: 'object', required: ['repo'], properties: { repo: { type: 'string', description: 'owner/repo' } } },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_list_actions',
+      description: 'List recent GitHub Actions workflow runs in a repository.',
+      parameters: { type: 'object', required: ['repo'], properties: { repo: { type: 'string', description: 'owner/repo' } } },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_rerun_action',
+      description: 'Trigger a re-run of a GitHub Actions workflow run ID.',
+      parameters: { type: 'object', required: ['repo', 'runId'], properties: { repo: { type: 'string' }, runId: { type: 'number' } } },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_dispatch_workflow',
+      description: 'Dispatch a GitHub Actions workflow file on a branch.',
+      parameters: {
+        type: 'object',
+        required: ['repo', 'workflow'],
+        properties: { repo: { type: 'string' }, workflow: { type: 'string' }, ref: { type: 'string' } },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'workspace_list_files',
+      description: 'List files and directories inside a local workspace path (requires local access enabled).',
+      parameters: { type: 'object', required: ['dirPath'], properties: { dirPath: { type: 'string' } } },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'workspace_read_file',
+      description: 'Read a text file from disk (blocks secret files like .env and private keys).',
+      parameters: { type: 'object', required: ['filePath'], properties: { filePath: { type: 'string' } } },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'workspace_write_file',
+      description: 'Write or overwrite a text file inside a local workspace (blocks secret files like .env and keys).',
+      parameters: { type: 'object', required: ['filePath', 'content'], properties: { filePath: { type: 'string' }, content: { type: 'string' } } },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'workspace_run_command',
+      description: 'Run a terminal command (git, npm, tests, linters, gh, etc.) with timeout and bounded output.',
+      parameters: {
+        type: 'object',
+        required: ['command'],
+        properties: { command: { type: 'string' }, cwd: { type: 'string' } },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'git_status_diff',
+      description: 'Inspect git status, short diff stat, and recent commits in a local repository.',
+      parameters: { type: 'object', required: ['repoPath'], properties: { repoPath: { type: 'string' } } },
+    },
+  },
+];
+
+function assertLocalAllowed(deps: AgentToolDeps) {
+  if (!deps.localPathsAllowed) {
+    throw new Error('Local workspace tools are disabled on this server. Enable GATELOOM_ALLOW_LOCAL_PATHS=1 to allow them.');
+  }
+}
+
+function summarizeScan(run: ScanRun) {
+  return {
+    id: run.id,
+    sourceRef: run.sourceRef,
+    summary: run.summary,
+    auditChainValid: run.auditChainValid,
+    chains: run.chains.map((c) => ({ chainId: c.chainId, title: c.title, severity: c.severity, status: c.status })),
+    findings: run.findings.slice(0, 20).map((f) => ({
+      ruleId: f.ruleId,
+      severity: f.severity,
+      status: f.status,
+      filePath: f.filePath,
+      line: f.line,
+      title: f.title,
+    })),
+  };
+}
+
+export async function execAgentTool(
+  name: string,
+  args: Record<string, unknown>,
+  deps: AgentToolDeps
+): Promise<{ output: unknown; summary: string; scan?: ScanRun }> {
+  const { store } = deps;
+  switch (name) {
+    case 'gateloom_doctor': {
+      const gh = getGhStatus();
+      return {
+        output: { node: process.version, platform: `${process.platform}/${process.arch}`, llmMode: deps.providerConfig.mode, model: deps.providerConfig.model, gh },
+        summary: `Node ${process.version} · ${deps.providerConfig.model} · gh ${gh.authenticated ? 'ok' : 'not logged in'}`,
+      };
+    }
+    case 'gateloom_list_scans': {
+      const scans = store.list().slice(0, 12);
+      return { output: scans, summary: `${scans.length} saved scan(s)` };
+    }
+    case 'gateloom_get_scan': {
+      const id = typeof args.scanId === 'string' && args.scanId.trim() ? args.scanId.trim() : store.list()[0]?.id;
+      const run = id ? store.get(id) : undefined;
+      if (!run) throw new Error('No matching scan found.');
+      return { output: summarizeScan(run), summary: `${run.id}: ${run.summary.totalFindings} finding(s)`, scan: run };
+    }
+    case 'gateloom_explain': {
+      const latestId = store.list()[0]?.id;
+      const run = latestId ? store.get(latestId) : undefined;
+      if (!run) throw new Error('No active scan yet. Scan a repo first.');
+      const q = String(args.id ?? '').toUpperCase();
+      const chain = run.chains.find((c) => c.chainId === q);
+      if (chain) return { output: chain, summary: `Explained ${chain.chainId}` };
+      const finding = run.findings.find((f) => f.ruleId === q);
+      if (finding) return { output: finding, summary: `Explained ${finding.ruleId}` };
+      throw new Error(`No ${q} found in latest scan ${run.id}.`);
+    }
+    case 'gateloom_scan_repo': {
+      const repoUrl = String(args.repoUrl ?? '').trim();
+      const inputs = await fetchGitHubConfigs(repoUrl, deps.githubToken);
+      const run = await executeScanPipeline('github', repoUrl, inputs, deps.providerConfig, { sessionId: deps.sessionId });
+      store.save(run);
+      return { output: summarizeScan(run), summary: `Scanned ${repoUrl}: ${run.summary.totalFindings} finding(s)`, scan: run };
+    }
+    case 'gateloom_scan_local': {
+      assertLocalAllowed(deps);
+      const target = String(args.path ?? '').trim();
+      const inputs = await collectConfigFiles(target);
+      const run = await executeScanPipeline('local', `local:${target}`, inputs, deps.providerConfig, { sessionId: deps.sessionId });
+      store.save(run);
+      return { output: summarizeScan(run), summary: `Scanned ${target}: ${run.summary.totalFindings} finding(s)`, scan: run };
+    }
+    case 'gateloom_list_prs': {
+      const token = deps.githubToken || getGhToken();
+      if (!token) throw new Error('Connect GitHub first (Settings → Integrations or `gh auth login`).');
+      const repo = String(args.repo ?? '').trim();
+      const prs = await listPullRequests(token, repo, 'open', 15);
+      return { output: prs, summary: `${prs.length} open PR(s) in ${repo}` };
+    }
+    case 'gateloom_list_actions': {
+      const token = deps.githubToken || getGhToken();
+      if (!token) throw new Error('Connect GitHub first (Settings → Integrations or `gh auth login`).');
+      const repo = String(args.repo ?? '').trim();
+      const runs = await listWorkflowRuns(token, repo, 10);
+      return { output: runs, summary: `${runs.length} workflow run(s) in ${repo}` };
+    }
+    case 'gateloom_rerun_action': {
+      const token = deps.githubToken || getGhToken();
+      if (!token) throw new Error('Connect GitHub first (requires actions:write scope).');
+      const repo = String(args.repo ?? '').trim();
+      const runId = Number(args.runId);
+      await rerunWorkflowRun(token, repo, runId);
+      return { output: { ok: true, repo, runId }, summary: `Re-ran run ${runId} in ${repo}` };
+    }
+    case 'gateloom_dispatch_workflow': {
+      const token = deps.githubToken || getGhToken();
+      if (!token) throw new Error('Connect GitHub first (requires actions:write scope).');
+      const repo = String(args.repo ?? '').trim();
+      const workflow = String(args.workflow ?? '').trim();
+      const ref = typeof args.ref === 'string' && args.ref.trim() ? args.ref.trim() : 'main';
+      await dispatchWorkflow(token, repo, workflow, ref);
+      return { output: { ok: true, repo, workflow, ref }, summary: `Dispatched ${workflow} on ${ref} in ${repo}` };
+    }
+    case 'workspace_list_files': {
+      assertLocalAllowed(deps);
+      const dir = path.resolve(String(args.dirPath ?? '').trim());
+      const entries = fs.readdirSync(dir, { withFileTypes: true })
+        .filter((e) => e.name !== 'node_modules' && e.name !== '.git')
+        .slice(0, 120)
+        .map((e) => ({ name: e.name, type: e.isDirectory() ? 'dir' : 'file' }));
+      return { output: { dir, entries }, summary: `Listed ${entries.length} entries in ${dir}` };
+    }
+    case 'workspace_read_file': {
+      assertLocalAllowed(deps);
+      const target = path.resolve(String(args.filePath ?? '').trim());
+      if (SECRET_FILE_RE.test(target)) throw new Error(`Refusing to read secret-sensitive file: ${path.basename(target)}`);
+      const stat = fs.statSync(target);
+      if (stat.size > MAX_IO_BYTES) throw new Error(`File exceeds ${MAX_IO_BYTES} byte limit.`);
+      const content = fs.readFileSync(target, 'utf8');
+      return { output: { filePath: target, bytes: stat.size, content }, summary: `Read ${path.basename(target)} (${stat.size} B)` };
+    }
+    case 'workspace_write_file': {
+      assertLocalAllowed(deps);
+      const target = path.resolve(String(args.filePath ?? '').trim());
+      if (SECRET_FILE_RE.test(target)) throw new Error(`Refusing to write secret-sensitive file: ${path.basename(target)}`);
+      const content = String(args.content ?? '');
+      if (Buffer.byteLength(content, 'utf8') > MAX_IO_BYTES) throw new Error(`Content exceeds ${MAX_IO_BYTES} byte limit.`);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, content, 'utf8');
+      return { output: { ok: true, filePath: target, bytes: Buffer.byteLength(content, 'utf8') }, summary: `Wrote ${path.basename(target)}` };
+    }
+    case 'workspace_run_command': {
+      assertLocalAllowed(deps);
+      const command = String(args.command ?? '').trim();
+      if (!command) throw new Error('Command is empty.');
+      const cwd = typeof args.cwd === 'string' && args.cwd.trim() ? path.resolve(args.cwd.trim()) : process.cwd();
+      const { stdout, stderr } = await execAsync(command, { cwd, timeout: 30_000, maxBuffer: 512 * 1024 });
+      const combined = `${stdout}${stderr ? `\n[stderr]\n${stderr}` : ''}`.slice(0, MAX_CMD_OUT);
+      return { output: { cwd, exitCode: 0, output: combined }, summary: `Ran: ${command.slice(0, 60)}` };
+    }
+    case 'git_status_diff': {
+      assertLocalAllowed(deps);
+      const cwd = path.resolve(String(args.repoPath ?? '').trim());
+      const status = (await execAsync('git status -s', { cwd, timeout: 10_000 })).stdout.trim();
+      const diffStat = (await execAsync('git diff --stat', { cwd, timeout: 10_000 })).stdout.trim();
+      const log = (await execAsync('git log -n 5 --oneline', { cwd, timeout: 10_000 })).stdout.trim();
+      return { output: { cwd, status, diffStat, log }, summary: `git status/diff for ${path.basename(cwd)}` };
+    }
+    default:
+      throw new Error(`Unknown tool: ${name}`);
+  }
+}

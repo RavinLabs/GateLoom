@@ -76,6 +76,64 @@ export async function postComposer(
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
   return data as ComposerResponse;
 }
+export interface ComposerStreamEvent {
+  event: string;
+  data: Record<string, unknown>;
+}
+export async function streamComposer(
+  message: string,
+  opts: {
+    githubToken?: string;
+    llm?: unknown;
+    sessionId?: string;
+    history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+    signal?: AbortSignal;
+  },
+  onEvent: (ev: ComposerStreamEvent) => void
+): Promise<void> {
+  const res = await fetch('/api/composer/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      message,
+      githubToken: opts.githubToken,
+      llm: opts.llm,
+      sessionId: opts.sessionId,
+      history: opts.history,
+    }),
+    signal: opts.signal,
+  });
+  if (!res.ok || !res.body) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error ?? `HTTP ${res.status}`);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = '';
+  let curEvent = 'message';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    const blocks = buf.split('\n\n');
+    buf = blocks.pop() ?? '';
+    for (const block of blocks) {
+      let evName = curEvent;
+      let dataLine = '';
+      for (const line of block.split('\n')) {
+        if (line.startsWith('event:')) evName = line.slice(6).trim();
+        else if (line.startsWith('data:')) dataLine += line.slice(5).trim();
+      }
+      if (!dataLine) continue;
+      try {
+        onEvent({ event: evName, data: JSON.parse(dataLine) as Record<string, unknown> });
+      } catch {
+        // ignore malformed chunk
+      }
+      curEvent = 'message';
+    }
+  }
+}
 export async function fetchGhStatus(): Promise<{ available: boolean; authenticated: boolean; login?: string; detail: string }> {
   const res = await fetch('/api/github/gh-status');
   return res.json();

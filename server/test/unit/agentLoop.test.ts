@@ -110,3 +110,71 @@ test('executeComposerMessage greeting never returns "I understood that as unknow
   assert.doesNotMatch(res.reply, /"unknown"/i);
   assert.match(res.reply, /Connect an LLM provider/i);
 });
+
+test('runComposerAgentLoop streams reasoning, tool_start/tool_done, text, usage, and retries invalid tool JSON', async () => {
+  const originalFetch = globalThis.fetch;
+  let round = 0;
+  let sawInvalidJsonError = false;
+  globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+    round += 1;
+    const body = JSON.parse(String(init?.body ?? '{}')) as {
+      stream?: boolean;
+      messages: Array<{ role: string; content?: string | null }>;
+    };
+    assert.equal(body.stream, true);
+    if (round === 1) {
+      const sse = [
+        'data: {"choices":[{"delta":{"reasoning_content":"Checking..."}}]}',
+        'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"t1","function":{"name":"gateloom_doctor","arguments":"{bad-json"}}]}}]}',
+        'data: {"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15}}',
+        'data: [DONE]',
+        '',
+      ].join('\n\n');
+      return new Response(sse, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+    }
+    sawInvalidJsonError = body.messages.some(
+      (m) => m.role === 'tool' && (m.content ?? '').includes('Invalid tool arguments JSON')
+    );
+    const sse = [
+      'data: {"choices":[{"delta":{"content":"All fixed."}}]}',
+      'data: {"usage":{"prompt_tokens":20,"completion_tokens":4,"total_tokens":24}}',
+      'data: [DONE]',
+      '',
+    ].join('\n\n');
+    return new Response(sse, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  }) as typeof fetch;
+
+  const events: string[] = [];
+  try {
+    const res = await runComposerAgentLoop('Check doctor', {
+      store: fakeStore(),
+      providerConfig: liveCfg,
+      history: [{ role: 'user', content: 'earlier message' }],
+      onEvent: (ev) => events.push(ev.type),
+    });
+    assert.ok(res);
+    assert.equal(sawInvalidJsonError, true);
+    assert.equal(res.reasoning, 'Checking...');
+    assert.equal(res.reply, 'All fixed.');
+    assert.equal(res.usage.steps, 2);
+    assert.equal(res.usage.totalTokens, 39);
+    assert.ok(events.includes('reasoning'));
+    assert.ok(events.includes('tool_done'));
+    assert.ok(events.includes('text'));
+    assert.ok(events.includes('usage'));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('workspace_read_file blocks .env files and enforces localPathsAllowed', async () => {
+  const { execAgentTool } = await import('../../src/composer/agentTools.js');
+  await assert.rejects(
+    execAgentTool('workspace_read_file', { filePath: '/tmp/foo.txt' }, { store: fakeStore(), providerConfig: detCfg, localPathsAllowed: false }),
+    /disabled on this server/
+  );
+  await assert.rejects(
+    execAgentTool('workspace_read_file', { filePath: '/tmp/.env' }, { store: fakeStore(), providerConfig: detCfg, localPathsAllowed: true }),
+    /secret-sensitive/
+  );
+});
