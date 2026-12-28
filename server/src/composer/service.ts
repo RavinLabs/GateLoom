@@ -1,7 +1,8 @@
 import { collectConfigFiles } from '../cli/collect.js';
 import type { ProviderConfig } from '../config.js';
 import { fetchGitHubConfigs } from '../github.js';
-import { getGhStatus, listGhRepos, startGhLogin } from '../ghCli.js';
+import { getGhStatus, getGhToken, listGhRepos, startGhLogin } from '../ghCli.js';
+import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun } from '../githubApi.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { resolveProvider } from '../providers/index.js';
 import { RunStore } from '../store.js';
@@ -24,6 +25,10 @@ const HELP_TEXT = [
   '- "history" — list previous scans',
   '- "export diff" — download the verified patch for the last scan',
   '- "connect github" — native gh login/status and your repos',
+  '- "list prs in owner/repo" — read open pull requests',
+  '- "show actions in owner/repo" — inspect recent GitHub Actions runs',
+  '- "rerun action <runId> in owner/repo" — re-run a workflow run',
+  '- "trigger workflow <file.yml> in owner/repo" — dispatch a workflow',
   '- "doctor" — runtime, provider and GitHub CLI status',
 ].join('\n');
 
@@ -82,6 +87,66 @@ export async function executeComposerMessage(
         ].filter(Boolean).join('\n'),
         intent,
       };
+    }
+    case 'list_prs': {
+      const token = options?.githubToken || getGhToken();
+      if (!token) {
+        return { reply: 'Connect GitHub first (Settings → Integrations or `gh auth login`).', intent };
+      }
+      const repoRef = intent.repoUrl ?? listGhRepos(1).repos[0]?.fullName;
+      if (!repoRef) {
+        return { reply: 'Specify a repo like: "list prs in owner/repo"', intent };
+      }
+      const pulls = await listPullRequests(token, repoRef, 'open', 15);
+      if (pulls.length === 0) {
+        return { reply: `No open pull requests in ${repoRef}.`, intent };
+      }
+      return {
+        reply: [
+          `Open pull requests in ${repoRef} (${pulls.length}):`,
+          ...pulls.map((p) => `- #${p.number} [${p.draft ? 'draft' : p.state}] ${p.title} (${p.headRef} → ${p.baseRef}) by @${p.user}`),
+        ].join('\n'),
+        intent,
+      };
+    }
+    case 'list_actions': {
+      const token = options?.githubToken || getGhToken();
+      if (!token) {
+        return { reply: 'Connect GitHub first (Settings → Integrations or `gh auth login`).', intent };
+      }
+      const repoRef = intent.repoUrl ?? listGhRepos(1).repos[0]?.fullName;
+      if (!repoRef) {
+        return { reply: 'Specify a repo like: "show actions in owner/repo"', intent };
+      }
+      const runs = await listWorkflowRuns(token, repoRef, 10);
+      if (runs.length === 0) {
+        return { reply: `No workflow runs found in ${repoRef}.`, intent };
+      }
+      return {
+        reply: [
+          `Recent GitHub Actions runs in ${repoRef} (${runs.length}):`,
+          ...runs.map((r) => `- ${r.id} · ${r.name} [${r.conclusion ?? r.status}] (${r.headBranch}, ${r.event})`),
+        ].join('\n'),
+        intent,
+      };
+    }
+    case 'rerun_action': {
+      const token = options?.githubToken || getGhToken();
+      if (!token) return { reply: 'Connect GitHub first (requires actions:write scope).', intent };
+      if (!intent.repoUrl || !intent.query) {
+        return { reply: 'Usage: "rerun action <runId> in owner/repo"', intent };
+      }
+      await rerunWorkflowRun(token, intent.repoUrl, Number(intent.query));
+      return { reply: `Triggered re-run for workflow run ${intent.query} in ${intent.repoUrl}.`, intent };
+    }
+    case 'dispatch_workflow': {
+      const token = options?.githubToken || getGhToken();
+      if (!token) return { reply: 'Connect GitHub first (requires actions:write scope).', intent };
+      if (!intent.repoUrl || !intent.query) {
+        return { reply: 'Usage: "trigger workflow ci.yml in owner/repo"', intent };
+      }
+      await dispatchWorkflow(token, intent.repoUrl, intent.query, 'main');
+      return { reply: `Dispatched workflow ${intent.query} on main in ${intent.repoUrl}.`, intent };
     }
     case 'doctor': {
       const gh = getGhStatus();

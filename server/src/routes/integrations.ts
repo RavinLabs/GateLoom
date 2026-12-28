@@ -1,7 +1,22 @@
-import type { Express } from 'express';
-import { getGhStatus, listGhRepos, startGhLogin } from '../ghCli.js';
+import type { Express, Request } from 'express';
+import { getGhStatus, getGhToken, listGhRepos, startGhLogin } from '../ghCli.js';
+import {
+  dispatchWorkflow,
+  getPullRequestFiles,
+  GitHubApiError,
+  listPullRequests,
+  listWorkflowRuns,
+  listWorkflows,
+  rerunWorkflowRun,
+} from '../githubApi.js';
 import { LlmDiscoveryError, discoverModels, testProviderConnection } from '../llmDiscovery.js';
 import { handleMcpRpc, type RpcRequest } from '../mcp/protocol.js';
+
+function resolveGithubToken(req: Request): string | null {
+  const headerToken = req.header('x-gateloom-github-token')?.trim();
+  if (headerToken) return headerToken;
+  return getGhToken();
+}
 
 /**
  * Integration routes: native GitHub CLI status/login/repos, LLM model
@@ -24,6 +39,110 @@ export function registerIntegrationRoutes(app: Express): void {
       return;
     }
     res.json({ repos });
+  });
+
+  app.get('/api/github/pulls', async (req, res) => {
+    const token = resolveGithubToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Connect GitHub (token or gh CLI) first.' });
+      return;
+    }
+    try {
+      const repo = String(req.query.repo ?? '').trim();
+      const rawState = String(req.query.state ?? 'open');
+      const state = rawState === 'closed' || rawState === 'all' ? rawState : 'open';
+      const pulls = await listPullRequests(token, repo, state);
+      res.json({ repo, pulls });
+    } catch (err) {
+      const status = err instanceof GitHubApiError ? (err.status ?? 400) : 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'PR lookup failed' });
+    }
+  });
+
+  app.get('/api/github/pulls/:number/files', async (req, res) => {
+    const token = resolveGithubToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Connect GitHub (token or gh CLI) first.' });
+      return;
+    }
+    try {
+      const repo = String(req.query.repo ?? '').trim();
+      const prNum = Number(req.params.number);
+      const files = await getPullRequestFiles(token, repo, prNum);
+      res.json({ repo, number: prNum, files });
+    } catch (err) {
+      const status = err instanceof GitHubApiError ? (err.status ?? 400) : 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'PR files lookup failed' });
+    }
+  });
+
+  app.get('/api/github/actions/workflows', async (req, res) => {
+    const token = resolveGithubToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Connect GitHub (token or gh CLI) first.' });
+      return;
+    }
+    try {
+      const repo = String(req.query.repo ?? '').trim();
+      const workflows = await listWorkflows(token, repo);
+      res.json({ repo, workflows });
+    } catch (err) {
+      const status = err instanceof GitHubApiError ? (err.status ?? 400) : 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Workflows lookup failed' });
+    }
+  });
+
+  app.get('/api/github/actions/runs', async (req, res) => {
+    const token = resolveGithubToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Connect GitHub (token or gh CLI) first.' });
+      return;
+    }
+    try {
+      const repo = String(req.query.repo ?? '').trim();
+      const runs = await listWorkflowRuns(token, repo);
+      res.json({ repo, runs });
+    } catch (err) {
+      const status = err instanceof GitHubApiError ? (err.status ?? 400) : 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Workflow runs lookup failed' });
+    }
+  });
+
+  app.post('/api/github/actions/dispatch', async (req, res) => {
+    const token = resolveGithubToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Connect GitHub (token or gh CLI) first.' });
+      return;
+    }
+    try {
+      const body = (req.body ?? {}) as { repo?: unknown; workflowId?: unknown; ref?: unknown };
+      const result = await dispatchWorkflow(
+        token,
+        String(body.repo ?? ''),
+        String(body.workflowId ?? ''),
+        typeof body.ref === 'string' && body.ref.trim() ? body.ref.trim() : 'main'
+      );
+      res.json(result);
+    } catch (err) {
+      const status = err instanceof GitHubApiError ? (err.status ?? 400) : 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Workflow dispatch failed' });
+    }
+  });
+
+  app.post('/api/github/actions/runs/:runId/rerun', async (req, res) => {
+    const token = resolveGithubToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Connect GitHub (token or gh CLI) first.' });
+      return;
+    }
+    try {
+      const body = (req.body ?? {}) as { repo?: unknown };
+      const result = await rerunWorkflowRun(token, String(body.repo ?? ''), Number(req.params.runId));
+      res.json(result);
+    } catch (err) {
+      const status = err instanceof GitHubApiError ? (err.status ?? 400) : 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Workflow rerun failed' });
+    }
   });
 
   /**

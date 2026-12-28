@@ -323,3 +323,80 @@ export async function runScan(payload: {
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
   return data;
 }
+
+export interface GitHubPullRequest {
+  number: number;
+  title: string;
+  state: string;
+  user: string;
+  headRef: string;
+  baseRef: string;
+  htmlUrl: string;
+  updatedAt: string;
+  draft: boolean;
+}
+
+export interface GitHubWorkflow {
+  id: number;
+  name: string;
+  path: string;
+  state: string;
+  htmlUrl: string;
+}
+
+export interface GitHubWorkflowRun {
+  id: number;
+  name: string;
+  headBranch: string;
+  event: string;
+  status: string;
+  conclusion: string | null;
+  htmlUrl: string;
+  createdAt: string;
+}
+
+function ghHeaders(): Record<string, string> {
+  const token = sessionStorage.getItem('gateloom-github-token') ?? '';
+  return token ? { 'x-gateloom-github-token': token } : {};
+}
+
+export async function fetchGitHubPulls(repo: string, state: 'open' | 'closed' | 'all' = 'open'): Promise<GitHubPullRequest[]> {
+  const res = await fetch(`/api/github/pulls?repo=${encodeURIComponent(repo)}&state=${state}`, { headers: ghHeaders() });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data.pulls as GitHubPullRequest[];
+}
+
+export async function fetchGitHubWorkflows(repo: string): Promise<GitHubWorkflow[]> {
+  const res = await fetch(`/api/github/actions/workflows?repo=${encodeURIComponent(repo)}`, { headers: ghHeaders() });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data.workflows as GitHubWorkflow[];
+}
+
+export async function fetchGitHubWorkflowRuns(repo: string): Promise<GitHubWorkflowRun[]> {
+  const res = await fetch(`/api/github/actions/runs?repo=${encodeURIComponent(repo)}`, { headers: ghHeaders() });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data.runs as GitHubWorkflowRun[];
+}
+
+export async function rerunGitHubAction(repo: string, runId: number): Promise<void> {
+  const res = await fetch(`/api/github/actions/runs/${runId}/rerun`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...ghHeaders() },
+    body: JSON.stringify({ repo }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+}
+
+export async function dispatchGitHubWorkflow(repo: string, workflowId: string | number, ref = 'main'): Promise<void> {
+  const res = await fetch('/api/github/actions/dispatch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...ghHeaders() },
+    body: JSON.stringify({ repo, workflowId, ref }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+}

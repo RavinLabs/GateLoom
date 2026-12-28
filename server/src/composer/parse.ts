@@ -2,6 +2,10 @@ import type { LlmProvider } from '../providers/provider.js';
 
 export type ComposerIntentKind =
   | 'github_connect'
+  | 'list_prs'
+  | 'list_actions'
+  | 'rerun_action'
+  | 'dispatch_workflow'
   | 'scan_repo'
   | 'scan_local'
   | 'history'
@@ -52,8 +56,27 @@ export function parseIntentDeterministic(message: string): ComposerIntent {
   }
 
   const repoUrl = text.match(GITHUB_URL_RE)?.[0];
+  const repoSlug = repoUrl ?? text.match(/\b([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\b/)?.[1];
   const localPath = repoUrl ? undefined : extractLocalPath(text);
   const wantsScan = /\b(scan|check|run|analyze|analyse|inspect|test)\b/i.test(text);
+
+  if (/\b(rerun|re-run)\b/i.test(text) && /\b(action|run|workflow)\b/i.test(text)) {
+    const runId = text.match(/\b(\d{6,})\b/)?.[1];
+    return { kind: 'rerun_action', repoUrl: repoSlug, query: runId, via: 'rules' };
+  }
+
+  if (/\b(dispatch|trigger|start)\b/i.test(text) && /\b(workflow|action)\b/i.test(text)) {
+    const wfFile = text.match(/([\w.-]+\.ya?ml)\b/i)?.[1];
+    return { kind: 'dispatch_workflow', repoUrl: repoSlug, query: wfFile, via: 'rules' };
+  }
+
+  if (/\b(pr|prs|pull request|pull requests)\b/i.test(text) && /\b(list|show|get|open|check|read|all|my)\b/i.test(text)) {
+    return { kind: 'list_prs', repoUrl: repoSlug, via: 'rules' };
+  }
+
+  if (/\b(action|actions|workflow runs?|ci runs?)\b/i.test(text) && /\b(list|show|get|check|status|read|all|recent)\b/i.test(text)) {
+    return { kind: 'list_actions', repoUrl: repoSlug, via: 'rules' };
+  }
 
   if (wantsScan && repoUrl) return { kind: 'scan_repo', repoUrl, via: 'rules' };
   if (wantsScan && localPath) return { kind: 'scan_local', localPath, via: 'rules' };
@@ -136,7 +159,22 @@ export async function parseComposerIntent(
   provider?: LlmProvider
 ): Promise<ComposerIntent> {
   const deterministic = parseIntentDeterministic(message);
-  const actionable: ComposerIntentKind[] = ['github_connect', 'scan_repo', 'scan_local', 'history', 'show_scan', 'explain', 'export', 'doctor', 'status', 'help'];
+  const actionable: ComposerIntentKind[] = [
+    'github_connect',
+    'list_prs',
+    'list_actions',
+    'rerun_action',
+    'dispatch_workflow',
+    'scan_repo',
+    'scan_local',
+    'history',
+    'show_scan',
+    'explain',
+    'export',
+    'doctor',
+    'status',
+    'help',
+  ];
   if (actionable.includes(deterministic.kind)) return deterministic;
   if (!provider) return deterministic;
 
