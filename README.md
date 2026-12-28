@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React_Flow-12-22d3ee?style=for-the-badge" alt="React Flow" />
-  <img src="https://img.shields.io/badge/tests-149%20server%20%2B%2066%20web%20passing-10b981?style=for-the-badge" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/tests-152%20server%20%2B%2068%20web%20%2B%204%20desktop-10b981?style=for-the-badge" alt="Tests Passing" />
   <img src="https://img.shields.io/badge/execution-static_only-f59e0b?style=for-the-badge" alt="Static Only" />
 </p>
 
@@ -78,9 +78,10 @@
 
 | Check | Command | Result |
 | :--- | :--- | :--- |
-| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **149 / 149 passed** (`0` failures — includes SSE streaming agent loop, 15 tools, interactive permissions HTTP + unit, auto-compaction, TUI keyboard/sessions/settings, MCP, E2E CLI & server) |
-| **Web Unit & Component Tests** | `cd web && npx vitest run --coverage` | **66 / 66 passed** across `13` test files (`2.90s`, `0` failures; interleaved parts timeline, tool output, React Testing Library + jsdom + V8 coverage) |
-| **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded (`2.36s`, 0 errors) |
+| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **152 / 152 passed** (`0` failures — includes SSE streaming agent loop, 15 tools, interactive permissions, auto-compaction, OS keychain helper, TUI keyboard/sessions/settings, MCP, E2E CLI & server) |
+| **Web Unit & Component Tests** | `cd web && npx vitest run --coverage` | **68 / 68 passed** across `14` test files (`2.65s`, `0` failures; Markdown streaming renderer, interleaved parts timeline, React Testing Library + jsdom + V8 coverage) |
+| **Desktop Packaging & IPC Smoke Tests** | `cd desktop && npm test` | **4 / 4 passed** (`package.json`, assets, BMPs, `installer.nsh`, IPC channels & Electron isolation) |
+| **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded (`2.29s`, 0 errors) |
 | **Electron Desktop Package (Linux x64)** | `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --linux AppImage --x64` | **`GateLoom-0.1.0-linux-x86_64.AppImage` (`114 MB`)** built cleanly; unsigned Linux/Windows/macOS (`x64` & `arm64`) CI matrix in `.github/workflows/desktop-release.yml` |
 | **Third-Party Dependency Audit** | `node scripts/generate-third-party-notices.mjs` | **24 direct packages** (`9 server + 13 web + 2 desktop`), lock entries `88 / 278 / 320`, real SPDX counts (`19 MIT`, `2 Apache-2.0`, `2 ISC`, `1 BSD-3-Clause`) |
 | **Live Electron Health & SSE Stream** | `GET /api/health` · `GET /api/events` | `HTTP 200`, `event: connected` (`text/event-stream`), live sync active with zero polling |
@@ -92,7 +93,7 @@
 
 ```bash
 cd "server"
-npm install && npm test        # Compiles TypeScript & runs all 149 automated server tests
+npm install && npm test        # Compiles TypeScript & runs all 152 automated server tests
 npm run start:local            # Serves API + built React UI on http://localhost:8787 (with local folder browsing enabled)
 ```
 

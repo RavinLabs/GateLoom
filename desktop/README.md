@@ -9,10 +9,12 @@ and embedded local GateLoom server — no separate UI implementation.
   - **Embedded server:** spawns bundled `server/dist/src/index.js` (`ELECTRON_RUN_AS_NODE=1`) on a free `127.0.0.1` port with `GATELOOM_ALLOW_LOCAL_PATHS=1`, `GATELOOM_STATIC_DIR`, and `GATELOOM_DATA_DIR` (`server/data` when unpacked; OS `userData/data` when packaged).
   - **System Tray background mode:** closing the window hides GateLoom to the tray so SSE streams, MCP `/mcp`, and background work keep running; `Quit GateLoom Completely` shuts down cleanly.
   - **CLI/TUI pass-through:** launching with `tui`, `--tui`, `scan`, `doctor`, `history`, `explain`, `mcp`, `help`, `--help`, `-h`, `--version`, or `-v` runs `server/dist/src/cli/index.js` directly in the caller's terminal without opening a GUI window.
-- `preload.cjs` — Minimal secure `contextBridge` exposing `window.gateloomDesktop` (`pickFolder`, `openExternal`, `onFolderPicked`).
+- `preload.cjs` — Minimal secure `contextBridge` exposing `window.gateloomDesktop` (`pickFolder`, `openExternal`, `openDataDir`, `clearCache`, `onFolderPicked`).
+- `scripts/installer.nsh` — Custom Windows NSIS hooks to safely register/remove `$INSTDIR\resources\bin` on User/Machine `PATH` via PowerShell (never truncates long `PATH` values).
+- `test/desktop.test.mjs` — Automated smoke tests verifying `package.json` build/NSIS config, assets/BMPs, `installer.nsh`, IPC channels, and Electron isolation (`npm test`).
 - `bin/gateloom` & `bin/gateloom.cmd` — Cross-OS terminal launchers (symlink-safe, work both packaged and unpacked, share `server/data` when unpacked).
 - `scripts/after-install.sh` & `scripts/after-remove.sh` — `.deb` / `.rpm` hooks to symlink and remove `/usr/local/bin/gateloom`.
-- `assets/` — Packaging icons (`icon.png` 512×512, `icon.ico` multi-size) generated from `../assets/logo.svg`.
+- `assets/` — Packaging icons (`icon.png` 512×512, `icon.ico` multi-size) and custom Windows NSIS BMPs (`installerSidebar.bmp` 164×314, `installerHeader.bmp` 150×57) generated from `../assets/logo.svg`.
 
 ## Run (Production Unpacked)
 ```bash

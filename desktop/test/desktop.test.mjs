@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('desktop package.json defines valid NSIS, Linux, macOS, and icon config', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.main, 'main.cjs');
+  assert.equal(pkg.build.appId, 'com.ravinlabs.gateloom');
+  assert.equal(pkg.build.productName, 'GateLoom');
+  assert.equal(pkg.build.nsis.oneClick, false);
+  assert.equal(pkg.build.nsis.allowElevation, true);
+  assert.equal(pkg.build.nsis.allowToChangeInstallationDirectory, true);
+  assert.equal(pkg.build.nsis.createDesktopShortcut, true);
+  assert.equal(pkg.build.nsis.createStartMenuShortcut, true);
+  assert.equal(pkg.build.nsis.include, 'scripts/installer.nsh');
+});
+
+test('all referenced desktop assets and installer scripts exist and are non-empty', () => {
+  const required = [
+    'main.cjs',
+    'preload.cjs',
+    'assets/icon.png',
+    'assets/icon.ico',
+    'assets/installerSidebar.bmp',
+    'assets/installerHeader.bmp',
+    'scripts/installer.nsh',
+    'scripts/after-install.sh',
+    'scripts/after-remove.sh',
+    'bin/gateloom',
+    'bin/gateloom.cmd',
+  ];
+  for (const rel of required) {
+    const full = path.join(root, rel);
+    assert.ok(fs.existsSync(full), `missing ${rel}`);
+    assert.ok(fs.statSync(full).size > 0, `empty ${rel}`);
+  }
+});
+
+test('main.cjs and preload.cjs wire expected IPC channels cleanly', () => {
+  const mainSrc = fs.readFileSync(path.join(root, 'main.cjs'), 'utf8');
+  const preloadSrc = fs.readFileSync(path.join(root, 'preload.cjs'), 'utf8');
+  for (const ch of ['gateloom:pick-folder', 'gateloom:open-data-dir', 'gateloom:clear-cache']) {
+    assert.ok(mainSrc.includes(ch), `main.cjs missing ${ch}`);
+    assert.ok(preloadSrc.includes(ch), `preload.cjs missing ${ch}`);
+  }
+  assert.ok(mainSrc.includes('contextIsolation: true'), 'contextIsolation enabled');
+  assert.ok(mainSrc.includes('nodeIntegration: false'), 'nodeIntegration disabled');
+});
+
+test('installer.nsh defines both customInstall and customUnInstall PATH hooks', () => {
+  const nsh = fs.readFileSync(path.join(root, 'scripts/installer.nsh'), 'utf8');
+  assert.match(nsh, /!macro customInstall/);
+  assert.match(nsh, /!macro customUnInstall/);
+  assert.match(nsh, /\$INSTDIR\\resources\\bin/);
+});
