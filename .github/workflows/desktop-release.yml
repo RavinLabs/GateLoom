@@ -50,6 +50,7 @@ jobs:
     name: ${{ matrix.os_label }} (${{ matrix.arch }})
     needs: resolve-tag
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -124,6 +125,7 @@ jobs:
   publish:
     name: Upload desktop binaries & checksums to GitHub Release
     needs: [resolve-tag, build]
+    if: always() && needs.resolve-tag.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout tag ${{ needs.resolve-tag.outputs.tag }}
@@ -140,9 +142,19 @@ jobs:
       - name: Compute SHA-256 checksums for desktop installers
         run: |
           cd desktop-artifacts
+          COUNT=$(ls -1 | wc -l)
+          if [ "$COUNT" -eq 0 ]; then
+            echo "No desktop artifacts were produced by the build matrix." >&2
+            exit 1
+          fi
           ls -lh
           sha256sum * > SHA256SUMS-desktop.txt
           cat SHA256SUMS-desktop.txt
+
+      - name: Warn if any build matrix job did not succeed
+        if: needs.build.result != 'success'
+        run: |
+          echo "::warning::One or more desktop build targets did not succeed (result=${{ needs.build.result }}). Completed artifacts were still uploaded."
 
       - name: Attach desktop binaries to GitHub Release ${{ needs.resolve-tag.outputs.tag }}
         env:

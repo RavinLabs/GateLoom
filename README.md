@@ -78,7 +78,7 @@
 
 | Check | Command | Result |
 | :--- | :--- | :--- |
-| **Server Unit, Integration & E2E Tests** | `node --test dist/test/unit/*.test.js` · `dist/test/integration/*.test.js dist/test/e2e/*.test.js` | **154 / 154 passed** (`114` unit in `1.11s` + `40` integration/E2E in `25.43s`, `0` failures — includes `workspaceGuardrail`, SSE streaming agent loop, 15 tools, interactive permissions, auto-compaction, OS keychain helper, TUI keyboard/sessions/settings, MCP, E2E CLI & server) |
+| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **154 / 154 passed** (`0` failures, deterministic `--test-concurrency=1` — includes `workspaceGuardrail`, SSE streaming agent loop, 15 tools, interactive permissions, auto-compaction, OS keychain integration, TUI keyboard/sessions/settings, MCP, E2E CLI & server) |
 | **Web Unit & Component Tests** | `cd web && npx vitest run --coverage` | **68 / 68 passed** across `14` test files (`2.65s`, `0` failures; Markdown streaming renderer, interleaved parts timeline, React Testing Library + jsdom + V8 coverage) |
 | **Desktop Packaging & IPC Smoke Tests** | `cd desktop && npm test` | **4 / 4 passed** (`package.json`, assets, BMPs, `installer.nsh`, IPC channels & Electron isolation) |
 | **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded (`2.29s`, 0 errors) |
