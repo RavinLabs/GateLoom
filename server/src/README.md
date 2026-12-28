@@ -19,7 +19,11 @@ Backend source. One responsibility per file; folders group related tools.
 | `mcp/` | MCP stdio server exposing GateLoom scan tools to AI clients (see its README) |
 | `githubApi.ts` | GitHub token validation + repo listing for the connect-GitHub workspace flow |
 | `llmDiscovery.ts` | Provider model discovery (`/models`, Ollama `/api/tags`) + connection test |
-| `composer/` | Natural-language intent parsing + execution (`POST /api/composer`) (see its README) |
+| `composer/` | Autonomous SSE tool-calling agent, permissions, auto-compaction & deterministic router (`POST /api/composer`, `/api/composer/stream`, `/api/composer/permission`) (see its README) |
+| `events.ts` | Real-time SSE broadcast bus (`GET /api/events`) for live UI sync |
+| `githubOpsApi.ts` | GitHub PR, Actions workflow, dispatch & re-run API client |
+| `workspaceRegistry.ts` | Canonicalized local workspace registry (no disk deletion on remove) |
+| `routes/` | Express routers for GitHub integrations & local workspace management |
 | `ghCli.ts` | Native GitHub CLI (`gh`) detection via spawnSync without a shell (doctor/composer) |
 | `demos.ts` | Test-fixture config sets (internal, used by tests only) |
 | `store.ts` | Persistent run history (`data/runs.json`, max 30 runs) |
