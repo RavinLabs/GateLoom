@@ -1,0 +1,118 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump (leave empty for auto-detect from commits)'
+        required: false
+        type: choice
+        options: ['', patch, minor, major]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Auto-release (source + bundle + checksums, no desktop installers)
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.actor.login != 'github-actions[bot]')
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check if HEAD is already a release commit
+        id: guard
+        run: |
+          MSG="$(git log -1 --format=%s)"
+          if echo "$MSG" | grep -qE '^chore\(release\):'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "HEAD is already a release commit — skipping."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prepare version bump, stamp app versions & generate changelog
+        id: prep
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          BUMP_FLAG=""
+          if [ -n "${{ github.event.inputs.bump }}" ]; then
+            BUMP_FLAG="--bump ${{ github.event.inputs.bump }}"
+          fi
+          OUT="$(node scripts/prepare-release.mjs $BUMP_FLAG)"
+          echo "$OUT"
+          echo "$OUT" | grep -E '^(RELEASE_SKIP|NEXT_VERSION|NEXT_TAG|BUMP)=' >> "$GITHUB_OUTPUT"
+
+      - name: Build server & web bundles (no desktop Electron packaging)
+        if: steps.guard.outputs.skip != 'true' && steps.prep.outputs.RELEASE_SKIP == 'false'
+        run: |
+          npm --prefix server ci && npm --prefix server run build
+          npm --prefix web ci && npm --prefix web run build
+
+      - name: Commit version stamp & changelog, tag release
+        if: steps.guard.outputs.skip != 'true' && steps.prep.outputs.RELEASE_SKIP == 'false'
+        run: |
+          TAG="${{ steps.prep.outputs.NEXT_TAG }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add changelog/ CHANGELOG.md server/package.json web/package.json desktop/package.json server/src/app.ts
+          git commit -m "chore(release): ${TAG} [skip ci]"
+          git tag -a "$TAG" -m "GateLoom ${TAG}"
+          git push origin main --follow-tags
+
+      - name: Build source & compiled bundle archives + SHA256SUMS.txt
+        if: steps.guard.outputs.skip != 'true' && steps.prep.outputs.RELEASE_SKIP == 'false'
+        run: |
+          TAG="${{ steps.prep.outputs.NEXT_TAG }}"
+          mkdir -p release-assets
+          # Source archives directly from git tag
+          git archive --format=tar.gz --prefix="gateloom-${TAG}/" -o "release-assets/gateloom-${TAG}-src.tar.gz" "$TAG"
+          git archive --format=zip --prefix="gateloom-${TAG}/" -o "release-assets/gateloom-${TAG}-src.zip" "$TAG"
+          # Compiled app/CLI/web bundle (no Electron desktop binaries)
+          STAGE="release-stage/gateloom-${TAG}-bundle"
+          mkdir -p "$STAGE/server" "$STAGE/web" "$STAGE/bin"
+          cp -r server/dist "$STAGE/server/dist"
+          cp server/package.json server/package-lock.json "$STAGE/server/"
+          cp -r web/dist "$STAGE/web/dist"
+          cp -r desktop/bin/. "$STAGE/bin/"
+          cp README.md LICENSE THIRD_PARTY_NOTICES.md "$STAGE/"
+          tar -czf "release-assets/gateloom-${TAG}-bundle.tar.gz" -C release-stage "gateloom-${TAG}-bundle"
+          (cd release-stage && zip -rq "../release-assets/gateloom-${TAG}-bundle.zip" "gateloom-${TAG}-bundle")
+          # Real SHA-256 checksums for every release artifact
+          (cd release-assets && sha256sum *.tar.gz *.zip > SHA256SUMS.txt)
+          cat release-assets/SHA256SUMS.txt
+
+      - name: Publish GitHub Release with changelog notes & assets
+        if: steps.guard.outputs.skip != 'true' && steps.prep.outputs.RELEASE_SKIP == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.prep.outputs.NEXT_TAG }}"
+          gh release create "$TAG" \
+            --title "GateLoom ${TAG}" \
+            --notes-file "changelog/${TAG}.md" \
+            release-assets/*.tar.gz \
+            release-assets/*.zip \
+            release-assets/SHA256SUMS.txt
