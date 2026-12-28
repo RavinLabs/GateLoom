@@ -1,4 +1,5 @@
 import readline from 'node:readline';
+import { PassThrough } from 'node:stream';
 import { sendChatMessage } from './tuiActions.js';
 import type { RunStore } from '../store.js';
 import type { ScanRun } from '../types.js';
@@ -378,7 +379,10 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
   output.write('\x1b[?1049h\x1b[?25l\x1b[?1000h\x1b[?1006h');
   inputStream.setRawMode(true);
   inputStream.resume();
-  readline.emitKeypressEvents(inputStream);
+  // Filter SGR mouse escape sequences out BEFORE readline parses keypresses,
+  // so sequences like \x1b[<0;28;1M never leak as "0;28;1M" text into the prompt.
+  const keyStream = new PassThrough();
+  readline.emitKeypressEvents(keyStream);
   draw();
   await new Promise<void>((resolve) => {
     const onResize = () => draw();
@@ -386,7 +390,10 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
 
     // SGR mouse tracking: click tabs, "+", prompt card controls, status bar, and scroll wheel
     const onMouseData = (chunk: Buffer) => {
-      const events = parseSgrMouseEvents(chunk.toString('utf8'));
+      const raw = chunk.toString('utf8');
+      const stripped = raw.replace(/\x1b\[<\d+;\d+;\d+[Mm]/g, '');
+      if (stripped.length > 0) keyStream.write(stripped);
+      const events = parseSgrMouseEvents(raw);
       if (events.length === 0) return;
       const width = output.columns ?? 100;
       const height = output.rows ?? 30;
@@ -697,12 +704,13 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
     }
     function cleanup() {
       inputStream.off('data', onMouseData);
-      inputStream.off('keypress', onKey);
+      keyStream.off('keypress', onKey);
+      keyStream.end();
       output.off('resize', onResize);
       restore();
       inputStream.pause();
       inputStream.destroy();
     }
-    inputStream.on('keypress', onKey);
+    keyStream.on('keypress', onKey);
   });
 }
