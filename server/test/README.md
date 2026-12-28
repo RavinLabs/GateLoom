@@ -4,7 +4,7 @@ Automated tests for the GateLoom server (Node's built-in test runner over compil
 Live in three tiers — run all of them with one command:
 
 ```bash
-npm test   # tsc && node --test "dist/test/**/*.test.js"
+npm test   # tsc && node --test --test-concurrency=1 "dist/test/**/*.test.js"
 ```
 
 | Folder | What belongs there |

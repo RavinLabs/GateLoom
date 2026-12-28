@@ -30,7 +30,8 @@ Exit codes: `0` ok · `1` high/critical open findings or runtime error · `2` us
 | `client.ts` | HTTP client for server mode (health/scan/history/show/downloads) |
 | `render.ts` | Non-interactive terminal rendering (summary table, severity colors) |
 | `providers.ts` | 31 official OpenAI-compatible LLM provider presets (1:1 with web/desktop) |
-| `settings.ts` | `~/.gateloom/settings.json` persistence, effort routing & reasoning detection (zero hardcoded default model) |
+| `keychain.ts` | Zero-dependency OS keychain helper (macOS Keychain / Linux `secret-tool`) with no native addons |
+| `settings.ts` | `~/.gateloom/settings.json` persistence (`0700`/`0600`), OS keychain storage for API keys (with `0600` JSON fallback), effort routing & reasoning detection (zero hardcoded default model) |
 | `sessionStore.ts` | Persistent TUI session storage (`~/.gateloom/tui-session.json`) |
 | `tui.ts` | Multi-tab interactive TUI loop, slash commands, `PassThrough` SGR mouse filter |
 | `tuiRender.ts` | Centered `GATELOOM` wordmark home screen, seamless dark-slate card composer (78-col max), tab bar, rounded overlays |

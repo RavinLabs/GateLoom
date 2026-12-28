@@ -20,7 +20,7 @@ GateLoom's desktop app (`desktop/`) wraps the exact same React UI and Express/No
 | **CLI / TUI settings & API key** | `~/.gateloom/settings.json` (Windows: `%USERPROFILE%\.gateloom\settings.json`) | Yes | `0700` / `0600` |
 | **CLI / TUI saved sessions** | `~/.gateloom/tui-sessions/<id>.json` | Yes | `0700` / `0600` |
 
-`server/src/cli/keychain.ts` provides a zero-dependency OS keychain helper (macOS Keychain / Linux `secret-tool`) with no native addons. **Settings → Data** exposes `Open data folder` and `Clear app cache` via Electron IPC.
+`server/src/cli/keychain.ts` is wired directly into `server/src/cli/settings.ts` (zero-dependency macOS Keychain / Linux `secret-tool`, no native addons): when available, API keys are stored in the OS keychain and `settings.json` stores `apiKey: ""` + `apiKeyStoredInKeychain: true` (falling back to `0600` JSON otherwise). **Settings → Data** exposes `Open data folder` and `Clear app cache` via Electron IPC.
 
 ## 3. Windows NSIS Installer (`desktop/scripts/installer.nsh`)
 
@@ -40,4 +40,5 @@ All builds are intentionally **unsigned** (`identity: null`, `hardenedRuntime: f
 | **Windows** | `x64`, `arm64` | `.exe` (NSIS installer + portable) |
 | **macOS** | `x64`, `arm64` | `.dmg`, `.zip` |
 
-> **Latest observed CI matrix run (`52352129092`):** `Windows (x64)`, `Windows (arm64)`, `Linux (x64)`, `Linux (arm64)`, and `macOS (arm64)` all **succeeded**; `macOS (x64)` was cancelled, so the release upload job was skipped.
+> **Hardened release publishing:** The `build` matrix sets `timeout-minutes: 45`, and `publish` uses `if: always() && needs.resolve-tag.result == 'success'` so a single cancelled/failed runner logs a warning without blocking upload of all other completed installers and `SHA256SUMS-desktop.txt`.  
+> **Latest observed CI matrix run (`52352129092`):** `Windows (x64)`, `Windows (arm64)`, `Linux (x64)`, `Linux (arm64)`, and `macOS (arm64)` all **succeeded**; `macOS (x64)` was cancelled (prior to the `if: always()` hardening).
