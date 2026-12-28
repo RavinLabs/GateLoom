@@ -110,6 +110,7 @@ One Node codebase, no shell-specific scripts. Local mode runs the full pipeline 
 cd server && npm install && npm run gate -- --help
 node dist/src/cli/index.js scan <path|https://github.com/owner/repo> [--json] [--tui] [--server <url>]
 node dist/src/cli/index.js history | show <id> | export diff <id> -o fix.diff | doctor | serve
+node dist/src/cli/index.js tui        # interactive terminal chat (VS Code terminal / Windows Terminal / bash): / commands, @ context, tab=effort, ctrl+m models, ctrl+, settings
 ```
 
 Exit codes: `0` ok · `1` open critical/high findings or runtime error · `2` usage error.

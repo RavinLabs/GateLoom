@@ -6,6 +6,7 @@ Windows Terminal) and Linux (bash) — no shell-specific scripts anywhere.
 ## Commands
 ```
 gateloom scan <path|https://github.com/o/r> [--server <url>] [--json] [--tui]
+gateloom [--tui]                         Interactive terminal chat (VS Code terminal / Windows Terminal / bash)
 gateloom history [--limit <n>] [--server <url>] [--json]
 gateloom show <scan-id> [--server <url>] [--json]
 gateloom export <diff|audit> <scan-id> -o <file> [--server <url>]
@@ -31,3 +32,14 @@ Run from source: `npm run gate -- <args>` in `server/`, or `npm link` for the `g
 
 External-process use is via `child_process.spawnSync` without a shell (see `doctor` → `git --version`),
 which behaves identically on Windows and Linux.
+
+## Interactive TUI (`gateloom --tui` or `gateloom scan <target> --tui`)
+Full-screen chat with the GateLoom agent — same engine as the web Composer, in any modern terminal
+(VS Code integrated terminal, Windows Terminal, cmd/PowerShell, bash/zsh). No shell-specific code:
+raw-mode key handling is portable Node.
+
+Keys: `enter` send · `/` commands menu · `@` context files · `tab` cycle thinking effort ·
+`ctrl+m` model picker (discover + select) · `ctrl+,` settings overlay (base URL, key, models, effort — saved to `~/.gateloom/settings.json`) ·
+`ctrl+o` toggle context pane · `ctrl+l` redraw · `ctrl+n` new session · `↑/↓` navigate menus · `PgUp/PgDn` scroll · `ctrl+c` quit.
+The session transcript persists (`~/.gateloom/tui-session.json`) and resumes on next launch;
+every scan it launches carries the session id end-to-end (see `../composer/`).

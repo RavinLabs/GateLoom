@@ -1,4 +1,4 @@
-export type CliCommand = 'scan' | 'history' | 'show' | 'export' | 'apply' | 'undo' | 'doctor' | 'serve' | 'help';
+export type CliCommand = 'scan' | 'tui' | 'history' | 'show' | 'export' | 'apply' | 'undo' | 'doctor' | 'serve' | 'help';
 
 export interface CliArgs {
   command: CliCommand;
@@ -21,12 +21,13 @@ export class CliUsageError extends Error {
   }
 }
 
-const COMMANDS: CliCommand[] = ['scan', 'history', 'show', 'export', 'apply', 'undo', 'doctor', 'serve', 'help'];
+const COMMANDS: CliCommand[] = ['scan', 'tui', 'history', 'show', 'export', 'apply', 'undo', 'doctor', 'serve', 'help'];
 
 export const USAGE = `GateLoom CLI — CI/CD & container security correlation
 
 Usage:
   gateloom scan <path|github-url> [--server <url>] [--json] [--tui]
+  gateloom [--tui]                         Interactive terminal chat (works in VS Code terminal, Windows Terminal, bash)
   gateloom history [--limit <n>] [--server <url>] [--json]
   gateloom show <scan-id> [--server <url>] [--json]
   gateloom export <diff|audit> <scan-id> -o <file> [--server <url>]
@@ -52,6 +53,19 @@ export function parseArgs(argv: string[]): CliArgs {
 
   let i = 0;
   const first = argv[0];
+  if (first === '--tui') {
+    args.command = 'tui';
+    i = 1;
+    while (i < argv.length) {
+      const token = argv[i];
+      if (token === '--json') args.json = true;
+      else if (token === '--help' || token === '-h') args.help = true;
+      else if (!token.startsWith('-')) args.positional.push(token);
+      else throw new CliUsageError(`Unknown flag "${token}".`);
+      i++;
+    }
+    return args;
+  }
   if (!first || first === '--help' || first === '-h' || first === 'help') {
     args.help = true;
     return args;

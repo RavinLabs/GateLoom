@@ -21,7 +21,7 @@ import {
   remoteScanById,
 } from './client.js';
 import { hasHighSeverity, renderScanSummary } from './render.js';
-import { runTui } from './tui.js';
+import { runChatTui } from './tui.js';
 
 const store = new RunStore();
 
@@ -56,7 +56,7 @@ async function doScan(args: CliArgs): Promise<number> {
   }
 
   if (args.tui) {
-    await runTui(run);
+    await runChatTui({ store, initialRun: run });
     return 0;
   }
   if (args.json) printJson(run);
@@ -203,6 +203,10 @@ async function main(): Promise<number> {
         if (args.json) printJson(results);
         else process.stdout.write(formatApplyResults(results) + '\n');
         return results.some((r) => r.status === 'skipped_changed') ? 1 : 0;
+      }
+      case 'tui': {
+        await runChatTui({ store });
+        return 0;
       }
       case 'doctor':
         return await doDoctor(args);
