@@ -35,20 +35,84 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
   }
   const { store } = opts;
   let settings = loadCliSettings(opts.homeDir);
-  let session = loadTuiSession(opts.homeDir);
-  let messages: TuiMessage[] = [...session.messages];
-  let lastRun: ScanRun | undefined = opts.initialRun;
+
+  interface TuiTabState {
+    session: ReturnType<typeof loadTuiSession>;
+    messages: TuiMessage[];
+    lastRun?: ScanRun;
+    input: string;
+    cursor: number;
+    scrollOffset: number;
+  }
+
+  const initialSession = loadTuiSession(opts.homeDir);
+  const initialMessages: TuiMessage[] = [...initialSession.messages];
   if (opts.initialRun) {
-    messages.push({
+    initialMessages.push({
       role: 'assistant',
       text: `Scan ${opts.initialRun.id} complete — ${opts.initialRun.summary.totalFindings} finding(s), ${opts.initialRun.summary.fixedVerified} fixed+verified, ${opts.initialRun.summary.manualReview} manual review.`,
       ts: Date.now(),
     });
   }
+  const tabs: TuiTabState[] = [
+    {
+      session: initialSession,
+      messages: initialMessages,
+      lastRun: opts.initialRun,
+      input: '',
+      cursor: 0,
+      scrollOffset: 0,
+    },
+  ];
+  let activeTabIdx = 0;
+
+  let session = tabs[0].session;
+  let messages: TuiMessage[] = tabs[0].messages;
+  let lastRun: ScanRun | undefined = tabs[0].lastRun;
   let input = '';
   let cursor = 0;
   let busy = false;
   let scrollOffset = 0;
+
+  function syncTabOut() {
+    tabs[activeTabIdx] = { session, messages, lastRun, input, cursor, scrollOffset };
+  }
+  function loadTabIn(idx: number) {
+    activeTabIdx = idx;
+    const t = tabs[idx];
+    session = t.session;
+    messages = t.messages;
+    lastRun = t.lastRun;
+    input = t.input;
+    cursor = t.cursor;
+    scrollOffset = t.scrollOffset;
+    menuHi = 0;
+  }
+  function createNewTab() {
+    syncTabOut();
+    const s = newTuiSession();
+    tabs.push({ session: s, messages: [], lastRun: undefined, input: '', cursor: 0, scrollOffset: 0 });
+    loadTabIn(tabs.length - 1);
+    saveTuiSession(session, opts.homeDir);
+    draw();
+  }
+  function closeActiveTab() {
+    if (tabs.length === 1) {
+      session = newTuiSession();
+      messages = [];
+      lastRun = undefined;
+      input = '';
+      cursor = 0;
+      scrollOffset = 0;
+      syncTabOut();
+      saveTuiSession(session, opts.homeDir);
+      draw();
+      return;
+    }
+    tabs.splice(activeTabIdx, 1);
+    loadTabIn(Math.max(0, Math.min(activeTabIdx, tabs.length - 1)));
+    draw();
+  }
   let showContext = false;
   let menuHi = 0;
   let menuDismissed = false;
@@ -111,6 +175,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       contextLines: contextLines(),
       menu: settingsOpen ? null : currentMenu(),
       settingsOverlay: settingsOverlay(),
+      tabs: tabs.map((t, i) => ({ title: sessionTitle(t.messages), active: i === activeTabIdx })),
       width,
       height,
       color,
@@ -239,11 +304,11 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       return;
     }
     if (lower === '/new') {
-      session = newTuiSession();
-      messages = [];
-      scrollOffset = 0;
-      saveTuiSession(session, opts.homeDir);
-      draw();
+      createNewTab();
+      return;
+    }
+    if (lower === '/close') {
+      closeActiveTab();
       return;
     }
     if (lower === '/exit' || lower === '/quit') {
@@ -345,10 +410,20 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           return;
         }
         if (key.ctrl && key.name === 'n') {
-          session = newTuiSession();
-          messages = [];
-          saveTuiSession(session, opts.homeDir);
-          draw();
+          createNewTab();
+          return;
+        }
+        if (key.ctrl && key.name === 'w') {
+          closeActiveTab();
+          return;
+        }
+        if (key.meta && key.name && /^[1-9]$/.test(key.name)) {
+          const idx = Number(key.name) - 1;
+          if (idx < tabs.length) {
+            syncTabOut();
+            loadTabIn(idx);
+            draw();
+          }
           return;
         }
         if (key.ctrl && key.name === 'l') {

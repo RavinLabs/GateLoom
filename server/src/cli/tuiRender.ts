@@ -13,6 +13,10 @@ export interface TuiSettingsOverlay {
   editing: boolean;
   editBuffer: string;
 }
+export interface TuiTabView {
+  title: string;
+  active: boolean;
+}
 export interface TuiFrameState {
   title: string;
   sessionId: string;
@@ -28,6 +32,7 @@ export interface TuiFrameState {
   contextLines: string[];
   menu: TuiMenuState | null;
   settingsOverlay: TuiSettingsOverlay | null;
+  tabs?: TuiTabView[];
   width: number;
   height: number;
   color: boolean;
@@ -255,6 +260,23 @@ function renderOverlay(state: TuiFrameState, boxW: number, t: Theme): string[] {
   return lines;
 }
 
+function renderTabBar(state: TuiFrameState, width: number, t: Theme): string {
+  const tabs = state.tabs ?? [{ title: state.title || 'New session', active: true }];
+  const pieces = tabs.map((tab, idx) => {
+    const short = sliceVis(tab.title || 'New session', 18);
+    const label = ` ${idx + 1}: ${short} `;
+    return tab.active
+      ? `${t.surfaceHi}${t.bold}${t.text}${label}${t.reset}`
+      : `${t.surface}${t.faint}${label}${t.reset}`;
+  });
+  const plusBtn = `${t.surface}${t.accent} + ${t.reset}`;
+  const brand = `${t.surface}${t.bold}${t.accent} ◆ GateLoom TUI ${t.reset}${t.border}│${t.reset}`;
+  const left = `${brand}${pieces.join(`${t.border}│${t.reset}`)}${t.border}│${t.reset}${plusBtn}`;
+  const right = `${t.faint}ctrl+n new · ctrl+w close · alt+1-9 switch${t.reset} `;
+  const gap = Math.max(1, width - visLen(left) - visLen(right));
+  return sliceVis(`${left}${' '.repeat(gap)}${right}`, width);
+}
+
 function renderStatusBar(state: TuiFrameState, width: number, t: Theme): string {
   const ws = state.workspace && state.workspace !== 'none' ? state.workspace : process.cwd().replace(process.env.HOME ?? '', '~');
   const left = ` ${t.bold}${t.accent}◆${t.reset} ${t.text}gateloom${t.reset}  ${t.faint}${sliceVis(ws, Math.floor(width * 0.42))}${t.reset}`;
@@ -305,9 +327,12 @@ export function renderTui(state: TuiFrameState): string {
       tip,
     ];
 
-    const spare = Math.max(0, height - 1 - contentLines.length);
+    const spare = Math.max(0, height - 3 - contentLines.length);
     const topPad = Math.max(0, Math.floor(spare * 0.44));
-    const frame: string[] = [];
+    const frame: string[] = [
+      renderTabBar(state, width, t),
+      `${t.border}${'─'.repeat(width)}${t.reset}`,
+    ];
     for (let i = 0; i < topPad; i++) frame.push('');
     frame.push(...contentLines);
     while (frame.length < height - 1) frame.push('');
@@ -319,12 +344,7 @@ export function renderTui(state: TuiFrameState): string {
   const showCtx = state.showContext && width >= 78;
   const mainW = showCtx ? Math.floor(width * 0.68) : width;
   const ctxW = width - mainW - 1;
-  const modelLabel = state.model ? `${t.accent}${state.model}${t.reset}` : `${t.faint}deterministic${t.reset}`;
-
-  const hdrL = ` ${t.bold}${t.text}GateLoom TUI${t.reset} ${t.faint}· ${sliceVis(state.title, 30)}${t.reset}`;
-  const hdrR = `${modelLabel} ${t.faint}· ${state.effort} · ${sliceVis(state.workspace || 'no scan', 22)}${t.reset} `;
-  const hdrGap = Math.max(1, width - visLen(hdrL) - visLen(hdrR));
-  const header = sliceVis(`${hdrL}${' '.repeat(hdrGap)}${hdrR}`, width);
+  const header = renderTabBar(state, width, t);
 
   const cardW = Math.min(78, Math.max(32, mainW - 4));
   const cardPad = ' '.repeat(Math.max(0, Math.floor((mainW - cardW) / 2)));
