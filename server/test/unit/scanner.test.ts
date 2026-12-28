@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { verifyAuditChain } from '../src/audit.js';
-import { DEMO_PRESETS } from '../src/demos.js';
-import { parseGitHubRepoUrl } from '../src/github.js';
-import { executeScanPipeline } from '../src/pipeline.js';
-import { scanFile } from '../src/scanner/index.js';
+import { verifyAuditChain } from '../../src/audit.js';
+import { DEMO_PRESETS } from '../../src/demos.js';
+import { parseGitHubRepoUrl } from '../../src/github.js';
+import { executeScanPipeline } from '../../src/pipeline.js';
+import { scanFile } from '../../src/scanner/index.js';
 
 test('yaml AST LineCounter produces exact line numbers for workflow findings', () => {
   const wf = `name: Test\non:\n  push:\npermissions: write-all\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n`;

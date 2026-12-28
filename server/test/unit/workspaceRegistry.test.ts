@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { isFullyQualifiedPath, WorkspaceRegistry } from '../src/workspaceRegistry.js';
+import { isFullyQualifiedPath, WorkspaceRegistry } from '../../src/workspaceRegistry.js';
 
 test('isFullyQualifiedPath rejects relative and Windows drive-relative paths', () => {
   assert.equal(isFullyQualifiedPath('/home/user/repo', 'linux'), true);

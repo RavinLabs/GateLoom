@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const serverJs = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../src/mcp/server.js'
+  '../../src/mcp/server.js'
 );
 
 interface RpcResponse {

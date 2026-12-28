@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AgentRunner, mapWithConcurrency } from '../src/agents/index.js';
-import { AuditLog } from '../src/audit.js';
-import { resolveProviderConfig } from '../src/config.js';
-import { DEMO_PRESETS } from '../src/demos.js';
-import { executeScanPipeline } from '../src/pipeline.js';
+import { AgentRunner, mapWithConcurrency } from '../../src/agents/index.js';
+import { AuditLog } from '../../src/audit.js';
+import { resolveProviderConfig } from '../../src/config.js';
+import { DEMO_PRESETS } from '../../src/demos.js';
+import { executeScanPipeline } from '../../src/pipeline.js';
 
 test('mapWithConcurrency preserves order under bounded parallelism', async () => {
   const input = [30, 5, 20, 1, 10];

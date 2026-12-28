@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { parseArgs, CliUsageError, defaultServerUrl } from '../src/cli/args.js';
-import { collectConfigFiles } from '../src/cli/collect.js';
+import { parseArgs, CliUsageError, defaultServerUrl } from '../../src/cli/args.js';
+import { collectConfigFiles } from '../../src/cli/collect.js';
 
 test('parseArgs: scan command with target, server and json flags', () => {
   const args = parseArgs(['scan', 'demo:cross-file-secret-leak', '--json', '--server', 'http://localhost:9000']);
@@ -57,7 +57,7 @@ test('collectConfigFiles finds Dockerfile, compose and workflows with POSIX rela
 });
 
 test('apply/undo round-trip: hash-guarded patch write and restore', async () => {
-  const { applyPatchesToWorkspace, undoAppliedPatches } = await import('../src/cli/apply.js');
+  const { applyPatchesToWorkspace, undoAppliedPatches } = await import('../../src/cli/apply.js');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gateloom-apply-'));
   try {
     const original = 'FROM node\nUSER root\n';

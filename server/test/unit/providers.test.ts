@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { resolveProviderConfig, resolveServerConfig, ConfigError } from '../src/config.js';
-import { enrichChainExplanations, createDeterministicProvider } from '../src/providers/index.js';
-import type { CrossFileChain } from '../src/types.js';
+import { resolveProviderConfig, resolveServerConfig, ConfigError } from '../../src/config.js';
+import { enrichChainExplanations, createDeterministicProvider } from '../../src/providers/index.js';
+import type { CrossFileChain } from '../../src/types.js';
 
 test('resolveProviderConfig defaults to deterministic_fallback without a key', () => {
   const cfg = resolveProviderConfig({});
@@ -31,7 +31,7 @@ test('resolveServerConfig rejects invalid PORT with a typed ConfigError', () => 
 });
 
 test('buildProviderConfigOverride whitelists reasoningEffort and drops anything else', async () => {
-  const { buildProviderConfigOverride } = await import('../src/config.js');
+  const { buildProviderConfigOverride } = await import('../../src/config.js');
   const base = resolveProviderConfig({ LLM_API_KEY: 'k' });
   const ok = buildProviderConfigOverride(base, { reasoningEffort: 'high' });
   assert.equal(ok.reasoningEffort, 'high');

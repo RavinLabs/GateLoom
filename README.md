@@ -78,7 +78,7 @@
 
 | Check | Command | Result |
 | :--- | :--- | :--- |
-| **Unit & Integration Tests** | `cd server && npm test` | **`17 / 17` passed** (rules, patch verify/retry, providers, config, CLI args/collect, MCP stdio conversation) |
+| **Unit, Integration & E2E Tests** | `cd server && npm test` · `cd web && npm test` | **Server 110/110 passed** (unit + integration + e2e incl. spawned CLI/server binaries) · **Web 23/23 passed** (Vitest: catalog, settings, sessions, sidebar utils, context stats) |
 | **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded, 0 errors |
 | **SVG Asset Validation** | XML parse (`assets/*.svg`, `web/dist/logo.svg`) | **4 / 4 valid SVGs** (`logo.svg` live `HTTP 200`) |
 | **Live Real-Repo Scans** | `POST /api/scans` with real GitHub URLs | `RavinLabs/GateLoom`: 1 file, 0 findings (clean Dockerfile), audit valid · `facebook/react`: 6 workflow files, 0 findings, audit valid. Detection of misconfigurations is covered by the automated test fixtures (chains, verified fixes, manual-review paths). |

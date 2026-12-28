@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { discoverModels, LlmDiscoveryError, parseModelsResponse } from '../src/llmDiscovery.js';
+import { discoverModels, LlmDiscoveryError, parseModelsResponse } from '../../src/llmDiscovery.js';
 
 test('parseModelsResponse handles OpenAI-compatible shape', () => {
   const models = parseModelsResponse({ data: [{ id: 'gpt-4o-mini' }, { id: 'gpt-4o' }, { nope: 1 }] });
