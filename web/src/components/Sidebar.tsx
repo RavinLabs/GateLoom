@@ -1,6 +1,27 @@
-import { BarChart3, Blocks, FileSearch, GitBranch, History, ListChecks, MessagesSquare, PanelRight, ScrollText, Settings } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  BarChart3,
+  Blocks,
+  FileSearch,
+  GitBranch,
+  ListChecks,
+  LogOut,
+  MessagesSquare,
+  ScrollText,
+  Settings,
+} from 'lucide-react';
+import { fetchGhStatus, validateGitHubToken, type GitHubUser } from '../api.ts';
 
-export type AppView = 'overview' | 'composer' | 'findings' | 'graph' | 'diff' | 'audit' | 'history' | 'integrations' | 'settings';
+export type AppView =
+  | 'overview'
+  | 'composer'
+  | 'findings'
+  | 'graph'
+  | 'diff'
+  | 'audit'
+  | 'history'
+  | 'integrations'
+  | 'settings';
 
 const NAV: Array<{ view: AppView; label: string; icon: typeof BarChart3 }> = [
   { view: 'overview', label: 'Overview', icon: BarChart3 },
@@ -9,10 +30,16 @@ const NAV: Array<{ view: AppView; label: string; icon: typeof BarChart3 }> = [
   { view: 'graph', label: 'Blast-Radius Graph', icon: GitBranch },
   { view: 'diff', label: 'Verified Diff', icon: ListChecks },
   { view: 'audit', label: 'Audit Trail', icon: ScrollText },
-  { view: 'history', label: 'Scan History', icon: History },
   { view: 'integrations', label: 'Integrations', icon: Blocks },
-  { view: 'settings', label: 'Settings', icon: Settings },
 ];
+
+function GitHubIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2z" />
+    </svg>
+  );
+}
 
 interface SidebarProps {
   view: AppView;
@@ -24,7 +51,40 @@ interface SidebarProps {
   onToggleRight: () => void;
 }
 
-export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName, rightOpen, onToggleRight }: SidebarProps) {
+export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName }: SidebarProps) {
+  const [ghUser, setGhUser] = useState<GitHubUser | null>(null);
+  const [ghCliLogin, setGhCliLogin] = useState<string | null>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    const token = sessionStorage.getItem('gateloom-github-token') ?? '';
+    if (token) {
+      validateGitHubToken(token)
+        .then((u) => {
+          setGhUser(u);
+          setAvatarFailed(false);
+        })
+        .catch(() => setGhUser(null));
+    }
+    fetchGhStatus()
+      .then((s) => {
+        if (s.authenticated && s.login) setGhCliLogin(s.login);
+      })
+      .catch(() => { });
+  }, [view]);
+
+  function handleLogout() {
+    sessionStorage.removeItem('gateloom-github-token');
+    setGhUser(null);
+    setAvatarFailed(false);
+  }
+
+  const activeLogin = ghUser?.login ?? ghCliLogin ?? null;
+  const displayName = activeLogin ?? (profileName?.trim() || 'Guest');
+  const subLabel = ghUser ? 'GitHub connected' : ghCliLogin ? 'gh CLI active' : 'Local session';
+  const avatarSrc = ghUser?.avatarUrl ?? (ghCliLogin ? `https://github.com/${ghCliLogin}.png?size=64` : null);
+  const profileUrl = activeLogin ? `https://github.com/${activeLogin}` : 'https://github.com';
+
   return (
     <aside className="sidebar">
       <div className="brand sidebar-brand">
@@ -35,7 +95,7 @@ export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName, rightO
       <div className="sidebar-label">Workspace</div>
       <nav className="sidebar-nav">
         {NAV.map(({ view: v, label, icon: Icon }) => {
-          const disabled = !hasRun && v !== 'overview' && v !== 'composer' && v !== 'history' && v !== 'integrations' && v !== 'settings';
+          const disabled = !hasRun && v !== 'overview' && v !== 'composer' && v !== 'integrations';
           return (
             <button
               key={v}
@@ -49,20 +109,56 @@ export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName, rightO
           );
         })}
       </nav>
-      <div className="sidebar-foot">
-        <button
-          className={`nav-btn ${rightOpen ? 'nav-btn-active' : ''}`}
-          onClick={onToggleRight}
-          aria-pressed={rightOpen}
-          title="Toggle right sidebar (files / preview / terminal / details)"
-        >
-          <PanelRight size={16} /> Right panel
-        </button>
-        {profileName && <span className="sidebar-profile">{profileName}</span>}
-        <span className={`status-dot ${llmMode === 'live_llm' ? 'status-dot-live' : ''}`} />
-        <span className={`badge ${llmMode === 'live_llm' ? 'badge-green' : 'badge-slate'}`}>
-          {llmMode ?? 'checking...'}
-        </span>
+
+      <div className="sidebar-bottom">
+        <div className="sidebar-meta-row">
+          <span className={`status-dot ${llmMode === 'live_llm' ? 'status-dot-live' : ''}`} />
+          <span className="sidebar-mode-text">{llmMode ?? 'checking…'}</span>
+          <a
+            href={profileUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="sidebar-gh-link"
+            title={activeLogin ? `Open @${activeLogin} on GitHub` : 'GitHub'}
+            aria-label="GitHub"
+          >
+            <GitHubIcon size={14} />
+          </a>
+        </div>
+
+        <div className="sidebar-profile-card">
+          <div className="sidebar-avatar">
+            {avatarSrc && !avatarFailed ? (
+              <img src={avatarSrc} alt={displayName} onError={() => setAvatarFailed(true)} />
+            ) : (
+              <GitHubIcon size={16} />
+            )}
+          </div>
+          <div className="sidebar-profile-info">
+            <span className="sidebar-profile-name">{displayName}</span>
+            <span className="sidebar-profile-sub">{subLabel}</span>
+          </div>
+          <div className="sidebar-profile-actions">
+            <button
+              className={`sidebar-icon-btn sidebar-gear-btn ${view === 'settings' ? 'sidebar-icon-btn-active' : ''}`}
+              onClick={() => onNavigate('settings')}
+              title="Settings"
+              aria-label="Settings"
+            >
+              <Settings size={15} />
+            </button>
+            {ghUser && (
+              <button
+                className="sidebar-icon-btn sidebar-icon-btn-danger"
+                onClick={handleLogout}
+                title="Disconnect GitHub token"
+                aria-label="Log out"
+              >
+                <LogOut size={14} />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </aside>
   );

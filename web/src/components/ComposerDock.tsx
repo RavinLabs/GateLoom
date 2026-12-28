@@ -1,0 +1,230 @@
+import { useRef, useState } from 'react';
+import { ArrowUp, ChevronDown, FileText, Paperclip, Plus, X, Zap } from 'lucide-react';
+import { ModelPicker } from './ModelPicker.tsx';
+import type { Effort } from '../settings.ts';
+
+export interface Attachment {
+  name: string;
+  content: string;
+  isImage: boolean;
+}
+
+interface ComposerDockProps {
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit: () => void;
+  busy: boolean;
+  modelLabel: string;
+  effort: Effort;
+  models: string[];
+  discovering: boolean;
+  pickerOpen: boolean;
+  onTogglePicker: () => void;
+  onClosePicker: () => void;
+  onSelectModel: (model: string) => void;
+  onEffort: (effort: Effort) => void;
+  onDiscover: () => void;
+  attachments: Attachment[];
+  onAttachments: (files: Attachment[]) => void;
+  onRemoveAttachment: (name: string) => void;
+  contextFiles: string[];
+  onInsertText: (text: string) => void;
+}
+
+const SLASH_COMMANDS = [
+  { cmd: '/scan ', hint: 'Scan a repo URL or local path' },
+  { cmd: '/explain ', hint: 'Explain a chain/rule, e.g. /explain CF-001' },
+  { cmd: '/history', hint: 'List previous scans' },
+  { cmd: '/doctor', hint: 'Runtime, provider and gh status' },
+  { cmd: '/export diff', hint: 'Download verified diff of last scan' },
+  { cmd: '/help', hint: 'List what composer can do' },
+];
+
+async function filesToAttachments(list: FileList | null): Promise<Attachment[]> {
+  if (!list) return [];
+  const out: Attachment[] = [];
+  for (const file of Array.from(list)) {
+    const isImage = file.type.startsWith('image/');
+    const content = isImage ? '' : await file.text().catch(() => '');
+    out.push({ name: file.name, content, isImage });
+  }
+  return out;
+}
+
+export function ComposerDock(props: ComposerDockProps) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [plusOpen, setPlusOpen] = useState(false);
+  const showSlash = props.value.startsWith('/');
+  const atMatch = props.value.match(/@([\w./-]*)$/);
+  const showAt = Boolean(atMatch && props.contextFiles.length > 0);
+  const atQuery = (atMatch?.[1] ?? '').toLowerCase();
+  const atFiles = props.contextFiles.filter((f) => f.toLowerCase().includes(atQuery)).slice(0, 8);
+
+  function insertAtFile(path: string) {
+    props.onChange(props.value.replace(/@([\w./-]*)$/, `@${path} `));
+  }
+
+  return (
+    <div className="composer-dock-wrap">
+      {showSlash && (
+        <div className="dock-menu" role="menu" aria-label="Commands">
+          {SLASH_COMMANDS.map((c) => (
+            <button key={c.cmd} className="dock-menu-item" onClick={() => props.onInsertText(c.cmd === '/scan ' ? '/scan ' : c.cmd + ' ')}>
+              <Zap size={14} className="muted" />
+              <span className="dock-menu-label">{c.cmd.trim()}</span>
+              <span className="dock-menu-hint">{c.hint}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {showAt && (
+        <div className="dock-menu" role="menu" aria-label="Context files">
+          {atFiles.map((f) => (
+            <button key={f} className="dock-menu-item" onClick={() => insertAtFile(f)}>
+              <FileText size={14} className="muted" />
+              <span className="dock-menu-label">{f}</span>
+              <span className="dock-menu-hint">context</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="composer-dock">
+        {props.attachments.length > 0 && (
+          <div className="dock-attachments">
+            {props.attachments.map((a) => (
+              <span key={a.name} className="dock-attachment-chip">
+                <Paperclip size={12} /> {a.name}
+                <button onClick={() => props.onRemoveAttachment(a.name)} aria-label={`Remove ${a.name}`}>
+                  <X size={12} />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+        <textarea
+          value={props.value}
+          onChange={(e) => props.onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              props.onSubmit();
+            }
+          }}
+          placeholder="Ask GateLoom anything — “scan my workspace”, / for commands, @ for context…"
+          aria-label="Composer message"
+          rows={2}
+        />
+        <div className="dock-bottom-row">
+          <div className="dock-bottom-left">
+            <div className="dock-plus-anchor">
+              <button
+                className="dock-icon-btn"
+                onClick={() => setPlusOpen((v) => !v)}
+                aria-label="Attach and insert options"
+                title="Attach files, commands, context, shell-style commands"
+              >
+                <Plus size={16} />
+              </button>
+              {plusOpen && (
+                <div className="dock-menu dock-menu-up" role="menu" aria-label="Insert options">
+                  <button
+                    className="dock-menu-item"
+                    onClick={() => {
+                      setPlusOpen(false);
+                      fileRef.current?.click();
+                    }}
+                  >
+                    <Paperclip size={14} className="muted" />
+                    <span className="dock-menu-label">Images and files</span>
+                    <span className="dock-menu-hint">config files are scanned</span>
+                  </button>
+                  <button
+                    className="dock-menu-item"
+                    onClick={() => {
+                      setPlusOpen(false);
+                      props.onInsertText('/');
+                    }}
+                  >
+                    <Zap size={14} className="muted" />
+                    <span className="dock-menu-label">Commands</span>
+                    <span className="dock-menu-hint">/</span>
+                  </button>
+                  <button
+                    className="dock-menu-item"
+                    onClick={() => {
+                      setPlusOpen(false);
+                      props.onInsertText('@');
+                    }}
+                  >
+                    <FileText size={14} className="muted" />
+                    <span className="dock-menu-label">Context</span>
+                    <span className="dock-menu-hint">@</span>
+                  </button>
+                  <button
+                    className="dock-menu-item"
+                    onClick={() => {
+                      setPlusOpen(false);
+                      props.onInsertText('!doctor');
+                    }}
+                  >
+                    <span className="dock-menu-label">Shell-style command</span>
+                    <span className="dock-menu-hint">!doctor · !scan &lt;target&gt;</span>
+                  </button>
+                </div>
+              )}
+            </div>
+            <input
+              ref={fileRef}
+              type="file"
+              multiple
+              hidden
+              accept=".yml,.yaml,.Dockerfile,text/*,image/*"
+              onChange={(e) => {
+                void filesToAttachments(e.target.files).then((atts) => {
+                  if (atts.length) props.onAttachments(atts);
+                });
+                e.target.value = '';
+              }}
+            />
+            <button
+              className="dock-model-pill"
+              onClick={props.onTogglePicker}
+              aria-haspopup="dialog"
+              aria-expanded={props.pickerOpen}
+              title="Select model and effort"
+            >
+              <span className="dock-model-provider">GateLoom</span>
+              <span className="dock-model-divider">/</span>
+              <span className="dock-model-name">{props.modelLabel}</span>
+              <span className="dock-model-effort">{props.effort}</span>
+              <ChevronDown size={13} className="muted" />
+            </button>
+          </div>
+          <button
+            className="dock-send-btn"
+            onClick={props.onSubmit}
+            disabled={props.busy || (!props.value.trim() && props.attachments.length === 0)}
+            aria-label="Send"
+            title="Send (Enter)"
+          >
+            <ArrowUp size={16} />
+          </button>
+        </div>
+      </div>
+
+      <ModelPicker
+        open={props.pickerOpen}
+        models={props.models}
+        currentModel={props.modelLabel}
+        effort={props.effort}
+        discovering={props.discovering}
+        onClose={props.onClosePicker}
+        onSelect={props.onSelectModel}
+        onEffort={props.onEffort}
+        onDiscover={props.onDiscover}
+      />
+    </div>
+  );
+}
+

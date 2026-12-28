@@ -76,16 +76,33 @@ export interface LlmOverride {
   apiKey?: string;
 }
 
-/** Builds the per-scan provider override sent to the server (never persisted server-side). */
-export function buildLlmOverride(settings: GateLoomSettings, apiKey: string): LlmOverride | undefined {
+export type Effort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+
+export const EFFORTS: Effort[] = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+
+/**
+ * Builds the per-scan provider override sent to the server (never persisted server-side).
+ * Effort selects which configured model slot leads: minimal/low → fast,
+ * medium → model, high/xhigh/max → strong (falling back to model when unset).
+ */
+export function buildLlmOverride(
+  settings: GateLoomSettings,
+  apiKey: string,
+  effort: Effort = 'medium'
+): LlmOverride | undefined {
   const key = apiKey.trim();
   const configured = key.length > 0 || settings.baseUrl.trim().length > 0;
   if (!configured) return undefined;
+  const base = settings.model.trim() || 'gpt-4o-mini';
+  const fast = settings.fastModel.trim() || base;
+  const strong = settings.strongModel.trim() || base;
+  const model =
+    effort === 'minimal' || effort === 'low' ? fast : effort === 'medium' ? base : strong;
   return {
     baseUrl: settings.baseUrl.trim(),
-    model: settings.model.trim() || 'gpt-4o-mini',
-    fastModel: settings.fastModel.trim() || undefined,
-    strongModel: settings.strongModel.trim() || undefined,
+    model,
+    fastModel: fast,
+    strongModel: strong,
     apiKey: key || undefined,
   };
 }

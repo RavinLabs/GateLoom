@@ -141,7 +141,23 @@ export default function App() {
           <ComposerPanel
             run={run}
             history={history}
-            llmOverride={buildLlmOverride(settings, llmKey)}
+            settings={settings}
+            llmKey={llmKey}
+            onSelectModel={(model) => {
+              const next = { ...settings, model };
+              setSettings(next);
+              saveSettings(next);
+            }}
+            onScanFiles={async (files) => {
+              const result = await runScan({
+                files,
+                llm: buildLlmOverride(settings, llmKey),
+              });
+              setRun(result);
+              setSelectedFindingId(null);
+              refreshHistory();
+              return result;
+            }}
             onRunLoaded={(r) => {
               setRun(r);
               setSelectedFindingId(null);
