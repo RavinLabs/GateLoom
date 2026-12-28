@@ -1,4 +1,5 @@
 import { Brain, Check, Copy, Loader2, ShieldAlert, Wrench } from 'lucide-react';
+import { MarkdownText } from './MarkdownText.tsx';
 import type {
   AgentUsage,
   ComposerPart,
@@ -124,8 +125,8 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission }: ComposerM
               return renderToolPart(p.call, p.output, p.call.id ?? `t-${i}`);
             }
             return (
-              <div key={`x-${i}`} style={{ whiteSpace: 'pre-wrap' }}>
-                {p.text}
+              <div key={`x-${i}`}>
+                <MarkdownText text={p.text} />
               </div>
             );
           })}
@@ -158,7 +159,11 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission }: ComposerM
               {msg.toolCalls.map((tc, i) => renderToolPart(tc, undefined, tc.id ?? `${tc.name}-${i}`))}
             </div>
           )}
-          <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text || (msg.streaming ? '…' : '')}</div>
+          {msg.role === 'assistant' ? (
+            msg.text ? <MarkdownText text={msg.text} /> : <div>{msg.streaming ? '…' : ''}</div>
+          ) : (
+            <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
+          )}
         </>
       )}
 
