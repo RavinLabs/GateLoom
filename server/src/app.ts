@@ -7,6 +7,8 @@ import { collectConfigFiles } from './cli/collect.js';
 import { resolveProviderConfig } from './config.js';
 import { fetchGitHubConfigs } from './github.js';
 import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.js';
+import { LlmDiscoveryError, discoverModels, testProviderConnection } from './llmDiscovery.js';
+import type { ProviderConfig } from './config.js';
 import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
 import { RunStore } from './store.js';
 import type { ScannedFileInput } from './types.js';
@@ -55,6 +57,81 @@ app.get('/api/scans', (_req, res) => {
   res.json(store.list());
 });
 
+app.delete('/api/scans', (_req, res) => {
+  const removed = store.clear();
+  res.json({ ok: true, removed });
+});
+
+app.delete('/api/scans/:id', (req, res) => {
+  const removed = store.remove(req.params.id);
+  if (!removed) {
+    res.status(404).json({ error: 'Scan run not found' });
+    return;
+  }
+  res.json({ ok: true, removed: 1 });
+});
+
+app.post('/api/llm/models', async (req, res) => {
+  try {
+    const body = (req.body ?? {}) as { baseUrl?: unknown; apiKey?: unknown };
+    const baseUrl = String(body.baseUrl ?? '');
+    const apiKey = typeof body.apiKey === 'string' && body.apiKey ? body.apiKey : undefined;
+    const models = await discoverModels(baseUrl, apiKey);
+    res.json({ models });
+  } catch (err) {
+    const status = err instanceof LlmDiscoveryError ? 400 : 500;
+    res.status(status).json({ error: err instanceof Error ? err.message : 'Model discovery failed' });
+  }
+});
+
+app.post('/api/llm/test', async (req, res) => {
+  try {
+    const body = (req.body ?? {}) as { baseUrl?: unknown; apiKey?: unknown };
+    const baseUrl = String(body.baseUrl ?? '');
+    const apiKey = typeof body.apiKey === 'string' && body.apiKey ? body.apiKey : undefined;
+    const result = await testProviderConnection(baseUrl, apiKey);
+    res.json(result);
+  } catch (err) {
+    const status = err instanceof LlmDiscoveryError ? 400 : 500;
+    res.status(status).json({ ok: false, error: err instanceof Error ? err.message : 'Connection test failed' });
+  }
+});
+
+/**
+ * Per-request provider override from the Settings UI.
+ * Values come from the browser for this scan only; nothing is stored server-side.
+ */
+function providerConfigFromBody(llm: unknown): ProviderConfig {
+  if (!llm || typeof llm !== 'object') return providerConfig;
+  const body = llm as Record<string, unknown>;
+  const baseUrl = typeof body.baseUrl === 'string' && body.baseUrl.trim() ? body.baseUrl.trim() : providerConfig.baseUrl;
+  let parsed: URL;
+  try {
+    parsed = new URL(baseUrl);
+  } catch {
+    throw new Error('Invalid LLM base URL in settings.');
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('LLM base URL must start with http:// or https://');
+  }
+  const apiKey = typeof body.apiKey === 'string' && body.apiKey.trim() ? body.apiKey.trim() : providerConfig.apiKey;
+  const model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : providerConfig.model;
+  const fastModel = typeof body.fastModel === 'string' && body.fastModel.trim() ? body.fastModel.trim() : model;
+  const strongModel = typeof body.strongModel === 'string' && body.strongModel.trim() ? body.strongModel.trim() : model;
+  return {
+    ...providerConfig,
+    baseUrl: baseUrl.replace(/\/$/, ''),
+    apiKey,
+    model,
+    fastModel,
+    strongModel,
+    mode:
+      apiKey || parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'
+        ? 'live_llm'
+        : 'deterministic_fallback',
+  };
+}
+
 app.post('/api/scans', async (req, res) => {
   try {
     const body = req.body as {
@@ -62,6 +139,7 @@ app.post('/api/scans', async (req, res) => {
       files?: ScannedFileInput[];
       localPath?: string;
       githubToken?: string;
+      llm?: unknown;
     };
 
     let sourceType: 'local' | 'paste' | 'github' = 'paste';
@@ -98,7 +176,7 @@ app.post('/api/scans', async (req, res) => {
       return;
     }
 
-    const run = await executeScanPipeline(sourceType, sourceRef, inputs, providerConfig);
+    const run = await executeScanPipeline(sourceType, sourceRef, inputs, providerConfigFromBody(body.llm));
     store.save(run);
     res.status(201).json(run);
   } catch (err) {

@@ -125,7 +125,7 @@ GateLoom also ships an **MCP server** (`cd server && npm run build && npm run mc
 In the web app, the **My GitHub** workspace tab connects with a read-only token (stored only in
 your browser session) to pick and scan your repositories including private ones; the **Local Path**
 tab scans a workspace on the machine running the server (enable with `GATELOOM_ALLOW_LOCAL_PATHS=1`;
-CLI/MCP scan your disk directly). See [server/src/mcp/README.md](./server/src/mcp/README.md) and the
+CLI/MCP scan your disk directly). The in-app **Settings** page covers profile/general preferences, provider presets with API-key entry, one-click model discovery + model selection (fast/strong routing), connection testing, and scan-history/settings deletion. See [server/src/mcp/README.md](./server/src/mcp/README.md) and the
 in-app Integrations view for client config.
 
 ---

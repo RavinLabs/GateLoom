@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import {
+  clearScans,
   fetchHealth,
   fetchScan,
   fetchScans,
@@ -18,7 +19,18 @@ import { HistoryPanel } from './components/HistoryPanel.tsx';
 import { KpiGrid } from './components/KpiGrid.tsx';
 import { McpPanel } from './components/McpPanel.tsx';
 import { ScanInput } from './components/ScanInput.tsx';
+import { SettingsPanel } from './components/SettingsPanel.tsx';
 import { Sidebar, type AppView } from './components/Sidebar.tsx';
+import {
+  buildLlmOverride,
+  clearSavedSettings,
+  loadApiKey,
+  loadSettings,
+  saveApiKey,
+  saveSettings,
+  DEFAULT_SETTINGS,
+  type GateLoomSettings,
+} from './settings.ts';
 
 export default function App() {
   const [health, setHealth] = useState<{ ok: boolean; llmMode: string } | null>(null);
@@ -28,6 +40,8 @@ export default function App() {
   const [run, setRun] = useState<ScanRun | null>(null);
   const [view, setView] = useState<AppView>('overview');
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
+  const [settings, setSettings] = useState<GateLoomSettings>(() => loadSettings());
+  const [llmKey, setLlmKey] = useState<string>(() => loadApiKey());
 
   const refreshHistory = useCallback(() => {
     fetchScans().then(setHistory).catch(() => {});
@@ -42,7 +56,7 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
-      const result = await runScan(payload);
+      const result = await runScan({ ...payload, llm: buildLlmOverride(settings, llmKey) });
       setRun(result);
       setSelectedFindingId(null);
       setView('overview');
@@ -69,6 +83,26 @@ export default function App() {
     }
   }
 
+  function handleSaveSettings(next: GateLoomSettings, key: string) {
+    setSettings(next);
+    saveSettings(next);
+    saveApiKey(key);
+    setLlmKey(key.trim());
+  }
+
+  async function handleClearHistory(): Promise<number> {
+    const removed = await clearScans();
+    setHistory([]);
+    setRun(null);
+    return removed;
+  }
+
+  function handleResetAll() {
+    clearSavedSettings();
+    setSettings({ ...DEFAULT_SETTINGS });
+    setLlmKey('');
+  }
+
   function jumpToFinding(findingId: string) {
     setSelectedFindingId(findingId);
     setView('findings');
@@ -76,11 +110,12 @@ export default function App() {
 
   return (
     <div className="layout">
-      <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} hasRun={run !== null} />
+      <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} hasRun={run !== null} profileName={settings.profileName} />
 
       <main className="main">
         <ScanInput
-            loading={loading}
+          defaultMode={settings.defaultWorkspace}
+          loading={loading}
           error={error}
             onRepo={(repoUrl, token) => execute({ repoUrl, githubToken: token })}
           onPaste={(files) => execute({ files })}
@@ -89,11 +124,21 @@ export default function App() {
 
         {view === 'integrations' && <McpPanel />}
 
+        {view === 'settings' && (
+          <SettingsPanel
+            initial={settings}
+            initialApiKey={llmKey}
+            onSave={handleSaveSettings}
+            onClearHistory={handleClearHistory}
+            onResetAll={handleResetAll}
+          />
+        )}
+
         {view === 'history' && (
           <HistoryPanel scans={history} loading={loading} onSelect={openHistoryRun} onRefresh={refreshHistory} />
         )}
 
-        {view !== 'history' && view !== 'integrations' && !run && !loading && (
+        {view !== 'history' && view !== 'integrations' && view !== 'settings' && !run && !loading && (
           <section className="empty-state">
             <p>Enter a real GitHub repository URL, connect your GitHub, give a local workspace path, or paste config files to inspect cross-file risk chains, deterministic checks, and verified patches.</p>
           </section>

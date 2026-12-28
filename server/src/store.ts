@@ -56,4 +56,21 @@ export class RunStore {
   get(id: string): ScanRun | undefined {
     return this.runs.find((r) => r.id === id);
   }
+
+  remove(id: string): boolean {
+    const before = this.runs.length;
+    this.runs = this.runs.filter((r) => r.id !== id);
+    if (this.runs.length !== before) {
+      this.persist();
+      return true;
+    }
+    return false;
+  }
+
+  clear(): number {
+    const removed = this.runs.length;
+    this.runs = [];
+    this.persist();
+    return removed;
+  }
 }

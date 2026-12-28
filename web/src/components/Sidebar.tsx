@@ -1,6 +1,6 @@
-import { BarChart3, Blocks, FileSearch, GitBranch, History, ListChecks, ScrollText } from 'lucide-react';
+import { BarChart3, Blocks, FileSearch, GitBranch, History, ListChecks, ScrollText, Settings } from 'lucide-react';
 
-export type AppView = 'overview' | 'findings' | 'graph' | 'diff' | 'audit' | 'history' | 'integrations';
+export type AppView = 'overview' | 'findings' | 'graph' | 'diff' | 'audit' | 'history' | 'integrations' | 'settings';
 
 const NAV: Array<{ view: AppView; label: string; icon: typeof BarChart3 }> = [
   { view: 'overview', label: 'Overview', icon: BarChart3 },
@@ -10,6 +10,7 @@ const NAV: Array<{ view: AppView; label: string; icon: typeof BarChart3 }> = [
   { view: 'audit', label: 'Audit Trail', icon: ScrollText },
   { view: 'history', label: 'Scan History', icon: History },
   { view: 'integrations', label: 'Integrations', icon: Blocks },
+  { view: 'settings', label: 'Settings', icon: Settings },
 ];
 
 interface SidebarProps {
@@ -17,9 +18,10 @@ interface SidebarProps {
   onNavigate: (view: AppView) => void;
   llmMode: string | undefined;
   hasRun: boolean;
+  profileName?: string;
 }
 
-export function Sidebar({ view, onNavigate, llmMode, hasRun }: SidebarProps) {
+export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName }: SidebarProps) {
   return (
     <aside className="sidebar">
       <div className="brand sidebar-brand">
@@ -30,7 +32,7 @@ export function Sidebar({ view, onNavigate, llmMode, hasRun }: SidebarProps) {
       <div className="sidebar-label">Workspace</div>
       <nav className="sidebar-nav">
         {NAV.map(({ view: v, label, icon: Icon }) => {
-          const disabled = !hasRun && v !== 'overview' && v !== 'history' && v !== 'integrations';
+          const disabled = !hasRun && v !== 'overview' && v !== 'history' && v !== 'integrations' && v !== 'settings';
           return (
             <button
               key={v}
@@ -45,6 +47,7 @@ export function Sidebar({ view, onNavigate, llmMode, hasRun }: SidebarProps) {
         })}
       </nav>
       <div className="sidebar-foot">
+        {profileName && <span className="sidebar-profile">{profileName}</span>}
         <span className={`status-dot ${llmMode === 'live_llm' ? 'status-dot-live' : ''}`} />
         <span className={`badge ${llmMode === 'live_llm' ? 'badge-green' : 'badge-slate'}`}>
           {llmMode ?? 'checking...'}

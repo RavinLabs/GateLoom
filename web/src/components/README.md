@@ -15,6 +15,7 @@ One component per file, props in, JSX out. No fetching inside components.
 | `HistoryPanel.tsx` | Past scans list; click reloads a full run |
 | `AgentSwarmPanel.tsx` | Agent tree (supervisor + subagents) with status/duration per agent |
 | `McpPanel.tsx` | Integrations view: MCP server config snippet + tool list |
+| `SettingsPanel.tsx` | Settings page: profile/general, provider presets + API key, model discovery/selection, data deletion |
 | `statusClass.ts` | Shared status → CSS badge class mapping |
 
 New views (History, detail drawer) get their own files here — `App.tsx` must stay a thin shell.

@@ -10,6 +10,7 @@ import {
 type WorkspaceMode = 'github' | 'mine' | 'local' | 'paste';
 
 interface ScanInputProps {
+  defaultMode?: WorkspaceMode;
   loading: boolean;
   error: string | null;
   onRepo: (repoUrl: string, token?: string) => void;
@@ -17,8 +18,8 @@ interface ScanInputProps {
   onLocalPath: (path: string) => void;
 }
 
-export function ScanInput({ loading, error, onRepo, onPaste, onLocalPath }: ScanInputProps) {
-  const [mode, setMode] = useState<WorkspaceMode>('github');
+export function ScanInput({ defaultMode, loading, error, onRepo, onPaste, onLocalPath }: ScanInputProps) {
+  const [mode, setMode] = useState<WorkspaceMode>(defaultMode ?? 'github');
   const [repoUrl, setRepoUrl] = useState('');
   const [showPaste, setShowPaste] = useState(false);
   const [wfText, setWfText] = useState('');

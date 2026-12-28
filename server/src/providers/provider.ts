@@ -27,7 +27,9 @@ export function createOpenAiCompatibleProvider(config: ProviderConfig, task: Llm
     name: 'openai-compatible',
     model,
     async complete(request: LlmRequest): Promise<string | null> {
-      if (!config.apiKey) return null;
+      // Local no-key endpoints (e.g. Ollama on localhost) are allowed; hosted providers need a key.
+      const isLocal = /(^|\/\/)(localhost|127\.0\.0\.1)([:/]|$)/.test(config.baseUrl);
+      if (!config.apiKey && !isLocal) return null;
       try {
         const res = await fetch(`${config.baseUrl}/chat/completions`, {
           method: 'POST',

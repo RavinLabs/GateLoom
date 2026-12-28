@@ -166,11 +166,49 @@ export async function listGitHubRepos(token: string): Promise<GitHubRepoSummary[
   return data.repos as GitHubRepoSummary[];
 }
 
+export async function discoverLlmModels(baseUrl: string, apiKey: string): Promise<string[]> {
+  const res = await fetch('/api/llm/models', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ baseUrl, apiKey: apiKey || undefined }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return (data.models as Array<{ id: string }>).map((m) => m.id);
+}
+
+export async function testLlmConnection(baseUrl: string, apiKey: string): Promise<{ modelCount: number }> {
+  const res = await fetch('/api/llm/test', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ baseUrl, apiKey: apiKey || undefined }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data as { modelCount: number };
+}
+
+export async function clearScans(): Promise<number> {
+  const res = await fetch('/api/scans', { method: 'DELETE' });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data.removed as number;
+}
+
+export async function deleteScan(id: string): Promise<void> {
+  const res = await fetch(`/api/scans/${id}`, { method: 'DELETE' });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error ?? `HTTP ${res.status}`);
+  }
+}
+
 export async function runScan(payload: {
   repoUrl?: string;
   files?: Array<{ path: string; content: string }>;
   localPath?: string;
   githubToken?: string;
+  llm?: unknown;
 }): Promise<ScanRun> {
   const res = await fetch('/api/scans', {
     method: 'POST',
