@@ -49,7 +49,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
   let cursor = 0;
   let busy = false;
   let scrollOffset = 0;
-  let showContext = true;
+  let showContext = false;
   let menuHi = 0;
   let menuDismissed = false;
   let modelPickerOpen = false;

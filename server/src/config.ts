@@ -51,7 +51,7 @@ export function resolveServerConfig(env: NodeJS.ProcessEnv = process.env): Serve
 export function resolveProviderConfig(env: NodeJS.ProcessEnv = process.env): ProviderConfig {
   const apiKey = env.LLM_API_KEY?.trim() || undefined;
   const baseUrl = (env.LLM_BASE_URL?.trim() || 'https://api.openai.com/v1').replace(/\/$/, '');
-  const model = env.LLM_MODEL?.trim() || 'gpt-4o-mini';
+  const model = env.LLM_MODEL?.trim() || '';
   return {
     mode: apiKey ? 'live_llm' : 'deterministic_fallback',
     baseUrl,

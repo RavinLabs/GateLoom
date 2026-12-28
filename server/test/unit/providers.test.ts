@@ -7,9 +7,9 @@ import type { CrossFileChain } from '../../src/types.js';
 test('resolveProviderConfig defaults to deterministic_fallback without a key', () => {
   const cfg = resolveProviderConfig({});
   assert.equal(cfg.mode, 'deterministic_fallback');
-  assert.equal(cfg.model, 'gpt-4o-mini');
-  assert.equal(cfg.fastModel, 'gpt-4o-mini');
-  assert.equal(cfg.strongModel, 'gpt-4o-mini');
+  assert.equal(cfg.model, '');
+  assert.equal(cfg.fastModel, '');
+  assert.equal(cfg.strongModel, '');
 });
 
 test('resolveProviderConfig routes fast/strong models and live mode with a key', () => {

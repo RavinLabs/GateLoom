@@ -17,7 +17,7 @@ test('cli settings round-trip in a temp home; env defaults when file missing', (
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gateloom-settings-'));
   try {
     const loaded = loadCliSettings(home);
-    assert.equal(loaded.model, 'gpt-4o-mini');
+    assert.equal(loaded.model, '');
     saveCliSettings({ ...loaded, model: 'gpt-5', effort: 'high', apiKey: 'sk-test' }, home);
     const again = loadCliSettings(home);
     assert.equal(again.model, 'gpt-5');

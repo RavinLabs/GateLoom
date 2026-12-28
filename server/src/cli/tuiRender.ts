@@ -35,18 +35,17 @@ export interface TuiFrameState {
 
 const ANSI_RE = /\x1b\[[0-9;]*m/g;
 
-function visibleLen(text: string): number {
-  return text.replace(ANSI_RE, '').length;
+function visLen(s: string): number {
+  return s.replace(ANSI_RE, '').length;
 }
 
-function padEndVisible(text: string, width: number): string {
-  const len = visibleLen(text);
-  if (len >= width) return text;
-  return text + ' '.repeat(width - len);
+function padVis(s: string, width: number): string {
+  const len = visLen(s);
+  return len >= width ? s : s + ' '.repeat(width - len);
 }
 
 /** ANSI-safe truncation that never slices mid-escape sequence. */
-function sliceVisible(text: string, maxWidth: number): string {
+function sliceVis(text: string, maxWidth: number): string {
   if (maxWidth <= 0) return '';
   let out = '';
   let vis = 0;
@@ -67,6 +66,13 @@ function sliceVisible(text: string, maxWidth: number): string {
     i += 1;
   }
   return sawAnsi ? `${out}\x1b[0m` : out;
+}
+
+function centerLine(text: string, width: number): string {
+  const len = visLen(text);
+  if (len >= width) return sliceVis(text, width);
+  const left = Math.floor((width - len) / 2);
+  return ' '.repeat(left) + text + ' '.repeat(width - len - left);
 }
 
 function wrapText(text: string, width: number): string[] {
@@ -95,181 +101,268 @@ function wrapText(text: string, width: number): string[] {
   return out;
 }
 
-interface Palette {
+interface Theme {
   reset: string;
   bold: string;
   dim: string;
-  cyan: string;
+  text: string;
+  muted: string;
+  faint: string;
+  accent: string;
   green: string;
   amber: string;
-  red: string;
+  surface: string;
+  surfaceHi: string;
   border: string;
   rev: string;
 }
 
-function palette(color: boolean): Palette {
+function theme(color: boolean): Theme {
   if (!color) {
-    return { reset: '', bold: '', dim: '', cyan: '', green: '', amber: '', red: '', border: '', rev: '' };
+    return {
+      reset: '', bold: '', dim: '', text: '', muted: '', faint: '',
+      accent: '', green: '', amber: '', surface: '', surfaceHi: '', border: '', rev: '',
+    };
   }
   return {
     reset: '\x1b[0m',
     bold: '\x1b[1m',
     dim: '\x1b[2m',
-    cyan: '\x1b[36m',
-    green: '\x1b[32m',
-    amber: '\x1b[33m',
-    red: '\x1b[31m',
-    border: '\x1b[90m',
+    text: '\x1b[38;2;229;231;235m',
+    muted: '\x1b[38;2;148;163;184m',
+    faint: '\x1b[38;2;100;116;139m',
+    accent: '\x1b[38;2;56;189;248m',
+    green: '\x1b[38;2;74;222;128m',
+    amber: '\x1b[38;2;251;191;36m',
+    surface: '\x1b[48;2;24;27;34m',
+    surfaceHi: '\x1b[48;2;32;39;52m',
+    border: '\x1b[38;2;51;65;85m',
     rev: '\x1b[7m',
   };
 }
 
-function buildBoxTop(title: string, innerWidth: number, c: Palette): string {
-  const label = title ? ` ${c.bold}${c.cyan}${title}${c.reset}${c.border} ` : '';
-  const fill = Math.max(0, innerWidth - (title ? visibleLen(` ${title} `) : 0));
-  return `${c.border}╭${label}${'─'.repeat(fill)}╮${c.reset}`;
-}
+/** Original GateLoom block wordmark (2-tone: crisp white "GATE" + sky-blue "LOOM"). */
+const LOGO_GATE = [
+  ' ██████   █████  ████████ ███████',
+  '██       ██   ██    ██    ██     ',
+  '██   ███ ███████    ██    █████  ',
+  '██    ██ ██   ██    ██    ██     ',
+  ' ██████  ██   ██    ██    ███████',
+];
+const LOGO_LOOM = [
+  '██       ██████   ██████  ███    ███',
+  '██      ██    ██ ██    ██ ████  ████',
+  '██      ██    ██ ██    ██ ██ ████ ██',
+  '██      ██    ██ ██    ██ ██  ██  ██',
+  '███████  ██████   ██████  ██      ██',
+];
 
-function buildBoxBottom(innerWidth: number, c: Palette): string {
-  return `${c.border}╰${'─'.repeat(Math.max(0, innerWidth))}╯${c.reset}`;
-}
-
-function buildBoxRow(content: string, innerWidth: number, c: Palette): string {
-  const clipped = sliceVisible(content, innerWidth);
-  return `${c.border}│${c.reset}${padEndVisible(clipped, innerWidth)}${c.border}│${c.reset}`;
-}
-
-function transcriptLines(state: TuiFrameState, width: number, c: Palette): string[] {
-  if (state.messages.length === 0 && !state.busy) {
-    const out: string[] = [
-      '',
-      `  ${c.bold}${c.cyan}◆ GateLoom${c.reset} ${c.dim}— Cross-File CI/CD & Container Risk Engine${c.reset}`,
-      '',
-      `  ${c.dim}Quick commands:${c.reset}`,
-      `    ${c.cyan}/scan <url|path>${c.reset}  ${c.dim}Scan a GitHub repo or local folder${c.reset}`,
-      `    ${c.cyan}/provider${c.reset}         ${c.dim}Pick from 31 OpenAI-compatible LLM providers${c.reset}`,
-      `    ${c.cyan}/models${c.reset}           ${c.dim}Discover live models from your provider${c.reset}`,
-      `    ${c.cyan}/thinking <lvl>${c.reset}   ${c.dim}Set reasoning effort (low / medium / high…)${c.reset}`,
-      `    ${c.cyan}/settings${c.reset}         ${c.dim}Configure endpoint, API key & models (Ctrl+,)${c.reset}`,
-      `    ${c.cyan}/help${c.reset}             ${c.dim}List all GateLoom commands & shortcuts${c.reset}`,
-      '',
-      `  ${c.dim}Type a natural-language request or use ${c.cyan}@file${c.dim} to attach workspace files.${c.reset}`,
-    ];
-    return out;
+function renderWordmark(width: number, t: Theme): string[] {
+  if (width >= 76) {
+    return LOGO_GATE.map((g, i) =>
+      centerLine(`${t.bold}${t.text}${g}${t.reset}  ${t.bold}${t.accent}${LOGO_LOOM[i]}${t.reset}`, width)
+    );
   }
+  return [
+    centerLine(`${t.bold}${t.text}GATE${t.accent}LOOM${t.reset}`, width),
+  ];
+}
 
+/** Renders the signature elevated dark prompt card with a thick cyan left bar. */
+function renderPromptCard(state: TuiFrameState, cardW: number, t: Theme): string[] {
+  const innerW = Math.max(20, cardW - 4);
+  const bg = t.surface;
+  const bar = `${bg}${t.accent}┃${t.reset}${bg}`;
+  const modelText = state.model ? state.model : 'deterministic';
+
+  const before = state.input.slice(0, state.cursor);
+  const at = state.input.slice(state.cursor, state.cursor + 1) || ' ';
+  const after = state.input.slice(state.cursor + 1);
+
+  const inputRow =
+    state.input.length === 0
+      ? ` ${t.rev} ${t.reset} ${t.faint}Ask anything…  "scan ."  or type / for commands${t.reset}`
+      : ` ${t.text}${before}${t.rev}${at}${t.reset}${bg}${t.text}${after}${t.reset}`;
+
+  const metaLeft = ` ${t.accent}Scan${t.reset}${bg}  ${t.text}${modelText}${t.reset}${bg}  ${t.faint}· ${state.effort}${t.reset}`;
+  const metaRight = `${t.faint}tab effort  ctrl+m models${t.reset} `;
+  const metaGap = Math.max(1, innerW - visLen(metaLeft) - visLen(metaRight));
+  const metaRow = sliceVis(`${metaLeft}${' '.repeat(metaGap)}${metaRight}`, innerW);
+
+  const makeRow = (content: string) =>
+    `${bar}${padVis(sliceVis(content, innerW), innerW)}${bg}   ${t.reset}`;
+
+  return [
+    makeRow(''),
+    makeRow(inputRow),
+    makeRow(''),
+    makeRow(metaRow),
+  ];
+}
+
+/** Renders floating rounded overlay for Settings, Commands, Providers, or Models. */
+function renderOverlay(state: TuiFrameState, boxW: number, t: Theme): string[] {
+  const innerW = Math.max(20, boxW - 2);
+  const bg = t.surface;
   const lines: string[] = [];
-  for (const m of state.messages) {
-    if (m.role === 'user') {
-      const wrapped = wrapText(m.text, Math.max(10, width - 4));
-      wrapped.forEach((w, i) => {
-        lines.push(i === 0 ? ` ${c.cyan}${c.bold}❯${c.reset} ${c.bold}${w}${c.reset}` : `   ${c.bold}${w}${c.reset}`);
-      });
-    } else {
-      const wrapped = wrapText(m.text, Math.max(10, width - 4));
-      wrapped.forEach((w, i) => {
-        lines.push(i === 0 ? ` ${c.green}◆${c.reset} ${w}` : `   ${w}`);
-      });
-    }
-    lines.push('');
+
+  const top = (title: string) => {
+    const label = ` ${t.bold}${t.accent}${title}${t.reset}${t.border}${bg} `;
+    const fill = Math.max(0, innerW - visLen(` ${title} `));
+    return `${bg}${t.border}╭${label}${'─'.repeat(fill)}╮${t.reset}`;
+  };
+  const row = (content: string, active = false) => {
+    const rbg = active ? t.surfaceHi : bg;
+    return `${rbg}${t.border}│${t.reset}${rbg}${padVis(sliceVis(content, innerW), innerW)}${rbg}${t.border}│${t.reset}`;
+  };
+  const bottom = () => `${bg}${t.border}╰${'─'.repeat(innerW)}╯${t.reset}`;
+
+  if (state.settingsOverlay) {
+    const ov = state.settingsOverlay;
+    lines.push(top('Settings · ↑↓ move · enter edit/cycle · esc close'));
+    ov.rows.forEach((r, i) => {
+      const sel = i === ov.selected;
+      const val = sel && ov.editing ? `${t.bold}${t.text}${ov.editBuffer}${t.rev} ${t.reset}` : `${t.text}${r.value}${t.reset}`;
+      lines.push(row(` ${sel ? `${t.accent}▸${t.reset}` : ' '} ${padVis(`${sel ? t.bold : t.muted}${r.label}${t.reset}`, 14)} ${val}`, sel));
+    });
+    lines.push(bottom());
+    return lines;
   }
-  if (state.busy) lines.push(` ${c.amber}◐ Agents working…${c.reset}`);
+
+  if (state.menu) {
+    const m = state.menu;
+    lines.push(top(m.title));
+    const maxVis = Math.min(10, Math.max(2, state.height - 12));
+    const start = Math.max(0, Math.min(m.hi - Math.floor(maxVis / 2), m.items.length - maxVis));
+    const slice = m.items.slice(start, start + maxVis);
+    slice.forEach((item, idx) => {
+      const sel = start + idx === m.hi;
+      const lbl = `${sel ? `${t.accent}▸${t.reset}` : ' '} ${padVis(`${sel ? `${t.bold}${t.text}` : t.text}${item.label}${t.reset}`, 24)} ${t.faint}${item.hint}${t.reset}`;
+      lines.push(row(` ${lbl}`, sel));
+    });
+    if (m.items.length === 0) lines.push(row(`   ${t.faint}(none)${t.reset}`));
+    lines.push(bottom());
+  }
   return lines;
 }
 
-/** Renders one full, ANSI-safe, rounded-box TUI frame. */
+function renderStatusBar(state: TuiFrameState, width: number, t: Theme): string {
+  const ws = state.workspace && state.workspace !== 'none' ? state.workspace : process.cwd().replace(process.env.HOME ?? '', '~');
+  const left = ` ${t.bold}${t.accent}◆${t.reset} ${t.text}gateloom${t.reset}  ${t.faint}${sliceVis(ws, Math.floor(width * 0.42))}${t.reset}`;
+  const right = `${t.faint}ctrl+, settings  ctrl+o context  ctrl+c quit  v0.1.0${t.reset} `;
+  const gap = Math.max(1, width - visLen(left) - visLen(right));
+  return sliceVis(`${left}${' '.repeat(gap)}${right}`, width);
+}
+
+/**
+ * Renders one full-screen GateLoom TUI frame.
+ * - Home mode (no messages yet): centered wordmark + elevated prompt card + tip line.
+ * - Chat mode (active session): clean header + left-accented transcript + optional context sidebar.
+ */
 export function renderTui(state: TuiFrameState): string {
-  const width = Math.max(40, state.width);
-  const height = Math.max(12, state.height);
-  const c = palette(state.color);
-  const innerW = Math.max(10, width - 2);
+  const width = Math.max(44, state.width);
+  const height = Math.max(14, state.height);
+  const t = theme(state.color);
+  const isHome = state.messages.length === 0 && !state.busy && !state.showContext;
 
-  // Header line
-  const modelLabel = state.model ? `${c.cyan}${state.model}${c.reset}` : `${c.dim}deterministic${c.reset}`;
-  const wsLabel = state.workspace && state.workspace !== 'none' ? state.workspace : 'no scan';
-  const headerLeft = ` ${c.bold}${c.cyan}◆ GateLoom TUI${c.reset} ${c.dim}·${c.reset} ${sliceVisible(state.title, 26)}`;
-  const headerRight = `${modelLabel} ${c.dim}· ${state.effort} · ${sliceVisible(wsLabel, 24)}${c.reset} `;
-  const gap = Math.max(1, width - visibleLen(headerLeft) - visibleLen(headerRight));
-  const header = sliceVisible(`${headerLeft}${' '.repeat(gap)}${headerRight}`, width);
+  // ── HOME / START SCREEN ──────────────────────────────────────────────────
+  if (isHome) {
+    const cardW = Math.min(82, width - 6);
+    const padLeft = ' '.repeat(Math.max(0, Math.floor((width - cardW) / 2)));
+    const logo = renderWordmark(width, t);
+    const subtitle = centerLine(`${t.faint}cross-file CI/CD & container risk verification${t.reset}`, width);
+    const card = renderPromptCard(state, cardW, t).map((l) => padLeft + l);
+    const overlay = renderOverlay(state, cardW, t).map((l) => padLeft + l);
+    const tip = centerLine(
+      `${t.amber}●${t.reset} ${t.muted}Tip${t.reset}  ${t.faint}Type ${t.accent}/provider${t.faint} for 31 LLM providers, ${t.accent}/models${t.faint} to discover, or ${t.accent}@file${t.faint} to attach${t.reset}`,
+      width
+    );
+    const quickBar = centerLine(
+      `${t.accent}/scan${t.reset} ${t.faint}·${t.reset} ${t.accent}/provider${t.reset} ${t.faint}·${t.reset} ${t.accent}/models${t.reset} ${t.faint}·${t.reset} ${t.accent}/thinking${t.reset} ${t.faint}·${t.reset} ${t.accent}/settings${t.reset} ${t.faint}·${t.reset} ${t.accent}/help${t.reset}`,
+      width
+    );
+    const statusBar = renderStatusBar(state, width, t);
 
-  // Optional floating overlay / menu box
-  const menuLines: string[] = [];
-  if (state.settingsOverlay) {
-    const ov = state.settingsOverlay;
-    menuLines.push(buildBoxTop('Settings · ↑↓ select · enter edit/cycle · esc close', innerW, c));
-    ov.rows.forEach((row, i) => {
-      const selected = i === ov.selected;
-      const prefix = selected ? `${c.cyan}▸${c.reset} ` : '  ';
-      const val = selected && ov.editing ? `${c.bold}${ov.editBuffer}${c.rev} ${c.reset}` : row.value;
-      const line = `${prefix}${selected ? c.bold : c.dim}${row.label.padEnd(14)}${c.reset} ${val}`;
-      menuLines.push(buildBoxRow(line, innerW, c));
-    });
-    menuLines.push(buildBoxBottom(innerW, c));
-  } else if (state.menu) {
-    menuLines.push(buildBoxTop(state.menu.title, innerW, c));
-    const maxVisible = Math.min(10, Math.max(1, height - 10));
-    const start = Math.max(0, Math.min(state.menu.hi - Math.floor(maxVisible / 2), state.menu.items.length - maxVisible));
-    const slice = state.menu.items.slice(start, start + maxVisible);
-    slice.forEach((item, idx) => {
-      const realIdx = start + idx;
-      const selected = realIdx === state.menu?.hi;
-      const marker = selected ? `${c.cyan}▸${c.reset}` : ' ';
-      const lbl = selected ? `${c.bold}${item.label}${c.reset}` : item.label;
-      const row = ` ${marker} ${padEndVisible(lbl, 24)} ${c.dim}${item.hint}${c.reset}`;
-      menuLines.push(buildBoxRow(row, innerW, c));
-    });
-    if (state.menu.items.length === 0) {
-      menuLines.push(buildBoxRow(`  ${c.dim}(none)${c.reset}`, innerW, c));
-    }
-    menuLines.push(buildBoxBottom(innerW, c));
+    const contentLines = [
+      ...logo,
+      '',
+      subtitle,
+      '',
+      ...overlay,
+      ...card,
+      '',
+      quickBar,
+      '',
+      tip,
+    ];
+
+    const spare = Math.max(0, height - 1 - contentLines.length);
+    const topPad = Math.max(0, Math.floor(spare * 0.44));
+    const frame: string[] = [];
+    for (let i = 0; i < topPad; i++) frame.push('');
+    frame.push(...contentLines);
+    while (frame.length < height - 1) frame.push('');
+    frame.push(statusBar);
+    return frame.slice(0, height).join('\r\n');
   }
 
-  // Dock + footer height calculation
-  const inputBoxLines = 3;
-  const footerLines = 1;
-  const bodyHeight = Math.max(2, height - 2 - menuLines.length - inputBoxLines - footerLines);
+  // ── ACTIVE CHAT / WORKSPACE VIEW ─────────────────────────────────────────
+  const showCtx = state.showContext && width >= 78;
+  const mainW = showCtx ? Math.floor(width * 0.68) : width;
+  const ctxW = width - mainW - 1;
+  const modelLabel = state.model ? `${t.accent}${state.model}${t.reset}` : `${t.faint}deterministic${t.reset}`;
 
-  const showCtx = state.showContext && width >= 72;
-  const transcriptWidth = showCtx ? Math.floor(width * 0.68) : width;
-  const contextWidth = width - transcriptWidth - 1;
+  const hdrL = ` ${t.bold}${t.text}GateLoom TUI${t.reset} ${t.faint}· ${sliceVis(state.title, 30)}${t.reset}`;
+  const hdrR = `${modelLabel} ${t.faint}· ${state.effort} · ${sliceVis(state.workspace || 'no scan', 22)}${t.reset} `;
+  const hdrGap = Math.max(1, width - visLen(hdrL) - visLen(hdrR));
+  const header = sliceVis(`${hdrL}${' '.repeat(hdrGap)}${hdrR}`, width);
 
-  const body = transcriptLines(state, transcriptWidth, c);
-  const startLine = Math.max(0, body.length - bodyHeight - state.scrollOffset);
-  const visible = body.slice(startLine, startLine + bodyHeight);
-  while (visible.length < bodyHeight) visible.push('');
+  const cardW = Math.max(30, mainW - 4);
+  const cardPad = '  ';
+  const overlay = renderOverlay(state, cardW, t).map((l) => cardPad + l);
+  const card = renderPromptCard(state, cardW, t).map((l) => cardPad + l);
+  const statusBar = renderStatusBar(state, width, t);
 
-  const frame: string[] = [];
-  frame.push(header);
-  frame.push(`${c.border}${'─'.repeat(width)}${c.reset}`);
+  const bodyH = Math.max(2, height - 2 - overlay.length - card.length - 1);
 
-  for (let i = 0; i < bodyHeight; i++) {
-    const left = padEndVisible(sliceVisible(visible[i] ?? '', transcriptWidth), transcriptWidth);
+  // Build styled transcript
+  const transcript: string[] = [];
+  for (const m of state.messages) {
+    if (m.role === 'user') {
+      const wrapped = wrapText(m.text, Math.max(12, mainW - 8));
+      wrapped.forEach((w) => {
+        transcript.push(`  ${t.surface}${t.accent}┃${t.reset}${t.surface} ${padVis(`${t.text}${w}${t.reset}`, Math.max(10, mainW - 7))}${t.surface} ${t.reset}`);
+      });
+    } else {
+      const wrapped = wrapText(m.text, Math.max(12, mainW - 6));
+      wrapped.forEach((w, i) => {
+        transcript.push(i === 0 ? `  ${t.green}◆${t.reset} ${t.text}${w}${t.reset}` : `    ${t.text}${w}${t.reset}`);
+      });
+    }
+    transcript.push('');
+  }
+  if (state.busy) transcript.push(`  ${t.amber}◐ Agents working…${t.reset}`);
+
+  const startLine = Math.max(0, transcript.length - bodyH - state.scrollOffset);
+  const visible = transcript.slice(startLine, startLine + bodyH);
+  while (visible.length < bodyH) visible.push('');
+
+  const frame: string[] = [header, `${t.border}${'─'.repeat(width)}${t.reset}`];
+  for (let i = 0; i < bodyH; i++) {
+    const left = padVis(sliceVis(visible[i] ?? '', mainW), mainW);
     if (showCtx) {
       const rawCtx = state.contextLines[i] ?? '';
       const styledCtx = rawCtx.endsWith(':')
-        ? `${c.bold}${c.cyan}${rawCtx}${c.reset}`
-        : ` ${c.dim}${rawCtx}${c.reset}`;
-      const right = padEndVisible(sliceVisible(styledCtx, contextWidth), contextWidth);
-      frame.push(`${left}${c.border}│${c.reset}${right}`);
+        ? ` ${t.bold}${t.accent}${rawCtx}${t.reset}`
+        : ` ${t.faint}${rawCtx}${t.reset}`;
+      const right = padVis(sliceVis(styledCtx, ctxW), ctxW);
+      frame.push(`${left}${t.border}│${t.reset}${right}`);
     } else {
       frame.push(left);
     }
   }
-
-  frame.push(...menuLines);
-
-  // Rounded input box
-  frame.push(buildBoxTop('', innerW, c));
-  const before = state.input.slice(0, state.cursor);
-  const at = state.input.slice(state.cursor, state.cursor + 1) || ' ';
-  const after = state.input.slice(state.cursor + 1);
-  const inputLine = ` ${c.cyan}${c.bold}❯${c.reset} ${before}${c.rev}${at}${c.reset}${after}`;
-  frame.push(buildBoxRow(inputLine, innerW, c));
-  frame.push(buildBoxBottom(innerW, c));
-
-  // Status / keybind bar
-  const helpText = ` ${c.dim}enter send · ${c.reset}${c.cyan}/${c.reset}${c.dim} commands · ${c.reset}${c.cyan}@${c.reset}${c.dim} files · tab effort · ctrl+m models · ctrl+, settings · ctrl+o context · ctrl+n new · ctrl+c quit${c.reset}`;
-  frame.push(sliceVisible(helpText, width));
-
-  return frame.join('\r\n');
+  frame.push(...overlay);
+  frame.push(...card);
+  frame.push(statusBar);
+  return frame.slice(0, height).join('\r\n');
 }
