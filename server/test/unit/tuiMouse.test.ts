@@ -10,10 +10,11 @@ test('parseSgrMouseEvents parses click press, release, and scroll wheel', () => 
   assert.deepEqual(evs[2], { btn: 64, col: 10, row: 10, press: true });
 });
 
-test('hitTestTabBar detects tab clicks and "+" button accurately', () => {
-  // " ◆ GateLoom TUI │ 1: hui │ + "
+test('hitTestTabBar detects tab clicks, close "×", and "+" button accurately', () => {
+  // " ◆ GateLoom TUI │ 1: hui × │ + "
   assert.deepEqual(hitTestTabBar({ col: 20, tabTitles: ['hui'] }), { kind: 'tab', index: 0 });
-  assert.deepEqual(hitTestTabBar({ col: 28, tabTitles: ['hui'] }), { kind: 'new_tab' });
+  assert.deepEqual(hitTestTabBar({ col: 27, tabTitles: ['hui'] }), { kind: 'tab_close', index: 0 });
+  assert.deepEqual(hitTestTabBar({ col: 30, tabTitles: ['hui'] }), { kind: 'new_tab' });
   assert.equal(hitTestTabBar({ col: 5, tabTitles: ['hui'] }), null);
 });
 

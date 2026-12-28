@@ -29,17 +29,22 @@ export interface TabBarHitCtx {
 
 export type TabBarHit =
   | { kind: 'tab'; index: number }
+  | { kind: 'tab_close'; index: number }
   | { kind: 'new_tab' }
   | null;
 
-/** Computes which tab or `+` button was clicked on row 1 of the TUI tab bar. */
+/** Computes which tab, tab `×` close button, or `+` button was clicked on row 1. */
 export function hitTestTabBar({ col, tabTitles }: TabBarHitCtx): TabBarHit {
-  // Mirrors renderTabBar: " ◆ GateLoom TUI │ 1: Title │ ... │ + "
+  // Mirrors renderTabBar: " ◆ GateLoom TUI │ 1: Title × │ ... │ + "
   let x = ' ◆ GateLoom TUI '.length + 2; // 1-indexed start of tab 1
   for (let i = 0; i < tabTitles.length; i++) {
     const short = (tabTitles[i] || 'New session').slice(0, 18);
-    const labelLen = ` ${i + 1}: ${short} `.length;
-    if (col >= x && col < x + labelLen) {
+    const labelLen = ` ${i + 1}: ${short} × `.length;
+    const closeStart = x + labelLen - 3; // covers " × " cleanly
+    if (col >= closeStart && col < x + labelLen) {
+      return { kind: 'tab_close', index: i };
+    }
+    if (col >= x && col < closeStart) {
       return { kind: 'tab', index: i };
     }
     x += labelLen + 1;

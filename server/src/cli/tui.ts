@@ -12,8 +12,18 @@ import {
   CLI_EFFORTS,
   type CliSettings,
 } from './settings.js';
-import { loadTuiSession, newTuiSession, saveTuiSession, sessionTitle, type TuiMessage } from './sessionStore.js';
-import { renderTui, type TuiMenuState, type TuiSettingsOverlay } from './tuiRender.js';
+import {
+  deleteTuiSession,
+  listTuiSessions,
+  loadTuiSession,
+  loadTuiSessionById,
+  newTuiSession,
+  saveTuiSession,
+  sessionTitle,
+  type TuiMessage,
+  type TuiSessionSummary,
+} from './sessionStore.js';
+import { renderTui, type TuiMenuState, type TuiSessionsOverlay, type TuiSettingsOverlay } from './tuiRender.js';
 import {
   backspace as lineBackspace,
   clearLine,
@@ -25,7 +35,15 @@ import {
   wordJumpLeft,
   wordJumpRight,
 } from './lineEdit.js';
-import { buildContextLines, buildSettingsOverlay, buildTuiMenu, SLASH_COMMANDS } from './tuiMenus.js';
+import {
+  buildContextLines,
+  buildSessionsOverlay,
+  buildSettingsOverlay,
+  buildTuiMenu,
+  filterSessionsList,
+  filterSettingsFields,
+  SLASH_COMMANDS,
+} from './tuiMenus.js';
 import { hitTestPromptMeta, hitTestStatusBar, hitTestTabBar, parseSgrMouseEvents } from './tuiMouse.js';
 import { CLI_PROVIDERS } from './providers.js';
 import { handleSettingsKey as handleSettingsKeyExternal } from './tuiSettingsKeys.js';
@@ -114,7 +132,8 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
     saveTuiSession(session, opts.homeDir);
     draw();
   }
-  function closeActiveTab() {
+  function closeTabAt(idx: number) {
+    if (idx < 0 || idx >= tabs.length) return;
     if (tabs.length === 1) {
       session = newTuiSession();
       messages = [];
@@ -127,11 +146,36 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       draw();
       return;
     }
-    tabs.splice(activeTabIdx, 1);
-    loadTabIn(Math.max(0, Math.min(activeTabIdx, tabs.length - 1)));
+    syncTabOut();
+    tabs.splice(idx, 1);
+    const nextIdx = idx < activeTabIdx ? activeTabIdx - 1 : Math.max(0, Math.min(activeTabIdx, tabs.length - 1));
+    loadTabIn(nextIdx);
     draw();
   }
-  let showContext = false;
+  function closeActiveTab() {
+    closeTabAt(activeTabIdx);
+  }
+  function openSessionById(id: string) {
+    const existingIdx = tabs.findIndex((t) => t.session.id === id);
+    if (existingIdx !== -1) {
+      syncTabOut();
+      loadTabIn(existingIdx);
+      sessionsOpen = false;
+      draw();
+      return;
+    }
+    const loaded = loadTuiSessionById(id, opts.homeDir);
+    if (!loaded) return;
+    syncTabOut();
+    tabs.push({ session: loaded, messages: [...loaded.messages], lastRun: undefined, input: '', cursor: 0, scrollOffset: 0 });
+    loadTabIn(tabs.length - 1);
+    sessionsOpen = false;
+    draw();
+  }
+  function refreshSessionsList() {
+    sessionsList = listTuiSessions(opts.homeDir);
+  }
+  let showContext = settings.showContext;
   let menuHi = 0;
   let menuDismissed = false;
   let modelPickerOpen = false;
@@ -139,6 +183,11 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
   let modelBusy = false;
   let providerPickerOpen = false;
   let settingsOpen = false;
+  let settingsSearch = '';
+  let sessionsOpen = false;
+  let sessionsSel = 0;
+  let sessionsSearch = '';
+  let sessionsList: TuiSessionSummary[] = [];
   let helpOpen = false;
   let cancelRequested = false;
   let histIdx = -1;
@@ -175,6 +224,16 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       selected: settingsSel,
       editing: settingsEditing,
       editBuffer,
+      search: settingsSearch,
+    });
+  }
+  function sessionsOverlay(): TuiSessionsOverlay | null {
+    return buildSessionsOverlay({
+      open: sessionsOpen,
+      sessions: sessionsList,
+      currentSessionId: session.id,
+      selected: sessionsSel,
+      search: sessionsSearch,
     });
   }
   function draw() {
@@ -192,9 +251,13 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       busy,
       scrollOffset,
       showContext,
+      showTimestamps: settings.showTimestamps,
+      showTabBar: settings.showTabBar,
+      showHomeHints: settings.showHomeHints,
       contextLines: contextLines(),
-      menu: settingsOpen ? null : currentMenu(),
+      menu: settingsOpen || sessionsOpen ? null : currentMenu(),
       settingsOverlay: settingsOverlay(),
+      sessionsOverlay: sessionsOverlay(),
       helpOpen,
       tabs: tabs.map((t, i) => ({ title: sessionTitle(t.messages), active: i === activeTabIdx })),
       width,
@@ -236,6 +299,18 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
     if (lower === '/settings' || lower === '/config') {
       settingsOpen = true;
       settingsSel = 0;
+      settingsSearch = '';
+      settingsEditing = false;
+      draw();
+      return;
+    }
+    if (lower === '/sessions' || lower === '/session') {
+      syncTabOut();
+      saveTuiSession(session, opts.homeDir);
+      refreshSessionsList();
+      sessionsOpen = true;
+      sessionsSearch = '';
+      sessionsSel = Math.max(0, sessionsList.findIndex((s) => s.id === session.id));
       draw();
       return;
     }
@@ -372,7 +447,9 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       {
         settings,
         setSettings: (s) => {
+          const prevCtx = settings.showContext;
           settings = s;
+          if (s.showContext !== prevCtx) showContext = s.showContext;
           saveCliSettings(s, opts.homeDir);
         },
         sel: settingsSel,
@@ -387,8 +464,13 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
         setEditBuffer: (v) => {
           editBuffer = v;
         },
+        search: settingsSearch,
+        setSearch: (v) => {
+          settingsSearch = v;
+        },
         close: () => {
           settingsOpen = false;
+          settingsSearch = '';
         },
         cycleEffort,
       },
@@ -433,7 +515,11 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
         if (ev.btn === 64 || ev.btn === 65) {
           const delta = ev.btn === 64 ? -1 : 1;
           if (settingsOpen) {
-            settingsSel = (settingsSel + delta + 6) % 6;
+            const count = Math.max(1, filterSettingsFields(settingsSearch).length);
+            settingsSel = (settingsSel + delta + count) % count;
+          } else if (sessionsOpen) {
+            const count = Math.max(1, filterSessionsList(sessionsList, sessionsSearch).length);
+            sessionsSel = (sessionsSel + delta + count) % count;
           } else if (providerPickerOpen) {
             menuHi = (menuHi + delta + CLI_PROVIDERS.length) % CLI_PROVIDERS.length;
           } else if (modelPickerOpen && modelItems.length > 0) {
@@ -452,13 +538,15 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
 
         if (ev.btn !== 0) continue;
 
-        // Row 1: top tab bar ("1: title", "+", ...)
-        if (ev.row === 1) {
+        // Row 1: top tab bar ("1: title ×", "+", ...)
+        if (settings.showTabBar && ev.row === 1) {
           const hit = hitTestTabBar({
             col: ev.col,
             tabTitles: tabs.map((t) => sessionTitle(t.messages)),
           });
-          if (hit?.kind === 'tab') {
+          if (hit?.kind === 'tab_close') {
+            closeTabAt(hit.index);
+          } else if (hit?.kind === 'tab') {
             syncTabOut();
             loadTabIn(hit.index);
             draw();
@@ -519,6 +607,60 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
         if (settingsOpen) {
           handleSettingsKey(key);
           draw();
+          return;
+        }
+        if (sessionsOpen) {
+          const filtered = filterSessionsList(sessionsList, sessionsSearch);
+          if (key.name === 'escape') {
+            if (sessionsSearch.length > 0) {
+              sessionsSearch = '';
+              sessionsSel = 0;
+            } else {
+              sessionsOpen = false;
+            }
+            draw();
+            return;
+          }
+          if (key.ctrl && key.name === 'n') {
+            sessionsOpen = false;
+            createNewTab();
+            return;
+          }
+          if (key.ctrl && key.name === 'd' && filtered[sessionsSel]) {
+            const target = filtered[sessionsSel];
+            deleteTuiSession(target.id, opts.homeDir);
+            refreshSessionsList();
+            sessionsSel = Math.max(0, Math.min(sessionsSel, Math.max(0, filterSessionsList(sessionsList, sessionsSearch).length - 1)));
+            draw();
+            return;
+          }
+          if (key.name === 'up' && filtered.length > 0) {
+            sessionsSel = (sessionsSel - 1 + filtered.length) % filtered.length;
+            draw();
+            return;
+          }
+          if (key.name === 'down' && filtered.length > 0) {
+            sessionsSel = (sessionsSel + 1) % filtered.length;
+            draw();
+            return;
+          }
+          if ((key.name === 'return' || key.name === 'enter') && filtered[sessionsSel]) {
+            openSessionById(filtered[sessionsSel].id);
+            return;
+          }
+          if (key.name === 'backspace') {
+            if (sessionsSearch.length > 0) {
+              sessionsSearch = sessionsSearch.slice(0, -1);
+              sessionsSel = 0;
+            }
+            draw();
+            return;
+          }
+          if (str && str.length === 1 && !key.ctrl && !key.meta) {
+            sessionsSearch += str;
+            sessionsSel = 0;
+            draw();
+          }
           return;
         }
         if (key.name === 'f1') {

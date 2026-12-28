@@ -1,17 +1,31 @@
 export interface TuiMessageView {
   role: 'user' | 'assistant';
   text: string;
+  ts?: number;
 }
 export interface TuiMenuState {
   title: string;
   items: Array<{ label: string; hint: string }>;
   hi: number;
 }
+export interface TuiSettingsRow {
+  group: string;
+  label: string;
+  value: string;
+  description: string;
+  kind: 'text' | 'effort' | 'toggle';
+}
 export interface TuiSettingsOverlay {
-  rows: Array<{ label: string; value: string }>;
+  search: string;
+  rows: TuiSettingsRow[];
   selected: number;
   editing: boolean;
   editBuffer: string;
+}
+export interface TuiSessionsOverlay {
+  search: string;
+  items: Array<{ id: string; title: string; meta: string; active: boolean }>;
+  selected: number;
 }
 export interface TuiTabView {
   title: string;
@@ -29,9 +43,13 @@ export interface TuiFrameState {
   busy: boolean;
   scrollOffset: number;
   showContext: boolean;
+  showTimestamps?: boolean;
+  showTabBar?: boolean;
+  showHomeHints?: boolean;
   contextLines: string[];
   menu: TuiMenuState | null;
   settingsOverlay: TuiSettingsOverlay | null;
+  sessionsOverlay?: TuiSessionsOverlay | null;
   tabs?: TuiTabView[];
   helpOpen?: boolean;
   width: number;
@@ -105,6 +123,14 @@ function wrapText(text: string, width: number): string[] {
     out.push(line);
   }
   return out;
+}
+
+function fmtClock(ts?: number): string {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
 }
 
 interface Theme {
@@ -215,9 +241,9 @@ function renderPromptCard(state: TuiFrameState, cardW: number, t: Theme): string
   ];
 }
 
-/** Renders floating rounded overlay for Settings, Commands, Providers, or Models. */
+/** Renders floating rounded overlay for Help, Sessions, Settings, Commands, Providers, or Models. */
 function renderOverlay(state: TuiFrameState, boxW: number, t: Theme): string[] {
-  const innerW = Math.max(20, boxW - 2);
+  const innerW = Math.max(24, boxW - 2);
   const bg = t.surface;
   const lines: string[] = [];
 
@@ -228,22 +254,24 @@ function renderOverlay(state: TuiFrameState, boxW: number, t: Theme): string[] {
   };
   const row = (content: string, active = false) => {
     const rbg = active ? t.surfaceHi : bg;
+    const prefix = active ? `${t.accent}┃${t.reset}` : `${t.border}│${t.reset}`;
     const body = padVis(sliceVis(content, innerW), innerW);
-    return `${withBg(`${t.border}│${t.reset}${body}${t.border}│`, rbg)}${t.reset}`;
+    return `${withBg(`${prefix}${body}${t.border}│`, rbg)}${t.reset}`;
   };
   const bottom = () => `${withBg(`${t.border}╰${'─'.repeat(innerW)}╯`, bg)}${t.reset}`;
 
   if (state.helpOpen) {
     lines.push(top('Keyboard shortcuts · F1 / esc close'));
     const shortcuts: Array<[string, string]> = [
-      ['enter', 'send'],
-      ['/', 'commands menu'],
+      ['enter', 'send / select'],
+      ['/', 'commands menu (substring search)'],
       ['@', 'context files menu'],
       ['tab', 'cycle thinking effort'],
       ['ctrl+p', 'model picker'],
-      ['ctrl+,', 'settings'],
+      ['ctrl+,', 'searchable settings'],
+      ['/sessions', 'browse & resume past sessions'],
       ['ctrl+o', 'toggle context pane'],
-      ['ctrl+n / ctrl+w', 'new / close tab'],
+      ['ctrl+n / ctrl+w', 'new / close tab (or click ×)'],
       ['alt+1..9', 'switch tab'],
       ['up/down', 'history (or menu)'],
       ['ctrl+a/e', 'line start/end'],
@@ -259,14 +287,79 @@ function renderOverlay(state: TuiFrameState, boxW: number, t: Theme): string[] {
     return lines;
   }
 
+  if (state.sessionsOverlay) {
+    const ov = state.sessionsOverlay;
+    lines.push(top('Sessions'));
+    const searchLeft = ov.search
+      ? ` ${t.text}${ov.search}${t.rev} ${t.reset}`
+      : ` ${t.rev} ${t.reset}${t.faint}Search sessions${t.reset}`;
+    const searchRight = `${t.faint}esc${t.reset} `;
+    const gap = Math.max(1, innerW - visLen(searchLeft) - visLen(searchRight));
+    lines.push(row(`${searchLeft}${' '.repeat(gap)}${searchRight}`));
+    lines.push(row(`${t.border}${'─'.repeat(innerW)}${t.reset}`));
+
+    if (ov.items.length === 0) {
+      lines.push(row(` ${t.faint}No matching saved sessions.${t.reset}`));
+    } else {
+      const maxVis = Math.min(10, Math.max(3, state.height - 14));
+      const start = Math.max(0, Math.min(ov.selected - Math.floor(maxVis / 2), ov.items.length - maxVis));
+      ov.items.slice(start, start + maxVis).forEach((item, idx) => {
+        const sel = start + idx === ov.selected;
+        const dot = item.active ? `${t.green}●${t.reset} ` : '  ';
+        const meta = `${item.meta} `;
+        const titleW = Math.max(10, innerW - visLen(meta) - 4);
+        const title = padVis(sliceVis(`${sel ? `${t.bold}${t.text}` : t.text}${item.title}${t.reset}`, titleW), titleW);
+        lines.push(row(` ${dot}${title} ${t.faint}${meta}${t.reset}`, sel));
+      });
+    }
+    lines.push(row(`${t.border}${'─'.repeat(innerW)}${t.reset}`));
+    lines.push(row(` ${t.faint}enter open  ctrl+d delete  ctrl+n new  esc close${t.reset}`));
+    lines.push(bottom());
+    return lines;
+  }
+
   if (state.settingsOverlay) {
     const ov = state.settingsOverlay;
-    lines.push(top('Settings · ↑↓ move · enter edit/cycle · esc close'));
-    ov.rows.forEach((r, i) => {
-      const sel = i === ov.selected;
-      const val = sel && ov.editing ? `${t.bold}${t.text}${ov.editBuffer}${t.rev} ${t.reset}` : `${t.text}${r.value}${t.reset}`;
-      lines.push(row(` ${sel ? `${t.accent}▸${t.reset}` : ' '} ${padVis(`${sel ? t.bold : t.muted}${r.label}${t.reset}`, 14)} ${val}`, sel));
-    });
+    lines.push(top('Settings'));
+    const searchLeft = ov.search
+      ? ` ${t.text}${ov.search}${t.rev} ${t.reset}`
+      : ` ${t.rev} ${t.reset}${t.faint}Search settings${t.reset}`;
+    const searchRight = `${t.faint}esc${t.reset} `;
+    const sGap = Math.max(1, innerW - visLen(searchLeft) - visLen(searchRight));
+    lines.push(row(`${searchLeft}${' '.repeat(sGap)}${searchRight}`));
+
+    if (ov.rows.length === 0) {
+      lines.push(row(''));
+      lines.push(row(` ${t.faint}No matching settings for "${ov.search}".${t.reset}`));
+    } else {
+      let lastGroup = '';
+      ov.rows.forEach((r, i) => {
+        if (r.group !== lastGroup) {
+          lines.push(row(''));
+          lines.push(row(` ${t.bold}${t.faint}${r.group}${t.reset}`));
+          lastGroup = r.group;
+        }
+        const sel = i === ov.selected;
+        const isCycle = r.kind === 'effort' || r.kind === 'toggle';
+        const formattedVal = sel && ov.editing
+          ? `${t.bold}${t.text}${ov.editBuffer}${t.rev} ${t.reset}`
+          : isCycle
+            ? sel
+              ? `${t.accent}< ${r.value} >${t.reset}`
+              : `${t.muted}${r.value}${t.reset}`
+            : `${sel ? t.text : t.muted}${r.value}${t.reset}`;
+        const labelText = ` ${sel ? `${t.bold}${t.text}` : t.text}${r.label}${t.reset}`;
+        const valText = `${formattedVal} `;
+        const rowGap = Math.max(2, innerW - visLen(labelText) - visLen(valText));
+        lines.push(row(`${labelText}${' '.repeat(rowGap)}${valText}`, sel));
+      });
+      const active = ov.rows[ov.selected];
+      lines.push(row(''));
+      if (active) {
+        lines.push(row(` ${t.faint}${sliceVis(active.description, innerW - 2)}${t.reset}`));
+      }
+    }
+    lines.push(row(` ${t.faint}↑↓ move  ←→/enter change  type to search  esc close${t.reset}`));
     lines.push(bottom());
     return lines;
   }
@@ -293,14 +386,15 @@ function renderTabBar(state: TuiFrameState, width: number, t: Theme): string {
   const pieces = tabs.map((tab, idx) => {
     const short = sliceVis(tab.title || 'New session', 18);
     const label = ` ${idx + 1}: ${short} `;
+    const closeGlyph = tab.active ? `${t.muted}× ${t.reset}` : `${t.faint}× ${t.reset}`;
     return tab.active
-      ? `${t.surfaceHi}${t.bold}${t.text}${label}${t.reset}`
-      : `${t.surface}${t.faint}${label}${t.reset}`;
+      ? `${t.surfaceHi}${t.bold}${t.text}${label}${t.reset}${t.surfaceHi}${closeGlyph}${t.reset}`
+      : `${t.surface}${t.faint}${label}${closeGlyph}${t.reset}`;
   });
   const plusBtn = `${t.surface}${t.accent} + ${t.reset}`;
   const brand = `${t.surface}${t.bold}${t.accent} ◆ GateLoom TUI ${t.reset}${t.border}│${t.reset}`;
   const left = `${brand}${pieces.join(`${t.border}│${t.reset}`)}${t.border}│${t.reset}${plusBtn}`;
-  const right = `${t.faint}ctrl+n new · ctrl+w close · alt+1-9 switch${t.reset} `;
+  const right = `${t.faint}ctrl+n new · ctrl+w close · /sessions${t.reset} `;
   const gap = Math.max(1, width - visLen(left) - visLen(right));
   return sliceVis(`${left}${' '.repeat(gap)}${right}`, width);
 }
@@ -315,14 +409,19 @@ function renderStatusBar(state: TuiFrameState, width: number, t: Theme): string 
 
 /**
  * Renders one full-screen GateLoom TUI frame.
- * - Home mode (no messages yet): centered wordmark + elevated prompt card + tip line.
- * - Chat mode (active session): clean header + left-accented transcript + optional context sidebar.
  */
 export function renderTui(state: TuiFrameState): string {
   const width = Math.max(44, state.width);
   const height = Math.max(14, state.height);
   const t = theme(state.color);
+  const showTabBar = state.showTabBar !== false;
+  const showHomeHints = state.showHomeHints !== false;
+  const showTimestamps = state.showTimestamps === true;
   const isHome = state.messages.length === 0 && !state.busy && !state.showContext;
+
+  const topChrome: string[] = showTabBar
+    ? [renderTabBar(state, width, t), `${t.border}${'─'.repeat(width)}${t.reset}`]
+    : [];
 
   // ── HOME / START SCREEN ──────────────────────────────────────────────────
   if (isHome) {
@@ -333,11 +432,11 @@ export function renderTui(state: TuiFrameState): string {
     const card = renderPromptCard(state, cardW, t).map((l) => padLeft + l);
     const overlay = renderOverlay(state, cardW, t).map((l) => padLeft + l);
     const tip = centerLine(
-      `${t.amber}●${t.reset} ${t.muted}Tip${t.reset}  ${t.faint}Type ${t.accent}/provider${t.faint} for 31 LLM providers, ${t.accent}/models${t.faint} to discover, or ${t.accent}@file${t.faint} to attach${t.reset}`,
+      `${t.amber}●${t.reset} ${t.muted}Tip${t.reset}  ${t.faint}Type ${t.accent}/sessions${t.faint} to resume history, ${t.accent}/provider${t.faint} for 31 providers, or ${t.accent}/settings${t.reset}`,
       width
     );
     const quickBar = centerLine(
-      `${t.accent}/scan${t.reset} ${t.faint}·${t.reset} ${t.accent}/provider${t.reset} ${t.faint}·${t.reset} ${t.accent}/models${t.reset} ${t.faint}·${t.reset} ${t.accent}/thinking${t.reset} ${t.faint}·${t.reset} ${t.accent}/settings${t.reset} ${t.faint}·${t.reset} ${t.accent}/help${t.reset}`,
+      `${t.accent}/scan${t.reset} ${t.faint}·${t.reset} ${t.accent}/sessions${t.reset} ${t.faint}·${t.reset} ${t.accent}/provider${t.reset} ${t.faint}·${t.reset} ${t.accent}/models${t.reset} ${t.faint}·${t.reset} ${t.accent}/settings${t.reset} ${t.faint}·${t.reset} ${t.accent}/help${t.reset}`,
       width
     );
     const statusBar = renderStatusBar(state, width, t);
@@ -349,18 +448,12 @@ export function renderTui(state: TuiFrameState): string {
       '',
       ...overlay,
       ...card,
-      '',
-      quickBar,
-      '',
-      tip,
+      ...(showHomeHints ? ['', quickBar, '', tip] : []),
     ];
 
-    const spare = Math.max(0, height - 3 - contentLines.length);
+    const spare = Math.max(0, height - topChrome.length - 1 - contentLines.length);
     const topPad = Math.max(0, Math.floor(spare * 0.44));
-    const frame: string[] = [
-      renderTabBar(state, width, t),
-      `${t.border}${'─'.repeat(width)}${t.reset}`,
-    ];
+    const frame: string[] = [...topChrome];
     for (let i = 0; i < topPad; i++) frame.push('');
     frame.push(...contentLines);
     while (frame.length < height - 1) frame.push('');
@@ -372,7 +465,6 @@ export function renderTui(state: TuiFrameState): string {
   const showCtx = state.showContext && width >= 78;
   const mainW = showCtx ? Math.floor(width * 0.68) : width;
   const ctxW = width - mainW - 1;
-  const header = renderTabBar(state, width, t);
 
   const cardW = Math.min(78, Math.max(32, mainW - 4));
   const cardPad = ' '.repeat(Math.max(0, Math.floor((mainW - cardW) / 2)));
@@ -380,20 +472,23 @@ export function renderTui(state: TuiFrameState): string {
   const card = renderPromptCard(state, cardW, t).map((l) => cardPad + l);
   const statusBar = renderStatusBar(state, width, t);
 
-  const bodyH = Math.max(2, height - 2 - overlay.length - card.length - 1);
+  const bodyH = Math.max(2, height - topChrome.length - overlay.length - card.length - 1);
 
   // Build styled transcript
   const transcript: string[] = [];
   for (const m of state.messages) {
+    const stamp = showTimestamps && m.ts ? `${t.faint}${fmtClock(m.ts)} ${t.reset}` : '';
+    const stampW = stamp ? 6 : 0;
     if (m.role === 'user') {
-      const wrapped = wrapText(m.text, Math.max(12, mainW - 8));
-      wrapped.forEach((w) => {
-        transcript.push(`  ${t.surface}${t.accent}┃${t.reset}${t.surface} ${padVis(`${t.text}${w}${t.reset}`, Math.max(10, mainW - 7))}${t.surface} ${t.reset}`);
+      const wrapped = wrapText(m.text, Math.max(12, mainW - 8 - stampW));
+      wrapped.forEach((w, i) => {
+        const prefix = i === 0 ? stamp : ' '.repeat(stampW);
+        transcript.push(`  ${t.surface}${t.accent}┃${t.reset}${t.surface} ${padVis(`${prefix}${t.text}${w}${t.reset}`, Math.max(10, mainW - 7))}${t.surface} ${t.reset}`);
       });
     } else {
-      const wrapped = wrapText(m.text, Math.max(12, mainW - 6));
+      const wrapped = wrapText(m.text, Math.max(12, mainW - 6 - stampW));
       wrapped.forEach((w, i) => {
-        transcript.push(i === 0 ? `  ${t.green}◆${t.reset} ${t.text}${w}${t.reset}` : `    ${t.text}${w}${t.reset}`);
+        transcript.push(i === 0 ? `  ${t.green}◆${t.reset} ${stamp}${t.text}${w}${t.reset}` : `    ${' '.repeat(stampW)}${t.text}${w}${t.reset}`);
       });
     }
     transcript.push('');
@@ -404,7 +499,7 @@ export function renderTui(state: TuiFrameState): string {
   const visible = transcript.slice(startLine, startLine + bodyH);
   while (visible.length < bodyH) visible.push('');
 
-  const frame: string[] = [header, `${t.border}${'─'.repeat(width)}${t.reset}`];
+  const frame: string[] = [...topChrome];
   for (let i = 0; i < bodyH; i++) {
     const left = padVis(sliceVis(visible[i] ?? '', mainW), mainW);
     if (showCtx) {

@@ -11,6 +11,10 @@ export interface CliSettings {
   fastModel: string;
   strongModel: string;
   effort: CliEffort;
+  showContext: boolean;
+  showTimestamps: boolean;
+  showTabBar: boolean;
+  showHomeHints: boolean;
 }
 export function cliSettingsPath(homeDir: string = os.homedir()): string {
   return path.join(homeDir, '.gateloom', 'settings.json');
@@ -25,6 +29,10 @@ export function loadCliSettings(homeDir?: string): CliSettings {
     fastModel: envCfg.fastModel,
     strongModel: envCfg.strongModel,
     effort: 'medium',
+    showContext: false,
+    showTimestamps: false,
+    showTabBar: true,
+    showHomeHints: true,
   };
   try {
     const raw = fs.readFileSync(cliSettingsPath(homeDir), 'utf8');
@@ -37,6 +45,10 @@ export function loadCliSettings(homeDir?: string): CliSettings {
       ...(typeof parsed.strongModel === 'string' ? { strongModel: parsed.strongModel } : {}),
       ...(typeof parsed.apiKey === 'string' ? { apiKey: parsed.apiKey } : {}),
       ...(parsed.effort && CLI_EFFORTS.includes(parsed.effort as CliEffort) ? { effort: parsed.effort as CliEffort } : {}),
+      ...(typeof parsed.showContext === 'boolean' ? { showContext: parsed.showContext } : {}),
+      ...(typeof parsed.showTimestamps === 'boolean' ? { showTimestamps: parsed.showTimestamps } : {}),
+      ...(typeof parsed.showTabBar === 'boolean' ? { showTabBar: parsed.showTabBar } : {}),
+      ...(typeof parsed.showHomeHints === 'boolean' ? { showHomeHints: parsed.showHomeHints } : {}),
     };
   } catch {
     return defaults;
