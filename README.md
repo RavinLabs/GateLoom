@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React_Flow-12-22d3ee?style=for-the-badge" alt="React Flow" />
-  <img src="https://img.shields.io/badge/tests-87%2F87_server_passing-10b981?style=for-the-badge" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/tests-136%20server%20%2B%2066%20web%20passing-10b981?style=for-the-badge" alt="Tests Passing" />
   <img src="https://img.shields.io/badge/execution-static_only-f59e0b?style=for-the-badge" alt="Static Only" />
 </p>
 
@@ -78,10 +78,11 @@
 
 | Check | Command | Result |
 | :--- | :--- | :--- |
-| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **87 / 87 passed** (`1592.49ms`, 0 failures — unit, integration, E2E CLI & server, MCP, mouse controller, workspace registry, providers) |
-| **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded (`2.35s`, 0 errors) |
+| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **136 / 136 passed** (`0` failures; V8 coverage `90.40%` lines / `80.12%` branches / `92.10%` functions) |
+| **Web Unit & Component Tests** | `cd web && npx vitest run --coverage` | **66 / 66 passed** across `13` test files (`2.67s`, `0` failures; React Testing Library + jsdom + V8 coverage) |
+| **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded (`2.27s`, 0 errors) |
 | **Electron Desktop Package (Linux x64)** | `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --linux AppImage --x64` | **`GateLoom-0.1.0-linux-x86_64.AppImage` (`114 MB`)** built cleanly; unsigned Linux/Windows/macOS (`x64` & `arm64`) CI matrix in `.github/workflows/desktop-release.yml` |
-| **Third-Party Dependency Audit** | `node scripts/generate-third-party-notices.mjs` | **20 direct packages** (`9 server + 9 web + 2 desktop`), lock entries `88 / 142 / 320`, real SPDX counts (`15 MIT`, `2 Apache-2.0`, `2 ISC`, `1 BSD-3-Clause`) |
+| **Third-Party Dependency Audit** | `node scripts/generate-third-party-notices.mjs` | **24 direct packages** (`9 server + 13 web + 2 desktop`), lock entries `88 / 278 / 320`, real SPDX counts (`19 MIT`, `2 Apache-2.0`, `2 ISC`, `1 BSD-3-Clause`) |
 | **Live Electron Health & SSE Stream** | `GET /api/health` · `GET /api/events` | `HTTP 200`, `event: connected` (`text/event-stream`), live sync active with zero polling |
 | **Live Real-Repo Scans** | `POST /api/scans` with real GitHub URLs | `RavinLabs/GateLoom`: 0 findings, audit valid · `facebook/react`: 6 workflow files, 0 findings, audit valid. Misconfiguration detection, chains, verified patches & `manual_review` paths are covered by automated test fixtures. |
 
@@ -91,7 +92,7 @@
 
 ```bash
 cd "server"
-npm install && npm test        # Compiles TypeScript & runs all 87 automated tests
+npm install && npm test        # Compiles TypeScript & runs all 136 automated server tests
 npm run start:local            # Serves API + built React UI on http://localhost:8787 (with local folder browsing enabled)
 ```
 
@@ -238,7 +239,7 @@ file/folder, build+test gate before commit): [docs/ENGINEERING.md](./docs/ENGINE
 | [SECURITY.md](./SECURITY.md) | Implemented security boundaries, honest limitations & reporting policy |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Local dev, test, build & contribution guidelines |
 | [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) | Conduct & integrity standards |
-| [CHANGELOG.md](./CHANGELOG.md) | Accurate release history (`0.1.0`) |
+| [CHANGELOG.md](./CHANGELOG.md) | Release index & per-version notes (`changelog/v0.1.0.md`–`v0.4.0.md` + automated `release.yml`) |
 | [LICENSE](./LICENSE) | MIT License |
 | [HACKATHON_RULES.md](./HACKATHON_RULES.md) | Official rules, deadlines, judging weights & compliance checklist |
 | [docs/IDEA_AND_VISION.md](./docs/IDEA_AND_VISION.md) | Problem framing, prior-art positioning & v0.1 honest limits |

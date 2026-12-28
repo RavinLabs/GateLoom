@@ -5,8 +5,8 @@ Generated automatically by [`scripts/generate-third-party-notices.mjs`](./script
 > Every version, license identifier, author, and source URL below is read directly from installed package metadata on disk. Nothing is fabricated or manually guessed.
 
 - **Generated:** 2026-12-28
-- **Direct packages documented:** **20** (9 `server/` + 9 `web/` + 2 `desktop/`)
-- **Locked dependency tree entries:** 88 (`server/`) · 142 (`web/`) · 320 (`desktop/`)
+- **Direct packages documented:** **24** (9 `server/` + 13 `web/` + 2 `desktop/`)
+- **Locked dependency tree entries:** 88 (`server/`) · 278 (`web/`) · 320 (`desktop/`)
 - **Regenerate:** `node scripts/generate-third-party-notices.mjs`
 
 ---
@@ -15,7 +15,7 @@ Generated automatically by [`scripts/generate-third-party-notices.mjs`](./script
 
 | SPDX License | Direct Package Count |
 | :--- | :---: |
-| `MIT` | 15 |
+| `MIT` | 19 |
 | `Apache-2.0` | 2 |
 | `ISC` | 2 |
 | `BSD-3-Clause` | 1 |
@@ -42,15 +42,19 @@ Generated automatically by [`scripts/generate-third-party-notices.mjs`](./script
 
 | Package | Version | Scope | License | Author / Maintainer | Source |
 | :--- | :--- | :---: | :--- | :--- | :--- |
+| `@testing-library/react` | `16.3.3` | dev | `MIT` | Kent C. Dodds | [link](https://github.com/testing-library/react-testing-library) |
 | `@types/react` | `18.3.33` | dev | `MIT` | — | [link](https://github.com/DefinitelyTyped/DefinitelyTyped) |
 | `@types/react-dom` | `18.3.7` | dev | `MIT` | — | [link](https://github.com/DefinitelyTyped/DefinitelyTyped) |
 | `@vitejs/plugin-react` | `4.7.0` | dev | `MIT` | Evan You | [link](https://github.com/vitejs/vite-plugin-react) |
+| `@vitest/coverage-v8` | `3.2.7` | dev | `MIT` | Anthony Fu | [link](https://github.com/vitest-dev/vitest) |
 | `@xyflow/react` | `12.12.1` | runtime | `MIT` | — | [link](https://github.com/xyflow/xyflow) |
+| `jsdom` | `31.3.0` | dev | `MIT` | — | [link](https://github.com/jsdom/jsdom) |
 | `lucide-react` | `0.475.0` | runtime | `ISC` | Eric Fennis | [link](https://github.com/lucide-icons/lucide) |
 | `react` | `18.3.1` | runtime | `MIT` | — | [link](https://github.com/facebook/react) |
 | `react-dom` | `18.3.1` | runtime | `MIT` | — | [link](https://github.com/facebook/react) |
 | `typescript` | `5.9.3` | dev | `Apache-2.0` | Microsoft Corp. | [link](https://github.com/microsoft/TypeScript) |
 | `vite` | `6.4.6` | dev | `MIT` | Evan You | [link](https://github.com/vitejs/vite) |
+| `vitest` | `3.2.7` | dev | `MIT` | Anthony Fu | [link](https://github.com/vitest-dev/vitest) |
 
 ---
 

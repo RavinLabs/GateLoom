@@ -4,11 +4,15 @@
 
 | Version | Status |
 | :--- | :--- |
-| `0.1.x` | Active hackathon prototype |
+| `0.4.x` | Active hackathon release line (desktop + TUI + server) |
 
 ## Implemented Security Boundaries
 
-- **Static analysis only:** Gateloom reads and parses `Dockerfile`, `docker-compose*.yml`, and `.github/workflows/*.yml`. It never clones, executes, or builds untrusted repository code.
+- **Static analysis only:** GateLoom reads and parses `Dockerfile`, `docker-compose*.yml`, and `.github/workflows/*.yml`. It never clones, executes, or builds untrusted repository code.
+- **Local-path opt-in gate:** Server local-filesystem browsing and scanning routes are disabled by default and require explicit `GATELOOM_ALLOW_LOCAL_PATHS=1` (with secret-file and path-traversal guards).
+- **Server-only `gh` CLI token handling:** Native GitHub CLI OAuth tokens stay inside the Node server process and are never sent to the browser or renderer.
+- **Optional remote MCP bearer fence:** `POST /mcp` enforces bearer authentication whenever an MCP token env var is configured.
+- **Electron renderer isolation:** Desktop shell runs with `contextIsolation: true` and `nodeIntegration: false` via `desktop/preload.cjs`.
 - **Strict GitHub URL allowlist:** `server/src/github.ts` accepts only `https://github.com/<owner>/<repo>` URLs and rejects arbitrary hosts, loopback addresses, and non-GitHub paths to reduce SSRF risk.
 - **Bounded remote fetches:** Public GitHub fetches enforce file count limits (`MAX_FILES = 6`), file size limits (`MAX_FILE_BYTES = 80000`), and request timeouts (`10s`).
 - **No fabricated secrets, digests, or SHAs:** Rules requiring external immutable digests or commit SHAs (`DF-002`, `GH-005`) are flagged `manual_review` instead of inventing values.
