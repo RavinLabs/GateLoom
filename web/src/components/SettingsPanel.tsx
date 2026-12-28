@@ -3,6 +3,7 @@ import { Blocks, CheckCircle2, GitBranch, KeyRound, Loader2, Radar, Trash2, User
 import { discoverLlmModels, testLlmConnection } from '../api.ts';
 import { PROVIDER_PRESETS, type DefaultWorkspace, type GateLoomSettings, type ThemeId } from '../settings.ts';
 import { CustomSelect } from './CustomSelect.tsx';
+import { ModelCombobox } from './ModelCombobox.tsx';
 import { GitHubSettings } from './GitHubSettings.tsx';
 import { McpPanel } from './McpPanel.tsx';
 import { ModelsPreview } from './ModelsPreview.tsx';
@@ -186,22 +187,35 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
                 <div className="settings-grid" style={{ marginTop: 12 }}>
                   <label className="small-label">
                     Model (advisor)
-                    <input list="gateloom-models" value={form.model} onChange={(e) => set('model', e.target.value)} placeholder="Click Discover or enter a real model ID" />
+                    <ModelCombobox
+                      value={form.model}
+                      options={models}
+                      ariaLabel="Model (advisor)"
+                      placeholder="Click Discover or enter a real model ID"
+                      onChange={(v) => set('model', v)}
+                    />
                   </label>
                   <label className="small-label">
                     Fast model (optional)
-                    <input list="gateloom-models" value={form.fastModel} onChange={(e) => set('fastModel', e.target.value)} placeholder="Defaults to Model" />
+                    <ModelCombobox
+                      value={form.fastModel}
+                      options={models}
+                      ariaLabel="Fast model (optional)"
+                      placeholder="Defaults to Model"
+                      onChange={(v) => set('fastModel', v)}
+                    />
                   </label>
                   <label className="small-label">
                     Strong model (optional)
-                    <input list="gateloom-models" value={form.strongModel} onChange={(e) => set('strongModel', e.target.value)} placeholder="Defaults to Model" />
+                    <ModelCombobox
+                      value={form.strongModel}
+                      options={models}
+                      ariaLabel="Strong model (optional)"
+                      placeholder="Defaults to Model"
+                      onChange={(v) => set('strongModel', v)}
+                    />
                   </label>
                 </div>
-                <datalist id="gateloom-models">
-                  {models.map((m) => (
-                    <option key={m} value={m} />
-                  ))}
-                </datalist>
                 <p className="muted">Discover fills the models preview on the right. Click a model to select it, or type any model id manually.</p>
               </div>
               <ModelsPreview
