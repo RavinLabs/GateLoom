@@ -1,0 +1,45 @@
+#!/usr/bin/env sh
+# GateLoom CLI & TUI launcher (Linux / macOS)
+# Usage:
+#   gateloom            → opens the interactive TUI in your terminal
+#   gateloom tui        → opens the interactive TUI in your terminal
+#   gateloom scan <dir> → runs a cross-file security scan in your terminal
+#   gateloom gui        → opens the GateLoom desktop window
+set -e
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+APP_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
+
+if [ "$1" = "gui" ]; then
+  shift
+  if [ -x "$APP_DIR/../GateLoom" ]; then
+    exec "$APP_DIR/../GateLoom" "$@"
+  elif [ -x "$APP_DIR/../gateloom-desktop" ]; then
+    exec "$APP_DIR/../gateloom-desktop" "$@"
+  elif [ -x "$APP_DIR/../../MacOS/GateLoom" ]; then
+    exec "$APP_DIR/../../MacOS/GateLoom" "$@"
+  fi
+fi
+
+# Prefer system node when available, otherwise reuse Electron's bundled Node runtime
+CLI_ENTRY="$APP_DIR/server/dist/src/cli/index.js"
+if [ ! -f "$CLI_ENTRY" ]; then
+  echo "GateLoom CLI not found at $CLI_ENTRY" >&2
+  exit 1
+fi
+
+export GATELOOM_ALLOW_LOCAL_PATHS=1
+if command -v node >/dev/null 2>&1; then
+  exec node "$CLI_ENTRY" "$@"
+fi
+
+if [ -x "$APP_DIR/../GateLoom" ]; then
+  ELECTRON_RUN_AS_NODE=1 exec "$APP_DIR/../GateLoom" "$CLI_ENTRY" "$@"
+elif [ -x "$APP_DIR/../gateloom-desktop" ]; then
+  ELECTRON_RUN_AS_NODE=1 exec "$APP_DIR/../gateloom-desktop" "$CLI_ENTRY" "$@"
+elif [ -x "$APP_DIR/../../MacOS/GateLoom" ]; then
+  ELECTRON_RUN_AS_NODE=1 exec "$APP_DIR/../../MacOS/GateLoom" "$CLI_ENTRY" "$@"
+fi
+
+echo "No Node or GateLoom runtime found." >&2
+exit 1
