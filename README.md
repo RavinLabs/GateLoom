@@ -52,6 +52,17 @@
 > **Core Principle:** *LLM advises only — deterministic parsers and rules are always the source of truth.*  
 > With no `LLM_API_KEY` set, Gateloom runs cleanly in **`deterministic_fallback`** mode with zero external API keys required.
 
+### Cross-File Constraint Reconciliation (Why This Matters)
+Modern pipelines split truth across **independent configuration systems** that never talk to each other: GitHub Actions workflows (`.github/workflows/*.yml`), container builds (`Dockerfile`), and service orchestration (`docker-compose*.yml`). GateLoom **reconciles conflicting constraints across all three**:
+
+| Independent System Constraint | Conflict Detected Across Files | Deterministic Reconciliation |
+| :--- | :--- | :--- |
+| CI passes `${{ secrets.* }}` via `build-arg` | `Dockerfile` accepts it as `ARG`/`ENV` (`CF-001`) | Flags cross-file secret leakage into image layers; generates verified patch & unified `git diff` |
+| CI grants broad permissions or `pull_request_target` | `Dockerfile` runs as `root` / UID 0 (`CF-002`) | Chains CI trigger risk to runtime container privilege escalation; verifies least-privilege fix |
+| CI interpolates untrusted `${{ github.event.* }}` | Docker build job turns text injection into build compromise (`CF-003`) | Rewrites to safe env-var indirection and re-scans in memory to prove 0 regressions |
+| Dev Compose exposes DB port on `127.0.0.1` | Looks like an exposed DB rule in isolation | `CTX-LOCAL-DEV` downgrades deterministically with an explicit audit reason (**never** silently dropped by an LLM) |
+| Rule needs external `@sha256` digest or commit SHA | Cannot be safely synthesized offline | Marked **`manual_review`** honestly (**never** fabricated) |
+
 ---
 
 ## 🔍 Cross-File Risk Chains Detected (`CF-001` – `CF-003`)
