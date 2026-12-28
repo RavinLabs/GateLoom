@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.10.0](./changelog/v0.10.0.md)** (2026-12-28) — feat(qa,security): add zero-dependency OS keychain helper, desktop smoke tests, and sync
 - **[v0.9.0](./changelog/v0.9.0.md)** (2026-12-28) — feat(security): enforce 0700/0600 local data permissions and add Open Data Folder / Clea
 - **[v0.8.0](./changelog/v0.8.0.md)** (2026-12-28) — feat(composer): add XSS-safe real-time streaming Markdown renderer
 - **[v0.7.0](./changelog/v0.7.0.md)** (2026-12-28) — feat(ui): add search box to ModelsPreview in Settings

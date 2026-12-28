@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.10.0`** | 2026-12-28 | feat(qa,security): add zero-dependency OS keychain helper, desktop smoke tests, and sync | [v0.10.0.md](./v0.10.0.md) |
 | **`v0.9.0`** | 2026-12-28 | feat(security): enforce 0700/0600 local data permissions and add Open Data Folder / Clea | [v0.9.0.md](./v0.9.0.md) |
 | **`v0.8.0`** | 2026-12-28 | feat(composer): add XSS-safe real-time streaming Markdown renderer | [v0.8.0.md](./v0.8.0.md) |
 | **`v0.7.0`** | 2026-12-28 | feat(ui): add search box to ModelsPreview in Settings | [v0.7.0.md](./v0.7.0.md) |
