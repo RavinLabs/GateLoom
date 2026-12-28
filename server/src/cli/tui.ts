@@ -26,17 +26,8 @@ import {
   type TuiSessionSummary,
 } from './sessionStore.js';
 import { renderTui, type TuiMenuState, type TuiSessionsOverlay, type TuiSettingsOverlay } from './tuiRender.js';
-import {
-  backspace as lineBackspace,
-  clearLine,
-  deleteForward,
-  deleteWordBack,
-  insertAtCursor,
-  killToEnd,
-  sanitizePaste,
-  wordJumpLeft,
-  wordJumpRight,
-} from './lineEdit.js';
+import { insertAtCursor } from './lineEdit.js';
+import { handleLineEditKey } from './tuiLineKeys.js';
 import {
   buildContextLines,
   buildSessionsOverlay,
@@ -883,48 +874,17 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
             return;
           }
         }
-        if (key.ctrl && key.name === 'a') {
-          cursor = 0;
-          draw();
-          return;
-        }
-        if (key.ctrl && key.name === 'e') {
-          cursor = [...input].length;
-          draw();
-          return;
-        }
-        if (key.ctrl && key.name === 'u') {
-          const cleared = clearLine();
-          input = cleared.input;
-          cursor = cleared.cursor;
-          setMenuDismissedFlag(false);
-          draw();
-          return;
-        }
-        if (key.ctrl && key.name === 'k') {
-          const killed = killToEnd(input, cursor);
-          input = killed.input;
-          cursor = killed.cursor;
-          setMenuDismissedFlag(false);
-          draw();
-          return;
-        }
-        if (key.ctrl && key.name === 'left') {
-          cursor = wordJumpLeft(input, cursor);
-          draw();
-          return;
-        }
-        if (key.ctrl && key.name === 'right') {
-          cursor = wordJumpRight(input, cursor);
-          draw();
-          return;
-        }
-        if (key.meta && key.name === 'backspace') {
-          const deleted = deleteWordBack(input, cursor);
-          input = deleted.input;
-          cursor = deleted.cursor;
-          setMenuDismissedFlag(false);
-          draw();
+        if (key.ctrl && key.name === 'a' || key.ctrl && key.name === 'e' || key.ctrl && key.name === 'u' || key.ctrl && key.name === 'k' || key.ctrl && key.name === 'left' || key.ctrl && key.name === 'right' || key.meta && key.name === 'backspace') {
+          const next = handleLineEditKey(input, cursor, str, key);
+          if (next) {
+            input = next.input;
+            cursor = next.cursor;
+            if (next.resetMenu) {
+              menuHi = 0;
+              setMenuDismissedFlag(false);
+            }
+            draw();
+          }
           return;
         }
         if ((key.name === 'up' || key.name === 'down') && !(menu && !menuDismissed)) {
@@ -973,54 +933,15 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
           });
           return;
         }
-        if (key.name === 'backspace') {
-          const edited = lineBackspace(input, cursor);
+        const edited = handleLineEditKey(input, cursor, str, key);
+        if (edited) {
           input = edited.input;
           cursor = edited.cursor;
-          menuHi = 0;
-          setMenuDismissedFlag(false);
-          draw();
-          return;
-        }
-        if (key.name === 'delete') {
-          const edited = deleteForward(input, cursor);
-          input = edited.input;
-          cursor = edited.cursor;
-          menuHi = 0;
-          setMenuDismissedFlag(false);
-          draw();
-          return;
-        }
-        if (key.name === 'left') {
-          cursor = Math.max(0, cursor - 1);
-          draw();
-          return;
-        }
-        if (key.name === 'right') {
-          cursor = Math.min([...input].length, cursor + 1);
-          draw();
-          return;
-        }
-        if (key.name === 'home') {
-          cursor = 0;
-          draw();
-          return;
-        }
-        if (key.name === 'end') {
-          cursor = [...input].length;
-          draw();
-          return;
-        }
-        if (str && str.length > 1 && !key.ctrl && !key.meta && !key.name) {
-          const clean = sanitizePaste(str);
-          if (clean) {
-            const inserted = insertAtCursor(input, cursor, clean);
-            input = inserted.input;
-            cursor = inserted.cursor;
+          if (edited.resetMenu) {
             menuHi = 0;
             setMenuDismissedFlag(false);
-            draw();
           }
+          draw();
           return;
         }
         if (str && str.length === 1 && !key.ctrl && !key.meta) {

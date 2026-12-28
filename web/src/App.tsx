@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import {
   clearScans,
@@ -12,8 +12,8 @@ import {
 import { OverviewPanel } from './components/OverviewPanel.tsx';
 import { AuditPanel } from './components/AuditPanel.tsx';
 import { BottomDock } from './components/BottomDock.tsx';
-import { ComposerPanel } from './components/ComposerPanel.tsx';
-import { BlastRadiusGraph } from './components/BlastRadiusGraph.tsx';
+const ComposerPanel = lazy(() => import('./components/ComposerPanel.tsx').then((m) => ({ default: m.ComposerPanel })));
+const BlastRadiusGraph = lazy(() => import('./components/BlastRadiusGraph.tsx').then((m) => ({ default: m.BlastRadiusGraph })));
 import { ChainList } from './components/ChainList.tsx';
 import { DiffPanel } from './components/DiffPanel.tsx';
 import { FindingsList } from './components/FindingsList.tsx';
@@ -22,8 +22,8 @@ import { HistoryPanel } from './components/HistoryPanel.tsx';
 import { TitleBar } from './components/TitleBar.tsx';
 import { KpiGrid } from './components/KpiGrid.tsx';
 import { RightSidebar } from './components/RightSidebar.tsx';
-import { McpPanel } from './components/McpPanel.tsx';
-import { SettingsPanel } from './components/SettingsPanel.tsx';
+const McpPanel = lazy(() => import('./components/McpPanel.tsx').then((m) => ({ default: m.McpPanel })));
+const SettingsPanel = lazy(() => import('./components/SettingsPanel.tsx').then((m) => ({ default: m.SettingsPanel })));
 import { Sidebar, type AppView } from './components/Sidebar.tsx';
 import type { RsTab } from './rightSidebarUtils.ts';
 import { useLiveEvents } from './useLiveEvents.ts';
@@ -169,6 +169,7 @@ export default function App() {
         <main className={`main ${view === 'composer' ? 'main-composer' : ''}`}>
           {/* Keep-alive views: stay mounted when switching pages so in-flight prompts,
               scans, unsaved settings, filters, and graph state never reset or interrupt. */}
+          <Suspense fallback={<div className="empty-state"><p className="muted">Loading view…</p></div>}>
           <div style={{ display: view === 'composer' ? 'contents' : 'none' }}>
             <ComposerPanel
               initialWorkspace={settings.defaultWorkspace}
@@ -277,6 +278,7 @@ export default function App() {
               </div>
             </>
           )}
+          </Suspense>
         </main>
         <BottomDock
           run={run}

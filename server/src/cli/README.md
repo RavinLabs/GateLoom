@@ -37,6 +37,7 @@ Exit codes: `0` ok · `1` high/critical open findings or runtime error · `2` us
 | `tuiRender.ts` | Centered `GATELOOM` wordmark home screen, seamless dark-slate card composer (78-col max), tab bar, rounded overlays |
 | `tuiMenus.ts` | Slash command catalog, `@file` context autocomplete, provider/model/settings menu builders |
 | `tuiMouse.ts` | Pure SGR mouse event parser & hit-testers (tab bar, `+`, status bar, prompt meta) |
+| `tuiLineKeys.ts` | Pure readline line-editing, cursor movement, and bracketed paste key handler (keeps `tui.ts` ≤ 1,000 lines) |
 | `tuiSettingsKeys.ts` | Keyboard handler for the `Ctrl+,` Settings overlay |
 | `tuiActions.ts` | Connects TUI chat prompts to the shared `executeComposerMessage` engine |
 
