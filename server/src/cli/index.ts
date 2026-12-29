@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './silenceSqliteWarning.js';
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -23,16 +24,24 @@ import {
 } from './client.js';
 import { hasHighSeverity, renderScanSummary } from './render.js';
 import { runChatTui } from './tui.js';
+function readCliVersion(): string {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')) as { version?: string };
+    return pkg.version ?? 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
 const store = new RunStore();
 function printJson(value: unknown): void {
   process.stdout.write(JSON.stringify(value, null, 2) + '\n');
 }
-async function resolveLocalInputs(target: string): Promise<{ inputs: ScannedFileInput[]; sourceRef: string }> {
+async function resolveLocalInputs(target: string): Promise<{ inputs: ScannedFileInput[]; sourceRef: string; sourceType: ScanRun['sourceType'] }> {
   if (/^https:\/\/github\.com\//.test(target)) {
     const token = process.env.GITHUB_TOKEN?.trim() || getGhToken() || undefined;
-    return { inputs: await fetchGitHubConfigs(target, token), sourceRef: target };
+    return { inputs: await fetchGitHubConfigs(target, token), sourceRef: target, sourceType: 'github' };
   }
-  return { inputs: await collectConfigFiles(target), sourceRef: target };
+  return { inputs: await collectConfigFiles(target), sourceRef: target, sourceType: 'local' };
 }
 async function doScan(args: CliArgs): Promise<number> {
   const target = args.positional[0];
@@ -46,8 +55,8 @@ async function doScan(args: CliArgs): Promise<number> {
       : { files: await collectConfigFiles(target) };
     run = await remoteScan(base, payload);
   } else {
-    const { inputs, sourceRef } = await resolveLocalInputs(target);
-    run = await executeScanPipeline('paste', sourceRef, inputs, resolveProviderConfig(), { sessionId: `cli-${crypto.randomUUID()}` });
+    const { inputs, sourceRef, sourceType } = await resolveLocalInputs(target);
+    run = await executeScanPipeline(sourceType, sourceRef, inputs, resolveProviderConfig(), { sessionId: `cli-${crypto.randomUUID()}` });
     store.save(run);
   }
   if (args.tui) {
@@ -141,7 +150,7 @@ async function doDoctor(args: CliArgs): Promise<number> {
     node: process.version,
     platform: `${process.platform}/${process.arch}`,
     git: gitVersion(),
-    gh: gh.available ? `gh ${gh.version ?? ''} (${gh.detail})` : gh.detail,
+    gh: gh.available ? `${gh.version ?? 'gh'} (${gh.detail})` : gh.detail,
     llmMode: provider.mode,
     llmModel: provider.mode === 'live_llm' ? provider.model : 'none (deterministic fallback)',
     server: serverHealth,
@@ -149,7 +158,7 @@ async function doDoctor(args: CliArgs): Promise<number> {
   if (args.json) printJson(report);
   else {
     process.stdout.write(
-      `GateLoom doctor\n  Node:    ${report.node}\n  Platform:${report.platform}\n  git:     ${report.git}\n  gh:      ${report.gh}\n  LLM:     ${report.llmMode} (${report.llmModel})\n  Server:  ${typeof serverHealth === 'string' ? serverHealth : 'reachable'}\n`
+      `GateLoom doctor\n  Node:     ${report.node}\n  Platform: ${report.platform}\n  git:      ${report.git}\n  gh:       ${report.gh}\n  LLM:      ${report.llmMode} (${report.llmModel})\n  Server:   ${typeof serverHealth === 'string' ? serverHealth : 'reachable'}\n`
     );
   }
   return 0;
@@ -164,6 +173,10 @@ async function main(): Promise<number> {
   }
   if (args.help || args.command === 'help') {
     process.stdout.write(USAGE + '\n');
+    return 0;
+  }
+  if (args.command === 'version') {
+    process.stdout.write(`gateloom v${readCliVersion()}\n`);
     return 0;
   }
   try {

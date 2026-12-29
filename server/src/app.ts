@@ -37,6 +37,7 @@ import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
 import { planScanLimit, resolveTenantId, RunStore } from './store.js';
 import type { ScannedFileInput } from './types.js';
 export const app = express();
+app.disable('x-powered-by');
 const trustProxyRaw = process.env.GATELOOM_TRUST_PROXY;
 if (trustProxyRaw === '0' || trustProxyRaw === 'false') {
   app.set('trust proxy', false);

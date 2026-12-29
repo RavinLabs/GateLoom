@@ -156,11 +156,11 @@ export function WelcomeAuthScreen({
 
             <div className="welcome-split-hero">
               <h1 className="welcome-split-h1">
-                Cross-file CI/CD &amp; container security verification.
+                Universal cross-file cloud &amp; DevSecOps verification.
               </h1>
               <p className="welcome-split-lead">
-                Links <code>.github/workflows/*.yml</code>, <code>Dockerfile</code>, and{' '}
-                <code>docker-compose*.yml</code> together — catches multi-file risk chains,
+                Correlates CI/CD, Docker, Kubernetes, Terraform/IaC, Serverless, Packages,
+                Secrets/TLS, and Governance together — catches multi-file risk chains,
                 re-verifies patches in memory, and seals every run in a SHA-256 audit receipt.
               </p>
 
@@ -170,9 +170,9 @@ export function WelcomeAuthScreen({
                     <GitBranch size={16} />
                   </div>
                   <div>
-                    <div className="welcome-feat-title">Cross-File Risk Chains (CF-001 – CF-003)</div>
+                    <div className="welcome-feat-title">Cross-File Risk Chains (CF-001 – CF-008)</div>
                     <div className="welcome-feat-desc">
-                      Proves when workflow secrets, broad permissions, or event injections chain directly into your built container.
+                      Proves when workflow secrets, broad IAM, unpinned images, or exposed configs chain across your cloud stack.
                     </div>
                   </div>
                 </div>

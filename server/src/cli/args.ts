@@ -1,4 +1,4 @@
-export type CliCommand = 'scan' | 'header-scan' | 'tui' | 'history' | 'show' | 'export' | 'apply' | 'undo' | 'doctor' | 'serve' | 'help';
+export type CliCommand = 'scan' | 'header-scan' | 'tui' | 'history' | 'show' | 'export' | 'apply' | 'undo' | 'doctor' | 'serve' | 'version' | 'help';
 export interface CliArgs {
   command: CliCommand;
   /** Positional arguments after the command (target path/url, scan id, ...). */
@@ -18,7 +18,7 @@ export class CliUsageError extends Error {
     this.name = 'CliUsageError';
   }
 }
-const COMMANDS: CliCommand[] = ['scan', 'header-scan', 'tui', 'history', 'show', 'export', 'apply', 'undo', 'doctor', 'serve', 'help'];
+const COMMANDS: CliCommand[] = ['scan', 'header-scan', 'tui', 'history', 'show', 'export', 'apply', 'undo', 'doctor', 'serve', 'version', 'help'];
 export const USAGE = `GateLoom CLI — Universal 8-category DevSecOps & cloud-native security verifier
 Usage:
   gateloom scan <path|github-url> [--server <url>] [--json] [--tui]
@@ -31,6 +31,7 @@ Usage:
   gateloom undo <scan-id> [--path <workspace>]    Restore originals from apply backups
   gateloom doctor [--json]
   gateloom serve [--port <n>]
+  gateloom --version
 Defaults: local mode runs the full pipeline in-process (no server needed).
 --server connects to a running GateLoom server instead (default http://localhost:8787).
 Exit codes: 0 ok · 1 scan completed with critical/high findings or runtime error · 2 usage error.
@@ -61,6 +62,10 @@ export function parseArgs(argv: string[]): CliArgs {
   }
   if (!first || first === '--help' || first === '-h' || first === 'help') {
     args.help = true;
+    return args;
+  }
+  if (first === '--version' || first === '-v' || first === 'version') {
+    args.command = 'version';
     return args;
   }
   if (!COMMANDS.includes(first as CliCommand)) {

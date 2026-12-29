@@ -176,8 +176,8 @@ export async function executeScanPipeline(
     crossFileChains: chains.length,
     mitigatedChains: chains.filter((c) => c.status === 'mitigated_verified').length,
     checksPerformed: [
-      'Span/line-aware YAML AST parsing (yaml LineCounter) + Dockerfile directive scan',
-      'Deterministic cross-file correlation (CF-001 secret build-arg, CF-002 CI-to-root, CF-003 script injection)',
+      'Span/line-aware YAML AST parsing (yaml LineCounter) + multi-category config scanning (CI/CD, Docker, K8s, IaC, Serverless, Packages, Secrets/Headers, Governance)',
+      'Deterministic cross-file correlation (CF-001 – CF-008 across CI/CD, containers, Kubernetes, IaC, serverless, supply chain, secrets, and governance)',
       'Deterministic context exception rules (CTX-LOCAL-DEV — no LLM suppression)',
       'In-memory patch re-parse, targeted rule clearance check, and regression scan (bounded 2-attempt retry, frozen findings context)',
       'SHA-256 hash-chained audit receipt verification',
