@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.21.3`** | 2026-12-29 | style(ui): use crisp rounded-square 8px radius on right icon rail | [v0.21.3.md](./v0.21.3.md) |
 | **`v0.21.2`** | 2026-12-29 | fix(layout): subtract --titlebar-h from .center-col to eliminate outer scrollbar & enabl | [v0.21.2.md](./v0.21.2.md) |
 | **`v0.21.1`** | 2026-12-29 | fix(web): prevent blank screen on 401 /api/scans and suppress OAuth notice flash | [v0.21.1.md](./v0.21.1.md) |
 | **`v0.21.0`** | 2026-12-29 | feat(server): add zero-dependency .env loader for local and VPS runs | [v0.21.0.md](./v0.21.0.md) |

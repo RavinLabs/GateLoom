@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.21.3](./changelog/v0.21.3.md)** (2026-12-29) — style(ui): use crisp rounded-square 8px radius on right icon rail
 - **[v0.21.2](./changelog/v0.21.2.md)** (2026-12-29) — fix(layout): subtract --titlebar-h from .center-col to eliminate outer scrollbar & enabl
 - **[v0.21.1](./changelog/v0.21.1.md)** (2026-12-29) — fix(web): prevent blank screen on 401 /api/scans and suppress OAuth notice flash
 - **[v0.21.0](./changelog/v0.21.0.md)** (2026-12-29) — feat(server): add zero-dependency .env loader for local and VPS runs
