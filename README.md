@@ -7,13 +7,13 @@
   <img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React_Flow-12-22d3ee?style=for-the-badge" alt="React Flow" />
-  <img src="https://img.shields.io/badge/tests-161%20server%20%2B%2069%20web%20%2B%204%20desktop%20%2B%204%20site%20%2B%20E2E-10b981?style=for-the-badge" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/tests-131%20server%20unit%20%2B%2070%20web%20%2B%204%20desktop%20%2B%20E2E-10b981?style=for-the-badge" alt="Tests Passing" />
   <img src="https://img.shields.io/badge/execution-static_only-f59e0b?style=for-the-badge" alt="Static Only" />
 </p>
 
 <p align="center">
-  <strong>Cross-file CI/CD &amp; container risk correlation — built fresh for the Zyrelyx Global AI Hackathon.</strong><br/>
-  Links <code>.github/workflows/*.yml</code> ↔ <code>Dockerfile</code> (+ optional <code>docker-compose*.yml</code>), re-verifies patches deterministically, and seals a SHA-256 audit receipt.
+  <strong>Universal cross-file DevSecOps &amp; cloud-native security verifier — built fresh for the Zyrelyx Global AI Hackathon.</strong><br/>
+  Scans 8 configuration categories in memory (CI/CD, Docker/Compose, Kubernetes, IaC/Terraform, Serverless, Supply Chain, Secrets &amp; Headers, Governance), re-verifies patches deterministically, and seals a SHA-256 audit receipt. See <a href="./docs/UNIVERSAL_SCANNERS.md"><code>docs/UNIVERSAL_SCANNERS.md</code></a> and <a href="./docs/BROWSER_AND_PREVIEW.md"><code>docs/BROWSER_AND_PREVIEW.md</code></a>.
 </p>
 
 ---
@@ -165,16 +165,13 @@ Exit codes: `0` ok · `1` open critical/high findings or runtime error · `2` us
 full-screen terminal UI with **top session tabs** (`Ctrl+N` / `/new`, `Ctrl+W` / `/close`, `Alt+1–9`), **SGR mouse clicking & scrolling** (`PassThrough`-filtered before `readline` so raw sequences never leak), **31 LLM providers** (`/provider`), **live model discovery** (`/models`), **thinking effort** (`/thinking`), **settings overlay** (`Ctrl+,`), and zero hardcoded default models.
 See [server/src/cli/README.md](./server/src/cli/README.md).
 
-### MCP Server & GitHub Connect
+### GitHub App, MCP Server, Secure Browser & Universal Preview
 
-GateLoom also ships an **MCP server** (`cd server && npm run build && npm run mcp`) exposing
-`gateloom_scan_repo`, `gateloom_scan_local`, `gateloom_list_scans`,
-`gateloom_get_scan`, `gateloom_doctor` to any MCP client over stdio.
-In the web app, the **My GitHub** workspace tab connects with a read-only token (stored only in
-your browser session) to pick and scan your repositories including private ones; the **Local Path**
-tab scans a workspace on the machine running the server (enable with `GATELOOM_ALLOW_LOCAL_PATHS=1`;
-CLI/MCP scan your disk directly). The in-app **Settings** page covers profile/general preferences, provider presets with API-key entry, one-click model discovery + model selection (fast/strong routing), connection testing, and scan-history/settings deletion. See [server/src/mcp/README.md](./server/src/mcp/README.md) and the
-in-app Integrations view for client config.
+- **GitHub App (`gateloom-security`):** users sign in via GitHub OAuth and connect selected repositories with cached 1-hour installation tokens (zero cloning, zero permanent source-code storage). Local folder browsing and host `gh` CLI detection are automatically disabled in SaaS mode (`GATELOOM_REQUIRE_AUTH=1`).
+- **GateLoom Secure Browser (Right Sidebar):** full IDE-style browser toolbar (`Back`, `Forward`, `Reload`, `Home`, Omnibox, `Header Audit / Live View` toggle, `⋯` menu with Zoom, Copy link, Hard reload, Open external, Clear history) with **SSRF-safe Level 1 HTTP/TLS header auditing** and a **Super Admin Level 2 toggle** (`POST /api/admin/browser-mode`). See [docs/BROWSER_AND_PREVIEW.md](./docs/BROWSER_AND_PREVIEW.md).
+- **Universal File Preview (Right Sidebar):** lazy-loaded viewers for **Markdown + live Mermaid diagrams**, **SVG**, **images** (zoom + checkerboard), **PDF**, **Excel/CSV** (multi-sheet), **DOCX**, **PPTX** (slides + notes), **JSON**, and **code** with finding-line highlights.
+- **8-Category Universal Scanner:** covers CI/CD (GitHub Actions, GitLab, Azure, Jenkins, CircleCI, Bitbucket), Containers/Compose, Kubernetes/Helm, IaC/Terraform, Serverless/Edge, Package/Supply Chain, Secrets & Headers, and Repo Governance (`MAX_FILES = 20`). See [docs/UNIVERSAL_SCANNERS.md](./docs/UNIVERSAL_SCANNERS.md).
+- **MCP Server:** (`cd server && npm run build && npm run mcp`) exposing `gateloom_scan_repo`, `gateloom_scan_local`, `gateloom_list_scans`, `gateloom_get_scan`, `gateloom_doctor` to any MCP client over stdio or HTTP `/mcp`. See [server/src/mcp/README.md](./server/src/mcp/README.md).
 
 ---
 
@@ -184,8 +181,11 @@ in-app Integrations view for client config.
 | :--- | :--- |
 | `GET /api/health` | Health status, version, `llmMode`, `liveClients`, and honest verification disclaimer |
 | `GET /api/events` | Real-time Server-Sent Events stream (`connected`, `heartbeat`, `scan:saved`, `scan:deleted`, `scans:cleared`) |
-| `GET /api/overview/stats` | Real scan KPIs, monthly totals, `runs.json` storage bytes, MCP status & 14-run trend series |
-| `GET /api/github/gh-status` / `GET /api/github/activity` | Native `gh` CLI detection & real GraphQL contribution calendar heatmap |
+| `GET /api/overview/stats` | Real scan KPIs, monthly totals, SQLite storage bytes, MCP status & 14-run trend series |
+| `GET /api/github-app/status` / `repos` / `tree` / `file` | GitHub App installation status, repo picker, live tree, and binary-safe file preview (`500 KB` text / `8 MB` binary) |
+| `GET /api/browser/status` / `POST /api/browser/scan` | Level 1 SSRF-safe HTTP/TLS security header auditor (`A–F` grade) & Level 2 mode status |
+| `POST /api/admin/browser-mode` | Super Admin runtime toggle for Level 2 browser mode (logged to `audit_events`) |
+| `GET /api/github/gh-status` / `GET /api/github/activity` | Local-only `gh` CLI detection (blocked in SaaS mode) & GraphQL contribution calendar heatmap |
 | `GET /api/github/pulls` / `GET /api/github/actions/*` | GitHub PRs, workflows, runs, workflow dispatch & rerun |
 | `POST /api/github/validate` / `GET /api/github/repos` | GitHub token validation + your repo list (token per-request, never stored) |
 | `GET/POST/DELETE /api/workspace/projects` | Durable local workspace registry (tree + file preview when `GATELOOM_ALLOW_LOCAL_PATHS=1`; `defaultRoot: undefined`) |
@@ -194,7 +194,7 @@ in-app Integrations view for client config.
 | `POST /api/composer/stream` | Live SSE agent loop with structured `workspaceContext` and `linkedRepo` GitHub tool guardrail |
 | `POST /api/composer/permission` | Interactive permission prompt resolution (`allow` / `always` / `deny`) for mutating tools |
 | `POST /api/scans` | Run scan from GitHub `repoUrl` (+ optional token), opt-in `localPath`, or pasted `files[]` |
-| `GET /api/scans` / `DELETE /api/scans` | Recent scan history (`runs.json`) + clear history |
+| `GET /api/scans` / `DELETE /api/scans` | Recent scan history (`gateloom.db` SQLite, tenant-isolated) + clear history |
 | `GET /api/scans/:id` | Full run payload (chains, findings, graph, patch attempts, audit trail) |
 | `GET /api/scans/:id/diff` | Download combined unified **`git diff`** |
 | `GET /api/scans/:id/audit` | Download SHA-256 hash-chained **`audit.json`** receipt |
