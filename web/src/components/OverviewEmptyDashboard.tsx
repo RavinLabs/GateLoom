@@ -57,6 +57,7 @@ export function OverviewEmptyDashboard({
   const [stats, setStats] = useState<OverviewStats | null>(null);
   const [appStatus, setAppStatus] = useState<GitHubAppStatus | null>(null);
   const [repos, setRepos] = useState<GitHubAppRepoItem[]>([]);
+  const [repoNotice, setRepoNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadLive = useCallback(async () => {
@@ -65,20 +66,35 @@ export function OverviewEmptyDashboard({
       const headers = authHeaders();
       const [st, gh] = await Promise.all([
         fetchOverviewStats().catch(() => null),
-        fetch('/api/github-app/status', { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<GitHubAppStatus | null>,
+        fetch('/api/github-app/status', { credentials: 'include', headers })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null) as Promise<GitHubAppStatus | null>,
       ]);
-      setStats(st);
-      setAppStatus(gh);
-      if (gh?.installations?.length) {
-        const inst = gh.installations[0];
-        const reposRes = await fetch(`/api/github-app/repos?installationId=${encodeURIComponent(inst.installationId)}`, { headers });
-        if (reposRes.ok) {
-          const data = (await reposRes.json()) as { repos?: GitHubAppRepoItem[] };
-          setRepos(data.repos ?? []);
+      if (st) setStats(st);
+      if (gh) {
+        setAppStatus(gh);
+        if (gh.installations?.length) {
+          const inst = gh.installations[0];
+          const reposRes = await fetch(
+            `/api/github-app/repos?installationId=${encodeURIComponent(inst.installationId)}`,
+            { credentials: 'include', headers },
+          );
+          if (reposRes.ok) {
+            const data = (await reposRes.json()) as { repos?: GitHubAppRepoItem[]; warning?: string };
+            if (Array.isArray(data.repos)) setRepos(data.repos);
+            setRepoNotice(data.warning ?? null);
+          } else {
+            setRepoNotice(`GitHub sync failed (HTTP ${reposRes.status}). Click Refresh to retry.`);
+          }
+        } else {
+          setRepos([]);
+          setRepoNotice(null);
         }
       } else {
-        setRepos([]);
+        setRepoNotice('Could not reach GitHub App status. Click Refresh to retry.');
       }
+    } catch {
+      setRepoNotice('Could not refresh GitHub repositories. Showing last known state.');
     } finally {
       setLoading(false);
     }
@@ -169,6 +185,11 @@ export function OverviewEmptyDashboard({
         {scanError && (
           <div className="error-box" role="alert" style={{ marginTop: 0 }}>
             {scanError}
+          </div>
+        )}
+        {repoNotice && (
+          <div className="error-box" role="status" style={{ marginTop: 0, borderColor: 'rgba(251,191,36,0.35)', color: '#fbbf24' }}>
+            {repoNotice}
           </div>
         )}
 

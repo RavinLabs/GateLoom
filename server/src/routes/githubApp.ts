@@ -107,19 +107,43 @@ export function registerGitHubAppRoutes(app: Express, authDb: AuthDb): void {
     }
     const installations = await syncUserInstallations(authDb, user.id, user.login);
     if (installations.length === 0) {
-      res.json({ repos: [] as GitHubAppRepo[] });
+      res.json({ repos: [] as GitHubAppRepo[], source: 'none', syncedAt: null });
       return;
     }
     const allRepos: GitHubAppRepo[] = [];
+    let usedCache = false;
+    let latestSyncedAt: string | null = null;
     for (const inst of installations) {
       try {
         const repos = await listInstallationRepos(inst.installationId);
         allRepos.push(...repos);
+        const syncedAt = authDb.saveCachedGitHubRepos(inst.installationId, JSON.stringify(repos));
+        if (!latestSyncedAt || syncedAt > latestSyncedAt) latestSyncedAt = syncedAt;
       } catch {
-        // Continue listing other valid installations
+        // Fall back to persistent SQLite repo cache so UI never blanks during GitHub outages/limits
+        const cached = authDb.getCachedGitHubRepos(inst.installationId);
+        if (cached.reposJson) {
+          try {
+            const parsed = JSON.parse(cached.reposJson) as GitHubAppRepo[];
+            if (Array.isArray(parsed)) {
+              allRepos.push(...parsed);
+              usedCache = true;
+              if (cached.syncedAt && (!latestSyncedAt || cached.syncedAt > latestSyncedAt)) {
+                latestSyncedAt = cached.syncedAt;
+              }
+            }
+          } catch {
+            // ignore corrupted cache
+          }
+        }
       }
     }
-    res.json({ repos: allRepos });
+    res.json({
+      repos: allRepos,
+      source: usedCache ? 'cache' : 'live',
+      syncedAt: latestSyncedAt,
+      warning: usedCache ? 'Live GitHub sync temporarily unavailable — showing cached repositories.' : undefined,
+    });
   });
 
   async function resolveTokenForRequest(req: Request): Promise<string | undefined> {

@@ -73,26 +73,24 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
       })();
       const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
       fetchOverviewStats().then(setStats).catch(() => {});
-      fetch('/api/github-app/status', { headers })
+      fetch('/api/github-app/status', { credentials: 'include', headers })
         .then((r) => (r.ok ? r.json() : null))
         .then((s: { slug?: string; installations?: Array<{ installationId: string; accountLogin: string }> } | null) => {
-          const inst = s?.installations?.[0];
-          setGhApp({ connected: Boolean(inst), login: inst?.accountLogin, slug: s?.slug });
+          if (!s) return;
+          const inst = s.installations?.[0];
+          setGhApp({ connected: Boolean(inst), login: inst?.accountLogin, slug: s.slug });
           if (inst?.installationId) {
-            fetch(`/api/github-app/repos?installationId=${encodeURIComponent(inst.installationId)}`, { headers })
+            fetch(`/api/github-app/repos?installationId=${encodeURIComponent(inst.installationId)}`, { credentials: 'include', headers })
               .then((rr) => (rr.ok ? rr.json() : null))
               .then((data: { repos?: GitHubAppRepoItem[] } | null) => {
-                setAppRepos(Array.isArray(data?.repos) ? data.repos : []);
+                if (Array.isArray(data?.repos)) setAppRepos(data.repos);
               })
               .catch(() => {});
           } else {
             setAppRepos([]);
           }
         })
-        .catch(() => {
-          setGhApp({ connected: false });
-          setAppRepos([]);
-        });
+        .catch(() => {});
       fetchGitHubActivity()
         .then((a) => {
           setActivity(a);

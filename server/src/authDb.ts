@@ -113,6 +113,16 @@ export class AuthDb {
         // Column already exists
       }
       try {
+        db.exec('ALTER TABLE github_installations ADD COLUMN cached_repos_json TEXT');
+      } catch {
+        // Column already exists
+      }
+      try {
+        db.exec('ALTER TABLE github_installations ADD COLUMN repos_synced_at TEXT');
+      } catch {
+        // Column already exists
+      }
+      try {
         fs.chmodSync(dbPath, 0o600);
       } catch {
         // Ignore on filesystems without POSIX modes
@@ -380,6 +390,23 @@ export class AuthDb {
          FROM github_installations WHERE user_id = ? ORDER BY created_at DESC`,
       )
       .all(userId) as unknown as Array<{ installationId: string; accountLogin: string; accountType: string; createdAt: string }>;
+  }
+
+  saveCachedGitHubRepos(installationId: string, reposJson: string): string {
+    const syncedAt = new Date().toISOString();
+    if (!this.db) return syncedAt;
+    this.db
+      .prepare('UPDATE github_installations SET cached_repos_json = ?, repos_synced_at = ? WHERE installation_id = ?')
+      .run(reposJson, syncedAt, installationId);
+    return syncedAt;
+  }
+
+  getCachedGitHubRepos(installationId: string): { reposJson: string | null; syncedAt: string | null } {
+    if (!this.db) return { reposJson: null, syncedAt: null };
+    const row = this.db
+      .prepare('SELECT cached_repos_json AS reposJson, repos_synced_at AS syncedAt FROM github_installations WHERE installation_id = ?')
+      .get(installationId) as { reposJson: string | null; syncedAt: string | null } | undefined;
+    return row ?? { reposJson: null, syncedAt: null };
   }
 
   removeGitHubInstallation(userId: string, installationId: string): boolean {
