@@ -183,7 +183,7 @@ export function RsFilesTab(props: RsFilesTabProps) {
                   <div className="rs-tree">
                     <div className="rs-group-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span>local folder</span>
-                      <button className="rs-clear-ws" onClick={() => setWsTreeNull()}>use scan</button>
+                      <button className="rs-clear-ws" onClick={() => setWsTreeNull()}>clear</button>
                     </div>
                     <TreeRows
                       nodes={wsTree}
@@ -196,42 +196,15 @@ export function RsFilesTab(props: RsFilesTabProps) {
                       onOpenFile={(rel) => void openDiskFile(rel)}
                     />
                   </div>
-                ) : !run ? (
+                ) : localEnabled && !run ? (
                   <div className="rs-empty">
                     <div className="rs-medallion"><ShieldCheck size={22} /></div>
-                    <p>Open a local folder above or run a scan.</p>
+                    <p>Open a local folder above or select a GitHub repository.</p>
                     <button className="btn btn-primary" onClick={onOpenComposer}>
                       Open Composer to scan
                     </button>
                   </div>
-                ) : (
-                  <div>
-                    {groups.map((g) => {
-                      const matched = g.files.filter(
-                        (f) => !fileQuery.trim() || f.path.toLowerCase().includes(fileQuery.trim().toLowerCase())
-                      );
-                      if (matched.length === 0) return null;
-                      return (
-                        <div key={g.dir}>
-                          <div className="rs-group-label">{g.dir === '.' ? (localEnabled ? 'workspace root' : 'scanned repo files') : g.dir}</div>
-                          {matched.map((f) => (
-                            <button
-                              key={f.path}
-                              className={`rs-file-row ${f.path === activePath ? 'rs-file-active' : ''}`}
-                              onClick={() => openScannedFile(f.path)}
-                            >
-                              <FileCode2 size={14} className="muted" />
-                              <span>{f.path.split('/').pop()}</span>
-                              {(counts.get(f.path) ?? 0) > 0 && (
-                                <span className="badge badge-red rs-file-count">{counts.get(f.path)}</span>
-                              )}
-                            </button>
-                          ))}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                ) : null}
               </div>
   );
 }
