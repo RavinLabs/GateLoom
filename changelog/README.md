@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.32.1`** | 2026-12-29 | fix(web): make Blast-Radius Graph fill full viewport width and height | [v0.32.1.md](./v0.32.1.md) |
 | **`v0.32.0`** | 2026-12-29 | fix(web): fix Blast-Radius Graph hidden-mount fitView, dynamic viewport height, and insp | [v0.32.0.md](./v0.32.0.md) |
 | **`v0.31.0`** | 2026-12-29 | feat(nav): move GitHub/Local mode switch to Sidebar below logo (Electron only, locked to | [v0.31.0.md](./v0.31.0.md) |
 | **`v0.30.0`** | 2026-12-29 | feat(files): persist selected repo/folders across tabs, full-height tree, inline filter, | [v0.30.0.md](./v0.30.0.md) |
