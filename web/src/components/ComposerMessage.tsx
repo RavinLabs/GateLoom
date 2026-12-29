@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Brain, Check, ChevronRight, Copy, Loader2, ShieldAlert, Wrench } from 'lucide-react';
 import { OpenUiOutput } from '../openui/OpenUiOutput.tsx';
+import { SessionStatusGrid } from './SessionStatusGrid.tsx';
 import type {
   AgentUsage,
   ComposerPart,
@@ -222,9 +223,11 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onActionPro
       {msg.role === 'assistant' ? (
         finalText ? (
           <OpenUiOutput text={finalText} streaming={msg.streaming} onActionPrompt={onActionPrompt} />
-        ) : (
-          <div>{msg.streaming ? '…' : ''}</div>
-        )
+        ) : msg.streaming ? (
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 0' }}>
+            <SessionStatusGrid status="running" size={15} title="Generating response…" />
+          </div>
+        ) : null
       ) : (
         <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
       )}

@@ -861,7 +861,12 @@ export function ComposerPanel({ initialWorkspace,
                 }}
               />
             ))}
-            {busy && <div className="composer-msg composer-msg-system">Agents working…</div>}
+            {busy && (
+              <div className="composer-msg composer-msg-system" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <SessionStatusGrid status="running" size={15} title="Agents working" />
+                <span>Agents working…</span>
+              </div>
+            )}
             <div ref={endRef} />
           </div>
         </div>
