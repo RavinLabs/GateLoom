@@ -97,6 +97,8 @@ export function GitHubSettings() {
     }
   }
 
+  const isGitHubLinked = Boolean(me?.authenticated && me.user && !me.user.login.includes('@'));
+
   return (
     <section className="card ghs-card">
       <div className="ghs-head">
@@ -105,18 +107,21 @@ export function GitHubSettings() {
           <div>
             <h2>GitHub Connection</h2>
             <div className="ghs-sub">
-              {me?.authenticated && me.user
-                ? `Signed in as ${me.user.login}`
+              {isGitHubLinked && me?.user
+                ? `Signed in as @${me.user.login}`
                 : authRequired
                   ? 'Sign in with GitHub to access your isolated workspace and repositories.'
                   : 'Connect your GitHub account for synced repositories and pull requests.'}
             </div>
           </div>
         </div>
-        <div className="ghs-head-right">
-          {me?.authenticated && me.user && (
-            <span className="ghs-pill ghs-pill-ok">
-              <CheckCircle2 size={12} /> {me.user.login}
+        <div className="ghs-head-right" style={{ gap: 8, flexShrink: 0 }}>
+          {isGitHubLinked && me?.user && (
+            <span
+              className="ghs-pill ghs-pill-ok"
+              style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            >
+              <CheckCircle2 size={12} style={{ flexShrink: 0 }} /> @{me.user.login}
             </span>
           )}
           <button className="btn" onClick={() => void refresh()} disabled={busy}>
@@ -125,7 +130,7 @@ export function GitHubSettings() {
         </div>
       </div>
 
-      {me?.authenticated && me.user ? (
+      {isGitHubLinked && me?.user ? (
         <div
           style={{
             padding: '14px 16px',

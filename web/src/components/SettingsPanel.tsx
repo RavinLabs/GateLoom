@@ -6,6 +6,7 @@ import { CustomSelect } from './CustomSelect.tsx';
 import { GitHubSettings } from './GitHubSettings.tsx';
 import { McpPanel } from './McpPanel.tsx';
 import { ModelsPreview } from './ModelsPreview.tsx';
+import { ProfileAccountCard } from './ProfileAccountCard.tsx';
 import { ProviderPicker } from './ProviderPicker.tsx';
 import './settings.css';
 type SettingsSection = 'profile' | 'provider' | 'github' | 'integrations' | 'data';
@@ -101,6 +102,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
       </nav>
       <div className="settings-content" key={section}>
         {section === 'profile' && (
+          <>
           <section className="card">
             <h2><User size={18} /> Profile &amp; General</h2>
             <div className="settings-grid">
@@ -141,6 +143,8 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
               These preferences are saved in this browser and applied when the app loads.
             </p>
           </section>
+          <ProfileAccountCard />
+          </>
         )}
         {section === 'provider' && (
           <section className="card">
