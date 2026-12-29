@@ -18,6 +18,7 @@ export interface AuthUser {
   avatarUrl: string;
   role: UserRole;
   plan: UserPlan;
+  suspended: boolean;
   createdAt: string;
   lastLoginAt: string;
 }
@@ -65,6 +66,7 @@ export class AuthDb {
           avatar_url TEXT NOT NULL DEFAULT '',
           role TEXT NOT NULL DEFAULT 'user',
           plan TEXT NOT NULL DEFAULT 'free',
+          suspended INTEGER NOT NULL DEFAULT 0,
           created_at TEXT NOT NULL,
           last_login_at TEXT NOT NULL
         );
@@ -85,6 +87,11 @@ export class AuthDb {
         );
         CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_events (ts DESC);
       `);
+      try {
+        db.exec('ALTER TABLE users ADD COLUMN suspended INTEGER NOT NULL DEFAULT 0');
+      } catch {
+        // Column already exists
+      }
       try {
         fs.chmodSync(dbPath, 0o600);
       } catch {
@@ -107,33 +114,36 @@ export class AuthDb {
         avatarUrl: profile.avatarUrl,
         role: isAdmin ? 'super_admin' : 'user',
         plan: 'free',
+        suspended: false,
         createdAt: now,
         lastLoginAt: now,
       };
     }
-    const existing = this.db.prepare('SELECT id, role, plan, created_at FROM users WHERE id = ?').get(profile.id) as
-      | { id: string; role: UserRole; plan: UserPlan; created_at: string }
+    const existing = this.db.prepare('SELECT id, role, plan, suspended, created_at FROM users WHERE id = ?').get(profile.id) as
+      | { id: string; role: UserRole; plan: UserPlan; suspended: number; created_at: string }
       | undefined;
     const role: UserRole = isAdmin ? 'super_admin' : existing?.role ?? 'user';
     const plan: UserPlan = existing?.plan ?? 'free';
+    const suspended = Boolean(existing?.suspended);
     const createdAt = existing?.created_at ?? now;
     this.db
       .prepare(
-        `INSERT INTO users (id, login, avatar_url, role, plan, created_at, last_login_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO users (id, login, avatar_url, role, plan, suspended, created_at, last_login_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            login = excluded.login,
            avatar_url = excluded.avatar_url,
            role = excluded.role,
            last_login_at = excluded.last_login_at`,
       )
-      .run(profile.id, profile.login, profile.avatarUrl, role, plan, createdAt, now);
+      .run(profile.id, profile.login, profile.avatarUrl, role, plan, suspended ? 1 : 0, createdAt, now);
     return {
       id: profile.id,
       login: profile.login,
       avatarUrl: profile.avatarUrl,
       role,
       plan,
+      suspended,
       createdAt,
       lastLoginAt: now,
     };
@@ -157,7 +167,7 @@ export class AuthDb {
     const tokenHash = hashToken(rawToken);
     const row = this.db
       .prepare(
-        `SELECT u.id, u.login, u.avatar_url, u.role, u.plan, u.created_at, u.last_login_at, s.expires_at
+        `SELECT u.id, u.login, u.avatar_url, u.role, u.plan, u.suspended, u.created_at, u.last_login_at, s.expires_at
          FROM sessions s JOIN users u ON u.id = s.user_id
          WHERE s.token_hash = ?`,
       )
@@ -168,12 +178,13 @@ export class AuthDb {
           avatar_url: string;
           role: UserRole;
           plan: UserPlan;
+          suspended: number;
           created_at: string;
           last_login_at: string;
           expires_at: string;
         }
       | undefined;
-    if (!row) return null;
+    if (!row || row.suspended) return null;
     if (Date.parse(row.expires_at) <= Date.now()) {
       this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
       return null;
@@ -185,6 +196,7 @@ export class AuthDb {
       avatarUrl: row.avatar_url,
       role: row.role,
       plan: row.plan,
+      suspended: Boolean(row.suspended),
       createdAt: row.created_at,
       lastLoginAt: row.last_login_at,
     };
@@ -221,23 +233,49 @@ export class AuthDb {
       .run(userId, action, requestId ?? null, new Date().toISOString());
   }
 
+  setSuspended(userId: string, suspended: boolean): boolean {
+    if (!this.db) return false;
+    const res = this.db.prepare('UPDATE users SET suspended = ? WHERE id = ?').run(suspended ? 1 : 0, userId);
+    if (suspended) this.db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+    return Number(res.changes) > 0;
+  }
+
+  setPlan(userId: string, plan: UserPlan): boolean {
+    if (!this.db) return false;
+    const res = this.db.prepare('UPDATE users SET plan = ? WHERE id = ?').run(plan, userId);
+    return Number(res.changes) > 0;
+  }
+
   adminOverview() {
     if (!this.db) {
-      return { users: [], activeSessions: 0, recentEvents: [] as AuditEventRow[], totalUsers: 0 };
+      return { users: [], activeSessions: 0, suspendedUsers: 0, recentEvents: [] as AuditEventRow[], totalUsers: 0 };
     }
+    const hasScansTable = Boolean(
+      this.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'scans'").get(),
+    );
     const users = this.db
-      .prepare('SELECT id, login, avatar_url AS avatarUrl, role, plan, created_at AS createdAt, last_login_at AS lastLoginAt FROM users ORDER BY last_login_at DESC LIMIT 200')
-      .all();
+      .prepare(
+        hasScansTable
+          ? `SELECT u.id, u.login, u.avatar_url AS avatarUrl, u.role, u.plan, u.suspended, u.created_at AS createdAt, u.last_login_at AS lastLoginAt,
+                    (SELECT COUNT(*) FROM scans sc WHERE sc.tenant_id = u.id) AS scanCount
+             FROM users u ORDER BY u.last_login_at DESC LIMIT 200`
+          : `SELECT u.id, u.login, u.avatar_url AS avatarUrl, u.role, u.plan, u.suspended, u.created_at AS createdAt, u.last_login_at AS lastLoginAt,
+                    0 AS scanCount
+             FROM users u ORDER BY u.last_login_at DESC LIMIT 200`,
+      )
+      .all() as Array<Record<string, unknown>>;
     const sessRow = this.db
       .prepare('SELECT COUNT(*) AS n FROM sessions WHERE expires_at > ?')
       .get(new Date().toISOString()) as { n: number } | undefined;
     const recentEvents = this.db
-      .prepare('SELECT id, user_id AS userId, action, request_id AS requestId, ts FROM audit_events ORDER BY id DESC LIMIT 100')
+      .prepare('SELECT id, user_id AS userId, action, request_id AS requestId, ts FROM audit_events ORDER BY id DESC LIMIT 120')
       .all() as unknown as AuditEventRow[];
+    const normalized = users.map((u) => ({ ...u, suspended: Boolean(u.suspended), scanCount: Number(u.scanCount ?? 0) }));
     return {
-      totalUsers: users.length,
+      totalUsers: normalized.length,
+      suspendedUsers: normalized.filter((u) => u.suspended).length,
       activeSessions: Number(sessRow?.n ?? 0),
-      users,
+      users: normalized,
       recentEvents,
     };
   }

@@ -25,6 +25,7 @@ import { KpiGrid } from './components/KpiGrid.tsx';
 import { RightSidebar } from './components/RightSidebar.tsx';
 const McpPanel = lazy(() => import('./components/McpPanel.tsx').then((m) => ({ default: m.McpPanel })));
 const SettingsPanel = lazy(() => import('./components/SettingsPanel.tsx').then((m) => ({ default: m.SettingsPanel })));
+const AdminPanel = lazy(() => import('./components/AdminPanel.tsx').then((m) => ({ default: m.AdminPanel })));
 import { Sidebar, type AppView } from './components/Sidebar.tsx';
 import type { RsTab } from './rightSidebarUtils.ts';
 import { useLiveEvents } from './useLiveEvents.ts';
@@ -205,7 +206,7 @@ export default function App() {
         className={`layout ${rightOpen ? 'layout-right-open' : ''} ${resizing ? 'layout-resizing' : ''}`}
         style={rightOpen ? ({ '--rs-width': `${rightWidth}px` } as React.CSSProperties) : undefined}
       >
-      <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} version={health?.version} hasRun={run !== null} profileName={settings.profileName} rightOpen={rightOpen} onToggleRight={() => setRightOpen((v) => !v)} />
+      <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} version={health?.version} userRole={authUser?.role} hasRun={run !== null} profileName={settings.profileName} rightOpen={rightOpen} onToggleRight={() => setRightOpen((v) => !v)} />
       <div className={`center-col ${view === 'composer' ? 'center-col-composer' : ''}`}>
         <main className={`main ${view === 'composer' ? 'main-composer' : ''}`}>
           {/* Keep-alive views: stay mounted when switching pages so in-flight prompts,
@@ -251,7 +252,10 @@ export default function App() {
           <div style={{ display: view === 'history' ? undefined : 'none' }}>
             <HistoryPanel scans={history} loading={loading} onSelect={openHistoryRun} onRefresh={refreshHistory} />
           </div>
-          {view !== 'history' && view !== 'integrations' && view !== 'settings' && view !== 'composer' && !run && !loading && (
+          {view === 'admin' && authUser?.role === 'super_admin' && (
+            <AdminPanel currentUserId={authUser.id} />
+          )}
+          {view !== 'history' && view !== 'integrations' && view !== 'settings' && view !== 'composer' && view !== 'admin' && !run && !loading && (
             <section className="empty-state">
               {authConfig?.authRequired && !authUser ? (
                 <>

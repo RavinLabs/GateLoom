@@ -189,4 +189,72 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
     }
     res.json(authDb.adminOverview());
   });
+
+  app.post('/api/admin/users/:id/suspend', (req, res) => {
+    const admin = authDb.verifySession(extractSessionToken(req));
+    if (!admin) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (admin.role !== 'super_admin') {
+      res.status(403).json({ error: 'Super Admin role required.' });
+      return;
+    }
+    const targetId = req.params.id;
+    if (targetId === admin.id) {
+      res.status(400).json({ error: 'You cannot suspend your own Super Admin account.' });
+      return;
+    }
+    const suspended = Boolean((req.body as { suspended?: unknown })?.suspended);
+    if (!authDb.setSuspended(targetId, suspended)) {
+      res.status(404).json({ error: 'User not found.' });
+      return;
+    }
+    authDb.logEvent(suspended ? 'user_suspended' : 'user_unsuspended', targetId, String(res.locals.requestId ?? ''));
+    res.json({ ok: true, id: targetId, suspended });
+  });
+
+  app.post('/api/admin/users/:id/plan', (req, res) => {
+    const admin = authDb.verifySession(extractSessionToken(req));
+    if (!admin) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (admin.role !== 'super_admin') {
+      res.status(403).json({ error: 'Super Admin role required.' });
+      return;
+    }
+    const plan = (req.body as { plan?: unknown })?.plan;
+    if (plan !== 'free' && plan !== 'pro' && plan !== 'team') {
+      res.status(400).json({ error: 'Invalid plan (expected free | pro | team).' });
+      return;
+    }
+    if (!authDb.setPlan(req.params.id, plan)) {
+      res.status(404).json({ error: 'User not found.' });
+      return;
+    }
+    authDb.logEvent(`plan_updated:${plan}`, req.params.id, String(res.locals.requestId ?? ''));
+    res.json({ ok: true, id: req.params.id, plan });
+  });
+
+  app.delete('/api/admin/users/:id', (req, res) => {
+    const admin = authDb.verifySession(extractSessionToken(req));
+    if (!admin) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (admin.role !== 'super_admin') {
+      res.status(403).json({ error: 'Super Admin role required.' });
+      return;
+    }
+    const targetId = req.params.id;
+    if (targetId === admin.id) {
+      res.status(400).json({ error: 'You cannot delete your own Super Admin account.' });
+      return;
+    }
+    const removedScans = store.clear(targetId);
+    authDb.deleteAccount(targetId);
+    authDb.logEvent('admin_deleted_user', targetId, String(res.locals.requestId ?? ''));
+    res.json({ ok: true, id: targetId, removedScans });
+  });
 }

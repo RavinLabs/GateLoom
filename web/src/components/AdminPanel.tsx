@@ -1,0 +1,308 @@
+import { useCallback, useEffect, useState } from 'react';
+import { RefreshCw, Search, Shield, ShieldCheck, Trash2, UserCheck, UserX } from 'lucide-react';
+import './adminPanel.css';
+
+interface AdminUserRow {
+  id: string;
+  login: string;
+  avatarUrl: string;
+  role: 'user' | 'super_admin';
+  plan: 'free' | 'pro' | 'team';
+  suspended: boolean;
+  scanCount: number;
+  createdAt: string;
+  lastLoginAt: string;
+}
+
+interface AdminAuditRow {
+  id: number;
+  userId: string | null;
+  action: string;
+  requestId: string | null;
+  ts: string;
+}
+
+interface AdminOverview {
+  totalUsers: number;
+  activeSessions: number;
+  suspendedUsers: number;
+  users: AdminUserRow[];
+  recentEvents: AdminAuditRow[];
+}
+
+function bearerHeaders(): Record<string, string> {
+  try {
+    const token = sessionStorage.getItem('gateloom-session-token');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
+export function AdminPanel({ currentUserId }: { currentUserId?: string }) {
+  const [data, setData] = useState<AdminOverview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [tab, setTab] = useState<'users' | 'logs'>('users');
+  const [query, setQuery] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/overview', { headers: bearerHeaders() });
+      const json = (await res.json()) as AdminOverview & { error?: string };
+      if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+      setData(json);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load admin overview');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function toggleSuspend(u: AdminUserRow) {
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(u.id)}/suspend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...bearerHeaders() },
+        body: JSON.stringify({ suspended: !u.suspended }),
+      });
+      if (!res.ok) {
+        const d = (await res.json()) as { error?: string };
+        throw new Error(d.error ?? `HTTP ${res.status}`);
+      }
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update suspension');
+    }
+  }
+
+  async function updatePlan(u: AdminUserRow, plan: 'free' | 'pro' | 'team') {
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(u.id)}/plan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...bearerHeaders() },
+        body: JSON.stringify({ plan }),
+      });
+      if (!res.ok) {
+        const d = (await res.json()) as { error?: string };
+        throw new Error(d.error ?? `HTTP ${res.status}`);
+      }
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update plan');
+    }
+  }
+
+  async function deleteUser(u: AdminUserRow) {
+    if (!window.confirm(`Delete @${u.login}, their sessions, and all stored scan metadata?`)) return;
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(u.id)}`, {
+        method: 'DELETE',
+        headers: bearerHeaders(),
+      });
+      if (!res.ok) {
+        const d = (await res.json()) as { error?: string };
+        throw new Error(d.error ?? `HTTP ${res.status}`);
+      }
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete user');
+    }
+  }
+
+  const q = query.trim().toLowerCase();
+  const filteredUsers = (data?.users ?? []).filter(
+    (u) => !q || u.login.toLowerCase().includes(q) || u.id.includes(q) || u.plan.includes(q),
+  );
+  const filteredLogs = (data?.recentEvents ?? []).filter(
+    (ev) => !q || ev.action.toLowerCase().includes(q) || (ev.userId ?? '').includes(q) || (ev.requestId ?? '').includes(q),
+  );
+
+  return (
+    <section className="admin-page">
+      <div className="admin-head">
+        <div>
+          <h2 className="admin-title">
+            <Shield size={20} style={{ color: '#a78bfa' }} />
+            <span>Super Admin Console</span>
+          </h2>
+          <p className="admin-sub">Manage accounts, plans, suspensions, and audit metadata across your GateLoom SaaS.</p>
+        </div>
+        <button className="btn" onClick={() => void load()} disabled={loading} style={{ borderRadius: 9 }}>
+          <RefreshCw size={13} /> {loading ? 'Refreshing…' : 'Refresh'}
+        </button>
+      </div>
+
+      <div className="admin-privacy">
+        <ShieldCheck size={16} style={{ flexShrink: 0 }} />
+        <span>
+          <strong>Metadata only:</strong> Admins can never view users’ LLM API keys, raw GitHub OAuth tokens, or repository source code.
+        </span>
+      </div>
+
+      {error && <div className="banner banner-error">{error}</div>}
+
+      <div className="admin-kpis">
+        <div className="admin-kpi">
+          <span className="admin-kpi-val">{data?.totalUsers ?? '—'}</span>
+          <span className="admin-kpi-lbl">Total Users</span>
+        </div>
+        <div className="admin-kpi">
+          <span className="admin-kpi-val">{data?.activeSessions ?? '—'}</span>
+          <span className="admin-kpi-lbl">Active Sessions</span>
+        </div>
+        <div className="admin-kpi">
+          <span className="admin-kpi-val">{data?.suspendedUsers ?? '—'}</span>
+          <span className="admin-kpi-lbl">Suspended</span>
+        </div>
+        <div className="admin-kpi">
+          <span className="admin-kpi-val">{data?.recentEvents.length ?? '—'}</span>
+          <span className="admin-kpi-lbl">Recent Audit Events</span>
+        </div>
+      </div>
+
+      <div className="admin-toolbar">
+        <div className="admin-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'users'} className={`admin-tab ${tab === 'users' ? 'admin-tab-active' : ''}`} onClick={() => setTab('users')}>
+            Users ({data?.totalUsers ?? 0})
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'logs'} className={`admin-tab ${tab === 'logs' ? 'admin-tab-active' : ''}`} onClick={() => setTab('logs')}>
+            Audit Logs ({data?.recentEvents.length ?? 0})
+          </button>
+        </div>
+        <label className="admin-search">
+          <Search size={13} className="muted" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tab === 'users' ? 'Search users…' : 'Search events…'} />
+        </label>
+      </div>
+
+      {tab === 'users' ? (
+        <div className="admin-table-wrap">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th>Plan</th>
+                <th>Scans</th>
+                <th>Status</th>
+                <th>Last Login</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredUsers.map((u) => {
+                const isSelf = u.id === currentUserId;
+                return (
+                  <tr key={u.id}>
+                    <td>
+                      <div className="admin-user-cell">
+                        {u.avatarUrl && <img src={u.avatarUrl} alt="" className="admin-avatar" />}
+                        <div>
+                          <div style={{ fontWeight: 600 }}>@{u.login}</div>
+                          <div className="muted" style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)' }}>{u.id}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span className={`admin-pill ${u.role === 'super_admin' ? 'admin-pill-admin' : ''}`}>
+                        {u.role === 'super_admin' ? 'super admin' : 'user'}
+                      </span>
+                    </td>
+                    <td>
+                      <select
+                        className="admin-plan-select"
+                        value={u.plan}
+                        onChange={(e) => void updatePlan(u, e.target.value as 'free' | 'pro' | 'team')}
+                        aria-label={`Plan for ${u.login}`}
+                      >
+                        <option value="free">free</option>
+                        <option value="pro">pro</option>
+                        <option value="team">team</option>
+                      </select>
+                    </td>
+                    <td style={{ fontFamily: 'var(--font-mono)' }}>{u.scanCount}</td>
+                    <td>
+                      <span className={`admin-pill ${u.suspended ? 'admin-pill-bad' : 'admin-pill-ok'}`}>
+                        {u.suspended ? 'suspended' : 'active'}
+                      </span>
+                    </td>
+                    <td className="muted" style={{ fontSize: 11 }}>{new Date(u.lastLoginAt).toLocaleString()}</td>
+                    <td>
+                      <div className="admin-actions">
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ height: 26, padding: '0 8px', fontSize: 11, borderRadius: 7 }}
+                          disabled={isSelf}
+                          title={isSelf ? 'Cannot suspend yourself' : u.suspended ? 'Unsuspend user' : 'Suspend user'}
+                          onClick={() => void toggleSuspend(u)}
+                        >
+                          {u.suspended ? <UserCheck size={12} /> : <UserX size={12} />}
+                          <span>{u.suspended ? 'Unsuspend' : 'Suspend'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ height: 26, padding: '0 7px', fontSize: 11, borderRadius: 7, color: '#fca5a5' }}
+                          disabled={isSelf}
+                          title={isSelf ? 'Cannot delete yourself' : 'Delete user & metadata'}
+                          onClick={() => void deleteUser(u)}
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {filteredUsers.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="muted" style={{ textAlign: 'center', padding: 24 }}>
+                    No users found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="admin-table-wrap">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Action</th>
+                <th>User ID</th>
+                <th>Request ID</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredLogs.map((ev) => (
+                <tr key={ev.id}>
+                  <td className="muted" style={{ fontSize: 11 }}>{new Date(ev.ts).toLocaleString()}</td>
+                  <td><code style={{ fontSize: 11 }}>{ev.action}</code></td>
+                  <td className="muted" style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>{ev.userId ?? '—'}</td>
+                  <td className="muted" style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5 }}>{ev.requestId ?? '—'}</td>
+                </tr>
+              ))}
+              {filteredLogs.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="muted" style={{ textAlign: 'center', padding: 24 }}>
+                    No audit events found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

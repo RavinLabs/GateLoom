@@ -33,6 +33,15 @@ test('AuthDb hashes session tokens, enforces super_admin role, logs audit events
     db.revokeSession(webSess.rawToken);
     assert.equal(db.verifySession(webSess.rawToken), null);
 
+    // Suspend blocks session verification and revokes active sessions
+    const sess2 = db.createSession(member.id, 'electron');
+    assert.equal(db.verifySession(sess2.rawToken)?.login, 'alice');
+    assert.equal(db.setSuspended(member.id, true), true);
+    assert.equal(db.verifySession(sess2.rawToken), null);
+    assert.equal(db.adminOverview().suspendedUsers, 1);
+    assert.equal(db.setSuspended(member.id, false), true);
+    assert.equal(db.setPlan(member.id, 'pro'), true);
+
     db.deleteAccount(member.id);
     assert.equal(db.adminOverview().totalUsers, 1);
   } finally {

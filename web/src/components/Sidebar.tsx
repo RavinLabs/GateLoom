@@ -8,6 +8,7 @@ import {
   MessagesSquare,
   ScrollText,
   Settings,
+  Shield,
 } from 'lucide-react';
 import { fetchGhStatus, validateGitHubToken, type GitHubUser } from '../api.ts';
 export type AppView =
@@ -19,7 +20,8 @@ export type AppView =
   | 'audit'
   | 'history'
   | 'integrations'
-  | 'settings';
+  | 'settings'
+  | 'admin';
 const NAV: Array<{ view: AppView; label: string; icon: typeof BarChart3 }> = [
   { view: 'overview', label: 'Overview', icon: BarChart3 },
   { view: 'composer', label: 'Composer', icon: MessagesSquare },
@@ -40,12 +42,13 @@ interface SidebarProps {
   onNavigate: (view: AppView) => void;
   llmMode: string | undefined;
   version?: string;
+  userRole?: string;
   hasRun: boolean;
   profileName?: string;
   rightOpen: boolean;
   onToggleRight: () => void;
 }
-export function Sidebar({ view, onNavigate, llmMode, version, hasRun, profileName }: SidebarProps) {
+export function Sidebar({ view, onNavigate, llmMode, version, userRole, hasRun, profileName }: SidebarProps) {
   const [ghUser, setGhUser] = useState<GitHubUser | null>(null);
   const [ghCliLogin, setGhCliLogin] = useState<string | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -98,6 +101,18 @@ export function Sidebar({ view, onNavigate, llmMode, version, hasRun, profileNam
             </button>
           );
         })}
+        {userRole === 'super_admin' && (
+          <>
+            <div className="sidebar-label" style={{ marginTop: 12 }}>Admin</div>
+            <button
+              className={`nav-btn ${view === 'admin' ? 'nav-btn-active' : ''}`}
+              onClick={() => onNavigate('admin')}
+              title="Super Admin Console"
+            >
+              <Shield size={16} style={{ color: '#a78bfa' }} /> Admin
+            </button>
+          </>
+        )}
       </nav>
       <div className="sidebar-bottom">
         <div className="sidebar-meta-row">

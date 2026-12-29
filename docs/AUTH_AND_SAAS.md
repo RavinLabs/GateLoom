@@ -39,7 +39,10 @@ flowchart LR
 | `POST /api/auth/exchange` | Exchanges Electron one-time handoff code for `{ token, user }` |
 | `POST /api/auth/logout` | Revokes hashed session row & clears cookie |
 | `DELETE /api/account` | Removes user's scans, sessions, and account row |
-| `GET /api/admin/overview` | **`super_admin` only (`403` otherwise)** — users, active sessions, recent `audit_events` |
+| `GET /api/admin/overview` | **`super_admin` only (`403` otherwise)** — aggregate KPIs, `users` metadata (`scanCount` only, never code/secrets), active sessions, recent `audit_events` |
+| `POST /api/admin/users/:id/suspend` | **`super_admin` only** — suspends/unsuspends user and immediately revokes active sessions on suspend |
+| `POST /api/admin/users/:id/plan` | **`super_admin` only** — updates user plan (`free` / `pro` / `team`) |
+| `DELETE /api/admin/users/:id` | **`super_admin` only** — deletes user, sessions, and stored scan rows (blocks self-deletion) |
 
 ## 4. Environment Variables (VPS Hosting)
 ```bash
