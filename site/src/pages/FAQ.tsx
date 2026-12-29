@@ -74,6 +74,11 @@ const questions = [
       'GateLoom correlates CF-001 through CF-008 across all 8 categories: CI secrets/permissions/injection reaching Dockerfiles (CF-001–CF-003), public IaC exposure reaching privileged/root Kubernetes pods and root Dockerfiles (CF-004), permissive Serverless/Edge CORS or HTTP paired with hardcoded secrets (CF-005), CI remote shell execution compounding package supply-chain risk (CF-006), unpinned K8s :latest tags built from weak Dockerfiles (CF-007), and disabled TLS verification paired with plain HTTP endpoints (CF-008).',
   },
   {
+    question: 'Why does Composer stream OpenUI Lang instead of plain Markdown?',
+    answer:
+      'GateLoom uses @openuidev/react-lang so every AI answer streams directly into interactive, dark-mode UI components — HeroBanner, circular StatRing scores, DonutChart/BarChart breakdowns, StepsTimeline, side-by-side CompareCard diffs, RepoCard grids, FindingCards, and clickable action Buttons that trigger real follow-up workflows. It uses strict Zod schemas with zero eval or raw HTML injection.',
+  },
+  {
     question: 'How do I report a bug or suggest something?',
     answer:
       'Use the feedback form on the home page or open a GitHub issue. The form fills a draft in GitHub; you can review it there before submitting.',

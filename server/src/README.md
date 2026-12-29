@@ -27,7 +27,7 @@ Backend source. One responsibility per file; folders group related tools.
 | `mcp/` | MCP stdio server exposing GateLoom scan tools to AI clients (see its README) |
 | `githubApi.ts` | GitHub token validation + repo listing for the connect-GitHub workspace flow |
 | `llmDiscovery.ts` | Provider model discovery (`/models`, Ollama `/api/tags`) + connection test |
-| `composer/` | Autonomous SSE tool-calling agent, permissions, auto-compaction & deterministic router (`POST /api/composer`, `/api/composer/stream`, `/api/composer/permission`) (see its README) |
+| `composer/` | Autonomous SSE tool-calling agent, **OpenUI Lang** prompt (`openUiPrompt.ts`), permissions, auto-compaction & deterministic router (`POST /api/composer`, `/api/composer/stream`, `/api/composer/permission`) (see its README) |
 | `events.ts` | Tenant-scoped real-time SSE broadcast bus (`GET /api/events` w/ cookie, Bearer, or `?token=`) including `composer:sessions:changed` |
 | `githubOpsApi.ts` | GitHub PR, Actions workflow, dispatch & re-run API client |
 | `workspaceRegistry.ts` | Canonicalized local workspace registry (no disk deletion on remove) |

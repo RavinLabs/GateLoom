@@ -19,6 +19,7 @@ const references = [
   { title: 'Universal scanners', description: '8 configuration categories, rule IDs, and up to 20 prioritized files per scan.', path: 'docs/UNIVERSAL_SCANNERS.md', icon: BookOpen },
   { title: 'Browser & preview', description: 'Secure Browser (Level 1/2), 7 browser agent tools, and multi-format previews.', path: 'docs/BROWSER_AND_PREVIEW.md', icon: Code2 },
   { title: 'Composer & workspace', description: 'Parallel multi-session tabs, Steer & Queue, 4×4 Loom-Orbit status, encrypted composer_sessions SSE, and exact Context Panel.', path: 'docs/COMPOSER_AND_WORKSPACE.md', icon: Terminal },
+  { title: 'Streaming OpenUI Lang', description: 'Official @openuidev/react-lang integration, 28 Zod-typed dark-mode components, architecture diagram, and ready-to-try samples.', path: 'docs/OPENUI_LANG.md', icon: Braces },
   { title: 'GitHub App & SaaS', description: 'GitHub App OAuth, Super Admin scrypt2 + replay-safe TOTP, tenant-scoped SSE, enc:v2: AES-256-GCM, and persistent quotas.', path: 'docs/AUTH_AND_SAAS.md', icon: Braces },
   { title: 'Rule catalog', description: 'All 8 config categories (GH-*, CI-*, DF-*, DC-*, K8S-*, IAC-*, SRV-*, PKG-*, SEC-*, GOV-*).', path: 'server/src/scanner/README.md', icon: BookOpen },
   { title: 'CLI and terminal UI', description: 'Commands, flags, modes, output and exit codes.', path: 'server/src/cli/README.md', icon: Terminal },

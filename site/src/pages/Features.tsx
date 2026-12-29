@@ -85,6 +85,12 @@ const capabilities = [
     title: 'Parallel tabs, Steer & Queue & Context map',
     text: 'Run multiple isolated chats simultaneously (even on the same LLM model) with encrypted composer_sessions SQLite persistence, sliding Session History drawer, 4×4 Loom-Orbit status indicators, per-session Steer & Queue (Enter queues, Ctrl+Enter steers, drag-and-drop reorder, undo/edit), and an exact 2D squarified Context Panel with dynamic model budgets (32k–1M) and live provider usage.',
   },
+  {
+    icon: LayoutDashboard,
+    label: 'OpenUI Lang',
+    title: 'Real-time generative UI (28 components)',
+    text: 'Replaces flat Markdown chat walls with live streaming @openuidev/react-lang dashboards: HeroBanner, StatRing, DonutChart, BarChart, SeverityBar, StepsTimeline, CompareCard (Before vs After), FindingCard, RepoCard, Tabs, Accordion, and interactive Buttons that run real Composer actions — all strictly Zod-typed with zero eval or raw HTML.',
+  },
 ];
 
 const surfaces = [

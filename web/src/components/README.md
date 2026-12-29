@@ -44,7 +44,8 @@ One component per file, props in, JSX out. No fetching inside components.
 | `SessionStatusGrid.tsx` | Bespoke 4×4 GateLoom Loom-Orbit matrix indicator (dual opposing perimeter probes + diagonal 2×2 core cross-stitch) for running sessions, plus green/amber/red status dots |
 | `ComposerDock.tsx` | Bottom composer dock: input (`Enter` queues while running, `Ctrl+Enter`/`Cmd+Enter` steers immediately), `+` menu, slash + `@` menus, model pill, Queue button, and 4×4 Loom-Orbit Stop button |
 | `ModelPicker.tsx` | Model picker popover: search, discover, model list, effort selector (Minimal..Max) |
-| `ComposerMessage.tsx` | Single chat message (user bubble / assistant plain text + copy + meta/agents) |
+| `ComposerMessage.tsx` | Single chat message: OpenUI Lang streaming output (`../openui/OpenUiOutput.tsx`), auto-collapsing animated `Worked for … ›` activity group with rotating chevrons & smooth grid accordion |
+| `../openui/` | Official `@openuidev/react-lang` integration: 28 dark-mode Zod-typed components (`gateloomLibrary.tsx`), `<Renderer />` wrapper (`OpenUiOutput.tsx`), and styles (`gateloomOpenUi.css`) |
 | `RightSidebar.tsx` | Docking right sidebar: closable tab strip (Start/Files/Preview/Terminal/Details), edge icon rail, collapse/expand with motion (`rightSidebar.css` alongside) |
 | `RsStartPage.tsx` | Right-sidebar Start surface: medallion + surface cards that open tabs or main views |
 | `statusClass.ts` | Shared status → CSS badge class mapping |
