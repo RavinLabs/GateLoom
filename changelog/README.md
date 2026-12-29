@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.27.1`** | 2026-12-29 | chore(settings): remove unused workspace and theme dropdowns from Profile & General | [v0.27.1.md](./v0.27.1.md) |
 | **`v0.27.0`** | 2026-12-29 | feat(profile): add unified GitHub Account card, isolate masked Admin Account card, fix s | [v0.27.0.md](./v0.27.0.md) |
 | **`v0.26.0`** | 2026-12-29 | feat(github): disable host gh CLI in SaaS mode and replace Settings gh panel with clean  | [v0.26.0.md](./v0.26.0.md) |
 | **`v0.25.0`** | 2026-12-29 | feat(github-app): auto-detect user installations on login and polish Vercel-style repo s | [v0.25.0.md](./v0.25.0.md) |
