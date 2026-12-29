@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.36.0](./changelog/v0.36.0.md)** (2026-12-29) — feat: add 8-category universal scanner, SSRF-safe live URL header auditor, and Right Sid
 - **[v0.35.2](./changelog/v0.35.2.md)** (2026-12-29) — chore: remove dead ComposerSidebar/KpiGrid, guard remaining gh CLI calls, and clean stal
 - **[v0.35.0](./changelog/v0.35.0.md)** (2026-12-29) — feat(web): replace dead No-scan-yet box with live GitHub App Overview dashboard
 - **[v0.34.2](./changelog/v0.34.2.md)** (2026-12-29) — fix(server): remove legacy runs.json auto-import from RunStore to prevent ghost scans
