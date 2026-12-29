@@ -5,6 +5,7 @@ import {
   fetchGitHubRepoFile,
   fetchGitHubRepoTree,
   fetchInstallationAccount,
+  findUserAppInstallations,
   getGitHubAppConfig,
   getInstallationAccessToken,
   isSecretRepoPath,
@@ -18,15 +19,30 @@ interface RawBodyRequest extends Request {
   rawBody?: Buffer;
 }
 
+async function syncUserInstallations(authDb: AuthDb, userId: string, login: string) {
+  const existing = authDb.listGitHubInstallations(userId);
+  if (existing.length > 0) return existing;
+  const matched = await findUserAppInstallations(login);
+  for (const inst of matched) {
+    authDb.linkGitHubInstallation({
+      installationId: inst.installationId,
+      userId,
+      accountLogin: inst.accountLogin,
+      accountType: inst.accountType,
+    });
+  }
+  return matched.length > 0 ? authDb.listGitHubInstallations(userId) : existing;
+}
+
 /**
  * Registers GitHub App installation, repository listing, live in-memory tree/file viewing,
  * and HMAC-verified webhook routes. Repos are never cloned to VPS disk.
  */
 export function registerGitHubAppRoutes(app: Express, authDb: AuthDb): void {
-  app.get('/api/github-app/status', (req, res) => {
+  app.get('/api/github-app/status', async (req, res) => {
     const cfg = getGitHubAppConfig();
     const user = authDb.verifySession(extractSessionToken(req));
-    const installations = user ? authDb.listGitHubInstallations(user.id) : [];
+    const installations = user ? await syncUserInstallations(authDb, user.id, user.login) : [];
     res.json({
       configured: cfg.configured,
       slug: cfg.slug,
@@ -83,7 +99,7 @@ export function registerGitHubAppRoutes(app: Express, authDb: AuthDb): void {
       res.status(401).json({ error: 'Authentication required.' });
       return;
     }
-    const installations = authDb.listGitHubInstallations(user.id);
+    const installations = await syncUserInstallations(authDb, user.id, user.login);
     if (installations.length === 0) {
       res.json({ repos: [] as GitHubAppRepo[] });
       return;

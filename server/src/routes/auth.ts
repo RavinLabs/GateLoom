@@ -14,6 +14,7 @@ import {
 } from '../authCrypto.js';
 import { AuthDb, type AuthUser, type ClientKind } from '../authDb.js';
 import { buildMagicLinkErrorHtml } from '../authEmailTemplate.js';
+import { findUserAppInstallations } from '../githubApp.js';
 import type { RunStore } from '../store.js';
 
 const SESSION_COOKIE = 'gl_session';
@@ -298,6 +299,19 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
         login: ghUser.login,
         avatarUrl: ghUser.avatar_url ?? '',
       });
+      // Auto-link any existing GitHub App installation owned by this exact GitHub user.
+      void findUserAppInstallations(user.login)
+        .then((matches) => {
+          for (const inst of matches) {
+            authDb.linkGitHubInstallation({
+              installationId: inst.installationId,
+              userId: user.id,
+              accountLogin: inst.accountLogin,
+              accountType: inst.accountType,
+            });
+          }
+        })
+        .catch(() => {});
       const { rawToken } = authDb.createSession(user.id, entry.client);
       authDb.logEvent('login', user.id, String(res.locals.requestId ?? ''));
       if (entry.client === 'electron') {

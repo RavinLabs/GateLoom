@@ -166,11 +166,7 @@ export function RsFilesTab(props: RsFilesTabProps) {
                       </div>
                     )}
                   </>
-                ) : (
-                  <p className="muted" style={{ marginBottom: 8, fontSize: 11 }}>
-                    Local folder browsing is disabled in hosted SaaS mode. Use GitHub App repos below.
-                  </p>
-                )}
+                ) : null}
                 <RsGitHubSection query={fileQuery} onSelectRepoFile={onSelectGitHubFile} />
                 <div className="rs-search-box">
                   <Search size={12} />

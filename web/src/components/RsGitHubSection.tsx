@@ -190,29 +190,58 @@ export function RsGitHubSection({
     <div style={{ marginBottom: 10, paddingBottom: 10, borderBottom: '1px solid var(--border, rgba(148,163,184,0.14))' }}>
       <div className="rs-group-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-          <Github size={11} /> github app repos
+          <Github size={11} /> repositories
         </span>
-        <button type="button" className="rs-clear-ws" title="Refresh installations" onClick={() => void loadStatusAndRepos()}>
-          <RefreshCw size={10} />
-        </button>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          {status.configured && status.installUrl && (
+            <a
+              href={status.installUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rs-clear-ws"
+              title="Add or manage GitHub repositories"
+              style={{ textDecoration: 'none' }}
+            >
+              + add
+            </a>
+          )}
+          <button type="button" className="rs-clear-ws" title="Refresh repositories" onClick={() => void loadStatusAndRepos()}>
+            <RefreshCw size={10} />
+          </button>
+        </span>
       </div>
 
       {!status.configured ? (
         <p className="muted" style={{ fontSize: 11, margin: 0, lineHeight: 1.45 }}>
-          Connect a GitHub App (<code>GITHUB_APP_ID</code>, <code>GITHUB_APP_SLUG</code>, <code>GITHUB_APP_PRIVATE_KEY</code>) to browse &amp; PR selected repos live.
+          Sign in with GitHub to browse and scan your repositories live.
         </p>
       ) : repos.length === 0 ? (
-        <a
-          href={status.installUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn btn-primary"
-          style={{ width: '100%', justifyContent: 'center', fontSize: 11.5, textDecoration: 'none' }}
+        <div
+          style={{
+            padding: '10px 12px',
+            borderRadius: 10,
+            background: 'rgba(255,255,255,0.025)',
+            border: '1px solid rgba(148,163,184,0.14)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
         >
-          <Github size={13} />
-          <span>Install GateLoom on GitHub</span>
-          <ExternalLink size={11} />
-        </a>
+          <span className="muted" style={{ fontSize: 11.5, lineHeight: 1.4 }}>
+            No repositories connected yet. Select which repos GateLoom can access.
+          </span>
+          <a
+            href={status.installUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn"
+            style={{ width: '100%', height: 32, justifyContent: 'center', fontSize: 11.5, textDecoration: 'none' }}
+          >
+            <Github size={13} />
+            <span>Select repositories</span>
+            <ExternalLink size={11} />
+          </a>
+        </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', gap: 6 }}>

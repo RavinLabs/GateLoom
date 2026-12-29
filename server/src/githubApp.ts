@@ -103,6 +103,42 @@ export async function fetchInstallationAccount(installationId: string): Promise<
   return { login: data.account?.login ?? installationId, type: data.account?.type ?? 'User' };
 }
 
+/**
+ * Finds GitHub App installations belonging strictly to `accountLogin` (exact case-insensitive match).
+ * Never returns installations owned by any other GitHub user or organization.
+ */
+export async function findUserAppInstallations(
+  accountLogin: string,
+): Promise<Array<{ installationId: string; accountLogin: string; accountType: string }>> {
+  const cfg = getGitHubAppConfig();
+  const target = accountLogin.trim().toLowerCase();
+  if (!cfg.configured || !target || target.includes('@')) return [];
+  try {
+    const jwt = signGitHubAppJwt(cfg.appId, cfg.privateKey);
+    const res = await fetch('https://api.github.com/app/installations?per_page=100', {
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'GateLoom-GitHub-App',
+      },
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as Array<{
+      id: number;
+      account?: { login?: string; type?: string };
+    }>;
+    return data
+      .filter((inst) => inst.account?.login?.toLowerCase() === target)
+      .map((inst) => ({
+        installationId: String(inst.id),
+        accountLogin: inst.account?.login ?? accountLogin,
+        accountType: inst.account?.type ?? 'User',
+      }));
+  } catch {
+    return [];
+  }
+}
+
 export interface GitHubAppRepo {
   id: number;
   fullName: string;
