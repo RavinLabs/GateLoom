@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.53.0](./changelog/v0.53.0.md)** (2026-12-29) — feat(composer): live SSE session sync, delete tab cleanup, Ctrl+Enter steer, liveUsage w
 - **[v0.52.1](./changelog/v0.52.1.md)** (2026-12-29) — fix(context): exact timeline/header math, zero empty phantoms, live tool meta, dynamic m
 - **[v0.52.0](./changelog/v0.52.0.md)** (2026-12-29) — feat(composer): add per-session Steer & Queue system with drag-and-drop reorder
 - **[v0.51.2](./changelog/v0.51.2.md)** (2026-12-29) — ui(composer): upgrade running status indicator to bespoke 4x4 Loom-Orbit matrix
