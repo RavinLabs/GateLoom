@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.49.1](./changelog/v0.49.1.md)** (2026-12-29) — ui(composer): dock Session History as persistent vertical side drawer with time groups
 - **[v0.49.0](./changelog/v0.49.0.md)** (2026-12-29) — feat(browser): enable isolated Electron webview surfing and add Audit/Live sliding toggl
 - **[v0.48.0](./changelog/v0.48.0.md)** (2026-12-29) — feat(composer): tenant-isolated enc:v2 SQLite session history, copyable sessionId, and s
 - **[v0.47.1](./changelog/v0.47.1.md)** (2026-12-29) — fix(ui): align right sidebar icon rail width so active button fits cleanly inside pill
