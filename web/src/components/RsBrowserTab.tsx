@@ -424,27 +424,68 @@ export function RsBrowserTab({
       )}
 
       {surface === 'live' && (
-        <div className="br-frame-wrap">
-          {activeUrl ? (
-            <iframe
-              key={`${activeUrl}:${frameKey}`}
-              className="br-frame"
-              src={activeUrl}
-              title={`Live view of ${activeUrl}`}
-              sandbox="allow-scripts allow-forms allow-same-origin"
-              referrerPolicy="no-referrer"
+        <>
+          {activeUrl && (
+            <div
               style={{
-                width: `${100 / zoom}%`,
-                height: `${100 / zoom}%`,
-                transform: `scale(${zoom})`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                padding: '6px 10px',
+                borderRadius: 8,
+                border: '1px solid var(--border)',
+                background: 'rgba(255,255,255,0.025)',
+                fontSize: 11,
+                color: 'var(--muted)',
               }}
-            />
-          ) : (
-            <div style={{ padding: 24, textAlign: 'center', color: '#64748b', fontSize: 12 }}>
-              Enter a URL above to open it live.
+            >
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                Sites with <code>X-Frame-Options</code> block iframe embeds.
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ padding: '3px 8px', fontSize: 10.5 }}
+                  onClick={() => navigateTo(activeUrl, 'audit')}
+                >
+                  <ShieldCheck size={11} /> Audit Headers
+                </button>
+                <a
+                  className="btn"
+                  style={{ padding: '3px 8px', fontSize: 10.5, textDecoration: 'none' }}
+                  href={activeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink size={11} /> Open
+                </a>
+              </span>
             </div>
           )}
-        </div>
+          <div className="br-frame-wrap">
+            {activeUrl ? (
+              <iframe
+                key={`${activeUrl}:${frameKey}`}
+                className="br-frame"
+                src={activeUrl}
+                title={`Live view of ${activeUrl}`}
+                sandbox="allow-scripts allow-forms allow-same-origin"
+                referrerPolicy="no-referrer"
+                style={{
+                  width: `${100 / zoom}%`,
+                  height: `${100 / zoom}%`,
+                  transform: `scale(${zoom})`,
+                }}
+              />
+            ) : (
+              <div style={{ padding: 24, textAlign: 'center', color: '#64748b', fontSize: 12 }}>
+                Enter a URL above to open it live.
+              </div>
+            )}
+          </div>
+        </>
       )}
 
       {surface === 'audit' && report && (
