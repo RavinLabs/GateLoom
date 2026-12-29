@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -105,6 +105,14 @@ export function RsBrowserTab({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const webviewRef = useRef<HTMLElement & {
+    canGoBack?: () => boolean;
+    canGoForward?: () => boolean;
+    goBack?: () => void;
+    goForward?: () => void;
+    reload?: () => void;
+    setZoomFactor?: (f: number) => void;
+  } | null>(null);
 
   const activeUrl = navIndex >= 0 ? navStack[navIndex] : null;
   const canBack = navIndex > 0;
@@ -208,7 +216,48 @@ export function RsBrowserTab({
     void auditUrl(target);
   }
 
+  useEffect(() => {
+    try {
+      if (activeUrl) sessionStorage.setItem('gateloom-browser-active-url', activeUrl);
+      else sessionStorage.removeItem('gateloom-browser-active-url');
+    } catch {
+      // ignore storage errors
+    }
+  }, [activeUrl]);
+
+  useEffect(() => {
+    if (!isDesktop || surface !== 'live') return;
+    const el = webviewRef.current;
+    if (!el) return;
+    const onNav = (ev: Event) => {
+      const nextUrl = (ev as unknown as { url?: string }).url;
+      if (nextUrl && /^https?:\/\//i.test(nextUrl)) {
+        setUrlInput(nextUrl);
+        try {
+          sessionStorage.setItem('gateloom-browser-active-url', nextUrl);
+        } catch {
+          // ignore
+        }
+      }
+    };
+    el.addEventListener('did-navigate', onNav);
+    el.addEventListener('did-navigate-in-page', onNav);
+    try {
+      el.setZoomFactor?.(zoom);
+    } catch {
+      // ignore before guest attaches
+    }
+    return () => {
+      el.removeEventListener('did-navigate', onNav);
+      el.removeEventListener('did-navigate-in-page', onNav);
+    };
+  }, [isDesktop, surface, activeUrl, zoom]);
+
   function goBack() {
+    if (isDesktop && surface === 'live' && webviewRef.current?.canGoBack?.()) {
+      webviewRef.current.goBack?.();
+      return;
+    }
     if (!canBack) return;
     const nextIdx = navIndex - 1;
     const target = navStack[nextIdx];
@@ -219,6 +268,10 @@ export function RsBrowserTab({
   }
 
   function goForward() {
+    if (isDesktop && surface === 'live' && webviewRef.current?.canGoForward?.()) {
+      webviewRef.current.goForward?.();
+      return;
+    }
     if (!canForward) return;
     const nextIdx = navIndex + 1;
     const target = navStack[nextIdx];
@@ -229,6 +282,12 @@ export function RsBrowserTab({
   }
 
   function reload(hard = false) {
+    if (isDesktop && surface === 'live' && webviewRef.current?.reload) {
+      webviewRef.current.reload();
+      if (hard) setReport(null);
+      setMenuOpen(false);
+      return;
+    }
     if (!activeUrl) return;
     setFrameKey((k) => k + 1);
     if (hard) setReport(null);
@@ -364,7 +423,7 @@ export function RsBrowserTab({
         )}
       </div>
 
-      <div className="br-mode-strip">
+      <div className="br-mode-strip" style={{ gap: 8 }}>
         <span className="br-mode-pill">
           {isDesktop
             ? 'Level 2 · Electron Chromium'
@@ -372,11 +431,66 @@ export function RsBrowserTab({
               ? 'Level 2 · Headless Enabled'
               : 'Level 1 · SSRF-Safe Headers'}
         </span>
-        {activeUrl && (
-          <span className="muted" style={{ fontFamily: 'var(--font-mono)', fontSize: 10 }}>
-            {surface === 'live' ? 'Live View' : 'Header Audit'} · isolated session
-          </span>
-        )}
+        <div
+          role="group"
+          aria-label="Browser surface mode"
+          style={{
+            position: 'relative',
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            alignItems: 'center',
+            height: 24,
+            minWidth: 112,
+            padding: 2,
+            borderRadius: 7,
+            background: 'rgba(255,255,255,0.04)',
+            border: '1px solid var(--border)',
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              top: 2,
+              left: 2,
+              width: 'calc(50% - 2px)',
+              height: 'calc(100% - 4px)',
+              borderRadius: 5,
+              background: 'rgba(56,189,248,0.18)',
+              border: '1px solid rgba(56,189,248,0.45)',
+              transform: surface === 'live' ? 'translateX(100%)' : 'translateX(0%)',
+              transition: 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+              pointerEvents: 'none',
+            }}
+          />
+          {(['audit', 'live'] as const).map((mode) => {
+            const active = surface === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  if (activeUrl) navigateTo(activeUrl, mode);
+                  else setSurface(mode);
+                }}
+                style={{
+                  position: 'relative',
+                  zIndex: 1,
+                  height: '100%',
+                  border: 'none',
+                  background: 'transparent',
+                  color: active ? '#e0f2fe' : '#94a3b8',
+                  fontSize: 10.5,
+                  fontWeight: active ? 600 : 400,
+                  cursor: 'pointer',
+                }}
+              >
+                {mode === 'audit' ? 'Audit' : 'Live'}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {error && (
@@ -425,7 +539,7 @@ export function RsBrowserTab({
 
       {surface === 'live' && (
         <>
-          {activeUrl && (
+          {activeUrl && !isDesktop && (
             <div
               style={{
                 display: 'flex',
@@ -466,19 +580,30 @@ export function RsBrowserTab({
           )}
           <div className="br-frame-wrap">
             {activeUrl ? (
-              <iframe
-                key={`${activeUrl}:${frameKey}`}
-                className="br-frame"
-                src={activeUrl}
-                title={`Live view of ${activeUrl}`}
-                sandbox="allow-scripts allow-forms allow-same-origin"
-                referrerPolicy="no-referrer"
-                style={{
-                  width: `${100 / zoom}%`,
-                  height: `${100 / zoom}%`,
-                  transform: `scale(${zoom})`,
-                }}
-              />
+              isDesktop ? (
+                createElement('webview', {
+                  key: activeUrl,
+                  ref: webviewRef,
+                  src: activeUrl,
+                  partition: 'persist:gateloom-browser',
+                  className: 'br-frame',
+                  style: { width: '100%', height: '100%', border: 'none' },
+                })
+              ) : (
+                <iframe
+                  key={`${activeUrl}:${frameKey}`}
+                  className="br-frame"
+                  src={activeUrl}
+                  title={`Live view of ${activeUrl}`}
+                  sandbox="allow-scripts allow-forms allow-same-origin"
+                  referrerPolicy="no-referrer"
+                  style={{
+                    width: `${100 / zoom}%`,
+                    height: `${100 / zoom}%`,
+                    transform: `scale(${zoom})`,
+                  }}
+                />
+              )
             ) : (
               <div style={{ padding: 24, textAlign: 'center', color: '#64748b', fontSize: 12 }}>
                 Enter a URL above to open it live.
