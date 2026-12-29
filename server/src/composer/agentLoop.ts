@@ -3,7 +3,7 @@ import type { RunStore } from '../store.js';
 import type { ScanRun } from '../types.js';
 import { AGENT_TOOL_SCHEMAS, execAgentTool, type WorkspaceContext } from './agentTools.js';
 import { compactHistory } from './compact.js';
-import { requestPermission, requiresPermission, type PermissionRequestEvent } from './permissions.js';
+import { requestPermission, shouldRequestPermission, type ApprovalMode, type PermissionRequestEvent } from './permissions.js';
 
 export interface ComposerToolCallRecord {
   id?: string;
@@ -52,6 +52,7 @@ export interface AgentLoopDeps {
   history?: Array<{ role: 'user' | 'assistant'; content: string }>;
   workspaceContext?: WorkspaceContext;
   requirePermissions?: boolean;
+  approvalMode?: ApprovalMode;
   maxRounds?: number;
   signal?: AbortSignal;
   onEvent?: (ev: AgentStreamEvent) => void;
@@ -311,11 +312,13 @@ export async function runComposerAgentLoop(
         continue;
       }
 
-      if (deps.requirePermissions && requiresPermission(tc.function.name)) {
+      const mode: ApprovalMode = deps.approvalMode ?? 'auto';
+      if (deps.requirePermissions && shouldRequestPermission(tc.function.name, args, mode)) {
         const decision = await requestPermission({
           sessionId: deps.sessionId ?? 'default',
           tool: tc.function.name,
           toolArgs: args,
+          approvalMode: mode,
           signal: deps.signal,
           onRequest: (ev) => emit(ev),
         });

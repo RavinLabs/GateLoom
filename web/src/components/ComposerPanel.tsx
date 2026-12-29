@@ -8,7 +8,7 @@ import {
   type ScanListItem,
   type ScanRun,
 } from '../api.ts';
-import type { AgentUsage, ComposerPart, ComposerToolCallRecord, PendingPermission, PermissionDecision } from '../apiTypes.ts';
+import type { AgentUsage, ApprovalMode, ComposerPart, ComposerToolCallRecord, PendingPermission, PermissionDecision } from '../apiTypes.ts';
 import { computeContextStats, formatTokens } from '../contextStats.ts';
 import { buildLlmOverride, loadCachedModels, PROVIDER_PRESETS, saveCachedModels, type Effort, type GateLoomSettings } from '../settings.ts';
 import { slotModelForEffort } from '../modelCatalog.ts';
@@ -111,6 +111,23 @@ export function ComposerPanel({ initialWorkspace,
   const [wsKind, setWsKind] = useState<ComposerWorkspaceKind>(initialWorkspace && initialWorkspace !== 'paste' ? initialWorkspace : 'github');
   const [wsValue, setWsValue] = useState('');
   const [workMode, setWorkMode] = useState<'github' | 'local'>('github');
+  const [approvalMode, setApprovalMode] = useState<ApprovalMode>(() => {
+    try {
+      const saved = localStorage.getItem('gateloom-approval-mode');
+      return saved === 'ask' || saved === 'auto' || saved === 'full' ? saved : 'auto';
+    } catch {
+      return 'auto';
+    }
+  });
+  const handleApprovalModeChange = (next: ApprovalMode) => {
+    setApprovalMode(next);
+    try {
+      localStorage.setItem('gateloom-approval-mode', next);
+    } catch {
+      // ignore storage errors
+    }
+    appendLog(`$ approval mode → ${next}`, 'cmd');
+  };
   const [linkedGitRepo, setLinkedGitRepo] = useState<{
     slug: string;
     branch: string | null;
@@ -492,6 +509,7 @@ export function ComposerPanel({ initialWorkspace,
           sessionId: sid,
           history,
           workspaceContext,
+          approvalMode,
           signal: controller.signal,
         },
         ({ event, data }) => {
@@ -850,6 +868,7 @@ export function ComposerPanel({ initialWorkspace,
                   setMessages((prev) =>
                     prev.map((msg) => (msg.pendingPermission?.id === permId ? { ...msg, pendingPermission: null } : msg))
                   );
+                  if (decision === 'full') handleApprovalModeChange('full');
                   appendLog(`$ permission ${decision}: ${permId}`, decision === 'deny' ? 'err' : 'ok');
                   void respondComposerPermission(permId, decision).catch(() => {});
                 }}
@@ -893,6 +912,8 @@ export function ComposerPanel({ initialWorkspace,
             setWorkMode(m);
             setWsKind(m === 'local' ? 'local' : 'github');
           }}
+          approvalMode={approvalMode}
+          onApprovalModeChange={handleApprovalModeChange}
           linkedRepo={
             linkedGitRepo
               ? `${linkedGitRepo.slug}${linkedGitRepo.branch ? ` (${linkedGitRepo.branch}${linkedGitRepo.dirty ? ' · dirty' : ' · clean'})` : ''}${linkedGitRepo.accountMatches === false ? ` · gh @${linkedGitRepo.ghLogin}` : ''}`

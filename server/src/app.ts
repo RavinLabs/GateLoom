@@ -10,7 +10,7 @@ import { fetchGitHubConfigs } from './github.js';
 import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.js';
 import { runComposerAgentLoop, SYSTEM_PROMPT } from './composer/agentLoop.js';
 import { AGENT_TOOL_SCHEMAS } from './composer/agentTools.js';
-import { resolvePermission, type PermissionDecision } from './composer/permissions.js';
+import { resolvePermission, type ApprovalMode, type PermissionDecision } from './composer/permissions.js';
 import { executeComposerMessage } from './composer/service.js';
 import { getGhToken } from './ghCli.js';
 import { AuthDb } from './authDb.js';
@@ -125,7 +125,7 @@ app.get('/api/composer/tools', (_req, res) => {
   const tools = AGENT_TOOL_SCHEMAS.map((t) => ({
     name: t.function.name,
     description: t.function.description,
-    category: t.function.name.startsWith('workspace_') ? 'local' : 'gateloom',
+    category: t.function.name.startsWith('workspace_') || t.function.name === 'git_status_diff' ? 'local' : 'gateloom',
   }));
   const rulesSummary =
     '8 universal categories: CI/CD (GH-*, CI-*), Containers (DF-*, DC-*), Kubernetes/Helm (K8S-*), IaC/Terraform (IAC-*), Serverless/Edge (SRV-*), Packages (PKG-*), Secrets/Headers (SEC-*), Governance (GOV-*). Cross-file chains: CF-001..CF-008.';
@@ -239,8 +239,8 @@ app.post('/api/composer/permission', (req, res) => {
   const body = (req.body ?? {}) as { id?: unknown; decision?: unknown };
   const id = typeof body.id === 'string' ? body.id.trim() : '';
   const decision = body.decision;
-  if (!id || (decision !== 'allow' && decision !== 'always' && decision !== 'deny')) {
-    res.status(400).json({ error: 'Provide id and decision ("allow" | "always" | "deny").' });
+  if (!id || (decision !== 'allow' && decision !== 'always' && decision !== 'deny' && decision !== 'full')) {
+    res.status(400).json({ error: 'Provide id and decision ("allow" | "always" | "deny" | "full").' });
     return;
   }
   const ok = resolvePermission(id, decision as PermissionDecision);
@@ -258,6 +258,7 @@ app.post('/api/composer/stream', async (req, res) => {
     sessionId?: unknown;
     history?: unknown;
     workspaceContext?: unknown;
+    approvalMode?: unknown;
   };
   const message = String(body.message ?? '').trim();
   if (!message) {
@@ -273,6 +274,10 @@ app.post('/api/composer/stream', async (req, res) => {
     if (res.writableEnded) return;
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   };
+  const approvalMode: ApprovalMode =
+    body.approvalMode === 'ask' || body.approvalMode === 'auto' || body.approvalMode === 'full'
+      ? body.approvalMode
+      : 'auto';
   const controller = new AbortController();
   res.on('close', () => controller.abort());
   const cfg = buildProviderConfigOverride(providerConfig, body.llm);
@@ -320,7 +325,8 @@ app.post('/api/composer/stream', async (req, res) => {
         localPathsAllowed,
         workspaceContext,
         history,
-        requirePermissions: true,
+        requirePermissions: approvalMode !== 'full',
+        approvalMode,
         signal: controller.signal,
         onEvent: (ev) => sendEvent(ev.type, ev),
       });

@@ -135,7 +135,8 @@ export interface ComposerToolCallRecord {
   durationMs: number;
   summary: string;
 }
-export type PermissionDecision = 'allow' | 'always' | 'deny';
+export type PermissionDecision = 'allow' | 'always' | 'deny' | 'full';
+export type ApprovalMode = 'ask' | 'auto' | 'full';
 export interface PendingPermission {
   id: string;
   tool: string;

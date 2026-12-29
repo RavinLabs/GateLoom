@@ -96,7 +96,7 @@ export interface ComposerStreamEvent {
 }
 export async function respondComposerPermission(
   id: string,
-  decision: 'allow' | 'always' | 'deny'
+  decision: 'allow' | 'always' | 'deny' | 'full'
 ): Promise<void> {
   const res = await fetch('/api/composer/permission', {
     method: 'POST',
@@ -123,6 +123,7 @@ export async function streamComposer(
     sessionId?: string;
     history?: Array<{ role: 'user' | 'assistant'; content: string }>;
     workspaceContext?: ComposerWorkspaceContext;
+    approvalMode?: 'ask' | 'auto' | 'full';
     signal?: AbortSignal;
   },
   onEvent: (ev: ComposerStreamEvent) => void
@@ -137,6 +138,7 @@ export async function streamComposer(
       sessionId: opts.sessionId,
       history: opts.history,
       workspaceContext: opts.workspaceContext,
+      approvalMode: opts.approvalMode,
     }),
     signal: opts.signal,
   });

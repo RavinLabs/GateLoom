@@ -247,12 +247,21 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onActionPro
           <pre style={{ margin: '0 0 8px', fontSize: 10.5, color: 'var(--muted)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
             {JSON.stringify(msg.pendingPermission.args, null, 2)}
           </pre>
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             <button type="button" className="btn btn-primary" onClick={() => onPermission(msg.pendingPermission!.id, 'allow')}>
               Allow
             </button>
             <button type="button" className="btn" onClick={() => onPermission(msg.pendingPermission!.id, 'always')}>
               Always allow
+            </button>
+            <button
+              type="button"
+              className="btn"
+              title="Switch this session to Full access (no more approval prompts; secret/SSRF guardrails stay on)"
+              style={{ borderColor: 'rgba(248, 113, 113, 0.4)', color: '#fca5a5' }}
+              onClick={() => onPermission(msg.pendingPermission!.id, 'full')}
+            >
+              Full access
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => onPermission(msg.pendingPermission!.id, 'deny')}>
               Deny

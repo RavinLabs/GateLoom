@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, ChevronDown, FileText, Info, ListPlus, Paperclip, Plus, Search, Wrench, X, Zap } from 'lucide-react';
+import { ArrowUp, ChevronDown, FileText, Info, ListPlus, Paperclip, Plus, Search, Shield, ShieldCheck, Wrench, X, Zap } from 'lucide-react';
+import type { ApprovalMode } from '../apiTypes.ts';
 import { ModelPicker } from './ModelPicker.tsx';
 import { SessionStatusGrid } from './SessionStatusGrid.tsx';
 import './sessionStatusGrid.css';
@@ -37,6 +38,8 @@ interface ComposerDockProps {
   onInsertText: (text: string) => void;
   workMode?: 'github' | 'local';
   onWorkModeChange?: (mode: 'github' | 'local') => void;
+  approvalMode?: ApprovalMode;
+  onApprovalModeChange?: (mode: ApprovalMode) => void;
   linkedRepo?: string | null;
 }
 const SLASH_COMMANDS = [
@@ -410,6 +413,64 @@ export function ComposerDock(props: ComposerDockProps) {
                 );
               })()}
             </div>
+            {props.onApprovalModeChange && (() => {
+              const mode: ApprovalMode = props.approvalMode ?? 'auto';
+              const meta: Record<ApprovalMode, { label: string; short: string; color: string; bg: string; border: string; desc: string }> = {
+                ask: {
+                  label: 'Ask for approval',
+                  short: 'Ask',
+                  color: '#fbbf24',
+                  bg: 'rgba(251,191,36,0.1)',
+                  border: 'rgba(251,191,36,0.35)',
+                  desc: 'Confirm every edit & command',
+                },
+                auto: {
+                  label: 'Auto approve',
+                  short: 'Auto',
+                  color: '#7dd3fc',
+                  bg: 'rgba(56,189,248,0.1)',
+                  border: 'rgba(56,189,248,0.35)',
+                  desc: 'Prompt only for serious tasks',
+                },
+                full: {
+                  label: 'Full access',
+                  short: 'Full',
+                  color: '#fca5a5',
+                  bg: 'rgba(248,113,113,0.12)',
+                  border: 'rgba(248,113,113,0.38)',
+                  desc: 'No prompts (guardrails stay on)',
+                },
+              };
+              const cur = meta[mode];
+              const nextOrder: ApprovalMode[] = ['ask', 'auto', 'full'];
+              const nextMode = nextOrder[(nextOrder.indexOf(mode) + 1) % nextOrder.length];
+              return (
+                <button
+                  type="button"
+                  aria-label={`Approval mode: ${cur.label}`}
+                  title={`${cur.label} — ${cur.desc}. Click to switch to ${meta[nextMode].label}.`}
+                  onClick={() => props.onApprovalModeChange?.(nextMode)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    height: 24,
+                    padding: '0 8px',
+                    borderRadius: 7,
+                    border: `1px solid ${cur.border}`,
+                    background: cur.bg,
+                    color: cur.color,
+                    fontSize: 11,
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                    transition: 'background 0.15s ease, border-color 0.15s ease, color 0.15s ease',
+                  }}
+                >
+                  {mode === 'ask' ? <Shield size={11} /> : mode === 'auto' ? <ShieldCheck size={11} /> : <Zap size={11} />}
+                  <span>{cur.label}</span>
+                </button>
+              );
+            })()}
           </div>
           {props.busy && props.onStop ? (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
