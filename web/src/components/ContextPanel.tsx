@@ -1,16 +1,38 @@
 import { useMemo, useState } from 'react';
-import { Code2, Download, FileCode2, Layers, MessageSquare, ScrollText, ShieldAlert, Settings2 } from 'lucide-react';
+import {
+  Code2,
+  Download,
+  FileCode2,
+  Layers,
+  MessageSquare,
+  ScrollText,
+  Settings2,
+  ShieldAlert,
+  Wrench,
+} from 'lucide-react';
 import type { ScanRun } from '../api.ts';
-import { computeContextStats, formatTokens, type ContextCategoryId } from '../contextStats.ts';
+import {
+  computeContextStats,
+  formatPct,
+  formatTokens,
+  layoutSquarifiedTreemap,
+  type ContextCategoryId,
+} from '../contextStats.ts';
 import './contextPanel.css';
+
+type TimelineMode = 'added' | 'total' | 'cache';
+
 function CategoryIcon({ id }: { id: ContextCategoryId }) {
   if (id === 'configs') return <FileCode2 size={13} />;
   if (id === 'findings') return <ShieldAlert size={13} />;
   if (id === 'diffs') return <Code2 size={13} />;
   if (id === 'audit') return <ScrollText size={13} />;
   if (id === 'messages') return <MessageSquare size={13} />;
+  if (id === 'tools') return <Wrench size={13} />;
+  if (id === 'rules') return <Layers size={13} />;
   return <Settings2 size={13} />;
 }
+
 export function ContextRing({ pct, size = 16 }: { pct: number; size?: number }) {
   const r = (size - 3) / 2;
   const circ = 2 * Math.PI * r;
@@ -32,6 +54,7 @@ export function ContextRing({ pct, size = 16 }: { pct: number; size?: number }) 
     </svg>
   );
 }
+
 export function ContextPanel({
   run,
   messageCount = 0,
@@ -42,23 +65,47 @@ export function ContextPanel({
   messageChars?: number;
 }) {
   const [selected, setSelected] = useState<ContextCategoryId | null>(null);
+  const [hovered, setHovered] = useState<ContextCategoryId | null>(null);
+  const [hoveredBar, setHoveredBar] = useState<number | null>(null);
+  const [timelineMode, setTimelineMode] = useState<TimelineMode>('added');
   const [showRaw, setShowRaw] = useState(false);
+
   const stats = useMemo(
     () => computeContextStats(run, messageCount, messageChars),
-    [run, messageCount, messageChars]
+    [run, messageCount, messageChars],
   );
-  const maxBar = useMemo(
+
+  const activeId = hovered ?? selected;
+
+  const treemapBoxes = useMemo(
+    () => layoutSquarifiedTreemap(stats.categories.filter((c) => c.tokens > 0)),
+    [stats.categories],
+  );
+
+  const maxAdded = useMemo(
     () => Math.max(1, ...stats.timeline.map((t) => t.tokens)),
-    [stats.timeline]
+    [stats.timeline],
   );
+  const maxTotal = useMemo(
+    () => Math.max(1, ...stats.timeline.map((t) => t.cumulative)),
+    [stats.timeline],
+  );
+
   const colorMap = useMemo(() => {
     const m = new Map<ContextCategoryId, string>();
     for (const c of stats.categories) m.set(c.id, c.color);
     return m;
   }, [stats.categories]);
-  const topTiles = stats.categories.filter((c) => c.tokens > 0).slice(0, 4);
-  const sessionRows = stats.categories.filter((c) => c.id !== 'system');
-  const setupRow = stats.categories.find((c) => c.id === 'system');
+
+  const sessionRows = stats.categories.filter((c) => c.section === 'session');
+  const setupRows = stats.categories.filter((c) => c.section === 'setup');
+  const hoveredCat = hovered ? stats.categories.find((c) => c.id === hovered) ?? null : null;
+  const hoveredPoint = hoveredBar !== null ? stats.timeline.find((p) => p.step === hoveredBar) ?? null : null;
+
+  function toggle(id: ContextCategoryId) {
+    setSelected((prev) => (prev === id ? null : id));
+  }
+
   function downloadJson() {
     const blob = new Blob([JSON.stringify(stats.rawPayload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -68,6 +115,38 @@ export function ContextPanel({
     a.click();
     URL.revokeObjectURL(url);
   }
+
+  const renderLedgerRow = (c: (typeof stats.categories)[number]) => {
+    const isLit = !activeId || activeId === c.id;
+    const isSelected = selected === c.id;
+    return (
+      <button
+        key={c.id}
+        type="button"
+        className={`ctx-row ${isSelected ? 'ctx-row-active' : ''}`}
+        style={{ opacity: isLit ? 1 : 0.36 }}
+        onMouseEnter={() => setHovered(c.id)}
+        onMouseLeave={() => setHovered(null)}
+        onClick={() => toggle(c.id)}
+      >
+        <span className="ctx-row-icon" style={{ color: c.color }}><CategoryIcon id={c.id} /></span>
+        <span className="ctx-row-name">{c.label}</span>
+        <span className="ctx-row-detail">{c.detail}</span>
+        <span className="ctx-row-track">
+          <span
+            className="ctx-row-fill"
+            style={{
+              width: `${c.tokens > 0 ? Math.max(2, Math.min(100, c.pct)) : 0}%`,
+              background: activeId === c.id ? '#f8fafc' : c.color,
+            }}
+          />
+        </span>
+        <code className="ctx-row-tok">{formatTokens(c.tokens)}</code>
+        <span className="ctx-row-pct">{formatPct(c.pct)}</span>
+      </button>
+    );
+  };
+
   return (
     <div className="ctx-panel">
       {/* Top meter row */}
@@ -79,141 +158,205 @@ export function ContextPanel({
         </div>
         <div className="ctx-head-actions">
           <button
+            type="button"
             className={`ctx-text-btn ${showRaw ? 'ctx-text-btn-active' : ''}`}
             onClick={() => setShowRaw((v) => !v)}
           >
             Raw
           </button>
-          <button className="ctx-icon-btn" onClick={downloadJson} title="Download context JSON" aria-label="Download context JSON">
+          <button
+            type="button"
+            className="ctx-icon-btn"
+            onClick={downloadJson}
+            title="Download context JSON"
+            aria-label="Download context JSON"
+          >
             <Download size={13} />
           </button>
         </div>
       </div>
+
       {/* Segmented stacked bar */}
-      <div className="ctx-stack-bar">
-        {stats.categories.filter((c) => c.tokens > 0).map((c) => (
-          <button
-            key={c.id}
-            className="ctx-stack-seg"
-            style={{
-              width: `${Math.max(1.5, c.pct)}%`,
-              background: c.color,
-              opacity: selected && selected !== c.id ? 0.25 : 0.9,
-            }}
-            title={`${c.label}: ${formatTokens(c.tokens)} (${c.pct.toFixed(1)}%)`}
-            onClick={() => setSelected((prev) => (prev === c.id ? null : c.id))}
-          />
-        ))}
+      <div className="ctx-stack-bar" role="img" aria-label="Context token distribution bar">
+        {stats.categories
+          .filter((c) => c.tokens > 0)
+          .map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className="ctx-stack-seg"
+              style={{
+                width: `${Math.max(1.2, c.pct)}%`,
+                background: activeId === c.id ? '#f8fafc' : c.color,
+                opacity: activeId && activeId !== c.id ? 0.22 : 0.92,
+              }}
+              title={`${c.label} · ${formatTokens(c.tokens)} (${formatPct(c.pct)}) · click to filter`}
+              onMouseEnter={() => setHovered(c.id)}
+              onMouseLeave={() => setHovered(null)}
+              onClick={() => toggle(c.id)}
+            />
+          ))}
       </div>
+
       {showRaw ? (
         <pre className="ctx-raw">{JSON.stringify(stats.rawPayload, null, 2)}</pre>
       ) : (
         <>
-          {/* Treemap tiles */}
-          <div className="ctx-section-label">Context used {selected && <button className="ctx-reset" onClick={() => setSelected(null)}>clear filter</button>}</div>
-          <div className="ctx-treemap">
-            {topTiles.map((c) => (
-              <button
-                key={c.id}
-                className={`ctx-tile ${selected === c.id ? 'ctx-tile-active' : ''}`}
-                style={{
-                  flexGrow: Math.max(1, Math.round(c.pct)),
-                  borderColor: selected === c.id ? c.color : `${c.color}44`,
-                  background: `linear-gradient(160deg, ${c.color}1e, rgba(17,17,19,0.92))`,
-                }}
-                onClick={() => setSelected((prev) => (prev === c.id ? null : c.id))}
-              >
-                <div className="ctx-tile-top">
-                  <span className="ctx-tile-icon" style={{ color: c.color }}><CategoryIcon id={c.id} /></span>
-                  <span className="ctx-tile-label">{c.label}</span>
-                </div>
-                <div className="ctx-tile-bottom">
-                  <strong>{c.pct < 1 ? '<1%' : `${Math.round(c.pct)}%`}</strong>
-                  <span>{formatTokens(c.tokens)}</span>
-                </div>
-              </button>
-            ))}
-          </div>
-          {/* Added over time bars */}
+          {/* OpenCode-style 2D Squarified Treemap */}
           <div className="ctx-section-label">
-            <span>Added over time</span>
-            <span className="ctx-dim">{stats.timeline.length} step(s)</span>
+            <span>Context used</span>
+            {selected && (
+              <button type="button" className="ctx-reset" onClick={() => setSelected(null)}>
+                clear filter
+              </button>
+            )}
           </div>
-          <div className="ctx-bars" aria-label="Tokens added over time">
-            {stats.timeline.map((pt) => {
-              const hPct = Math.max(10, Math.round((pt.tokens / maxBar) * 100));
-              const color = colorMap.get(pt.category) ?? '#64748b';
-              const active = !selected || selected === pt.category;
+          <div className="ctx-treemap-tray" onMouseLeave={() => setHovered(null)}>
+            {treemapBoxes.map((b) => {
+              const isBig = b.w >= 20 && b.h >= 46;
+              const isCompact = !isBig && b.w >= 11 && b.h >= 34;
+              const isSelected = selected === b.id;
+              const isLit = !activeId || activeId === b.id;
               return (
                 <button
-                  key={pt.step}
+                  key={b.id}
                   type="button"
-                  className="ctx-bar-col"
-                  title={`#${pt.step} ${pt.label} (~${formatTokens(pt.tokens)} est.)`}
-                  onClick={() => setSelected((prev) => (prev === pt.category ? null : pt.category))}
+                  className={`ctx-tmap-tile ${isSelected ? 'ctx-tmap-tile-active' : ''}`}
+                  style={{
+                    left: `${b.x}%`,
+                    top: `${b.y}%`,
+                    width: `${b.w}%`,
+                    height: `${b.h}%`,
+                    opacity: isLit ? 1 : 0.3,
+                  }}
+                  title={`${b.label} · ${formatTokens(b.tokens)} (${formatPct(b.pct)}) · click to filter`}
+                  onMouseEnter={() => setHovered(b.id)}
+                  onClick={() => toggle(b.id)}
                 >
                   <span
-                    className="ctx-bar-fill"
+                    className="ctx-tmap-inner"
                     style={{
-                      height: `${hPct}%`,
-                      background: selected === pt.category ? '#f8fafc' : color,
-                      opacity: active ? 0.9 : 0.2,
+                      borderColor: isSelected || hovered === b.id ? b.color : `${b.color}42`,
+                      background: `linear-gradient(160deg, ${b.color}20, rgba(16,17,20,0.92))`,
                     }}
-                  />
+                  >
+                    {isBig ? (
+                      <>
+                        <span className="ctx-tile-top">
+                          <span className="ctx-tile-icon" style={{ color: b.color }}><CategoryIcon id={b.id} /></span>
+                          <span className="ctx-tile-label">{b.label}</span>
+                        </span>
+                        <span className="ctx-tile-bottom">
+                          <strong>{formatPct(b.pct)}</strong>
+                          <span>{formatTokens(b.tokens)}</span>
+                        </span>
+                      </>
+                    ) : isCompact ? (
+                      <span className="ctx-tmap-center" style={{ color: b.color }}><CategoryIcon id={b.id} /></span>
+                    ) : (
+                      <span className="ctx-tmap-dot" style={{ background: b.color }} />
+                    )}
+                  </span>
                 </button>
               );
             })}
+            {hoveredCat && (
+              <div className="ctx-tmap-tooltip" role="tooltip">
+                <strong style={{ color: hoveredCat.color }}>{hoveredCat.label}</strong>
+                <span> · {formatTokens(hoveredCat.tokens)} ({formatPct(hoveredCat.pct)}) · click to filter</span>
+              </div>
+            )}
           </div>
-          {/* Session rows */}
+
+          {/* Added over time timeline with Added / Total / Cache tabs */}
+          <div className="ctx-section-label">
+            <span>Added over time</span>
+            <div className="ctx-mode-tabs" role="tablist" aria-label="Timeline mode">
+              {(['added', 'total', 'cache'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  role="tab"
+                  aria-selected={timelineMode === mode}
+                  className={`ctx-mode-btn ${timelineMode === mode ? 'ctx-mode-btn-active' : ''}`}
+                  onClick={() => setTimelineMode(mode)}
+                >
+                  {mode === 'added' ? 'Added' : mode === 'total' ? 'Total' : 'Cache'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="ctx-bars-wrap">
+            {timelineMode === 'cache' ? (
+              <div className="ctx-cache-empty">
+                Prompt cache metrics populate automatically during live LLM tool-calling runs.
+              </div>
+            ) : (
+              <div className="ctx-bars" aria-label={`Tokens ${timelineMode} over time`}>
+                {stats.timeline.map((pt) => {
+                  const val = timelineMode === 'total' ? pt.cumulative : pt.tokens;
+                  const max = timelineMode === 'total' ? maxTotal : maxAdded;
+                  const hPct = Math.max(8, Math.round((val / max) * 100));
+                  const color = colorMap.get(pt.category) ?? '#64748b';
+                  const isLit = !activeId || activeId === pt.category;
+                  const isBarHover = hoveredBar === pt.step;
+                  return (
+                    <button
+                      key={pt.step}
+                      type="button"
+                      className="ctx-bar-col"
+                      title={`#${pt.step} ${pt.label} · +${formatTokens(pt.tokens)} (total ${formatTokens(pt.cumulative)})`}
+                      onMouseEnter={() => {
+                        setHoveredBar(pt.step);
+                        setHovered(pt.category);
+                      }}
+                      onMouseLeave={() => {
+                        setHoveredBar(null);
+                        setHovered(null);
+                      }}
+                      onClick={() => toggle(pt.category)}
+                    >
+                      <span
+                        className="ctx-bar-fill"
+                        style={{
+                          height: `${hPct}%`,
+                          background: isBarHover || activeId === pt.category ? '#f8fafc' : color,
+                          opacity: isLit ? 0.92 : 0.18,
+                        }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <div className="ctx-bars-foot">
+              <span>#1 · {formatTokens(stats.firstCumulative)}</span>
+              <span>
+                {hoveredPoint
+                  ? `#${hoveredPoint.step} · +${formatTokens(hoveredPoint.tokens)} (${hoveredPoint.label.slice(0, 22)})`
+                  : `peak +${formatTokens(stats.peakStepTokens)}`}
+              </span>
+              <span>#{stats.timeline.length} · {formatTokens(stats.lastCumulative)}</span>
+            </div>
+          </div>
+
+          {/* Session Ledger */}
           <div className="ctx-section-label">
             <span>Session</span>
-            <span className="ctx-dim">{formatTokens(stats.used - (setupRow?.tokens ?? 0))}</span>
+            <span className="ctx-dim">{formatTokens(stats.sessionTokens)}</span>
           </div>
           <div className="ctx-rows">
-            {sessionRows.map((c) => {
-              const active = !selected || selected === c.id;
-              return (
-                <button
-                  key={c.id}
-                  className={`ctx-row ${selected === c.id ? 'ctx-row-active' : ''}`}
-                  style={{ opacity: active ? 1 : 0.42 }}
-                  onClick={() => setSelected((prev) => (prev === c.id ? null : c.id))}
-                >
-                  <span className="ctx-row-icon" style={{ color: c.color }}><CategoryIcon id={c.id} /></span>
-                  <span className="ctx-row-name">{c.label}</span>
-                  <span className="ctx-row-detail">{c.detail}</span>
-                  <span className="ctx-row-track">
-                    <span className="ctx-row-fill" style={{ width: `${Math.max(2, Math.min(100, c.pct))}%`, background: c.color }} />
-                  </span>
-                  <code className="ctx-row-tok">{formatTokens(c.tokens)}</code>
-                  <span className="ctx-row-pct">{c.pct < 1 && c.tokens > 0 ? '<1%' : `${Math.round(c.pct)}%`}</span>
-                </button>
-              );
-            })}
+            {sessionRows.map(renderLedgerRow)}
           </div>
-          {setupRow && (
-            <>
-              <div className="ctx-section-label">
-                <span>Setup &amp; rules</span>
-                <span className="ctx-dim">{formatTokens(setupRow.tokens)}</span>
-              </div>
-              <div className="ctx-rows">
-                <button
-                  className={`ctx-row ${selected === 'system' ? 'ctx-row-active' : ''}`}
-                  onClick={() => setSelected((prev) => (prev === 'system' ? null : 'system'))}
-                >
-                  <span className="ctx-row-icon" style={{ color: setupRow.color }}><Layers size={13} /></span>
-                  <span className="ctx-row-name">{setupRow.label}</span>
-                  <span className="ctx-row-detail">{setupRow.detail}</span>
-                  <span className="ctx-row-track">
-                    <span className="ctx-row-fill" style={{ width: `${Math.max(2, Math.min(100, setupRow.pct))}%`, background: setupRow.color }} />
-                  </span>
-                  <code className="ctx-row-tok">{formatTokens(setupRow.tokens)}</code>
-                  <span className="ctx-row-pct">{setupRow.pct < 1 ? '<1%' : `${Math.round(setupRow.pct)}%`}</span>
-                </button>
-              </div>
-            </>
-          )}
+
+          {/* Setup & rules Ledger */}
+          <div className="ctx-section-label">
+            <span>Setup &amp; rules</span>
+            <span className="ctx-dim">{formatTokens(stats.setupTokens)}</span>
+          </div>
+          <div className="ctx-rows">
+            {setupRows.map(renderLedgerRow)}
+          </div>
         </>
       )}
     </div>
