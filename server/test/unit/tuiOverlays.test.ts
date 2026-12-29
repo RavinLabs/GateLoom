@@ -19,12 +19,13 @@ import {
 } from '../../src/cli/tuiMenus.js';
 import { handleSettingsKey } from '../../src/cli/tuiSettingsKeys.js';
 
-test('sessionStore saves, lists newest-first, reloads by id, rejects traversal, and deletes', () => {
+test('sessionStore saves, lists newest-first, reloads by id, rejects traversal, and deletes', async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gateloom-sess-'));
   try {
     const s1 = newTuiSession(1000);
     s1.messages = [{ role: 'user', text: 'first session query', ts: 1000 }];
     saveTuiSession(s1, home);
+    await new Promise((r) => setTimeout(r, 10));
 
     const s2 = newTuiSession(2000);
     s2.messages = [{ role: 'user', text: 'second session query', ts: 2000 }];

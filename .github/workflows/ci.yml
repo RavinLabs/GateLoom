@@ -56,7 +56,7 @@ jobs:
         run: npm --prefix server run build
 
       - name: Run server ${{ matrix.label }}
-        run: node --test "server/${{ matrix.pattern }}"
+        run: node --test --test-concurrency=1 "server/${{ matrix.pattern }}"
 
       - name: Check desktop launcher & main process syntax
         if: matrix.check_desktop
