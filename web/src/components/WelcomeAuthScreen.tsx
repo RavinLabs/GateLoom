@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -50,6 +50,7 @@ export function WelcomeAuthScreen({
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const totpInputRef = useRef<HTMLInputElement>(null);
 
   const apiBase = isWelcome ? 'https://gateloom.averqel.com' : '';
 
@@ -345,6 +346,12 @@ export function WelcomeAuthScreen({
                         placeholder="Enter passphrase"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && totpCode.length < 6) {
+                            e.preventDefault();
+                            totpInputRef.current?.focus();
+                          }
+                        }}
                         disabled={busy}
                         autoFocus
                         required
@@ -356,6 +363,7 @@ export function WelcomeAuthScreen({
                     <span className="welcome-input-wrap">
                       <Smartphone size={14} style={{ color: '#34d399', flexShrink: 0 }} />
                       <input
+                        ref={totpInputRef}
                         type="text"
                         inputMode="numeric"
                         autoComplete="one-time-code"
