@@ -4,11 +4,11 @@ Backend source. One responsibility per file; folders group related tools.
 
 | File / folder | Responsibility |
 |---|---|
-| `index.ts` | Entry point only: loads `./env.js`, then listens on `PORT`. No logic. |
+| `index.ts` | Entry point: loads `./env.js`, listens on `PORT`, handles graceful `SIGTERM`/`SIGINT` draining (`10s` timeout) |
 | `env.ts` | Zero-dependency `.env` loader (`server/.env` + repo-root `.env`, never overwrites existing env vars) |
-| `authDb.ts` | SQLite auth tables (`users`, SHA-256 `sessions`, `audit_events`) sharing `gateloom.db` (zero raw OAuth tokens stored) |
-| `app.ts` | Express app: routes (`/api/health`, `/api/github/*`, `/api/scans`, diff/audit downloads), static web serving |
-| `middleware.ts` | Request ID (`X-Request-Id`), Grade-A security headers (`nosniff`, `DENY`, `Referrer-Policy`, HTTPS `HSTS`), structured JSON request logger, Origin CSRF guard, and per-IP rate limiter |
+| `authDb.ts` | SQLite auth tables (`users`, SHA-256 `sessions` w/ `60s` throttled `last_seen_at`, `audit_events`, `github_installations`); `WAL`, `foreign_keys = ON`, `secure_delete = ON` |
+| `app.ts` | Express app: `trust proxy`, tiered rate limits (`240/min` API, `30/min` heavy POST), routes, immutable `/assets/*` caching, static web serving |
+| `middleware.ts` | Request ID (`X-Request-Id`), Grade-A security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` on sensitive routes, HTTPS `HSTS`), structured JSON request logger, Origin CSRF guard, and tiered per-IP rate limiter |
 | `pipeline.ts` | Agent pipeline orchestration: scan → correlate → patch/verify → advise → audit |
 | `types.ts` | Shared domain types (files, findings, chains, graph, patches, audit) |
 | `scanner/` | Deterministic rule scanners per file kind (see its README) |
@@ -16,8 +16,8 @@ Backend source. One responsibility per file; folders group related tools.
 | `graph/` | Cross-file chains + blast-radius graph builder (see its README) |
 | `github.ts` | Safe GitHub config fetching across all 8 scanner categories (strict URL validation, `MAX_FILES = 20`, size caps) |
 | `githubApp.ts` | Zero-dependency GitHub App client: RS256 JWT, cached 1-hour installation token, repo tree & binary-safe file reading, one-click Pull Request creation, HMAC-SHA256 webhook verification |
-| `payloadCrypto.ts` | Optional `AES-256-GCM` at-rest envelope encryption (`GATELOOM_DATA_KEY`) for `scans.payload` with transparent backwards-compatible decryption |
-| `quotas.ts` | Per-tenant monthly scan and LLM token quota tracker keyed by plan (`free` / `pro` / `team`), exposed via `GET /api/usage` |
+| `payloadCrypto.ts` | Optional `enc:v2:` `AES-256-GCM` at-rest envelope encryption (`GATELOOM_DATA_KEY`) with per-tenant HMAC-derived keys + `tenantId` AAD binding (backwards-compatible with `enc:v1:` and plaintext) |
+| `quotas.ts` | Restart-safe SQLite (`monthly_usage`) per-tenant monthly scan & LLM token quota tracker keyed by plan (`free` / `pro` / `team`), exposed via `GET /api/usage` |
 | `fileMime.ts` | Shared MIME type, binary detection, and preview byte caps (`500 KB` text, `8 MB` binary) |
 | `browserScanner.ts` | SSRF-safe Level 1 HTTP/TLS security header auditor + optional Level 2 Playwright Chromium runner (`pageTitle`, `consoleErrors`, `failedRequests`, PNG screenshot) |
 | `config.ts` | Explicit env resolution: `resolveServerConfig()` + `resolveProviderConfig()` (validated, typed `ConfigError`) |
@@ -34,7 +34,7 @@ Backend source. One responsibility per file; folders group related tools.
 | `routes/` | Express routers for GitHub OAuth/admin (`auth.ts`), GitHub App (`githubApp.ts`), integrations (`integrations.ts`), local workspaces (`workspace.ts`), and browser/header scanner (`browser.ts`) |
 | `ghCli.ts` | Native GitHub CLI (`gh`) detection via spawnSync without a shell (doctor/composer) |
 | `demos.ts` | Test-fixture config sets (internal, used by tests only) |
-| `store.ts` | Multi-tenant persistent scan store (`node:sqlite`, `gateloom.db`, WAL mode, `tenant_id` isolation, fast `summary_json` column, optional `AES-256-GCM` encryption) |
+| `store.ts` | Multi-tenant persistent scan store (`node:sqlite`, `gateloom.db`, WAL mode, `tenant_id` isolation, `summary_json`-only list reads, `enc:v2:` per-tenant AAD encryption) |
 | `audit.ts` | SHA-256 hash-chained audit log |
 
 Rules: ESM with `.js` import suffixes; deterministic code decides validity; LLM never suppresses findings. See `../../docs/ENGINEERING.md`.

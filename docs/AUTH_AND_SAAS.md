@@ -13,15 +13,18 @@ flowchart LR
   API --> DB["SQLite gateloom.db<br/>users · sessions · scans · audit_events"]
 ```
 
-## 1. The 5 SQLite Tables (`server/src/authDb.ts` + `server/src/store.ts`)
+## 1. SQLite Tables (`server/src/authDb.ts` + `server/src/store.ts` + `server/src/quotas.ts`)
 
 | Table | Stored Columns | Never Stored |
 | :--- | :--- | :--- |
 | **`users`** | `id` (GitHub ID, `email:*`, or `admin:*`), `login`, `avatar_url`, `role` (`user`/`super_admin`), `plan` (`free`/`pro`/`team`), `suspended`, `created_at`, `last_login_at` | Plaintext passwords |
-| **`sessions`** | `token_hash` (SHA-256), `user_id`, `client` (`web`/`electron`), `expires_at`, `last_seen_at` | Raw GitHub OAuth access tokens |
+| **`sessions`** | `token_hash` (SHA-256), `user_id`, `client` (`web`/`electron`), `expires_at`, `last_seen_at` (throttled `60s` writes) | Raw GitHub OAuth access tokens |
 | **`email_otps`** | `email`, `code_hash` (SHA-256 of `email:code`), `attempts` (max 5), `expires_at` (10 min), `created_at` | Raw 6-digit OTP codes |
-| **`scans`** | `id`, `tenant_id` (`= user_id`), `created_at`, `payload` (findings, chains, diff, SHA-256 audit receipt) | Full git repos or `.env` secrets |
+| **`scans`** | `id`, `tenant_id` (`= user_id`), `created_at`, `summary_json` (fast list reads), `payload` (optional `enc:v2:` per-tenant AAD `AES-256-GCM`) | Full git repos or `.env` secrets |
+| **`monthly_usage`** | `tenant_id`, `month`, `scans`, `tokens` (restart-safe monthly plan quotas) | Prompt text or LLM API keys |
 | **`audit_events`** | `id`, `user_id`, `action`, `request_id`, `ts` | Request bodies or LLM API keys |
+
+All SQLite connections run with `WAL` mode, `busy_timeout = 5000`, `PRAGMA foreign_keys = ON`, `PRAGMA secure_delete = ON`, and `0o600` file permissions.
 
 ## 2. Retention Limits by Plan
 - **`free`:** `30` scans per tenant
@@ -35,7 +38,7 @@ flowchart LR
 | :--- | :--- |
 | `GET /api/auth/config` | Returns `{ oauthConfigured, authRequired, mode }` *(never exposes `ADMIN_EMAIL`)* |
 | `POST /api/auth/email/start` | Server-side admin door: if submitted nickname/code matches `ADMIN_EMAIL` (constant-time SHA-256) returns `{ step: 'admin' }`; normal users sign in exclusively with GitHub OAuth |
-| `POST /api/auth/admin/verify` | Verifies `ADMIN_EMAIL` + `crypto.scrypt` password + RFC 6238 Google Authenticator TOTP (5 fails → 15-min lockout), creates `role: 'super_admin'` session |
+| `POST /api/auth/admin/verify` | Verifies `ADMIN_EMAIL` + `scrypt2` (`N=32768`, legacy `scrypt$` supported) password + replay-safe RFC 6238 TOTP (per-IP & global 15-min lockout), creates `role: 'super_admin'` session |
 | `GET /api/auth/me` | Verifies cookie or `Authorization: Bearer <token>` and returns `{ authenticated, user }` |
 | `GET /api/auth/github/start?client=web\|electron` | Starts GitHub OAuth with CSRF `state` nonce (`503` if env vars unset) |
 | `GET /api/auth/github/callback` | Exchanges code, discards raw GitHub token, creates hashed session, sets cookie or redirects to `gateloom://auth?code=...` |
@@ -58,12 +61,14 @@ GATELOOM_ALLOWED_ORIGINS=https://gateloom.averqel.com
 # Independent Super Admin (decoupled from GitHub OAuth)
 # Generate locally with: node scripts/setup-admin.mjs you@domain.com "YourStrongPassphrase"
 ADMIN_EMAIL=you@domain.com
-ADMIN_PASSWORD_HASH=scrypt$<salt>$<hash>
+ADMIN_PASSWORD_HASH=scrypt2$32768$8$1$<salt>$<hash>
 ADMIN_TOTP_SECRET=<BASE32_SECRET>
+GATELOOM_DATA_KEY=<random-32-byte-secret-for-enc-v2-at-rest-encryption>
+GATELOOM_TRUST_PROXY=1
 ```
 On the landing page (`site/`), set `VITE_APP_URL=https://gateloom.averqel.com`.
 
-> **Security note:** GitHub OAuth accounts are always assigned `role: 'user'`. Nobody can gain `super_admin` access through GitHub — only via your server-side `ADMIN_EMAIL` + `scrypt` passphrase + Google Authenticator TOTP code.
+> **Security note:** GitHub OAuth accounts are always assigned `role: 'user'`. Nobody can gain `super_admin` access through GitHub — only via your server-side `ADMIN_EMAIL` + `scrypt2` passphrase + replay-safe Google Authenticator TOTP code. In SaaS mode (`GATELOOM_REQUIRE_AUTH=1`), private/loopback SSRF URLs are blocked on LLM discovery and browser scanning, `POST /api/github-app/webhook` requires `GITHUB_APP_WEBHOOK_SECRET`, sensitive routes emit `Cache-Control: no-store, private`, and `Secure` cookies respect `x-forwarded-proto: https`.
 
 ## 5. Offline Isolation & UI Details
 - **Zero-dependency `.env` loader (`server/src/env.ts`):** Loaded first by `server/src/index.ts`; reads `server/.env` then repo-root `.env` without overwriting explicit env vars.
