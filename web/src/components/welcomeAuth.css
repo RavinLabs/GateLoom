@@ -144,9 +144,17 @@
   }
 }
 
-.welcome-split-left > *:not(.welcome-fantasy-bg) {
+.welcome-split-left > *:not(.welcome-fantasy-bg):not(.welcome-scrim):not(canvas) {
   position: relative;
   z-index: 2;
+}
+
+.welcome-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(90deg, rgba(4, 9, 18, 0.56) 0%, rgba(4, 9, 18, 0.28) 58%, rgba(4, 9, 18, 0.14) 100%);
 }
 
 .welcome-split-hero {
