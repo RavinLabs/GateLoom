@@ -26,6 +26,8 @@ import {
   saveRemoteSession,
 } from '../composerSessionsApi.ts';
 import { ComposerSessionHistory } from './ComposerSessionHistory.tsx';
+import { SessionStatusGrid, type SessionRunStatus } from './SessionStatusGrid.tsx';
+import './sessionStatusGrid.css';
 import './composer.css';
 interface ComposerPanelProps {
   initialWorkspace?: 'github' | 'mine' | 'local' | 'paste';
@@ -58,6 +60,7 @@ export function ComposerPanel({ initialWorkspace,
   const [currentSessionId, setCurrentSessionId] = useState<string>(() => sessions[0]?.id ?? newSessionId());
   const [openTabIds, setOpenTabIds] = useState<string[]>(() => [sessions[0]?.id ?? currentSessionId]);
   const [busyMap, setBusyMap] = useState<Record<string, boolean>>({});
+  const [statusMap, setStatusMap] = useState<Record<string, SessionRunStatus>>({});
   const busy = Boolean(busyMap[currentSessionId]);
   const messages = useMemo(
     () => sessions.find((s) => s.id === currentSessionId)?.messages ?? [],
@@ -72,6 +75,9 @@ export function ComposerPanel({ initialWorkspace,
       delete next[sid];
       return next;
     });
+    if (val) {
+      setStatusMap((prev) => ({ ...prev, [sid]: 'running' }));
+    }
   };
   const updateSessionMessages = (sid: string, updater: (prev: ComposerMsg[]) => ComposerMsg[]) => {
     setSessions((prev) => {
@@ -530,12 +536,21 @@ export function ComposerPanel({ initialWorkspace,
         )
       );
       appendLog(`intent=${finalIntent} [${sid.slice(0, 8)}]${sawScan ? ' (scan loaded)' : ''}`, 'ok');
+      setStatusMap((prev) => ({
+        ...prev,
+        [sid]: controller.signal.aborted
+          ? 'stopped'
+          : finalReply.startsWith('Error:')
+            ? 'error'
+            : 'done',
+      }));
     } catch (e) {
       const aborted = controller.signal.aborted;
       const msg = aborted ? 'Stopped by user.' : e instanceof Error ? e.message : 'Composer request failed';
       setTargetMessages((prev) =>
         prev.map((m) => (m.id === streamId ? { ...m, text: m.text || msg, streaming: false } : m))
       );
+      setStatusMap((prev) => ({ ...prev, [sid]: aborted ? 'stopped' : 'error' }));
       if (!aborted) appendLog(`error [${sid.slice(0, 8)}]: ${msg}`, 'err');
     } finally {
       abortMapRef.current.delete(sid);
@@ -593,6 +608,19 @@ export function ComposerPanel({ initialWorkspace,
             const tabSession = sessions.find((s) => s.id === tabId);
             const isActive = tabId === currentSessionId;
             const label = tabSession?.title || (isActive ? sessionTitle : 'New session');
+            const tabStatus = busyMap[tabId] ? 'running' : (statusMap[tabId] ?? 'idle');
+            const tabBorder =
+              tabStatus === 'running'
+                ? 'rgba(56,189,248,0.65)'
+                : tabStatus === 'error'
+                  ? 'rgba(248,113,113,0.55)'
+                  : tabStatus === 'stopped'
+                    ? 'rgba(251,191,36,0.5)'
+                    : tabStatus === 'done'
+                      ? 'rgba(74,222,128,0.5)'
+                      : isActive
+                        ? 'rgba(56,189,248,0.45)'
+                        : undefined;
             return (
               <div
                 key={tabId}
@@ -603,23 +631,17 @@ export function ComposerPanel({ initialWorkspace,
                   gap: 6,
                   cursor: 'pointer',
                   flexShrink: 0,
-                  opacity: isActive ? 1 : 0.65,
-                  borderColor: isActive ? 'rgba(56,189,248,0.45)' : undefined,
+                  opacity: isActive || tabStatus === 'running' ? 1 : 0.72,
+                  borderColor: tabBorder,
                   background: isActive ? undefined : 'transparent',
                 }}
                 onClick={() => {
                   if (tabId !== currentSessionId) void selectSession(tabId);
                 }}
-                title={`${label} (${tabId})`}
+                title={`${label} (${tabId}) · ${tabStatus}`}
               >
                 <img src="/logo.svg" alt="" width={14} height={14} className="composer-tab-logo" />
-                {busyMap[tabId] && (
-                  <span
-                    aria-label="Running"
-                    title="Agents running in this tab"
-                    style={{ width: 6, height: 6, borderRadius: 999, background: '#38bdf8', flexShrink: 0 }}
-                  />
-                )}
+                <SessionStatusGrid status={tabStatus} size={10} />
                 <span style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
                 {openTabIds.length > 1 && (
                   <button
@@ -722,6 +744,7 @@ export function ComposerPanel({ initialWorkspace,
               messageCount: s.messages.length,
             }))}
             currentSessionId={currentSessionId}
+            statusMap={statusMap}
             history={history}
             onSelect={(id) => void selectSession(id)}
             onNew={startNewSession}

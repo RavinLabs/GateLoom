@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Check, MessageSquare, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import type { ScanListItem } from '../api.ts';
+import { SessionStatusGrid, type SessionRunStatus } from './SessionStatusGrid.tsx';
 
 export interface SessionHistoryItem {
   id: string;
@@ -29,6 +30,7 @@ const GROUP_ORDER: GroupKey[] = ['Current', 'Today', 'Yesterday', 'Last 7 days',
 export function ComposerSessionHistory({
   sessions,
   currentSessionId,
+  statusMap,
   history,
   onSelect,
   onNew,
@@ -38,6 +40,7 @@ export function ComposerSessionHistory({
 }: {
   sessions: SessionHistoryItem[];
   currentSessionId: string;
+  statusMap?: Record<string, SessionRunStatus>;
   history: ScanListItem[];
   onSelect: (id: string) => void;
   onNew?: () => void;
@@ -177,6 +180,19 @@ export function ComposerSessionHistory({
                 const active = s.id === currentSessionId;
                 const scans = scanCounts.get(s.id) ?? 0;
                 const isEditing = editingId === s.id;
+                const rowStatus = statusMap?.[s.id] ?? 'idle';
+                const borderColor =
+                  rowStatus === 'running'
+                    ? 'rgba(56,189,248,0.55)'
+                    : rowStatus === 'error'
+                      ? 'rgba(248,113,113,0.45)'
+                      : rowStatus === 'stopped'
+                        ? 'rgba(251,191,36,0.42)'
+                        : rowStatus === 'done'
+                          ? 'rgba(74,222,128,0.42)'
+                          : active
+                            ? 'rgba(56,189,248,0.45)'
+                            : 'transparent';
                 return (
                   <div
                     key={s.id}
@@ -187,7 +203,7 @@ export function ComposerSessionHistory({
                       gap: 6,
                       padding: '6px 8px',
                       borderRadius: 7,
-                      border: `1px solid ${active ? 'rgba(56,189,248,0.45)' : 'transparent'}`,
+                      border: `1px solid ${borderColor}`,
                       background: active ? 'rgba(56,189,248,0.09)' : 'rgba(255,255,255,0.02)',
                     }}
                   >
@@ -239,8 +255,9 @@ export function ComposerSessionHistory({
                           color: 'inherit',
                         }}
                       >
-                        <span style={{ fontSize: 12, fontWeight: 500, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {s.title}
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, maxWidth: '100%' }}>
+                          <SessionStatusGrid status={rowStatus} size={10} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.title}</span>
                         </span>
                         <span style={{ fontSize: 10, color: 'var(--faint)', fontFamily: 'var(--font-mono)', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {s.messageCount}m{scans > 0 ? ` · ${scans}s` : ''} · {s.id.slice(0, 10)}

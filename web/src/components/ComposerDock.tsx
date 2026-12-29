@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, ChevronDown, FileText, Info, Paperclip, Plus, Search, Square, Wrench, X, Zap } from 'lucide-react';
+import { ArrowUp, ChevronDown, FileText, Info, Paperclip, Plus, Search, Wrench, X, Zap } from 'lucide-react';
 import { ModelPicker } from './ModelPicker.tsx';
+import { SessionStatusGrid } from './SessionStatusGrid.tsx';
+import './sessionStatusGrid.css';
 import './composerDock.css';
 import './composerPicker.css';
 import './toolsPopover.css';
@@ -400,12 +402,12 @@ export function ComposerDock(props: ComposerDockProps) {
           </div>
           {props.busy && props.onStop ? (
             <button
-              className="dock-send-btn"
+              className="dock-send-btn dock-send-running"
               onClick={props.onStop}
               aria-label="Stop"
               title="Stop agent run"
             >
-              <Square size={14} fill="currentColor" />
+              <SessionStatusGrid status="running" size={14} title="Stop agent run" />
             </button>
           ) : (
             <button

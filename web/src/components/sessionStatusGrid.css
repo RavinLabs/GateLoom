@@ -1,0 +1,46 @@
+.ssg-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-items: center;
+}
+
+.ssg-cell {
+  display: block;
+  border-radius: 1px;
+  background: #38bdf8;
+  opacity: 0.22;
+  animation: ssgPulse 1.05s ease-in-out infinite;
+}
+
+.ssg-dot {
+  display: inline-block;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+@keyframes ssgPulse {
+  0%, 100% {
+    opacity: 0.2;
+    transform: scale(0.86);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 5px rgba(56, 189, 248, 0.75);
+  }
+}
+
+.dock-send-running .ssg-cell {
+  background: #0f172a;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ssg-cell {
+    animation: none;
+    opacity: 0.9;
+  }
+}
