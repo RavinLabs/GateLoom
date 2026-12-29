@@ -1,10 +1,10 @@
 /* Right sidebar: docked rounded-square resizable pane + edge icon rail */
 .layout {
-  grid-template-columns: 248px minmax(0, 1fr) 48px;
+  grid-template-columns: 248px minmax(0, 1fr) 54px;
   transition: grid-template-columns 0.22s ease;
 }
 .layout-right-open {
-  grid-template-columns: 248px minmax(0, 1fr) var(--rs-width, 360px) 48px;
+  grid-template-columns: 248px minmax(0, 1fr) var(--rs-width, 360px) 54px;
 }
 .layout-resizing {
   transition: none !important;
@@ -139,14 +139,16 @@
 /* Edge icon rail (matching rounded-square floating dock) */
 .rs-rail {
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--panel);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  margin: 10px 10px 10px 6px;
+  gap: 4px;
+  margin: 10px 8px 10px 6px;
   padding: 6px 0;
+  width: 40px;
+  box-sizing: border-box;
   position: sticky;
   top: calc(var(--titlebar-h, 0px) + 10px);
   height: calc(100vh - var(--titlebar-h, 0px) - 20px);
@@ -156,17 +158,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
   cursor: pointer;
   background: transparent;
   border: 1px solid transparent;
   color: var(--muted);
-  transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
-.rs-rail-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); transform: translateX(-1px); }
-.rs-rail-btn-active { color: var(--text); background: rgba(255, 255, 255, 0.08); border-color: var(--border); }
+.rs-rail-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+.rs-rail-btn-active { color: var(--text); background: rgba(255, 255, 255, 0.1); border-color: var(--border-strong); }
 /* Body */
 .rs-body {
   flex: 1;
