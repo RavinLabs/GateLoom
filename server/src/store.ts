@@ -138,13 +138,17 @@ export class RunStore {
     const tenant = resolveTenantId(tenantId);
     if (this.db) {
       const rows = this.db
-        .prepare('SELECT summary_json, payload FROM scans WHERE tenant_id = ? ORDER BY created_at DESC, rowid DESC')
-        .all(tenant) as Array<{ summary_json: string | null; payload: string }>;
+        .prepare('SELECT id, summary_json FROM scans WHERE tenant_id = ? ORDER BY created_at DESC, rowid DESC')
+        .all(tenant) as Array<{ id: string; summary_json: string | null }>;
       return rows
         .map((row) => {
           try {
             if (row.summary_json) return JSON.parse(decryptPayload(row.summary_json, tenant)) as ReturnType<typeof toSummary>;
-            return toSummary(JSON.parse(decryptPayload(row.payload, tenant)) as ScanRun);
+            const fallback = this.db
+              ?.prepare('SELECT payload FROM scans WHERE id = ? AND tenant_id = ?')
+              .get(row.id, tenant) as { payload: string } | undefined;
+            if (!fallback) return null;
+            return toSummary(JSON.parse(decryptPayload(fallback.payload, tenant)) as ScanRun);
           } catch {
             return null;
           }

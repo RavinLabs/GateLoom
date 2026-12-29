@@ -274,7 +274,7 @@ export class AuthDb {
     const tokenHash = hashToken(rawToken);
     const row = this.db
       .prepare(
-        `SELECT u.id, u.login, u.display_name, u.email, u.avatar_url, u.role, u.plan, u.suspended, u.created_at, u.last_login_at, s.expires_at
+        `SELECT u.id, u.login, u.display_name, u.email, u.avatar_url, u.role, u.plan, u.suspended, u.created_at, u.last_login_at, s.expires_at, s.last_seen_at
          FROM sessions s JOIN users u ON u.id = s.user_id
          WHERE s.token_hash = ?`,
       )
@@ -291,6 +291,7 @@ export class AuthDb {
           created_at: string;
           last_login_at: string;
           expires_at: string;
+          last_seen_at: string;
         }
       | undefined;
     if (!row || row.suspended) return null;
@@ -298,7 +299,12 @@ export class AuthDb {
       this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
       return null;
     }
-    this.db.prepare('UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?').run(new Date().toISOString(), tokenHash);
+    // Throttle session last_seen_at writes to once per 60s so read endpoints avoid a SQLite write lock.
+    const nowMs = Date.now();
+    const lastSeenMs = Date.parse(row.last_seen_at || '');
+    if (!Number.isFinite(lastSeenMs) || nowMs - lastSeenMs >= 60_000) {
+      this.db.prepare('UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?').run(new Date(nowMs).toISOString(), tokenHash);
+    }
     return {
       id: row.id,
       login: row.login,
