@@ -26,7 +26,7 @@ import {
 } from './middleware.js';
 import type { ProviderConfig } from './config.js';
 import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
-import { resolveTenantId, RunStore } from './store.js';
+import { planScanLimit, resolveTenantId, RunStore } from './store.js';
 import type { ScannedFileInput } from './types.js';
 export const app = express();
 const store = new RunStore();
@@ -356,10 +356,11 @@ app.post('/api/scans', async (req, res) => {
       res.status(400).json({ error: 'Provide repoUrl, localPath, or files[].' });
       return;
     }
-    const tenantId = requestTenantId(req, res);
+    const verifiedUser = authDb.verifySession(extractSessionToken(req));
+    const tenantId = verifiedUser ? verifiedUser.id : requestTenantId(req, res);
     if (!tenantId) return;
     const run = await executeScanPipeline(sourceType, sourceRef, inputs, buildProviderConfigOverride(providerConfig, body.llm), { sessionId: body.sessionId });
-    store.save(run, tenantId);
+    store.save(run, tenantId, planScanLimit(verifiedUser?.plan));
     authDb.logEvent('scan', tenantId === 'default' ? null : tenantId, String(res.locals.requestId ?? ''));
     res.status(201).json(run);
   } catch (err) {

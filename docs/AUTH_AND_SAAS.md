@@ -1,0 +1,53 @@
+# Dual-Mode Auth & SaaS Data Architecture
+
+One single backend (`server/`) and one single SQLite schema (`gateloom.db`, built-in `node:sqlite`, WAL mode) power **Offline Electron**, **Logged-in Electron**, and the **Hosted Web SaaS**.
+
+```mermaid
+flowchart LR
+  SITE["Landing Page (site/)<br/>Sign in button"] -->|"?auth=login"| WEB["Web App (web/)<br/>WelcomeAuthScreen"]
+  EL["Electron Desktop<br/>First-launch Welcome"] -->|"Continue Offline"| LOCAL["Local Embedded Server<br/>(no login, no VPS)"]
+  EL -->|"Sign in with GitHub"| OAUTH["VPS /api/auth/github/start"]
+  WEB --> OAUTH
+  OAUTH -->|"Web: HttpOnly cookie"| API["Express API<br/>server-derived tenant_id"]
+  OAUTH -->|"Electron: gateloom://auth?code="| API
+  API --> DB["SQLite gateloom.db<br/>users · sessions · scans · audit_events"]
+```
+
+## 1. The 4 SQLite Tables (`server/src/authDb.ts` + `server/src/store.ts`)
+
+| Table | Stored Columns | Never Stored |
+| :--- | :--- | :--- |
+| **`users`** | `id` (GitHub ID), `login`, `avatar_url`, `role` (`user`/`super_admin`), `plan` (`free`/`pro`/`team`), `created_at`, `last_login_at` | Passwords (GitHub OAuth only) |
+| **`sessions`** | `token_hash` (SHA-256), `user_id`, `client` (`web`/`electron`), `expires_at`, `last_seen_at` | Raw GitHub OAuth access tokens |
+| **`scans`** | `id`, `tenant_id` (`= user_id`), `created_at`, `payload` (findings, chains, diff, SHA-256 audit receipt) | Full git repos or `.env` secrets |
+| **`audit_events`** | `id`, `user_id`, `action`, `request_id`, `ts` | Request bodies or LLM API keys |
+
+## 2. Retention Limits by Plan
+- **`free`:** `30` scans per tenant
+- **`pro`:** `500` scans per tenant
+- **`team`:** `1,000` scans per tenant
+- Users can delete any individual scan (`DELETE /api/scans/:id`), clear their history (`DELETE /api/scans`), or delete their entire account (`DELETE /api/account`).
+
+## 3. Auth & Admin API (`server/src/routes/auth.ts`)
+
+| Method & Endpoint | Purpose |
+| :--- | :--- |
+| `GET /api/auth/config` | Returns `{ oauthConfigured, authRequired, mode }` |
+| `GET /api/auth/me` | Verifies cookie or `Authorization: Bearer <token>` and returns `{ authenticated, user }` |
+| `GET /api/auth/github/start?client=web\|electron` | Starts GitHub OAuth with CSRF `state` nonce (`503` if env vars unset) |
+| `GET /api/auth/github/callback` | Exchanges code, discards raw GitHub token, creates hashed session, sets cookie or redirects to `gateloom://auth?code=...` |
+| `POST /api/auth/exchange` | Exchanges Electron one-time handoff code for `{ token, user }` |
+| `POST /api/auth/logout` | Revokes hashed session row & clears cookie |
+| `DELETE /api/account` | Removes user's scans, sessions, and account row |
+| `GET /api/admin/overview` | **`super_admin` only (`403` otherwise)** — users, active sessions, recent `audit_events` |
+
+## 4. Environment Variables (VPS Hosting)
+```bash
+GATELOOM_REQUIRE_AUTH=1
+GATELOOM_ADMIN_GITHUB_LOGINS=your-github-username
+GITHUB_OAUTH_CLIENT_ID=...
+GITHUB_OAUTH_CLIENT_SECRET=...
+GITHUB_OAUTH_CALLBACK_URL=https://app.yourdomain.com/api/auth/github/callback
+GATELOOM_ALLOWED_ORIGINS=https://app.yourdomain.com,https://yourdomain.com
+```
+On the landing page (`site/`), set `VITE_APP_URL=https://app.yourdomain.com`.

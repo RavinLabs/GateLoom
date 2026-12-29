@@ -11,6 +11,12 @@ const MAX_STORED_RUNS = 30;
 const TENANT_ID_RE = /^[\w.-]{1,64}$/;
 export const DEFAULT_TENANT_ID = 'default';
 
+export function planScanLimit(plan?: string): number {
+  if (plan === 'team') return 1000;
+  if (plan === 'pro') return 500;
+  return MAX_STORED_RUNS;
+}
+
 /** Validates and normalizes an inbound tenant identifier (defaults to "default"). */
 export function resolveTenantId(raw: unknown): string {
   if (typeof raw !== 'string') return DEFAULT_TENANT_ID;
@@ -120,8 +126,9 @@ export class RunStore {
     }
   }
 
-  save(run: ScanRun, tenantId = DEFAULT_TENANT_ID) {
+  save(run: ScanRun, tenantId = DEFAULT_TENANT_ID, maxRuns = MAX_STORED_RUNS) {
     const tenant = resolveTenantId(tenantId);
+    const cap = Number.isFinite(maxRuns) && maxRuns > 0 ? Math.floor(maxRuns) : MAX_STORED_RUNS;
     const createdAt = run.createdAt ?? new Date().toISOString();
     if (this.db) {
       this.db
@@ -135,14 +142,14 @@ export class RunStore {
             SELECT id FROM scans WHERE tenant_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?
           )`,
         )
-        .run(tenant, tenant, MAX_STORED_RUNS);
+        .run(tenant, tenant, cap);
     } else {
       this.memory = [{ tenantId: tenant, run }, ...this.memory.filter((x) => !(x.tenantId === tenant && x.run.id === run.id))];
       let count = 0;
       this.memory = this.memory.filter((x) => {
         if (x.tenantId !== tenant) return true;
         count += 1;
-        return count <= MAX_STORED_RUNS;
+        return count <= cap;
       });
     }
     broadcastEvent('scan:saved', { ...toSummary(run), tenantId: tenant });

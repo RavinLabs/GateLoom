@@ -1,15 +1,25 @@
 import type { Finding, CrossFileChain, GraphNodeData, GraphEdgeData, PatchAttempt, AuditEvent, AgentRecord, ScanRun, ScanListItem, GitHubUser, GitHubRepoSummary, ComposerResponse, WorkspaceTreeNode, SavedWorkspace, GhRepoSummary, GitHubPullRequest, GitHubWorkflow, GitHubWorkflowRun, GitHubContributionDay, GitHubActivity, OverviewTrendPoint, OverviewStats } from './apiTypes.ts';
 export type { Finding, CrossFileChain, GraphNodeData, GraphEdgeData, PatchAttempt, AuditEvent, AgentRecord, ScanRun, ScanListItem, GitHubUser, GitHubRepoSummary, ComposerResponse, WorkspaceTreeNode, SavedWorkspace, GhRepoSummary, GitHubPullRequest, GitHubWorkflow, GitHubWorkflowRun, GitHubContributionDay, GitHubActivity, OverviewTrendPoint, OverviewStats } from './apiTypes.ts';
+function authHeaders(): Record<string, string> {
+  try {
+    const token = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('gateloom-session-token') : null;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
 export async function fetchHealth(): Promise<{ ok: boolean; llmMode: string }> {
   const res = await fetch('/api/health');
   return res.json();
 }
 export async function fetchScans(): Promise<ScanListItem[]> {
-  const res = await fetch('/api/scans');
+  const headers = authHeaders();
+  const res = await fetch('/api/scans', Object.keys(headers).length ? { headers } : undefined);
   return res.json();
 }
 export async function fetchScan(id: string): Promise<ScanRun> {
-  const res = await fetch(`/api/scans/${id}`);
+  const headers = authHeaders();
+  const res = await fetch(`/api/scans/${id}`, Object.keys(headers).length ? { headers } : undefined);
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
   return data;
@@ -51,13 +61,15 @@ export async function testLlmConnection(baseUrl: string, apiKey: string): Promis
   return data as { modelCount: number };
 }
 export async function clearScans(): Promise<number> {
-  const res = await fetch('/api/scans', { method: 'DELETE' });
+  const headers = authHeaders();
+  const res = await fetch('/api/scans', { method: 'DELETE', ...(Object.keys(headers).length ? { headers } : {}) });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
   return data.removed as number;
 }
 export async function deleteScan(id: string): Promise<void> {
-  const res = await fetch(`/api/scans/${id}`, { method: 'DELETE' });
+  const headers = authHeaders();
+  const res = await fetch(`/api/scans/${id}`, { method: 'DELETE', ...(Object.keys(headers).length ? { headers } : {}) });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new Error(data.error ?? `HTTP ${res.status}`);

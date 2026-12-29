@@ -300,6 +300,7 @@ file/folder, build+test gate before commit): [docs/ENGINEERING.md](./docs/ENGINE
 | [docs/IDEA_AND_VISION.md](./docs/IDEA_AND_VISION.md) | Problem framing, prior-art positioning & v0.1 honest limits |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | System architecture, Mermaid diagram, rules, schema & API |
 | [docs/COMPOSER_AND_WORKSPACE.md](./docs/COMPOSER_AND_WORKSPACE.md) | `GitHub ↔ Local` toggle, structured `workspaceContext`, `linkedRepo` guardrail, streaming agent loop & TUI parity |
+| [docs/AUTH_AND_SAAS.md](./docs/AUTH_AND_SAAS.md) | Dual-mode Offline vs. Cloud GitHub OAuth, 4-table SQLite schema, `gateloom://` deep link & Super Admin API |
 | [docs/COMPARISON.md](./docs/COMPARISON.md) | Honest comparison vs. `gh`, Zizmor, actionlint, Hadolint, Trivy, StepSecurity & GitHub Autofix |
 | [docs/DESKTOP_AND_INSTALLERS.md](./docs/DESKTOP_AND_INSTALLERS.md) | Custom frameless title bar, OS data/cache/keychain storage, Windows NSIS `PATH` installer & unsigned cross-OS matrix |
 | [docs/REQUIREMENTS.md](./docs/REQUIREMENTS.md) | Deliverables, rubric alignment (`35/25/25/15`) & security constraints |
