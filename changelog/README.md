@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.39.0`** | 2026-12-29 | feat: upgrade Super Admin console, universal scanner tests, and site copy | [v0.39.0.md](./v0.39.0.md) |
 | **`v0.38.1`** | 2026-12-29 | docs: update root README with 8-category scanner, GitHub App, Secure Browser, and Univer | [v0.38.1.md](./v0.38.1.md) |
 | **`v0.38.0`** | 2026-12-29 | feat(web): upgrade Right Sidebar Browser with full toolbar, zoom, history, Home, and ove | [v0.38.0.md](./v0.38.0.md) |
 | **`v0.37.0`** | 2026-12-29 | feat: add Admin Level 2 browser toggle, 8-category local collector, and live view reload | [v0.37.0.md](./v0.37.0.md) |
