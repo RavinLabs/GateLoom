@@ -1,4 +1,5 @@
-import { ArrowRight, Download, Eye, FileCode2, GitBranch, Map as MapIcon, Maximize2, Search, Tag, X } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, Check, Copy, Download, Eye, FileCode2, GitBranch, Map as MapIcon, Maximize2, RotateCcw, Search, Tag, X } from 'lucide-react';
 import type { CrossFileChain, Finding, GraphNodeData } from '../api.ts';
 import { statusColor, statusShort, type StatusFilter } from './BlastGraphNodes.tsx';
 export interface BlastGraphToolbarProps {
@@ -11,6 +12,8 @@ export interface BlastGraphToolbarProps {
   onToggleLabels: () => void;
   showMiniMap: boolean;
   onToggleMiniMap: () => void;
+  hasFilters?: boolean;
+  onClearFilters?: () => void;
   onFit: () => void;
   onExport: () => void;
 }
@@ -22,7 +25,8 @@ const FILTER_OPTIONS: Array<{ id: StatusFilter; label: string; dot?: string }> =
   { id: 'suppressed_context', label: 'Context', dot: '#64748b' },
 ];
 export function BlastGraphToolbar(props: BlastGraphToolbarProps) {
-  const { statusFilter, onStatusFilter, search, onSearch, counts, showLabels, onToggleLabels, showMiniMap, onToggleMiniMap, onFit, onExport } = props;
+  const { statusFilter, onStatusFilter, search, onSearch, counts, showLabels, onToggleLabels, showMiniMap, onToggleMiniMap, hasFilters, onClearFilters, onFit, onExport } = props;
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
   return (
       <div className="gg-toolbar">
         <div className="gg-filters" role="tablist" aria-label="Filter findings by status">
@@ -54,8 +58,19 @@ export function BlastGraphToolbar(props: BlastGraphToolbarProps) {
         </label>
         <div className="gg-tools">
           <span className="gg-counts">
-            {counts.files} files · {counts.findings} findings · {counts.chains} chains · {counts.edges} edges
+            {plural(counts.files, 'file')} · {plural(counts.findings, 'finding')} · {plural(counts.chains, 'chain')} · {plural(counts.edges, 'edge')}
           </span>
+          {hasFilters && onClearFilters && (
+            <button
+              type="button"
+              className="gg-tool-btn"
+              onClick={onClearFilters}
+              title="Clear filters"
+              aria-label="Clear filters"
+            >
+              <RotateCcw size={13} />
+            </button>
+          )}
           <button
             type="button"
             className={`gg-tool-btn ${showLabels ? 'active' : ''}`}
@@ -103,8 +118,13 @@ export interface BlastGraphInspectorProps {
   onSelectNode: (id: string) => void;
 }
 export function BlastGraphInspector({ selectedFinding, selectedChain, selectedFile, selectedFileFindings, onClose, onOpenFinding, onPreviewFile, onSelectNode }: BlastGraphInspectorProps) {
-  // onOpenFinding is used via the finding action button below (aliased for JSX clarity)
   const onFindingClick = onOpenFinding;
+  const [copiedLoc, setCopiedLoc] = useState(false);
+  const copyLocation = (text: string) => {
+    navigator.clipboard?.writeText(text).catch(() => undefined);
+    setCopiedLoc(true);
+    window.setTimeout(() => setCopiedLoc(false), 1500);
+  };
   return (
           <aside className="gg-inspector" aria-label="Node details">
             <div className="gg-ins-head">
@@ -147,6 +167,14 @@ export function BlastGraphInspector({ selectedFinding, selectedChain, selectedFi
                       Open in Findings <ArrowRight size={12} />
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => copyLocation(`${selectedFinding.filePath}:${selectedFinding.line}`)}
+                  >
+                    {copiedLoc ? <Check size={12} /> : <Copy size={12} />}
+                    {copiedLoc ? 'Copied' : 'Copy'}
+                  </button>
                   {onPreviewFile && (
                     <button type="button" className="btn" onClick={() => onPreviewFile(selectedFinding.filePath)}>
                       <Eye size={12} /> Preview file
@@ -191,11 +219,23 @@ export function BlastGraphInspector({ selectedFinding, selectedChain, selectedFi
                   </span>
                 </div>
                 <div className="gg-ins-loc">{selectedFile.filePath}</div>
-                {onPreviewFile && selectedFile.filePath && (
-                  <button type="button" className="btn" onClick={() => onPreviewFile(selectedFile.filePath!)}>
-                    <Eye size={12} /> Preview file
-                  </button>
-                )}
+                <div className="gg-ins-actions">
+                  {selectedFile.filePath && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => copyLocation(selectedFile.filePath!)}
+                    >
+                      {copiedLoc ? <Check size={12} /> : <Copy size={12} />}
+                      {copiedLoc ? 'Copied' : 'Copy path'}
+                    </button>
+                  )}
+                  {onPreviewFile && selectedFile.filePath && (
+                    <button type="button" className="btn" onClick={() => onPreviewFile(selectedFile.filePath!)}>
+                      <Eye size={12} /> Preview file
+                    </button>
+                  )}
+                </div>
                 <div className="gg-ins-section-lbl">Findings in file ({selectedFileFindings.length})</div>
                 {selectedFileFindings.length === 0 ? (
                   <p className="muted" style={{ margin: 0, fontSize: 12 }}>No findings recorded for this file.</p>

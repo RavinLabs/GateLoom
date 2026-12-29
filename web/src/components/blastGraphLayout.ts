@@ -110,12 +110,16 @@ export function buildLayout(
     });
     y += bandH + FILE_GAP;
   }
+  const totalBandH = Math.max(96, y - 32 - FILE_GAP);
+  const chainSpacing = 140;
+  const totalChainH = visibleChainNodes.length > 0 ? (visibleChainNodes.length - 1) * chainSpacing + 104 : 0;
+  const chainStartY = Math.max(32, 32 + (totalBandH - totalChainH) / 2);
   visibleChainNodes.forEach((c, idx) => {
     const real = chainById.get(c.id.slice('chain:'.length));
     nodes.push({
       id: c.id,
       type: 'ggChain',
-      position: { x: 720, y: 40 + idx * 140 },
+      position: { x: 720, y: chainStartY + idx * chainSpacing },
       draggable: false,
       data: {
         label: real?.chainId ?? c.label,

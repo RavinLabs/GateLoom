@@ -8,6 +8,11 @@
   border: 1px solid var(--border);
   overflow: hidden;
   min-height: 0;
+  animation: ggSlideIn 0.16s ease both;
+}
+@keyframes ggSlideIn {
+  from { opacity: 0; transform: translateX(8px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 .gg-ins-head {
   display: flex;

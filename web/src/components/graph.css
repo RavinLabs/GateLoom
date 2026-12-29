@@ -106,11 +106,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  min-height: 520px;
-  height: clamp(500px, calc(100vh - 260px), 740px);
+  min-height: 460px;
+  height: calc(100vh - 208px);
 }
 .gg-body-split {
-  grid-template-columns: minmax(0, 1fr) 310px;
+  grid-template-columns: minmax(0, 1fr) 316px;
 }
 @media (max-width: 980px) {
   .gg-body-split {
@@ -125,8 +125,49 @@
   height: 100%;
   border-radius: 11px;
   border: 1px solid var(--border);
-  background: #0b0d12;
+  background: radial-gradient(circle at 50% 42%, #11151e 0%, #0b0d12 72%);
   overflow: hidden;
+}
+.gg-canvas-badge {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(14, 17, 22, 0.9);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  color: #86efac;
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}
+.gg-canvas-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  border-radius: 11px;
+  background: rgba(14, 17, 22, 0.94);
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: center;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+}
+.react-flow__edge path {
+  transition: stroke-opacity 0.16s ease, opacity 0.16s ease, stroke-width 0.16s ease;
 }
 /* React Flow dark chrome overrides */
 .react-flow__controls {

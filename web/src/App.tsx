@@ -358,6 +358,7 @@ export default function App() {
                     nodes={run.graph.nodes}
                     edges={run.graph.edges}
                     run={run}
+                    active={view === 'graph'}
                     onFindingClick={jumpToFinding}
                     onPreviewFile={(filePath) => {
                       setPreviewPath(filePath);
