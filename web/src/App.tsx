@@ -61,6 +61,25 @@ export default function App() {
   const isDesktop = Boolean((window as { gateloomDesktop?: { isDesktop?: boolean } }).gateloomDesktop?.isDesktop);
   const [authConfig, setAuthConfig] = useState<{ oauthConfigured: boolean; emailOtpConfigured?: boolean; authRequired: boolean } | null>(null);
   const [authUser, setAuthUser] = useState<{ id: string; login: string; role: string } | null>(null);
+  const [workMode, setWorkMode] = useState<'github' | 'local'>(() => {
+    try {
+      const saved = localStorage.getItem('gateloom-work-mode');
+      if (saved === 'github' || saved === 'local') return saved;
+    } catch {
+      // ignore
+    }
+    return isDesktop ? 'local' : 'github';
+  });
+  const canUseGitHub = Boolean(authUser);
+  const effectiveWorkMode: 'github' | 'local' = isDesktop ? (canUseGitHub ? workMode : 'local') : 'github';
+  const handleWorkModeChange = useCallback((next: 'github' | 'local') => {
+    setWorkMode(next);
+    try {
+      localStorage.setItem('gateloom-work-mode', next);
+    } catch {
+      // ignore
+    }
+  }, []);
   const [launchMode, setLaunchMode] = useState<string | null>(() => {
     try {
       return localStorage.getItem('gateloom-launch-mode');
@@ -206,7 +225,21 @@ export default function App() {
         className={`layout ${rightOpen ? 'layout-right-open' : ''} ${resizing ? 'layout-resizing' : ''}`}
         style={rightOpen ? ({ '--rs-width': `${rightWidth}px` } as React.CSSProperties) : undefined}
       >
-      <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} version={health?.version} userRole={authUser?.role} hasRun={run !== null} profileName={settings.profileName} rightOpen={rightOpen} onToggleRight={() => setRightOpen((v) => !v)} />
+      <Sidebar
+        view={view}
+        onNavigate={setView}
+        llmMode={health?.llmMode}
+        version={health?.version}
+        userRole={authUser?.role}
+        hasRun={run !== null}
+        profileName={settings.profileName}
+        rightOpen={rightOpen}
+        onToggleRight={() => setRightOpen((v) => !v)}
+        isDesktop={isDesktop}
+        canUseGitHub={canUseGitHub}
+        workMode={effectiveWorkMode}
+        onWorkModeChange={handleWorkModeChange}
+      />
       <div className={`center-col ${view === 'composer' ? 'center-col-composer' : ''}`}>
         <main className={`main ${view === 'composer' ? 'main-composer' : ''}`}>
           {/* Keep-alive views: stay mounted when switching pages so in-flight prompts,

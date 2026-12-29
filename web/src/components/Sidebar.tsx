@@ -47,8 +47,24 @@ interface SidebarProps {
   profileName?: string;
   rightOpen: boolean;
   onToggleRight: () => void;
+  isDesktop?: boolean;
+  canUseGitHub?: boolean;
+  workMode?: 'github' | 'local';
+  onWorkModeChange?: (mode: 'github' | 'local') => void;
 }
-export function Sidebar({ view, onNavigate, llmMode, version, userRole, hasRun, profileName }: SidebarProps) {
+export function Sidebar({
+  view,
+  onNavigate,
+  llmMode,
+  version,
+  userRole,
+  hasRun,
+  profileName,
+  isDesktop = false,
+  canUseGitHub = false,
+  workMode = 'github',
+  onWorkModeChange,
+}: SidebarProps) {
   const [ghUser, setGhUser] = useState<GitHubUser | null>(null);
   const [ghCliLogin, setGhCliLogin] = useState<string | null>(null);
   const [appLogin, setAppLogin] = useState<string | null>(null);
@@ -124,6 +140,79 @@ export function Sidebar({ view, onNavigate, llmMode, version, userRole, hasRun, 
         <h1>GateLoom</h1>
         <span className="pill">{version ? `v${version}` : '…'}</span>
       </div>
+      {isDesktop && onWorkModeChange && (
+        <div
+          role="group"
+          aria-label="Workspace mode"
+          style={{
+            position: 'relative',
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            alignItems: 'center',
+            height: 30,
+            padding: 2,
+            margin: '0 2px 10px',
+            borderRadius: 8,
+            background: 'rgba(255,255,255,0.04)',
+            border: '1px solid rgba(148,163,184,0.16)',
+            userSelect: 'none',
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              top: 2,
+              left: 2,
+              width: 'calc(50% - 2px)',
+              height: 'calc(100% - 4px)',
+              borderRadius: 6,
+              background: 'rgba(56,189,248,0.16)',
+              border: '1px solid rgba(56,189,248,0.42)',
+              transform: workMode === 'local' || !canUseGitHub ? 'translateX(100%)' : 'translateX(0%)',
+              transition: 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+              pointerEvents: 'none',
+            }}
+          />
+          {(['github', 'local'] as const).map((m) => {
+            const locked = m === 'github' && !canUseGitHub;
+            const active = (canUseGitHub ? workMode : 'local') === m;
+            return (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={active}
+                disabled={locked}
+                title={
+                  locked
+                    ? 'Sign in with GitHub to switch to GitHub App mode'
+                    : m === 'github'
+                      ? 'Use connected GitHub App repositories'
+                      : 'Use local folder & git/gh CLI on this computer'
+                }
+                onClick={() => {
+                  if (!locked) onWorkModeChange(m);
+                }}
+                style={{
+                  position: 'relative',
+                  zIndex: 1,
+                  height: '100%',
+                  border: 'none',
+                  background: 'transparent',
+                  color: locked ? '#475569' : active ? '#e0f2fe' : '#94a3b8',
+                  fontSize: 11.5,
+                  fontWeight: active ? 600 : 400,
+                  cursor: locked ? 'not-allowed' : 'pointer',
+                  whiteSpace: 'nowrap',
+                  transition: 'color 0.16s ease',
+                }}
+              >
+                {m === 'github' ? 'GitHub' : 'Local'}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="sidebar-label">Workspace</div>
       <nav className="sidebar-nav">
         {NAV.map(({ view: v, label, icon: Icon }) => {
