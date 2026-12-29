@@ -7,11 +7,10 @@ import {
   GitBranch,
   Github,
   HardDrive,
-  KeyRound,
   Lock,
-  Mail,
   ShieldCheck,
   Smartphone,
+  User,
 } from 'lucide-react';
 import { AuroraCanvas } from './AuroraCanvas.tsx';
 import './welcomeAuth.css';
@@ -35,16 +34,14 @@ interface WelcomeAuthScreenProps {
 export function WelcomeAuthScreen({
   mode,
   oauthConfigured,
-  emailOtpConfigured,
   onContinueOffline,
   onSignIn,
   onAuthSuccess,
   onClose,
 }: WelcomeAuthScreenProps) {
   const isWelcome = mode === 'electron-welcome';
-  const [step, setStep] = useState<'email' | 'otp' | 'admin'>('email');
-  const [email, setEmail] = useState('');
-  const [otpCode, setOtpCode] = useState('');
+  const [step, setStep] = useState<'signin' | 'admin'>('signin');
+  const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -55,16 +52,24 @@ export function WelcomeAuthScreen({
   const apiBase = isWelcome ? 'https://gateloom.averqel.com' : '';
 
   const handleGitHubSignIn = () => {
+    const trimmedNick = nickname.trim();
+    if (trimmedNick) {
+      try {
+        localStorage.setItem('gateloom-pending-nickname', trimmedNick);
+      } catch {
+        // ignore storage errors
+      }
+    }
     const target = isWelcome ? 'https://gateloom.averqel.com' : window.location.origin;
     localStorage.setItem('gateloom-cloud-url', target);
     onSignIn(target);
   };
 
-  async function handleEmailStart(e?: FormEvent) {
+  async function handleNicknameCheck(e?: FormEvent) {
     e?.preventDefault();
-    const trimmed = email.trim();
+    const trimmed = nickname.trim();
     if (!trimmed) {
-      setAuthError('Enter your email address.');
+      handleGitHubSignIn();
       return;
     }
     setBusy(true);
@@ -76,55 +81,18 @@ export function WelcomeAuthScreen({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: trimmed }),
       });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; step?: 'otp' | 'admin'; error?: string };
-      if (!res.ok) {
-        setAuthError(data.error ?? `Request failed (HTTP ${res.status})`);
-        return;
-      }
-      if (data.step === 'admin') {
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; step?: 'admin'; error?: string };
+      if (res.ok && data.step === 'admin') {
         setStep('admin');
         setPassword('');
         setTotpCode('');
         setInfoMsg('Enter your password and 6-digit authenticator code.');
-      } else {
-        setStep('otp');
-        setOtpCode('');
-        setInfoMsg(`We sent a 6-digit code to ${trimmed}.`);
-      }
-    } catch {
-      setAuthError('Could not reach the authentication server.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleOtpVerify(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setAuthError(null);
-    try {
-      const res = await fetch(`${apiBase}/api/auth/email/verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: email.trim(),
-          code: otpCode.trim(),
-          client: isWelcome ? 'electron' : 'web',
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        token?: string;
-        user?: AuthenticatedUser;
-        error?: string;
-      };
-      if (!res.ok || !data.user) {
-        setAuthError(data.error ?? 'Invalid verification code.');
         return;
       }
-      onAuthSuccess?.(data.user, data.token);
+      // Normal user nickname — proceed straight to GitHub OAuth sign-in.
+      handleGitHubSignIn();
     } catch {
-      setAuthError('Could not verify code. Please try again.');
+      handleGitHubSignIn();
     } finally {
       setBusy(false);
     }
@@ -139,7 +107,7 @@ export function WelcomeAuthScreen({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: email.trim(),
+          email: nickname.trim(),
           password,
           totpCode: totpCode.trim(),
           client: isWelcome ? 'electron' : 'web',
@@ -163,9 +131,8 @@ export function WelcomeAuthScreen({
     }
   }
 
-  function resetEmailStep() {
-    setStep('email');
-    setOtpCode('');
+  function resetStep() {
+    setStep('signin');
     setPassword('');
     setTotpCode('');
     setAuthError(null);
@@ -247,90 +214,39 @@ export function WelcomeAuthScreen({
             <div className="welcome-login-panel">
               <div>
                 <h2 className="welcome-login-heading">
-                  {step === 'admin' ? 'Admin verification' : step === 'otp' ? 'Check your email' : 'Sign in to GateLoom'}
+                  {step === 'admin' ? 'Admin verification' : 'Sign in to GateLoom'}
                 </h2>
                 <p className="welcome-login-sub">
                   {step === 'admin'
-                    ? `Verify access for ${email.trim()} using your password and authenticator app.`
-                    : step === 'otp'
-                      ? `Enter the 6-digit code sent to ${email.trim()}.`
-                      : 'Sign in with GitHub or receive a passwordless one-time code by email.'}
+                    ? 'Verify access using your password and authenticator app.'
+                    : 'Sign in with your GitHub account to access your cloud workspace, repositories, and SHA-256 audit receipts.'}
                 </p>
               </div>
 
-              {step === 'email' && (
-                <>
-                  <button
-                    type="button"
-                    className="welcome-btn welcome-btn-github"
-                    onClick={handleGitHubSignIn}
-                  >
-                    <Github size={17} />
-                    <span>Continue with GitHub</span>
-                  </button>
-
-                  <div className="welcome-or-row">
-                    <span className="welcome-divider" />
-                    <span className="welcome-or-text">or continue with email</span>
-                    <span className="welcome-divider" />
-                  </div>
-
-                  <form className="welcome-auth-form" onSubmit={handleEmailStart}>
-                    <label className="welcome-field">
-                      <span className="welcome-field-label">Email address</span>
-                      <span className="welcome-input-wrap">
-                        <Mail size={14} style={{ color: '#64748b', flexShrink: 0 }} />
-                        <input
-                          type="email"
-                          autoComplete="email"
-                          placeholder="you@example.com"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          disabled={busy}
-                          required
-                        />
-                      </span>
-                    </label>
-                    <button type="submit" className="welcome-btn welcome-btn-primary" disabled={busy}>
-                      <span>{busy ? 'Checking…' : 'Continue with Email'}</span>
-                      <ArrowRight size={15} />
-                    </button>
-                  </form>
-                </>
-              )}
-
-              {step === 'otp' && (
-                <form className="welcome-auth-form" onSubmit={handleOtpVerify}>
+              {step === 'signin' && (
+                <form className="welcome-auth-form" onSubmit={handleNicknameCheck}>
                   <label className="welcome-field">
-                    <span className="welcome-field-label">6-digit verification code</span>
+                    <span className="welcome-field-label">Nickname (optional)</span>
                     <span className="welcome-input-wrap">
-                      <KeyRound size={14} style={{ color: '#38bdf8', flexShrink: 0 }} />
+                      <User size={14} style={{ color: '#64748b', flexShrink: 0 }} />
                       <input
                         type="text"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        maxLength={6}
-                        placeholder="000000"
-                        value={otpCode}
-                        onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        autoComplete="nickname"
+                        placeholder="Display name (optional)"
+                        value={nickname}
+                        onChange={(e) => setNickname(e.target.value)}
                         disabled={busy}
-                        autoFocus
-                        className="welcome-otp-input"
-                        required
                       />
                     </span>
                   </label>
-                  <button type="submit" className="welcome-btn welcome-btn-primary" disabled={busy || otpCode.length < 6}>
-                    <span>{busy ? 'Verifying…' : 'Verify & Sign in'}</span>
+                  <button
+                    type="submit"
+                    className="welcome-btn welcome-btn-github"
+                    disabled={busy}
+                  >
+                    <Github size={17} />
+                    <span>{busy ? 'Opening…' : 'Continue with GitHub'}</span>
                   </button>
-                  <div className="welcome-form-links">
-                    <button type="button" className="welcome-link-btn" onClick={() => void handleEmailStart()} disabled={busy}>
-                      Resend code
-                    </button>
-                    <button type="button" className="welcome-link-btn" onClick={resetEmailStep} disabled={busy}>
-                      Change email
-                    </button>
-                  </div>
                 </form>
               )}
 
@@ -386,8 +302,8 @@ export function WelcomeAuthScreen({
                     <span>{busy ? 'Verifying…' : 'Verify Admin Access'}</span>
                   </button>
                   <div className="welcome-form-links">
-                    <button type="button" className="welcome-link-btn" onClick={resetEmailStep} disabled={busy}>
-                      Change email
+                    <button type="button" className="welcome-link-btn" onClick={resetStep} disabled={busy}>
+                      Back to sign in
                     </button>
                   </div>
                 </form>
@@ -407,11 +323,11 @@ export function WelcomeAuthScreen({
                 </div>
               )}
 
-              {step === 'email' && !oauthConfigured && !emailOtpConfigured && (
+              {step === 'signin' && !oauthConfigured && (
                 <div className="welcome-notice" role="status">
                   <AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
                   <span>
-                    Configure GitHub OAuth or <code>RESEND_API_KEY</code> on the server to enable sign-in.
+                    Configure GitHub OAuth credentials on the server to enable sign-in.
                   </span>
                 </div>
               )}
@@ -421,11 +337,11 @@ export function WelcomeAuthScreen({
               <ul className="welcome-list">
                 <li>
                   <Check size={14} style={{ color: '#38bdf8', flexShrink: 0 }} />
-                  <span>Passwordless OTP via email or GitHub OAuth</span>
+                  <span>GitHub OAuth only — zero passwords stored</span>
                 </li>
                 <li>
                   <Check size={14} style={{ color: '#38bdf8', flexShrink: 0 }} />
-                  <span>Raw OAuth tokens &amp; OTP codes never stored</span>
+                  <span>Raw OAuth tokens discarded immediately</span>
                 </li>
                 <li>
                   <Check size={14} style={{ color: '#38bdf8', flexShrink: 0 }} />

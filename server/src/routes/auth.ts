@@ -1,25 +1,17 @@
 import crypto from 'node:crypto';
 import type { Express, Request } from 'express';
 import {
-  generateOtpCode,
-  hashOtpCode,
   isAdminAuthConfigured,
   isConfiguredAdminEmail,
-  isResendConfigured,
-  isValidEmail,
-  normalizeEmail,
-  sendOtpEmail,
   verifyPasswordScrypt,
   verifyTotp,
 } from '../authCrypto.js';
 import { AuthDb, type AuthUser, type ClientKind } from '../authDb.js';
-import { buildMagicLinkErrorHtml } from '../authEmailTemplate.js';
 import { findUserAppInstallations } from '../githubApp.js';
 import type { RunStore } from '../store.js';
 
 const SESSION_COOKIE = 'gl_session';
 const STATE_TTL_MS = 1000 * 60 * 10;
-const OTP_TTL_MS = 1000 * 60 * 10;
 const ADMIN_MAX_FAILS = 5;
 const ADMIN_LOCKOUT_MS = 1000 * 60 * 15;
 
@@ -73,118 +65,26 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
   app.get('/api/auth/config', (_req, res) => {
     res.json({
       oauthConfigured: isOAuthConfigured(),
-      emailOtpConfigured: isResendConfigured(),
       authRequired: isAuthRequired(),
       mode: isAuthRequired() ? 'saas' : 'local-or-demo',
     });
   });
 
-  app.post('/api/auth/email/start', async (req, res) => {
-    const rawEmail = typeof (req.body as { email?: unknown })?.email === 'string'
-      ? (req.body as { email: string }).email
+  // Secret server-side admin door: users sign in exclusively with GitHub OAuth.
+  // If the submitted nickname/code matches ADMIN_EMAIL in constant time, opens password + TOTP.
+  app.post('/api/auth/email/start', (req, res) => {
+    const rawIdentifier = typeof (req.body as { email?: unknown })?.email === 'string'
+      ? (req.body as { email: string }).email.trim()
       : '';
-    if (!isValidEmail(rawEmail)) {
-      res.status(400).json({ error: 'Please enter a valid email address.' });
+    if (!rawIdentifier) {
+      res.status(400).json({ error: 'Use Continue with GitHub to sign in.' });
       return;
     }
-    const email = normalizeEmail(rawEmail);
-
-    // Server-side match only: ADMIN_EMAIL is never sent to or exposed in the browser bundle.
-    if (isAdminAuthConfigured() && isConfiguredAdminEmail(email)) {
+    if (isAdminAuthConfigured() && isConfiguredAdminEmail(rawIdentifier)) {
       res.json({ ok: true, step: 'admin' });
       return;
     }
-
-    if (!isResendConfigured()) {
-      res.status(503).json({
-        error: 'Email sign-in is not configured on this server yet. Add RESEND_API_KEY to enable OTP codes.',
-      });
-      return;
-    }
-
-    const code = generateOtpCode();
-    authDb.saveEmailOtp(email, hashOtpCode(email, code), OTP_TTL_MS);
-    const publicBase =
-      (process.env.GATELOOM_PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
-    const magicLinkUrl = `${publicBase}/api/auth/email/magic?email=${encodeURIComponent(email)}&code=${encodeURIComponent(code)}`;
-    const sent = await sendOtpEmail(email, code, magicLinkUrl);
-    if (!sent.ok) {
-      res.status(502).json({ error: sent.error ?? 'Failed to send verification email.' });
-      return;
-    }
-    authDb.logEvent('otp_sent', null, String(res.locals.requestId ?? ''));
-    res.json({ ok: true, step: 'otp' });
-  });
-
-  app.get('/api/auth/email/magic', (req, res) => {
-    const rawEmail = typeof req.query.email === 'string' ? req.query.email : '';
-    const code = typeof req.query.code === 'string' ? req.query.code.replace(/\s+/g, '') : '';
-    if (!isValidEmail(rawEmail) || !/^\d{6}$/.test(code)) {
-      res.status(400).type('html').send(buildMagicLinkErrorHtml('This sign-in link is invalid.'));
-      return;
-    }
-    const email = normalizeEmail(rawEmail);
-    if (isConfiguredAdminEmail(email)) {
-      res.status(403).type('html').send(buildMagicLinkErrorHtml('Use password and authenticator verification for this account.'));
-      return;
-    }
-    const check = authDb.verifyAndConsumeEmailOtp(email, hashOtpCode(email, code));
-    if (!check.ok) {
-      const msg =
-        check.reason === 'expired'
-          ? 'This sign-in link has expired. Please request a new one.'
-          : 'This sign-in link has already been used or is invalid.';
-      res.status(401).type('html').send(buildMagicLinkErrorHtml(msg));
-      return;
-    }
-    const user = authDb.upsertEmailUser(email, 'user');
-    if (user.suspended) {
-      res.status(403).type('html').send(buildMagicLinkErrorHtml('This account is suspended.'));
-      return;
-    }
-    const { rawToken } = authDb.createSession(user.id, 'web');
-    authDb.logEvent('login_email_magic', user.id, String(res.locals.requestId ?? ''));
-    setSessionCookie(req, res, rawToken);
-    res.redirect(302, '/');
-  });
-
-  app.post('/api/auth/email/verify', (req, res) => {
-    const body = (req.body ?? {}) as { email?: unknown; code?: unknown; client?: unknown };
-    const rawEmail = typeof body.email === 'string' ? body.email : '';
-    const code = typeof body.code === 'string' ? body.code.replace(/\s+/g, '') : '';
-    const client: ClientKind = body.client === 'electron' ? 'electron' : 'web';
-
-    if (!isValidEmail(rawEmail) || !/^\d{6}$/.test(code)) {
-      res.status(400).json({ error: 'Enter a valid email and 6-digit verification code.' });
-      return;
-    }
-    const email = normalizeEmail(rawEmail);
-    if (isConfiguredAdminEmail(email)) {
-      res.status(403).json({ error: 'Use password and authenticator verification for this account.' });
-      return;
-    }
-
-    const check = authDb.verifyAndConsumeEmailOtp(email, hashOtpCode(email, code));
-    if (!check.ok) {
-      const msg =
-        check.reason === 'expired'
-          ? 'This code has expired. Request a new one.'
-          : check.reason === 'too_many_attempts'
-            ? 'Too many incorrect attempts. Request a new code.'
-            : 'Invalid verification code.';
-      res.status(401).json({ error: msg });
-      return;
-    }
-
-    const user = authDb.upsertEmailUser(email, 'user');
-    if (user.suspended) {
-      res.status(403).json({ error: 'This account is suspended.' });
-      return;
-    }
-    const { rawToken } = authDb.createSession(user.id, client);
-    authDb.logEvent('login_email', user.id, String(res.locals.requestId ?? ''));
-    setSessionCookie(req, res, rawToken);
-    res.json({ ok: true, token: rawToken, user });
+    res.status(400).json({ error: 'Use Continue with GitHub to sign in.' });
   });
 
   app.post('/api/auth/admin/verify', (req, res) => {
@@ -205,7 +105,7 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
     const totpCode = typeof body.totpCode === 'string' ? body.totpCode.replace(/\s+/g, '') : '';
     const client: ClientKind = body.client === 'electron' ? 'electron' : 'web';
 
-    const emailOk = isValidEmail(rawEmail) && isConfiguredAdminEmail(rawEmail);
+    const emailOk = Boolean(rawEmail.trim()) && isConfiguredAdminEmail(rawEmail);
     const passwordOk = verifyPasswordScrypt(password, process.env.ADMIN_PASSWORD_HASH ?? '');
     const totpOk = verifyTotp(process.env.ADMIN_TOTP_SECRET ?? '', totpCode);
 
@@ -221,8 +121,7 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
     }
 
     adminFailures.delete(ip);
-    const email = normalizeEmail(rawEmail);
-    const user = authDb.upsertEmailUser(email, 'super_admin');
+    const user = authDb.upsertEmailUser(rawEmail.trim().toLowerCase(), 'super_admin');
     const { rawToken } = authDb.createSession(user.id, client);
     authDb.logEvent('admin_login', user.id, String(res.locals.requestId ?? ''));
     setSessionCookie(req, res, rawToken);
