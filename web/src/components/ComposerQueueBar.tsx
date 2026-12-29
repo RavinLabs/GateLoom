@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Check, GripVertical, ListEnd, Pencil, Undo2, X, Zap } from 'lucide-react';
+import { ArrowUp, Check, GripVertical, ListEnd, Pencil, Undo2, X } from 'lucide-react';
 import type { Attachment } from './ComposerDock.tsx';
 import './composerQueue.css';
 
@@ -205,7 +205,7 @@ export function ComposerQueueBar({
                         title={busy ? 'Interrupt current run and send this now' : 'Run this message now'}
                         onClick={() => onSteer(item.id)}
                       >
-                        <Zap size={10} />
+                        <ArrowUp size={10} />
                         <span>{busy ? 'Steer' : 'Run'}</span>
                       </button>
                       <button

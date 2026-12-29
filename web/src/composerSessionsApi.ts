@@ -19,14 +19,14 @@ function authHeaders(): Record<string, string> {
 }
 
 export async function fetchRemoteSessions(): Promise<RemoteSessionMeta[]> {
-  const res = await fetch('/api/composer/sessions', { headers: authHeaders() });
+  const res = await fetch('/api/composer/sessions', { credentials: 'include', headers: authHeaders() });
   if (!res.ok) return [];
   const data = (await res.json()) as { sessions?: RemoteSessionMeta[] };
   return Array.isArray(data.sessions) ? data.sessions : [];
 }
 
 export async function fetchRemoteSession(id: string): Promise<ComposerSession | null> {
-  const res = await fetch(`/api/composer/sessions/${encodeURIComponent(id)}`, { headers: authHeaders() });
+  const res = await fetch(`/api/composer/sessions/${encodeURIComponent(id)}`, { credentials: 'include', headers: authHeaders() });
   if (!res.ok) return null;
   const data = (await res.json()) as { session?: RemoteSessionMeta & { messages?: ComposerMsg[] } };
   if (!data.session) return null;
@@ -42,6 +42,7 @@ export async function fetchRemoteSession(id: string): Promise<ComposerSession | 
 export async function saveRemoteSession(session: ComposerSession): Promise<void> {
   await fetch(`/api/composer/sessions/${encodeURIComponent(session.id)}`, {
     method: 'PUT',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify({
       title: session.title,
@@ -55,6 +56,7 @@ export async function saveRemoteSession(session: ComposerSession): Promise<void>
 export async function renameRemoteSession(id: string, title: string): Promise<boolean> {
   const res = await fetch(`/api/composer/sessions/${encodeURIComponent(id)}`, {
     method: 'PATCH',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify({ title }),
   });
@@ -64,6 +66,7 @@ export async function renameRemoteSession(id: string, title: string): Promise<bo
 export async function deleteRemoteSession(id: string): Promise<boolean> {
   const res = await fetch(`/api/composer/sessions/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+    credentials: 'include',
     headers: authHeaders(),
   });
   return res.ok;

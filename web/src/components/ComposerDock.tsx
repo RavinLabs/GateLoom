@@ -16,6 +16,7 @@ interface ComposerDockProps {
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
+  onSteerSubmit?: () => void;
   onStop?: () => void;
   busy: boolean;
   modelLabel: string;
@@ -196,6 +197,12 @@ export function ComposerDock(props: ComposerDockProps) {
                 return;
               }
             }
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+              e.preventDefault();
+              if (props.busy && props.onSteerSubmit) props.onSteerSubmit();
+              else props.onSubmit();
+              return;
+            }
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
               props.onSubmit();
@@ -203,7 +210,7 @@ export function ComposerDock(props: ComposerDockProps) {
           }}
           placeholder={
             props.busy
-              ? 'Type next message to queue or steer while running… (Enter queues)'
+              ? 'Enter queues next · Ctrl+Enter steers immediately while running…'
               : 'Ask GateLoom anything — “scan my workspace”, / for commands, @ for context…'
           }
           aria-label="Composer message"

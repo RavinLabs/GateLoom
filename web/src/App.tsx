@@ -58,6 +58,8 @@ export default function App() {
   const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [requestedRsTab, setRequestedRsTab] = useState<RsTab | null>(null);
   const [composerMsgStats, setComposerMsgStats] = useState<{ count: number; chars: number }>({ count: 0, chars: 0 });
+  const [composerLiveUsage, setComposerLiveUsage] = useState<import('./apiTypes.ts').AgentUsage | null>(null);
+  const [sessionSyncTick, setSessionSyncTick] = useState(0);
   const [settings, setSettings] = useState<GateLoomSettings>(() => loadSettings());
   const [llmKey, setLlmKey] = useState<string>(() => loadApiKey());
   const isDesktop = Boolean((window as { gateloomDesktop?: { isDesktop?: boolean } }).gateloomDesktop?.isDesktop);
@@ -114,6 +116,9 @@ export default function App() {
     onScansCleared: () => {
       setHistory([]);
       setRun(null);
+    },
+    onComposerSessionsChanged: () => {
+      setSessionSyncTick((n) => n + 1);
     },
   });
   useEffect(() => {
@@ -270,6 +275,8 @@ export default function App() {
                 setRequestedRsTab('context');
               }}
               onMessageStats={(count, chars) => setComposerMsgStats({ count, chars })}
+              onLiveUsage={setComposerLiveUsage}
+              sessionSyncTick={sessionSyncTick}
             />
           </div>
           <div style={{ display: view === 'integrations' ? undefined : 'none' }}>
@@ -449,6 +456,7 @@ export default function App() {
         messageCount={composerMsgStats.count}
         messageChars={composerMsgStats.chars}
         model={settings.model}
+        liveUsage={composerLiveUsage}
         onSelectFile={setPreviewPath}
         onOpenScan={(scanId) => {
           void openHistoryRun(scanId, false);

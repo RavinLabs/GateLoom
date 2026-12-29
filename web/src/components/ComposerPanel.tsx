@@ -43,6 +43,8 @@ interface ComposerPanelProps {
   onScanFiles: (files: Array<{ path: string; content: string }>, sessionId?: string) => Promise<ScanRun>;
   onOpenContext?: () => void;
   onMessageStats?: (count: number, chars: number) => void;
+  onLiveUsage?: (usage: AgentUsage | null) => void;
+  sessionSyncTick?: number;
 }
 export function ComposerPanel({ initialWorkspace,
   run,
@@ -56,6 +58,8 @@ export function ComposerPanel({ initialWorkspace,
   onScanFiles,
   onOpenContext,
   onMessageStats,
+  onLiveUsage,
+  sessionSyncTick = 0,
 }: ComposerPanelProps) {
   const [sessions, setSessions] = useState<ComposerSession[]>(() => loadSessions());
   const [currentSessionId, setCurrentSessionId] = useState<string>(() => sessions[0]?.id ?? newSessionId());
@@ -167,12 +171,12 @@ export function ComposerPanel({ initialWorkspace,
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, busy]);
-  // Hydrate session metadata from SQLite on mount so chat history follows the user across devices.
+  // Hydrate session metadata from SQLite on mount and on live SSE composer:sessions:changed events.
   useEffect(() => {
     void fetchRemoteSessions()
       .then((remote) => {
-        if (remote.length === 0) return;
         setSessions((prev) => {
+          const remoteIds = new Set(remote.map((r) => r.id));
           const byId = new Map(prev.map((s) => [s.id, s]));
           for (const r of remote) {
             const existing = byId.get(r.id);
@@ -182,11 +186,20 @@ export function ComposerPanel({ initialWorkspace,
               byId.set(r.id, { ...existing, title: r.title, updatedAt: r.updatedAt });
             }
           }
+          // When triggered by a live SSE sync after mount, prune sessions removed remotely if they aren't active.
+          if (sessionSyncTick > 0) {
+            for (const [id, s] of byId.entries()) {
+              if (!remoteIds.has(id) && s.messages.length > 0 && id !== currentSessionId && !busyMap[id]) {
+                byId.delete(id);
+              }
+            }
+          }
           return Array.from(byId.values()).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 50);
         });
       })
       .catch(() => {});
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionSyncTick]);
   useEffect(() => {
     if (messages.length === 0 || busy) return;
     const existing = sessions.find((s) => s.id === currentSessionId);
@@ -258,16 +271,43 @@ export function ComposerPanel({ initialWorkspace,
     void renameRemoteSession(id, title).catch(() => {});
   }
   function handleDeleteSession(id: string) {
+    // Abort active stream, drop pending steer, clear queue/status, and remove tab cleanly.
+    abortMapRef.current.get(id)?.abort();
+    abortMapRef.current.delete(id);
+    steerPendingRef.current.delete(id);
+    setSessionBusy(id, false);
+    setQueueMap((prev) => {
+      if (!prev[id]) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setStatusMap((prev) => {
+      if (!prev[id]) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
     setSessions((prev) => {
       const next = prev.filter((s) => s.id !== id);
       saveSessions(next);
       return next;
     });
+    setOpenTabIds((prev) => {
+      const next = prev.filter((t) => t !== id);
+      if (next.length === 0) {
+        const fresh = newSessionId();
+        setCurrentSessionId(fresh);
+        return [fresh];
+      }
+      if (id === currentSessionId) {
+        const fallback = next[next.length - 1];
+        setCurrentSessionId(fallback);
+      }
+      return next;
+    });
     void deleteRemoteSession(id).catch(() => {});
-    if (id === currentSessionId) {
-      setCurrentSessionId(newSessionId());
-      setMessages([]);
-    }
+    appendLog(`$ deleted session ${id.slice(0, 10)}`, 'ok');
   }
   function copySessionId() {
     navigator.clipboard?.writeText(currentSessionId).catch(() => {});
@@ -382,6 +422,26 @@ export function ComposerPanel({ initialWorkspace,
     if (busyMap[sid]) {
       steerPendingRef.current.set(sid, item);
       appendLog(`$ steering [${sid.slice(0, 8)}] → interrupting current turn`, 'cmd');
+      abortMapRef.current.get(sid)?.abort();
+    } else {
+      void send(item.text, sid, item.attachments);
+    }
+  }
+  function steerNowFromInput() {
+    const sid = currentSessionId;
+    const text = input.trim();
+    if (!text && attachments.length === 0) return;
+    const item: QueuedPrompt = {
+      id: `q-steer-${Date.now()}`,
+      text,
+      attachments: [...attachments],
+      createdAt: Date.now(),
+    };
+    setInput('');
+    setAttachments([]);
+    if (busyMap[sid]) {
+      steerPendingRef.current.set(sid, item);
+      appendLog(`$ steering immediately [${sid.slice(0, 8)}]`, 'cmd');
       abortMapRef.current.get(sid)?.abort();
     } else {
       void send(item.text, sid, item.attachments);
@@ -593,12 +653,16 @@ export function ComposerPanel({ initialWorkspace,
             onRunLoaded(data.scan as ScanRun);
           } else if (event === 'usage' && data.usage) {
             finalUsage = data.usage as AgentUsage;
+            onLiveUsage?.(finalUsage);
             setTargetMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, usage: finalUsage } : m)));
           } else if (event === 'done') {
             if (typeof data.reply === 'string' && data.reply) finalReply = data.reply;
             if (typeof data.reasoning === 'string' && data.reasoning) finalReasoning = data.reasoning;
             if (Array.isArray(data.toolCalls)) finalToolCalls = data.toolCalls as ComposerToolCallRecord[];
-            if (data.usage) finalUsage = data.usage as AgentUsage;
+            if (data.usage) {
+              finalUsage = data.usage as AgentUsage;
+              onLiveUsage?.(finalUsage);
+            }
             const intentObj = data.intent as { kind?: string } | undefined;
             if (intentObj?.kind) finalIntent = intentObj.kind;
             if (typeof data.downloadUrl === 'string') appendLog(`download: ${data.downloadUrl}`);
@@ -884,6 +948,7 @@ export function ComposerPanel({ initialWorkspace,
           value={input}
           onChange={setInput}
           onSubmit={() => void send()}
+          onSteerSubmit={steerNowFromInput}
           onStop={() => abortMapRef.current.get(currentSessionId)?.abort()}
           busy={busy}
           workMode={workMode}

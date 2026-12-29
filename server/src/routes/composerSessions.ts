@@ -1,5 +1,6 @@
 import type { Express, Request, Response } from 'express';
 import { ComposerSessionsDb } from '../composerSessionsDb.js';
+import { broadcastEvent } from '../events.js';
 
 export function registerComposerSessionRoutes(
   app: Express,
@@ -48,6 +49,7 @@ export function registerComposerSessionRoutes(
       res.status(400).json({ error: 'Invalid session id or conflict with another tenant.' });
       return;
     }
+    broadcastEvent('composer:sessions:changed', { action: 'upsert', id: saved.id, ts: Date.now() }, tenantId);
     res.json({ ok: true, session: saved });
   });
 
@@ -63,6 +65,7 @@ export function registerComposerSessionRoutes(
       res.status(404).json({ error: 'Composer session not found.' });
       return;
     }
+    broadcastEvent('composer:sessions:changed', { action: 'rename', id: req.params.id, title: title.trim().slice(0, 120), ts: Date.now() }, tenantId);
     res.json({ ok: true, id: req.params.id, title: title.trim().slice(0, 120) });
   });
 
@@ -73,6 +76,7 @@ export function registerComposerSessionRoutes(
       res.status(404).json({ error: 'Composer session not found.' });
       return;
     }
+    broadcastEvent('composer:sessions:changed', { action: 'delete', id: req.params.id, ts: Date.now() }, tenantId);
     res.json({ ok: true, id: req.params.id });
   });
 }

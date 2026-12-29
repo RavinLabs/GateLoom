@@ -8,6 +8,7 @@ interface LiveHandlers {
   onScanDeleted?: (id: string) => void;
   onScansCleared?: () => void;
   onWorkspaceChanged?: () => void;
+  onComposerSessionsChanged?: (payload: { action?: string; id?: string; title?: string }) => void;
 }
 
 /**
@@ -54,6 +55,15 @@ export function useLiveEvents(handlers: LiveHandlers): LiveStatus {
 
     es.addEventListener('workspace:changed', () => {
       handlers.onWorkspaceChanged?.();
+    });
+
+    es.addEventListener('composer:sessions:changed', (ev) => {
+      try {
+        const data = JSON.parse((ev as MessageEvent).data) as { action?: string; id?: string; title?: string };
+        handlers.onComposerSessionsChanged?.(data ?? {});
+      } catch {
+        // ignore malformed event
+      }
     });
 
     es.onerror = () => {
