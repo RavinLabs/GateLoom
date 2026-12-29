@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.35.2`** | 2026-12-29 | chore: remove dead ComposerSidebar/KpiGrid, guard remaining gh CLI calls, and clean stal | [v0.35.2.md](./v0.35.2.md) |
 | **`v0.35.0`** | 2026-12-29 | feat(web): replace dead No-scan-yet box with live GitHub App Overview dashboard | [v0.35.0.md](./v0.35.0.md) |
 | **`v0.34.2`** | 2026-12-29 | fix(server): remove legacy runs.json auto-import from RunStore to prevent ghost scans | [v0.34.2.md](./v0.34.2.md) |
 | **`v0.34.1`** | 2026-12-29 | fix(web): use stable data URIs for Image/SVG preview and avoid blob URL revocation race | [v0.34.1.md](./v0.34.1.md) |
