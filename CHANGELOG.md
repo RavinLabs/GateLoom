@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.41.0](./changelog/v0.41.0.md)** (2026-12-29) — feat: add tenant-scoped SSE, AES-256-GCM encryption, quotas, GitHub App tools, and docs
 - **[v0.40.0](./changelog/v0.40.0.md)** (2026-12-29) — feat: add CF-004..008 chains, GitHub App PR creation, 8-category UI, and Level 2 browser
 - **[v0.39.0](./changelog/v0.39.0.md)** (2026-12-29) — feat: upgrade Super Admin console, universal scanner tests, and site copy
 - **[v0.38.1](./changelog/v0.38.1.md)** (2026-12-29) — docs: update root README with 8-category scanner, GitHub App, Secure Browser, and Univer
