@@ -107,10 +107,25 @@ export function Sidebar({
       setGhCliLogin(null);
     }
   }, [view]);
-  function handleLogout() {
+  async function handleLogout() {
+    if (sessionUser) {
+      try {
+        const bearer = sessionStorage.getItem('gateloom-session-token');
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: bearer ? { Authorization: `Bearer ${bearer}` } : {},
+        });
+      } catch {
+        // Proceed clearing client session even if network call fails
+      }
+      sessionStorage.removeItem('gateloom-session-token');
+    }
     sessionStorage.removeItem('gateloom-github-token');
     setGhUser(null);
     setAvatarFailed(false);
+    if (sessionUser) {
+      window.location.href = '/';
+    }
   }
   const oauthGhUser = sessionUser && !sessionUser.login.includes('@') ? sessionUser : null;
   const activeLogin = oauthGhUser?.login ?? appLogin ?? ghUser?.login ?? ghCliLogin ?? null;
@@ -282,11 +297,11 @@ export function Sidebar({
             >
               <Settings size={15} />
             </button>
-            {ghUser && (
+            {(sessionUser || ghUser) && (
               <button
                 className="sidebar-icon-btn sidebar-icon-btn-danger"
-                onClick={handleLogout}
-                title="Disconnect GitHub token"
+                onClick={() => void handleLogout()}
+                title={sessionUser ? 'Log out' : 'Disconnect GitHub token'}
                 aria-label="Log out"
               >
                 <LogOut size={14} />
