@@ -64,6 +64,19 @@ export function createRequestIdMiddleware(): RequestHandler {
   };
 }
 
+export function createSecurityHeadersMiddleware(): RequestHandler {
+  return (req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    const isHttps = req.secure || req.header('x-forwarded-proto') === 'https';
+    if (isHttps) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    next();
+  };
+}
+
 export function createStructuredLoggerMiddleware(): RequestHandler {
   return (req: Request, res: Response, next: NextFunction) => {
     const start = Date.now();

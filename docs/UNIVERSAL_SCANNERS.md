@@ -60,12 +60,19 @@ All 10 `FileKind` values render as first-class file nodes inside [`BlastRadiusGr
 
 - **Column 0:** File nodes (`workflow`, `dockerfile`, `compose`, `kubernetes`, `iac`, `serverless`, `supply_chain`, `secrets_headers`, `governance`, `ci_config`)
 - **Column 1:** Findings linked to each file (sorted by line)
-- **Column 2:** Cross-file attack chains (`CF-001`–`CF-003`), vertically centered relative to total band height
+- **Column 2:** Cross-file attack chains (`CF-001`–`CF-008`), vertically centered relative to total band height:
+  - `CF-001`–`CF-003`: CI/CD ↔ Dockerfile ↔ Compose
+  - `CF-004` (critical): Public IaC (`IAC-001`/`IAC-002`) → privileged/root K8s (`K8S-001..003`) → optional root Dockerfile (`DF-001`)
+  - `CF-005` (critical): Permissive Serverless CORS/HTTP (`SRV-001`/`SRV-002`) + hardcoded secret (`SEC-001`/`SRV-003`/`IAC-004`/`CI-002`)
+  - `CF-006` (high): CI remote shell (`CI-001`) + package supply-chain risk (`PKG-002`/`PKG-001`)
+  - `CF-007` (high): Unpinned K8s `:latest` (`K8S-004`) + weak Dockerfile (`DF-001`/`DF-002`)
+  - `CF-008` (high): Disabled TLS verification (`SEC-002`) + plain HTTP endpoint (`PKG-003`/`SRV-002`)
 
 ---
 
-## 4. Storage & Leak Prevention
+## 4. Storage, Encryption & Leak Prevention
 
-- Scans persist solely in SQLite (`server/data/gateloom.db`, WAL mode, `tenant_id` isolated) via [`server/src/store.ts`](../server/src/store.ts).
+- Scans persist solely in SQLite (`server/data/gateloom.db`, WAL mode, `tenant_id` isolated, `summary_json` fast listing) via [`server/src/store.ts`](../server/src/store.ts).
+- When `GATELOOM_DATA_KEY` is set, `scans.payload` is encrypted at rest with **`AES-256-GCM`** via [`server/src/payloadCrypto.ts`](../server/src/payloadCrypto.ts) (backwards-compatible with plaintext rows).
 - Legacy `runs.json` auto-import was permanently removed — starting with an empty database always stays empty until a user triggers a real scan.
-- Private secret files (`.env`, `*.pem`, `*.key`, `id_rsa`, `id_ed25519`) are strictly blocked on both GitHub App and local workspace file endpoints.
+- Private secret files (`.env`, `*.pem`, `*.key`, `id_rsa`, `id_ed25519`) are strictly blocked on GitHub App, PR creation, and local workspace file endpoints.

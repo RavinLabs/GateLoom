@@ -5,7 +5,14 @@ import { promisify } from 'node:util';
 import { collectConfigFiles } from '../cli/collect.js';
 import type { ProviderConfig } from '../config.js';
 import { getGhToken } from '../ghCli.js';
-import { getGitHubAppConfig } from '../githubApp.js';
+import {
+  createGitHubPullRequestFromPatches,
+  fetchGitHubRepoFilePayload,
+  getGitHubAppConfig,
+  getInstallationAccessToken,
+  isSecretRepoPath,
+  listInstallationRepos,
+} from '../githubApp.js';
 import { fetchGitHubConfigs } from '../github.js';
 import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun } from '../githubOpsApi.js';
 import { executeScanPipeline } from '../pipeline.js';
@@ -30,6 +37,7 @@ export interface AgentToolDeps {
   providerConfig: ProviderConfig;
   sessionId?: string;
   githubToken?: string;
+  githubInstallationId?: string;
   localPathsAllowed?: boolean;
   workspaceContext?: WorkspaceContext;
   signal?: AbortSignal;
@@ -131,6 +139,55 @@ export const AGENT_TOOL_SCHEMAS = [
         type: 'object',
         required: ['repo', 'workflow'],
         properties: { repo: { type: 'string' }, workflow: { type: 'string' }, ref: { type: 'string' } },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_github_list_repos',
+      description: 'List repositories accessible via the connected GateLoom GitHub App (zero PATs).',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_github_read_file',
+      description: 'Read a file from a connected GitHub repository in memory (secret paths like .env and keys are blocked).',
+      parameters: {
+        type: 'object',
+        required: ['repo', 'path'],
+        properties: {
+          repo: { type: 'string', description: 'owner/repo' },
+          path: { type: 'string', description: 'Repository-relative file path' },
+          ref: { type: 'string', description: 'Branch or tag (default main)' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_github_create_pr',
+      description: 'Open a Pull Request on GitHub from verified patched files using the connected GitHub App token.',
+      parameters: {
+        type: 'object',
+        required: ['repo', 'files'],
+        properties: {
+          repo: { type: 'string', description: 'owner/repo' },
+          title: { type: 'string' },
+          body: { type: 'string' },
+          branch: { type: 'string' },
+          files: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['path', 'content'],
+              properties: { path: { type: 'string' }, content: { type: 'string' } },
+            },
+          },
+        },
       },
     },
   },
@@ -244,6 +301,57 @@ export async function execAgentTool(
       const finding = run.findings.find((f) => f.ruleId === q);
       if (finding) return { output: finding, summary: `Explained ${finding.ruleId}` };
       throw new Error(`No ${q} found in latest scan ${run.id}.`);
+    }
+    case 'gateloom_github_list_repos': {
+      const instId = deps.githubInstallationId;
+      if (!instId) {
+        throw new Error('No GitHub App installation connected. Sign in and connect the GateLoom GitHub App first.');
+      }
+      const repos = await listInstallationRepos(instId);
+      return {
+        output: { count: repos.length, repos: repos.map((r) => ({ fullName: r.fullName, private: r.private, defaultBranch: r.defaultBranch })) },
+        summary: `Listed ${repos.length} GitHub App repo(s)`,
+      };
+    }
+    case 'gateloom_github_read_file': {
+      const slug = resolveScopedRepo(args.repo, deps);
+      const [owner, repo] = slug.split('/');
+      const filePath = String(args.path ?? '').trim();
+      const ref = typeof args.ref === 'string' && args.ref.trim() ? args.ref.trim() : 'main';
+      if (!owner || !repo || !filePath) throw new Error('Expected repo "owner/repo" and file path.');
+      if (isSecretRepoPath(filePath)) throw new Error(`Refusing to read secret file path: ${filePath}`);
+      const token = deps.githubInstallationId
+        ? await getInstallationAccessToken(deps.githubInstallationId)
+        : (deps.githubToken ?? getGhToken() ?? undefined);
+      const payload = await fetchGitHubRepoFilePayload(owner, repo, filePath, ref, token);
+      return {
+        output: { repo: slug, path: filePath, ref, mimeType: payload.mimeType, size: payload.size, content: payload.binary ? '[binary omitted]' : payload.content },
+        summary: `Read ${slug}/${filePath} (${payload.size} B)`,
+      };
+    }
+    case 'gateloom_github_create_pr': {
+      const slug = resolveScopedRepo(args.repo, deps);
+      const [owner, repo] = slug.split('/');
+      const rawFiles = Array.isArray(args.files) ? (args.files as Array<{ path?: unknown; content?: unknown }>) : [];
+      const files = rawFiles.filter(
+        (f): f is { path: string; content: string } => typeof f?.path === 'string' && f.path.trim().length > 0 && typeof f?.content === 'string',
+      );
+      if (!owner || !repo || files.length === 0) throw new Error('Expected repo "owner/repo" and non-empty files[].');
+      const token = deps.githubInstallationId
+        ? await getInstallationAccessToken(deps.githubInstallationId)
+        : (deps.githubToken ?? getGhToken());
+      if (!token) throw new Error('Connect the GateLoom GitHub App first to open Pull Requests.');
+      const slugId = Date.now().toString(36);
+      const pr = await createGitHubPullRequestFromPatches({
+        owner,
+        repo,
+        branchName: typeof args.branch === 'string' && args.branch.trim() ? args.branch.trim() : `gateloom/fix-${slugId}`,
+        title: typeof args.title === 'string' && args.title.trim() ? args.title.trim() : `security: apply GateLoom verified fixes (${slugId})`,
+        body: typeof args.body === 'string' && args.body.trim() ? args.body.trim() : 'Automated verified configuration patches created by GateLoom Composer.',
+        files,
+        token,
+      });
+      return { output: pr, summary: `Opened PR #${pr.number} on ${slug}` };
     }
     case 'gateloom_scan_repo': {
       const repoUrl = String(args.repoUrl ?? '').trim();

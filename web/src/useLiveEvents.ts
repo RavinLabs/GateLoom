@@ -18,7 +18,14 @@ export function useLiveEvents(handlers: LiveHandlers): LiveStatus {
   const [status, setStatus] = useState<LiveStatus>('connecting');
 
   useEffect(() => {
-    const es = new EventSource('/api/events');
+    const token = (() => {
+      try {
+        return typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('gateloom-session-token') : null;
+      } catch {
+        return null;
+      }
+    })();
+    const es = new EventSource(token ? `/api/events?token=${encodeURIComponent(token)}` : '/api/events');
 
     es.addEventListener('connected', () => setStatus('connected'));
     es.addEventListener('heartbeat', () => setStatus('connected'));

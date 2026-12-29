@@ -24,9 +24,12 @@ import {
   createOriginGuardMiddleware,
   createRateLimiterMiddleware,
   createRequestIdMiddleware,
+  createSecurityHeadersMiddleware,
   createStructuredLoggerMiddleware,
   isAllowedOrigin,
 } from './middleware.js';
+import { isPayloadEncryptionEnabled } from './payloadCrypto.js';
+import { checkAndConsumeScanQuota, getQuotaSnapshot, recordTokenUsage } from './quotas.js';
 import type { ProviderConfig } from './config.js';
 import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
 import { planScanLimit, resolveTenantId, RunStore } from './store.js';
@@ -45,6 +48,7 @@ function requestTenantId(req: express.Request, res: express.Response): string | 
   return resolveTenantId(req.header('x-gateloom-tenant'));
 }
 app.use(createRequestIdMiddleware());
+app.use(createSecurityHeadersMiddleware());
 app.use(createStructuredLoggerMiddleware());
 app.use(
   cors({
@@ -74,11 +78,28 @@ app.get('/api/health', (_req, res) => {
     llmModel: providerConfig.mode === 'live_llm' ? providerConfig.model : 'none (deterministic fallback)',
     liveClients: liveClientCount(),
     storageBackend: store.backend(),
+    payloadEncryption: isPayloadEncryptionEnabled(),
     disclaimer: HONEST_DISCLAIMER,
   });
 });
-app.get('/api/events', (_req, res) => {
-  subscribeEvents(res);
+app.get('/api/events', (req, res) => {
+  const queryToken = typeof req.query.token === 'string' ? req.query.token.trim() : undefined;
+  const verified = authDb.verifySession(extractSessionToken(req) ?? queryToken);
+  if (verified) {
+    subscribeEvents(res, verified.id);
+    return;
+  }
+  if (isAuthRequired()) {
+    res.status(401).json({ error: 'Authentication required for live event stream.' });
+    return;
+  }
+  subscribeEvents(res, resolveTenantId(req.header('x-gateloom-tenant')));
+});
+app.get('/api/usage', (req, res) => {
+  const verified = authDb.verifySession(extractSessionToken(req));
+  const tenantId = verified ? verified.id : requestTenantId(req, res);
+  if (!tenantId) return;
+  res.json(getQuotaSnapshot(tenantId, verified?.plan ?? 'free'));
 });
 app.get('/api/composer/tools', (_req, res) => {
   const tools = AGENT_TOOL_SCHEMAS.map((t) => ({
@@ -252,11 +273,16 @@ app.post('/api/composer/stream', async (req, res) => {
     : undefined;
   try {
     if (cfg.mode === 'live_llm') {
+      const verifiedForTools = authDb.verifySession(extractSessionToken(req));
+      const githubInstallationId = verifiedForTools
+        ? authDb.listGitHubInstallations(verifiedForTools.id)[0]?.installationId
+        : undefined;
       const agent = await runComposerAgentLoop(message, {
         store,
         providerConfig: cfg,
         sessionId,
         githubToken,
+        githubInstallationId,
         localPathsAllowed,
         workspaceContext,
         history,
@@ -265,6 +291,9 @@ app.post('/api/composer/stream', async (req, res) => {
         onEvent: (ev) => sendEvent(ev.type, ev),
       });
       if (agent) {
+        const verifiedStreamUser = authDb.verifySession(extractSessionToken(req));
+        const totalTok = (agent.usage?.promptTokens ?? 0) + (agent.usage?.completionTokens ?? 0);
+        if (totalTok > 0) recordTokenUsage(verifiedStreamUser?.id ?? resolveTenantId(req.header('x-gateloom-tenant')), totalTok);
         sendEvent('done', {
           ok: true,
           reply: agent.reply,
@@ -396,6 +425,14 @@ app.post('/api/scans', async (req, res) => {
     const verifiedUser = authDb.verifySession(extractSessionToken(req));
     const tenantId = verifiedUser ? verifiedUser.id : requestTenantId(req, res);
     if (!tenantId) return;
+    const quota = checkAndConsumeScanQuota(tenantId, verifiedUser?.plan ?? 'free');
+    if (!quota.allowed) {
+      res.status(429).json({
+        error: `Monthly scan quota reached (${quota.snapshot.scansUsed}/${quota.snapshot.scansLimit} on ${quota.snapshot.plan} plan).`,
+        quota: quota.snapshot,
+      });
+      return;
+    }
     const run = await executeScanPipeline(sourceType, sourceRef, inputs, buildProviderConfigOverride(providerConfig, body.llm), { sessionId: body.sessionId });
     store.save(run, tenantId, planScanLimit(verifiedUser?.plan));
     authDb.logEvent('scan', tenantId === 'default' ? null : tenantId, String(res.locals.requestId ?? ''));

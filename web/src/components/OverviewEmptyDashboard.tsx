@@ -86,6 +86,24 @@ export function OverviewEmptyDashboard({
 
   useEffect(() => {
     void loadLive();
+    let es: EventSource | null = null;
+    try {
+      const token = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('gateloom-session-token') : null;
+      const url = token ? `/api/events?token=${encodeURIComponent(token)}` : '/api/events';
+      es = new EventSource(url);
+      const onChange = () => {
+        void loadLive();
+      };
+      es.addEventListener('workspace:changed', onChange);
+      es.addEventListener('scan:saved', onChange);
+      es.addEventListener('scan:deleted', onChange);
+      es.addEventListener('scans:cleared', onChange);
+    } catch {
+      // EventSource unavailable in non-browser environments
+    }
+    return () => {
+      es?.close();
+    };
   }, [loadLive]);
 
   const inst = appStatus?.installations?.[0] ?? null;

@@ -46,6 +46,7 @@ export interface AgentLoopDeps {
   providerConfig: ProviderConfig;
   sessionId?: string;
   githubToken?: string;
+  githubInstallationId?: string;
   localPathsAllowed?: boolean;
   history?: Array<{ role: 'user' | 'assistant'; content: string }>;
   workspaceContext?: WorkspaceContext;

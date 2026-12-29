@@ -12,7 +12,7 @@ This document covers the two Right-Sidebar inspection surfaces: **Browser** (liv
 | **Level 1 (Default on Web SaaS / VPS)** | Node `fetch` (`server/src/browserScanner.ts`) | Fast (~200 ms), zero extra RAM, SSRF-protected HTTP/TLS security header audit returning an `A–F` grade (`0–100`) and remediation per check. |
 | **Level 2 (Electron Desktop / Optional VPS Flag)** | Electron Chromium (built-in) or `GATELOOM_ENABLE_BROWSER=1` | Shows full live view inside the Right Sidebar and exposes a Super Admin runtime toggle (`POST /api/admin/browser-mode`) inside **AdminPanel**. |
 
-> Note: The optional Playwright Chromium binary (`~300 MB`) is not bundled by default so VPS deployments stay lean. The runtime flag, status API, and Super Admin toggle are wired and ready.
+> Note: When Level 2 is enabled and the optional `playwright` Chromium runtime is installed on the host, `POST /api/browser/scan` launches an ephemeral headless context (`15s` timeout) to capture `pageTitle`, `consoleErrors`, `failedRequests`, and `screenshotDataUrl`. Otherwise, it transparently falls back to Level 1 with `engine: 'headers'`, `level2Attempted: true`, and an honest `level2Note`.
 
 ### API Endpoints (`server/src/routes/browser.ts`)
 - `GET /api/browser/status` → `{ level1: true, level2Enabled: boolean, mode: 'headers' | 'playwright' }`

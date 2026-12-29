@@ -18,7 +18,6 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import {
-  fetchGhStatus,
   fetchGitHubActivity,
   fetchOverviewStats,
   type GitHubActivity,
@@ -45,19 +44,51 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
   const [stats, setStats] = useState<OverviewStats | null>(null);
   const [activity, setActivity] = useState<GitHubActivity | null>(null);
   const [activityError, setActivityError] = useState<string | null>(null);
-  const [ghStatus, setGhStatus] = useState<{ authenticated: boolean; login?: string } | null>(null);
+  const [ghApp, setGhApp] = useState<{ connected: boolean; login?: string; slug?: string } | null>(null);
   useEffect(() => {
-    fetchOverviewStats().then(setStats).catch(() => {});
-    fetchGhStatus().then((s) => setGhStatus({ authenticated: s.authenticated, login: s.login })).catch(() => {});
-    fetchGitHubActivity()
-      .then((a) => {
-        setActivity(a);
-        setActivityError(null);
-      })
-      .catch((e) => {
-        setActivity(null);
-        setActivityError(e instanceof Error ? e.message : 'Connect GitHub to see activity.');
-      });
+    const refreshLive = () => {
+      const token = (() => {
+        try {
+          return typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('gateloom-session-token') : null;
+        } catch {
+          return null;
+        }
+      })();
+      const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+      fetchOverviewStats().then(setStats).catch(() => {});
+      fetch('/api/github-app/status', { headers })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((s: { slug?: string; installations?: Array<{ accountLogin: string }> } | null) => {
+          const inst = s?.installations?.[0];
+          setGhApp({ connected: Boolean(inst), login: inst?.accountLogin, slug: s?.slug });
+        })
+        .catch(() => setGhApp({ connected: false }));
+      fetchGitHubActivity()
+        .then((a) => {
+          setActivity(a);
+          setActivityError(null);
+        })
+        .catch(() => {
+          setActivity(null);
+          setActivityError(null);
+        });
+    };
+    refreshLive();
+    let es: EventSource | null = null;
+    try {
+      const token = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('gateloom-session-token') : null;
+      const url = token ? `/api/events?token=${encodeURIComponent(token)}` : '/api/events';
+      es = new EventSource(url);
+      es.addEventListener('workspace:changed', refreshLive);
+      es.addEventListener('scan:saved', refreshLive);
+      es.addEventListener('scan:deleted', refreshLive);
+      es.addEventListener('scans:cleared', refreshLive);
+    } catch {
+      // EventSource unavailable in tests/SSR
+    }
+    return () => {
+      es?.close();
+    };
   }, [run.id, history.length]);
   const s = run.summary;
   const activeChains = Math.max(0, s.crossFileChains - s.mitigatedChains);
@@ -71,7 +102,7 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
   const recentScans = history.slice(0, 5);
   const storagePct = stats ? Math.min(100, (stats.totalScans / Math.max(1, stats.maxStoredScans)) * 100) : 0;
   const hasToken = Boolean(typeof window !== 'undefined' && sessionStorage.getItem('gateloom-github-token'));
-  const ghConnected = Boolean(ghStatus?.authenticated || hasToken || activity);
+  const ghConnected = Boolean(ghApp?.connected || hasToken || activity);
   return (
     <div className="ov-root">
       {/* Header strip */}
@@ -195,7 +226,7 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
       <div className="ov-grid-dash-3">
         <OverviewDonutCard run={run} />
         <OverviewArtifactsCard stats={stats} history={history} storagePct={storagePct} />
-        <OverviewMonthCard stats={stats} ghConnected={ghConnected} ghLogin={ghStatus?.login} hasToken={hasToken} />
+        <OverviewMonthCard stats={stats} ghConnected={ghConnected} ghLogin={ghApp?.login} hasToken={hasToken} />
       </div>
       <OverviewTrendCard stats={stats} />
       <OverviewSeverityCard run={run} />

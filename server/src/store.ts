@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { broadcastEvent } from './events.js';
+import { decryptPayload, encryptPayload } from './payloadCrypto.js';
 import type { ScanRun } from './types.js';
 
 const DATA_DIR = path.resolve(process.env.GATELOOM_DATA_DIR || path.join(process.cwd(), 'data'));
@@ -59,11 +60,17 @@ export class RunStore {
           id TEXT PRIMARY KEY,
           tenant_id TEXT NOT NULL DEFAULT 'default',
           created_at TEXT NOT NULL,
-          payload TEXT NOT NULL
+          payload TEXT NOT NULL,
+          summary_json TEXT
         );
         CREATE INDEX IF NOT EXISTS idx_scans_tenant_created
           ON scans (tenant_id, created_at DESC);
       `);
+      try {
+        db.exec('ALTER TABLE scans ADD COLUMN summary_json TEXT');
+      } catch {
+        // Column already exists on upgraded databases
+      }
       try {
         fs.chmodSync(DB_FILE, 0o600);
       } catch {
@@ -96,12 +103,16 @@ export class RunStore {
     const tenant = resolveTenantId(tenantId);
     const cap = Number.isFinite(maxRuns) && maxRuns > 0 ? Math.floor(maxRuns) : MAX_STORED_RUNS;
     const createdAt = run.createdAt ?? new Date().toISOString();
+    const summaryJson = JSON.stringify(toSummary(run));
+    const storedPayload = encryptPayload(JSON.stringify(run));
     if (this.db) {
       this.db
         .prepare(
-          'INSERT INTO scans (id, tenant_id, created_at, payload) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET payload = excluded.payload, created_at = excluded.created_at WHERE tenant_id = excluded.tenant_id',
+          `INSERT INTO scans (id, tenant_id, created_at, payload, summary_json) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET payload = excluded.payload, summary_json = excluded.summary_json, created_at = excluded.created_at
+           WHERE tenant_id = excluded.tenant_id`,
         )
-        .run(run.id, tenant, createdAt, JSON.stringify(run));
+        .run(run.id, tenant, createdAt, storedPayload, summaryJson);
       this.db
         .prepare(
           `DELETE FROM scans WHERE tenant_id = ? AND id NOT IN (
@@ -118,19 +129,20 @@ export class RunStore {
         return count <= cap;
       });
     }
-    broadcastEvent('scan:saved', { ...toSummary(run), tenantId: tenant });
+    broadcastEvent('scan:saved', { ...toSummary(run), tenantId: tenant }, tenant);
   }
 
   list(tenantId = DEFAULT_TENANT_ID) {
     const tenant = resolveTenantId(tenantId);
     if (this.db) {
       const rows = this.db
-        .prepare('SELECT payload FROM scans WHERE tenant_id = ? ORDER BY created_at DESC, rowid DESC')
-        .all(tenant) as Array<{ payload: string }>;
+        .prepare('SELECT summary_json, payload FROM scans WHERE tenant_id = ? ORDER BY created_at DESC, rowid DESC')
+        .all(tenant) as Array<{ summary_json: string | null; payload: string }>;
       return rows
         .map((row) => {
           try {
-            return toSummary(JSON.parse(row.payload) as ScanRun);
+            if (row.summary_json) return JSON.parse(row.summary_json) as ReturnType<typeof toSummary>;
+            return toSummary(JSON.parse(decryptPayload(row.payload)) as ScanRun);
           } catch {
             return null;
           }
@@ -148,7 +160,7 @@ export class RunStore {
         .get(id, tenant) as { payload: string } | undefined;
       if (!row) return undefined;
       try {
-        return JSON.parse(row.payload) as ScanRun;
+        return JSON.parse(decryptPayload(row.payload)) as ScanRun;
       } catch {
         return undefined;
       }
@@ -161,7 +173,7 @@ export class RunStore {
     if (this.db) {
       const res = this.db.prepare('DELETE FROM scans WHERE id = ? AND tenant_id = ?').run(id, tenant);
       if (Number(res.changes) > 0) {
-        broadcastEvent('scan:deleted', { id, tenantId: tenant });
+        broadcastEvent('scan:deleted', { id, tenantId: tenant }, tenant);
         return true;
       }
       return false;
@@ -169,7 +181,7 @@ export class RunStore {
     const before = this.memory.length;
     this.memory = this.memory.filter((x) => !(x.tenantId === tenant && x.run.id === id));
     if (this.memory.length !== before) {
-      broadcastEvent('scan:deleted', { id, tenantId: tenant });
+      broadcastEvent('scan:deleted', { id, tenantId: tenant }, tenant);
       return true;
     }
     return false;
@@ -180,12 +192,12 @@ export class RunStore {
     if (this.db) {
       const res = this.db.prepare('DELETE FROM scans WHERE tenant_id = ?').run(tenant);
       const removed = Number(res.changes);
-      broadcastEvent('scans:cleared', { removed, tenantId: tenant });
+      broadcastEvent('scans:cleared', { removed, tenantId: tenant }, tenant);
       return removed;
     }
     const removed = this.memory.filter((x) => x.tenantId === tenant).length;
     this.memory = this.memory.filter((x) => x.tenantId !== tenant);
-    broadcastEvent('scans:cleared', { removed, tenantId: tenant });
+    broadcastEvent('scans:cleared', { removed, tenantId: tenant }, tenant);
     return removed;
   }
 }
