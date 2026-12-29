@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.45.0](./changelog/v0.45.0.md)** (2026-12-29) — feat(overview): show Private/Public pills, branch, counts, and filter tabs on repo cards
 - **[v0.44.0](./changelog/v0.44.0.md)** (2026-12-29) — feat(overview): keep Connected GitHub Repos strip visible and polish charts/labels/discl
 - **[v0.43.1](./changelog/v0.43.1.md)** (2026-12-29) — site: update AmbientBackdrop ticker from CF-001..CF-003 to CF-001..CF-008
 - **[v0.42.3](./changelog/v0.42.3.md)** (2026-12-29) — site: add single-container Docker stack notes and loopback latency benchmark table

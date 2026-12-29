@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.45.0`** | 2026-12-29 | feat(overview): show Private/Public pills, branch, counts, and filter tabs on repo cards | [v0.45.0.md](./v0.45.0.md) |
 | **`v0.44.0`** | 2026-12-29 | feat(overview): keep Connected GitHub Repos strip visible and polish charts/labels/discl | [v0.44.0.md](./v0.44.0.md) |
 | **`v0.43.1`** | 2026-12-29 | site: update AmbientBackdrop ticker from CF-001..CF-003 to CF-001..CF-008 | [v0.43.1.md](./v0.43.1.md) |
 | **`v0.42.3`** | 2026-12-29 | site: add single-container Docker stack notes and loopback latency benchmark table | [v0.42.3.md](./v0.42.3.md) |
