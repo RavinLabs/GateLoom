@@ -8,6 +8,7 @@ import {
   Folder,
   FolderOpen,
   FolderTree,
+  Globe,
   History,
   Info,
   LayoutGrid,
@@ -59,6 +60,7 @@ interface RightSidebarProps {
 const RAIL: Array<{ tab: RsTab; label: string; icon: typeof FolderTree }> = [
   { tab: 'start', label: 'Start', icon: LayoutGrid },
   { tab: 'files', label: 'Files', icon: FolderTree },
+  { tab: 'browser', label: 'Browser', icon: Globe },
   { tab: 'preview', label: 'Preview', icon: FileText },
   { tab: 'runs', label: 'Scan Runs', icon: History },
   { tab: 'details', label: 'Details', icon: Info },
@@ -66,6 +68,7 @@ const RAIL: Array<{ tab: RsTab; label: string; icon: typeof FolderTree }> = [
 import { useWorkspaceFiles } from '../useWorkspaceFiles.ts';
 import { usePanelResize } from '../usePanelResize.ts';
 import { RsFilesTab } from './RsFilesTab.tsx';
+import { RsBrowserTab } from './RsBrowserTab.tsx';
 import { RsPreviewTab } from './RsPreviewTab.tsx';
 import { RsRunsTab } from './RsRunsTab.tsx';
 import { RsDetailsTab } from './RsDetailsTab.tsx';
@@ -252,6 +255,7 @@ export function RightSidebar({
                 }}
               />
             )}
+            {activeTab === 'browser' && <RsBrowserTab />}
             {activeTab === 'preview' && (
               <RsPreviewTab
                 activePath={activePath}

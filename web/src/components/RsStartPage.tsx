@@ -1,4 +1,4 @@
-import { ChevronRight, FolderTree, History, Info, ShieldCheck } from 'lucide-react';
+import { ChevronRight, FolderTree, Globe, History, Info, ShieldCheck } from 'lucide-react';
 import type { ScanRun } from '../api.ts';
 import type { RsTab } from '../rightSidebarUtils.ts';
 import type { AppView } from './Sidebar.tsx';
@@ -17,6 +17,7 @@ export function RsStartPage({ run, onOpenSurface, onOpenView }: RsStartPageProps
     desc: string;
   }> = [
     { tab: 'files', icon: FolderTree, tint: '#7dd3fc', title: 'Files', desc: run ? `${run.files.length} scanned file(s) · browse & preview any format` : 'Browse repos or local folders — click any file to preview' },
+    { tab: 'browser', icon: Globe, tint: '#4ade80', title: 'Browser', desc: 'Live URL view & SSRF-safe HTTP/TLS security header audit' },
     { tab: 'details', icon: Info, tint: '#fbbf24', title: 'Details', desc: 'Scan metadata, agents and summary JSON' },
     { tab: 'runs', icon: History, tint: '#38bdf8', title: 'Scan Runs', desc: 'Reopen saved security scans' },
   ];

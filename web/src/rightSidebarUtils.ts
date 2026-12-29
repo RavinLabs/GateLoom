@@ -1,4 +1,4 @@
-export type RsTab = 'start' | 'context' | 'files' | 'preview' | 'runs' | 'details';
+export type RsTab = 'start' | 'context' | 'files' | 'browser' | 'preview' | 'runs' | 'details';
 import type { ScanRun } from './api.ts';
 export interface FileTreeGroup {
   dir: string;

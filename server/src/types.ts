@@ -1,4 +1,14 @@
-export type FileKind = 'workflow' | 'dockerfile' | 'compose';
+export type FileKind =
+  | 'workflow'
+  | 'dockerfile'
+  | 'compose'
+  | 'kubernetes'
+  | 'iac'
+  | 'serverless'
+  | 'supply_chain'
+  | 'secrets_headers'
+  | 'governance'
+  | 'ci_config';
 export type Severity = 'critical' | 'high' | 'medium' | 'low';
 export type FindingStatus = 'open' | 'suppressed_context' | 'fixed_verified' | 'manual_review';
 export type LlmMode = 'live_llm' | 'deterministic_fallback';
@@ -51,7 +61,7 @@ export interface CrossFileChain {
 export interface GraphNode {
   id: string;
   label: string;
-  kind: 'workflow' | 'dockerfile' | 'compose' | 'secret' | 'build_arg' | 'finding' | 'chain';
+  kind: FileKind | 'secret' | 'build_arg' | 'finding' | 'chain';
   severity?: Severity;
   status?: string;
   filePath?: string;

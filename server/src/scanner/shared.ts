@@ -1,12 +1,9 @@
 import { LineCounter, isMap, isPair, isScalar, isSeq, type Node } from 'yaml';
 import type { FileKind } from '../types.js';
+import { classifyFileKind } from './categories.js';
 export function detectFileKind(filePath: string, hint?: FileKind): FileKind {
   if (hint) return hint;
-  const lower = filePath.toLowerCase();
-  const base = lower.split('/').pop() ?? lower;
-  if (base.startsWith('dockerfile') || base.endsWith('.dockerfile')) return 'dockerfile';
-  if (base.includes('compose') && (base.endsWith('.yml') || base.endsWith('.yaml'))) return 'compose';
-  return 'workflow';
+  return classifyFileKind(filePath) ?? 'workflow';
 }
 export function getLine(lineCounter: LineCounter, node: Node | null | undefined, fallback = 1): number {
   if (!node || !node.range) return fallback;

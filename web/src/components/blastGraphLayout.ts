@@ -19,7 +19,12 @@ export function buildLayout(
   chainById: Map<string, CrossFileChain>
 ): BuiltGraph {
   const q = search.trim().toLowerCase();
-  const fileNodes = rawNodes.filter((n) => ['workflow', 'dockerfile', 'compose'].includes(n.kind));
+  const FILE_KINDS = new Set([
+    'workflow', 'dockerfile', 'compose',
+    'kubernetes', 'iac', 'serverless',
+    'supply_chain', 'secrets_headers', 'governance', 'ci_config',
+  ]);
+  const fileNodes = rawNodes.filter((n) => FILE_KINDS.has(n.kind));
   const allFindingNodes = rawNodes.filter((n) => n.kind === 'finding');
   const chainNodes = rawNodes.filter((n) => n.kind === 'chain');
   const findingNodes = allFindingNodes.filter((fn) => {

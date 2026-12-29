@@ -1,5 +1,6 @@
 import type { ScannedFileInput } from './types.js';
-const MAX_FILES = 6;
+import { classifyFileKind, isScannableConfigPath } from './scanner/categories.js';
+const MAX_FILES = 20;
 const MAX_FILE_BYTES = 80_000;
 export function parseGitHubRepoUrl(url: string): { owner: string; repo: string } | null {
   const trimmed = url.trim().replace(/\.git$/, '');
@@ -55,24 +56,41 @@ export async function fetchGitHubConfigs(repoUrl: string, token?: string): Promi
   const candidates = (treeJson.tree ?? []).filter((entry) => {
     if (entry.type !== 'blob') return false;
     const lower = entry.path.toLowerCase();
-    const base = lower.split('/').pop() ?? lower;
-    const isWorkflow = lower.startsWith('.github/workflows/') && (lower.endsWith('.yml') || lower.endsWith('.yaml'));
-    const isDockerfile = base === 'dockerfile' || base.endsWith('.dockerfile');
-    const isCompose = base.includes('compose') && (base.endsWith('.yml') || base.endsWith('.yaml'));
-    return isWorkflow || isDockerfile || isCompose;
+    if (lower.startsWith('node_modules/') || lower.startsWith('dist/') || lower.startsWith('build/') || lower.startsWith('.git/')) {
+      return false;
+    }
+    return isScannableConfigPath(entry.path);
   });
-  // Prioritize workflows + root Dockerfile + compose up to MAX_FILES
-  candidates.sort((a, b) => a.path.split('/').length - b.path.split('/').length);
+  // Prioritize root & high-impact config files (workflows, Docker, K8s, IaC, serverless, supply chain, secrets, governance)
+  const KIND_PRIORITY: Record<string, number> = {
+    workflow: 0,
+    dockerfile: 1,
+    compose: 2,
+    kubernetes: 3,
+    iac: 4,
+    serverless: 5,
+    ci_config: 6,
+    secrets_headers: 7,
+    supply_chain: 8,
+    governance: 9,
+  };
+  candidates.sort((a, b) => {
+    const depthDiff = a.path.split('/').length - b.path.split('/').length;
+    if (depthDiff !== 0) return depthDiff;
+    const pa = KIND_PRIORITY[classifyFileKind(a.path) ?? 'governance'] ?? 9;
+    const pb = KIND_PRIORITY[classifyFileKind(b.path) ?? 'governance'] ?? 9;
+    return pa - pb;
+  });
   const selected = candidates.slice(0, MAX_FILES);
   if (selected.length === 0) {
-    throw new Error('No Dockerfile, docker-compose*.yml, or .github/workflows/*.yml files found in this repo.');
+    throw new Error('No scannable configuration files found (CI/CD, Docker, Kubernetes, Terraform/IaC, Serverless, package manifests, or security configs).');
   }
   const files: ScannedFileInput[] = [];
   for (const entry of selected) {
     const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${encodeURIComponent(branch)}/${entry.path}`;
     const content = await fetchText(rawUrl, token);
     if (content !== null) {
-      files.push({ path: entry.path, content });
+      files.push({ path: entry.path, content, kind: classifyFileKind(entry.path) ?? undefined });
     }
   }
   if (files.length === 0) {
