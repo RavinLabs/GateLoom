@@ -168,16 +168,18 @@ export function RsFilesTab(props: RsFilesTabProps) {
                   </>
                 ) : null}
                 <RsGitHubSection query={fileQuery} onSelectRepoFile={onSelectGitHubFile} />
-                <div className="rs-search-box">
-                  <Search size={12} />
-                  <input
-                    type="text"
-                    value={fileQuery}
-                    onChange={(e) => setFileQuery(e.target.value)}
-                    placeholder="Filter files…"
-                    aria-label="Filter files"
-                  />
-                </div>
+                {wsTree && (
+                  <div className="rs-search-box">
+                    <Search size={12} />
+                    <input
+                      type="text"
+                      value={fileQuery}
+                      onChange={(e) => setFileQuery(e.target.value)}
+                      placeholder="Filter files…"
+                      aria-label="Filter files"
+                    />
+                  </div>
+                )}
                 {wsError && <div className="error-box" style={{ marginBottom: 8, fontSize: 11 }}>{wsError}</div>}
                 {wsTree ? (
                   <div className="rs-tree">
