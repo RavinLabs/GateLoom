@@ -76,3 +76,15 @@ export function handleLineEditKey(
   }
   return null;
 }
+
+/** Pure helper applying slash-command, @-mention, or literal text insertion. */
+export function applyMenuInsert(input: string, cursor: number, text: string): { input: string; cursor: number } {
+  if (input.startsWith('/') && text.startsWith('/')) {
+    return { input: text, cursor: [...text].length };
+  }
+  if (/@[\w./-]*$/.test(input)) {
+    const next = input.replace(/@([\w./-]*)$/, `@${text} `);
+    return { input: next, cursor: [...next].length };
+  }
+  return insertAtCursor(input, cursor, text);
+}

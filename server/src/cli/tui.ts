@@ -26,8 +26,7 @@ import {
   type TuiSessionSummary,
 } from './sessionStore.js';
 import { renderTui, type TuiMenuState, type TuiSessionsOverlay, type TuiSettingsOverlay } from './tuiRender.js';
-import { insertAtCursor } from './lineEdit.js';
-import { handleLineEditKey } from './tuiLineKeys.js';
+import { applyMenuInsert, handleLineEditKey } from './tuiLineKeys.js';
 import {
   buildContextLines,
   buildSessionsOverlay,
@@ -953,19 +952,11 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       menuDismissed = v;
     }
     function insertText(text: string) {
-      if (input.startsWith('/') && text.startsWith('/')) {
-        input = text;
-        cursor = [...input].length;
-      } else if (/@[\w./-]*$/.test(input)) {
-        input = input.replace(/@([\w./-]*)$/, `@${text} `);
-        cursor = [...input].length;
-      } else {
-        const inserted = insertAtCursor(input, cursor, text);
-        input = inserted.input;
-        cursor = inserted.cursor;
-      }
+      const next = applyMenuInsert(input, cursor, text);
+      input = next.input;
+      cursor = next.cursor;
       menuHi = 0;
-      setMenuDismissedFlag(false);
+      menuDismissed = false;
       draw();
     }
     function cleanup() {
