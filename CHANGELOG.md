@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.51.1](./changelog/v0.51.1.md)** (2026-12-29) — ui(composer): add animated 3x3 pixel-grid status indicators on tabs, history, and send b
 - **[v0.51.0](./changelog/v0.51.0.md)** (2026-12-29) — feat(composer): isolate parallel multi-tab sessions and add cross-session retrieval tool
 - **[v0.50.1](./changelog/v0.50.1.md)** (2026-12-29) — ui(composer): rounded-square History toggle icon before tabs with smooth slide drawer
 - **[v0.50.0](./changelog/v0.50.0.md)** (2026-12-29) — feat(composer): multi-session top tab bar with open/switch/close tabs synced with Histor
