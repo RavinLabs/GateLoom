@@ -11,6 +11,7 @@ interface GitHubAppStatus {
   configured: boolean;
   slug: string;
   installUrl: string;
+  manageUrl?: string;
   installations: Array<{ installationId: string; accountLogin: string; accountType: string }>;
 }
 
@@ -147,9 +148,9 @@ export function GitHubSettings() {
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            {appStatus?.configured && appStatus.installUrl && (
+            {appStatus?.configured && (appStatus.manageUrl || appStatus.installUrl) && (
               <a
-                href={appStatus.installUrl}
+                href={repoCount > 0 ? (appStatus.manageUrl || appStatus.installUrl) : appStatus.installUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-primary"

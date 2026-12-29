@@ -6,6 +6,7 @@ interface GitHubAppStatus {
   configured: boolean;
   slug: string;
   installUrl: string;
+  manageUrl?: string;
   installations: Array<{ installationId: string; accountLogin: string; accountType: string }>;
 }
 
@@ -193,9 +194,9 @@ export function RsGitHubSection({
           <Github size={11} /> repositories
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          {status.configured && status.installUrl && (
+          {status.configured && (status.manageUrl || status.installUrl) && (
             <a
-              href={status.installUrl}
+              href={repos.length > 0 ? (status.manageUrl || status.installUrl) : status.installUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="rs-clear-ws"
@@ -268,7 +269,7 @@ export function RsGitHubSection({
               ))}
             </select>
             <a
-              href={status.installUrl}
+              href={status.manageUrl || status.installUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="btn"

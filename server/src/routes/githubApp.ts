@@ -43,10 +43,15 @@ export function registerGitHubAppRoutes(app: Express, authDb: AuthDb): void {
     const cfg = getGitHubAppConfig();
     const user = authDb.verifySession(extractSessionToken(req));
     const installations = user ? await syncUserInstallations(authDb, user.id, user.login) : [];
+    const primary = installations[0];
+    const manageUrl = primary
+      ? `https://github.com/settings/installations/${encodeURIComponent(primary.installationId)}`
+      : cfg.installUrl;
     res.json({
       configured: cfg.configured,
       slug: cfg.slug,
       installUrl: cfg.installUrl,
+      manageUrl,
       installations,
     });
   });
