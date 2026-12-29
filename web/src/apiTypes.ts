@@ -137,6 +137,18 @@ export interface ComposerToolCallRecord {
 }
 export type PermissionDecision = 'allow' | 'always' | 'deny' | 'full';
 export type ApprovalMode = 'ask' | 'auto' | 'full';
+export interface PendingQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  multiSelect: boolean;
+  recommended?: string;
+}
+export interface UserQuestionAnswer {
+  selected?: string[];
+  custom?: string;
+  skipped?: boolean;
+}
 export interface PendingPermission {
   id: string;
   tool: string;

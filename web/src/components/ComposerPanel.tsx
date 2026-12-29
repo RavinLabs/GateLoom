@@ -4,11 +4,21 @@ import {
   discoverLlmModels,
   fetchWorkspaceGitRemote,
   respondComposerPermission,
+  respondComposerQuestion,
   streamComposer,
   type ScanListItem,
   type ScanRun,
 } from '../api.ts';
-import type { AgentUsage, ApprovalMode, ComposerPart, ComposerToolCallRecord, PendingPermission, PermissionDecision } from '../apiTypes.ts';
+import type {
+  AgentUsage,
+  ApprovalMode,
+  ComposerPart,
+  ComposerToolCallRecord,
+  PendingPermission,
+  PendingQuestion,
+  PermissionDecision,
+  UserQuestionAnswer,
+} from '../apiTypes.ts';
 import { computeContextStats, formatTokens } from '../contextStats.ts';
 import { buildLlmOverride, loadCachedModels, PROVIDER_PRESETS, saveCachedModels, type Effort, type GateLoomSettings } from '../settings.ts';
 import { slotModelForEffort } from '../modelCatalog.ts';
@@ -577,6 +587,16 @@ export function ComposerPanel({ initialWorkspace,
             };
             appendLog(`$ permission requested [${sid.slice(0, 8)}]: ${perm.tool}`, 'cmd');
             setTargetMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, pendingPermission: perm } : m)));
+          } else if (event === 'question_request' && typeof data.id === 'string') {
+            const q: PendingQuestion = {
+              id: data.id,
+              question: String(data.question ?? 'Choose an option:'),
+              options: Array.isArray(data.options) ? data.options.map((x) => String(x)) : [],
+              multiSelect: Boolean(data.multiSelect),
+              recommended: typeof data.recommended === 'string' ? data.recommended : undefined,
+            };
+            appendLog(`$ question requested [${sid.slice(0, 8)}]: ${q.question.slice(0, 36)}`, 'cmd');
+            setTargetMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, pendingQuestion: q } : m)));
           } else if (event === 'tool_done' && data.call) {
             const done = data.call as ComposerToolCallRecord;
             appendLog(`$ tool [${sid.slice(0, 8)}] ${done.ok ? '✓' : '✗'} ${done.name} (${done.durationMs}ms)`, done.ok ? 'ok' : 'err');
@@ -871,6 +891,13 @@ export function ComposerPanel({ initialWorkspace,
                   if (decision === 'full') handleApprovalModeChange('full');
                   appendLog(`$ permission ${decision}: ${permId}`, decision === 'deny' ? 'err' : 'ok');
                   void respondComposerPermission(permId, decision).catch(() => {});
+                }}
+                onAnswerQuestion={(qId, answer: UserQuestionAnswer) => {
+                  setMessages((prev) =>
+                    prev.map((msg) => (msg.pendingQuestion?.id === qId ? { ...msg, pendingQuestion: null } : msg))
+                  );
+                  appendLog(`$ answered question ${qId}`, 'ok');
+                  void respondComposerQuestion(qId, answer).catch(() => {});
                 }}
               />
             ))}

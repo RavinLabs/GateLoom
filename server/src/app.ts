@@ -11,6 +11,7 @@ import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.
 import { runComposerAgentLoop, SYSTEM_PROMPT } from './composer/agentLoop.js';
 import { AGENT_TOOL_SCHEMAS } from './composer/agentTools.js';
 import { resolvePermission, type ApprovalMode, type PermissionDecision } from './composer/permissions.js';
+import { resolveUserQuestion, type UserQuestionAnswer } from './composer/userQuestions.js';
 import { executeComposerMessage } from './composer/service.js';
 import { getGhToken } from './ghCli.js';
 import { AuthDb } from './authDb.js';
@@ -249,6 +250,29 @@ app.post('/api/composer/permission', (req, res) => {
     return;
   }
   res.json({ ok: true, id, decision });
+});
+app.post('/api/composer/question', (req, res) => {
+  const body = (req.body ?? {}) as {
+    id?: unknown;
+    selected?: unknown;
+    custom?: unknown;
+    skipped?: unknown;
+  };
+  const id = typeof body.id === 'string' ? body.id.trim() : '';
+  if (!id) {
+    res.status(400).json({ error: 'Provide question id.' });
+    return;
+  }
+  const answer: UserQuestionAnswer = {
+    selected: Array.isArray(body.selected) ? body.selected.map((x) => String(x)).filter(Boolean) : undefined,
+    custom: typeof body.custom === 'string' && body.custom.trim() ? body.custom.trim() : undefined,
+    skipped: Boolean(body.skipped),
+  };
+  if (!resolveUserQuestion(id, answer)) {
+    res.status(404).json({ error: 'Question request not found or already answered.' });
+    return;
+  }
+  res.json({ ok: true, id });
 });
 app.post('/api/composer/stream', async (req, res) => {
   const body = (req.body ?? {}) as {

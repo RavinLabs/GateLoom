@@ -108,6 +108,21 @@ export async function respondComposerPermission(
     throw new Error((err as { error?: string }).error ?? `HTTP ${res.status}`);
   }
 }
+export async function respondComposerQuestion(
+  id: string,
+  answer: { selected?: string[]; custom?: string; skipped?: boolean },
+): Promise<void> {
+  const res = await fetch('/api/composer/question', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, ...answer }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error ?? `HTTP ${res.status}`);
+  }
+}
 export interface ComposerWorkspaceContext {
   mode: 'github' | 'local';
   localPath?: string;

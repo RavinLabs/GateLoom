@@ -1,12 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Brain, Check, ChevronRight, Copy, Loader2, ShieldAlert, Wrench } from 'lucide-react';
 import { OpenUiOutput } from '../openui/OpenUiOutput.tsx';
+import { ComposerQuestionCard } from './ComposerQuestionCard.tsx';
 import type {
   AgentUsage,
   ComposerPart,
   ComposerToolCallRecord,
   PendingPermission,
+  PendingQuestion,
   PermissionDecision,
+  UserQuestionAnswer,
 } from '../apiTypes.ts';
 import './composerActivity.css';
 
@@ -23,6 +26,7 @@ export interface ComposerMsg {
   toolCalls?: ComposerToolCallRecord[];
   parts?: ComposerPart[];
   pendingPermission?: PendingPermission | null;
+  pendingQuestion?: PendingQuestion | null;
   compactedCount?: number;
   usage?: AgentUsage;
   streaming?: boolean;
@@ -33,6 +37,7 @@ interface ComposerMessageProps {
   copied: boolean;
   onCopy: () => void;
   onPermission?: (id: string, decision: PermissionDecision) => void;
+  onAnswerQuestion?: (id: string, answer: UserQuestionAnswer) => void;
   onActionPrompt?: (prompt: string) => void;
 }
 
@@ -136,7 +141,7 @@ function ThinkingTile({ text, active }: { text: string; active: boolean }) {
   );
 }
 
-export function ComposerMessage({ msg, copied, onCopy, onPermission, onActionPrompt }: ComposerMessageProps) {
+export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQuestion, onActionPrompt }: ComposerMessageProps) {
   const hasOrderedParts = Array.isArray(msg.parts) && msg.parts.length > 0;
   const activityParts = hasOrderedParts
     ? msg.parts!.filter((p) => p.type === 'reasoning' || p.type === 'tool')
@@ -225,6 +230,10 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onActionPro
         ) : null
       ) : (
         <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
+      )}
+
+      {msg.pendingQuestion && onAnswerQuestion && (
+        <ComposerQuestionCard question={msg.pendingQuestion} onAnswer={onAnswerQuestion} />
       )}
 
       {msg.pendingPermission && onPermission && (

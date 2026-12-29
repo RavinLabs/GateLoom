@@ -4,6 +4,7 @@ import type { ScanRun } from '../types.js';
 import { AGENT_TOOL_SCHEMAS, execAgentTool, type WorkspaceContext } from './agentTools.js';
 import { compactHistory } from './compact.js';
 import { requestPermission, shouldRequestPermission, type ApprovalMode, type PermissionRequestEvent } from './permissions.js';
+import { requestUserQuestion, type QuestionRequestEvent } from './userQuestions.js';
 
 export interface ComposerToolCallRecord {
   id?: string;
@@ -29,6 +30,7 @@ export type AgentStreamEvent =
   | { type: 'tool_output'; id: string; chunk: string }
   | { type: 'tool_done'; call: ComposerToolCallRecord }
   | PermissionRequestEvent
+  | QuestionRequestEvent
   | { type: 'compacted'; count: number }
   | { type: 'scan'; scan: ScanRun }
   | { type: 'usage'; usage: AgentUsage };
@@ -309,6 +311,34 @@ export async function runComposerAgentLoop(
         toolCalls.push(record);
         emit({ type: 'tool_done', call: record });
         messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify({ error: parseErr }) });
+        continue;
+      }
+
+      if (tc.function.name === 'gateloom_ask_user') {
+        const question = typeof args.question === 'string' ? args.question.trim() : 'Choose an option:';
+        const options = Array.isArray(args.options) ? args.options.map((x) => String(x)).filter(Boolean) : [];
+        const answer = await requestUserQuestion({
+          question,
+          options,
+          multiSelect: Boolean(args.multiSelect),
+          recommended: typeof args.recommended === 'string' ? args.recommended : undefined,
+          approvalMode: deps.approvalMode ?? 'auto',
+          signal: deps.signal,
+          onRequest: (ev) => emit(ev),
+        });
+        const record: ComposerToolCallRecord = {
+          id: tc.id,
+          name: tc.function.name,
+          args,
+          ok: !answer.skipped || (deps.approvalMode === 'full'),
+          durationMs: Date.now() - started,
+          summary: answer.skipped
+            ? 'Skipped (auto-selected recommended option).'
+            : `Answered: ${[...(answer.selected ?? []), answer.custom].filter(Boolean).join(' · ') || 'none'}`,
+        };
+        toolCalls.push(record);
+        emit({ type: 'tool_done', call: record });
+        messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(answer) });
         continue;
       }
 

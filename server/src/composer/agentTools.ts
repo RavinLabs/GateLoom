@@ -376,6 +376,28 @@ export const AGENT_TOOL_SCHEMAS = [
       parameters: { type: 'object', required: ['repoPath'], properties: { repoPath: { type: 'string' } } },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_ask_user',
+      description:
+        'Pause and ask the user an interactive multiple-choice question (with optional custom text answer) when requirements are ambiguous or before choosing between options. Auto-picks recommended option in full access mode.',
+      parameters: {
+        type: 'object',
+        required: ['question', 'options'],
+        properties: {
+          question: { type: 'string', description: 'Clear, concise question to show the user.' },
+          options: {
+            type: 'array',
+            items: { type: 'string' },
+            description: '2 to 6 concise selectable options.',
+          },
+          multiSelect: { type: 'boolean', description: 'Allow selecting multiple options (default false).' },
+          recommended: { type: 'string', description: 'Optional recommended option label.' },
+        },
+      },
+    },
+  },
 ];
 
 function assertLocalAllowed(deps: AgentToolDeps) {
