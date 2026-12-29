@@ -7,8 +7,8 @@ export function AmbientBackdrop() {
     >
       {/* Slowly drifting blueprint wordmark watermarks */}
       <div className="ambient-marquee-row ambient-row-top font-mono">
-        <span>GATELOOM · CROSS-FILE RISK GRAPH · CF-001 · CF-002 · CF-003 · SHA-256 RECEIPT · </span>
-        <span>GATELOOM · CROSS-FILE RISK GRAPH · CF-001 · CF-002 · CF-003 · SHA-256 RECEIPT · </span>
+        <span>GATELOOM · CROSS-FILE RISK GRAPH · CF-001 TO CF-008 · SHA-256 RECEIPT · </span>
+        <span>GATELOOM · CROSS-FILE RISK GRAPH · CF-001 TO CF-008 · SHA-256 RECEIPT · </span>
       </div>
       <div className="ambient-marquee-row ambient-row-bottom font-mono">
         <span>GH-006 → DF-003 · DETERMINISTIC RULES · FIXED_VERIFIED · AUDIT CHAIN · </span>
