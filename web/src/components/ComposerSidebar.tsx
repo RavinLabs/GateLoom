@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FolderOpen, GitBranch, TerminalSquare } from 'lucide-react';
 import { fetchGhStatus, listGitHubRepos, type GitHubRepoSummary, type ScanListItem, type ScanRun } from '../api.ts';
+import { CustomSelect } from './CustomSelect.tsx';
 import './composerSidebar.css';
 export type ComposerWorkspaceKind = 'none' | 'github' | 'mine' | 'local';
 interface ComposerSidebarProps {
@@ -28,15 +29,20 @@ export function ComposerSidebar({ run, history, wsKind, onWsKindChange, wsValue,
       <div className="composer-side">
         <section className="card">
           <h2>{wsKind === 'local' ? <FolderOpen size={16} /> : <GitBranch size={16} />} Workspace</h2>
-          <label className="small-label">
-            Source
-            <select value={wsKind} onChange={(e) => onWsKindChange(e.target.value as ComposerWorkspaceKind)}>
-              <option value="none">None (type target inline)</option>
-              <option value="github">GitHub repository URL</option>
-              <option value="mine">My GitHub (connected repos)</option>
-              <option value="local">Local workspace path</option>
-            </select>
-          </label>
+          <div className="small-label">
+            <span style={{ display: 'block', marginBottom: 4 }}>Source</span>
+            <CustomSelect
+              value={wsKind}
+              ariaLabel="Workspace source"
+              onChange={(v) => onWsKindChange(v as ComposerWorkspaceKind)}
+              options={[
+                { value: 'none', label: 'None (type target inline)' },
+                { value: 'github', label: 'GitHub repository URL' },
+                { value: 'mine', label: 'My GitHub (connected repos)' },
+                { value: 'local', label: 'Local workspace path' },
+              ]}
+            />
+          </div>
           {wsKind === 'github' && (
             <label className="small-label">
               Repository URL
@@ -44,15 +50,24 @@ export function ComposerSidebar({ run, history, wsKind, onWsKindChange, wsValue,
             </label>
           )}
           {wsKind === 'mine' && (
-            <label className="small-label">
-              Repository{ghRepos.length === 0 ? ' (connect GitHub in My GitHub tab first)' : ''}
-              <select value={wsValue} onChange={(e) => onWsValueChange(e.target.value)}>
-                <option value="">Select a repo…</option>
-                {ghRepos.map((r) => (
-                  <option key={r.fullName} value={r.fullName}>{r.fullName}{r.private ? ' (private)' : ''}</option>
-                ))}
-              </select>
-            </label>
+            <div className="small-label">
+              <span style={{ display: 'block', marginBottom: 4 }}>
+                Repository{ghRepos.length === 0 ? ' (connect GitHub in My GitHub tab first)' : ''}
+              </span>
+              <CustomSelect
+                value={wsValue}
+                ariaLabel="Connected repository"
+                placeholder="Select a repo…"
+                onChange={onWsValueChange}
+                options={[
+                  { value: '', label: 'Select a repo…' },
+                  ...ghRepos.map((r) => ({
+                    value: r.fullName,
+                    label: `${r.fullName}${r.private ? ' (private)' : ''}`,
+                  })),
+                ]}
+              />
+            </div>
           )}
           {wsKind === 'local' && (
             <label className="small-label">

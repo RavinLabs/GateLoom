@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+
+afterEach(cleanup);
 
 vi.mock('../src/api.ts', () => ({
   fetchHealth: vi.fn(async () => ({ ok: true, llmMode: 'deterministic_fallback' })),
@@ -120,12 +122,48 @@ describe('ChainList / DiffPanel / AuditPanel', () => {
 describe('FindingsList', () => {
   it('filters by search text and opens detail on click', () => {
     const onSelect = vi.fn();
-    render(<FindingsList run={fakeRun()} selectedId={null} onSelect={onSelect} />);
+    const { container } = render(<FindingsList run={fakeRun()} selectedId={null} onSelect={onSelect} />);
+    expect(container.querySelectorAll('select').length).toBe(0);
     const search = screen.getByPlaceholderText(/Search rule, title, file/);
     fireEvent.change(search, { target: { value: 'GH-002' } });
     expect(screen.queryByText('Runs as root')).toBeNull();
     fireEvent.click(screen.getByText('write-all'));
     expect(onSelect).toHaveBeenCalled();
+  });
+
+  it('filters with CustomSelect severity dropdown and clears filters', () => {
+    render(<FindingsList run={fakeRun()} selectedId={null} onSelect={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by severity' }));
+    fireEvent.click(screen.getByRole('option', { name: /Low/i }));
+    expect(screen.getByText(/No findings match the current filters/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Clear filters/i }));
+    expect(screen.getByText('Runs as root')).toBeTruthy();
+  });
+
+  it('shows clean scan empty state when run has zero findings', () => {
+    const onNavigate = vi.fn();
+    const clean = { ...fakeRun(), findings: [], chains: [] };
+    render(<FindingsList run={clean} selectedId={null} onSelect={vi.fn()} onNavigate={onNavigate} />);
+    expect(screen.getByText(/Clean scan — 0 findings detected/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Blast-Radius Graph/i }));
+    expect(onNavigate).toHaveBeenCalledWith('graph');
+  });
+
+  it('renders detail drawer with remediation and preview action', () => {
+    const onPreviewFile = vi.fn();
+    const run = fakeRun();
+    render(
+      <FindingsList
+        run={run}
+        selectedId={run.findings[0].id}
+        onSelect={vi.fn()}
+        onPreviewFile={onPreviewFile}
+      />
+    );
+    expect(screen.getByLabelText('Finding details')).toBeTruthy();
+    expect(screen.getByText(/Remediation/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Open file/i }));
+    expect(onPreviewFile).toHaveBeenCalledWith(run.findings[0].filePath);
   });
 });
 

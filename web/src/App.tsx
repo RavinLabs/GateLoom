@@ -339,6 +339,11 @@ export default function App() {
                       setRightOpen(true);
                     }
                   }}
+                  onPreviewFile={(filePath) => {
+                    setPreviewPath(filePath);
+                    setRightOpen(true);
+                  }}
+                  onNavigate={setView}
                 />
               </div>
               <div style={{ display: view === 'graph' ? undefined : 'none' }}>
