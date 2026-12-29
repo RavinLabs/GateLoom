@@ -80,7 +80,7 @@ export function DeploymentModesSection() {
               Online (VPS Login / Cloud)
             </h3>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Built for <strong className="font-medium text-text">teams and companies</strong> using the <strong className="font-medium text-text">GitHub App</strong> (OAuth + 1-hour installation tokens, strict tenant isolation), multi-device sync, automated PR webhooks, and shared audit history.
+              Built for <strong className="font-medium text-text">teams and companies</strong> using the <strong className="font-medium text-text">GitHub App</strong> (OAuth + 1-hour installation tokens, strict tenant isolation), multi-device sync, automated PR webhooks, and shared audit history. Ships as a single non-root Docker container (Node 22 + SQLite WAL + live SSE) — no Redis or external database required.
             </p>
           </article>
         </div>

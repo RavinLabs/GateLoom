@@ -55,7 +55,53 @@ export function ArchitecturePage() {
                 <CheckCheck size={17} className="mt-1 shrink-0 text-amber" />
                 <span>Unknown external SHAs, digests and architecture changes are sent to manual review.</span>
               </li>
+              <li className="flex gap-3">
+                <Layers3 size={17} className="mt-1 shrink-0 text-accent" />
+                <span>
+                  Single-container operational stack (no Redis/Postgres required): SQLite WAL + lightweight <code>summary_json</code> reads, <code>trust proxy</code>, tiered rate limits (<code>240/min</code> API &middot; <code>30/min</code> heavy scans), graceful <code>SIGTERM</code> draining, and Docker <code>/api/health</code> checks.
+                </span>
+              </li>
             </ul>
+            <div className="mt-6 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-mono font-semibold uppercase tracking-[0.08em] text-text">
+                  Local Loopback Overhead (127.0.0.1:8787)
+                </span>
+                <span className="text-faint">Server processing only; excludes network/TLS RTT</span>
+              </div>
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full min-w-[360px] text-left font-mono text-xs">
+                  <thead>
+                    <tr className="border-b border-white/[0.08] text-faint">
+                      <th className="py-1.5 pr-3 font-medium">Endpoint</th>
+                      <th className="py-1.5 pr-3 font-medium">HTTP</th>
+                      <th className="py-1.5 pr-3 font-medium">TTFB</th>
+                      <th className="py-1.5 pr-3 font-medium">Total</th>
+                      <th className="py-1.5 font-medium">Size</th>
+                    </tr>
+                  </thead>
+                  <tbody className="text-muted">
+                    {[
+                      ['/api/health', '200', '3.40 ms', '3.44 ms', '439 B'],
+                      ['/api/auth/config', '200', '1.83 ms', '1.88 ms', '58 B'],
+                      ['/api/composer/tools', '200', '1.52 ms', '1.56 ms', '4,060 B'],
+                      ['/api/scans', '401', '1.26 ms', '1.32 ms', '57 B'],
+                      ['/api/overview/stats', '401', '1.52 ms', '1.56 ms', '57 B'],
+                      ['/api/browser/status', '200', '2.01 ms', '2.04 ms', '54 B'],
+                      ['/ (SPA shell)', '200', '5.44 ms', '5.48 ms', '929 B'],
+                    ].map(([ep, code, ttfb, total, size]) => (
+                      <tr key={ep} className="border-b border-white/[0.04] last:border-0">
+                        <td className="py-1.5 pr-3 text-text/90">{ep}</td>
+                        <td className="py-1.5 pr-3">{code}</td>
+                        <td className="py-1.5 pr-3 text-green">{ttfb}</td>
+                        <td className="py-1.5 pr-3">{total}</td>
+                        <td className="py-1.5">{size}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
             <div className="mt-7 rounded-xl border border-amber/20 bg-amber/[0.05] px-5 py-4 text-sm leading-6 text-muted">
               <strong className="font-semibold text-text">Verification scope:</strong>{' '}
               syntax is valid, the targeted configured rule cleared and no new configured rule appeared. This does not prove that the application runs correctly or that the system is fully secure.
