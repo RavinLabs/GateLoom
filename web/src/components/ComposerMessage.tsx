@@ -1,4 +1,5 @@
-import { Brain, Check, Copy, Loader2, ShieldAlert, Wrench } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Brain, Check, ChevronRight, Copy, Loader2, ShieldAlert, Wrench } from 'lucide-react';
 import { MarkdownText } from './MarkdownText.tsx';
 import type {
   AgentUsage,
@@ -7,6 +8,8 @@ import type {
   PendingPermission,
   PermissionDecision,
 } from '../apiTypes.ts';
+import './composerActivity.css';
+
 export interface ComposerMsg {
   id?: string;
   sessionId?: string;
@@ -24,67 +27,137 @@ export interface ComposerMsg {
   usage?: AgentUsage;
   streaming?: boolean;
 }
+
 interface ComposerMessageProps {
   msg: ComposerMsg;
   copied: boolean;
   onCopy: () => void;
   onPermission?: (id: string, decision: PermissionDecision) => void;
 }
-function renderToolPart(tc: ComposerToolCallRecord, output?: string, key?: string | number) {
+
+function formatWorkedLabel(msg: ComposerMsg, stepCount: number): string {
+  if (msg.streaming) return 'Working…';
+  const metaMatch = msg.meta?.match(/(\d+(?:\.\d+)?s)/);
+  if (metaMatch) return `Worked for ${metaMatch[1]}`;
+  const totalMs = (msg.parts ?? [])
+    .filter((p): p is Extract<ComposerPart, { type: 'tool' }> => p.type === 'tool')
+    .reduce((sum, p) => sum + (p.call.durationMs || 0), 0) ||
+    (msg.toolCalls ?? []).reduce((sum, tc) => sum + (tc.durationMs || 0), 0);
+  if (totalMs >= 1000) return `Worked for ${(totalMs / 1000).toFixed(1)}s`;
+  if (totalMs > 0) return `Worked for ${totalMs}ms`;
+  return stepCount === 1 ? 'Worked · 1 step' : `Worked · ${stepCount} steps`;
+}
+
+function AnimatedTile({
+  header,
+  mono,
+  defaultOpen = false,
+  children,
+}: {
+  header: ReactNode;
+  mono?: boolean;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  useEffect(() => {
+    setOpen(defaultOpen);
+  }, [defaultOpen]);
+
   return (
-    <details
-      key={key ?? tc.id ?? tc.name}
-      open={Boolean(tc.running && output)}
-      style={{
-        background: 'var(--bg)',
-        border: '1px solid var(--border)',
-        borderRadius: 6,
-        padding: '4px 8px',
-        fontSize: 11.5,
-        fontFamily: 'var(--font-mono)',
-        marginBottom: 6,
-      }}
-    >
-      <summary style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
-        {tc.running ? (
-          <Loader2 size={11} className="spin" style={{ color: 'var(--accent)', flexShrink: 0 }} />
-        ) : (
-          <Wrench size={11} style={{ color: tc.ok ? '#4ade80' : '#f87171', flexShrink: 0 }} />
-        )}
-        <span style={{ color: 'var(--text)' }}>{tc.name}</span>
-        <span style={{ color: tc.running ? 'var(--accent)' : tc.ok ? '#4ade80' : '#f87171' }}>
-          {tc.running ? 'running' : tc.ok ? 'ok' : 'err'}
+    <div className="cm-tile">
+      <button
+        type="button"
+        className={`cm-tile-head ${mono ? 'cm-tile-head-mono' : ''}`}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className={`cm-chevron ${open ? 'cm-chevron-open' : ''}`}>
+          <ChevronRight size={12} />
         </span>
-        {!tc.running && <span className="muted" style={{ marginLeft: 'auto' }}>{tc.durationMs}ms</span>}
-      </summary>
-      {tc.summary && (
-        <div className="muted" style={{ marginTop: 4, wordBreak: 'break-word' }}>
-          {tc.summary}
+        {header}
+      </button>
+      <div className={`cm-collapse ${open ? 'cm-collapse-open' : ''}`} aria-hidden={!open}>
+        <div className="cm-collapse-inner">
+          <div className="cm-tile-body">{children}</div>
         </div>
-      )}
-      {output && (
-        <pre
-          style={{
-            margin: '6px 0 2px',
-            padding: '6px 8px',
-            borderRadius: 4,
-            background: '#0b0e14',
-            color: '#cbd5e1',
-            fontSize: 10.5,
-            maxHeight: 200,
-            overflow: 'auto',
-            whiteSpace: 'pre-wrap',
-            wordBreak: 'break-word',
-          }}
-        >
-          {output}
-        </pre>
-      )}
-    </details>
+      </div>
+    </div>
   );
 }
+
+function ToolTile({
+  tc,
+  output,
+}: {
+  tc: ComposerToolCallRecord;
+  output?: string;
+}) {
+  return (
+    <AnimatedTile
+      mono
+      defaultOpen={Boolean(tc.running && output)}
+      header={
+        <>
+          {tc.running ? (
+            <Loader2 size={11} className="spin" style={{ color: 'var(--accent)', flexShrink: 0 }} />
+          ) : (
+            <Wrench size={11} style={{ color: tc.ok ? '#4ade80' : '#f87171', flexShrink: 0 }} />
+          )}
+          <span style={{ color: 'var(--text)' }}>{tc.name}</span>
+          <span style={{ color: tc.running ? 'var(--accent)' : tc.ok ? '#4ade80' : '#f87171' }}>
+            {tc.running ? 'running' : tc.ok ? 'ok' : 'err'}
+          </span>
+          {!tc.running && <span className="muted" style={{ marginLeft: 'auto' }}>{tc.durationMs}ms</span>}
+        </>
+      }
+    >
+      {tc.summary && <div className="muted">{tc.summary}</div>}
+      {output && <pre className="cm-tile-pre">{output}</pre>}
+      {!tc.summary && !output && <div className="muted">No additional output.</div>}
+    </AnimatedTile>
+  );
+}
+
+function ThinkingTile({ text, active }: { text: string; active: boolean }) {
+  return (
+    <AnimatedTile
+      defaultOpen={active}
+      header={
+        <>
+          <Brain size={12} style={{ color: 'var(--accent)', flexShrink: 0 }} />
+          <span>{active ? 'Thinking…' : 'Thinking'}</span>
+        </>
+      }
+    >
+      {text}
+    </AnimatedTile>
+  );
+}
+
 export function ComposerMessage({ msg, copied, onCopy, onPermission }: ComposerMessageProps) {
   const hasOrderedParts = Array.isArray(msg.parts) && msg.parts.length > 0;
+  const activityParts = hasOrderedParts
+    ? msg.parts!.filter((p) => p.type === 'reasoning' || p.type === 'tool')
+    : [];
+  const textParts = hasOrderedParts
+    ? msg.parts!.filter((p): p is Extract<ComposerPart, { type: 'text' }> => p.type === 'text')
+    : [];
+
+  const hasFallbackActivity = !hasOrderedParts && Boolean(msg.reasoning || (msg.toolCalls && msg.toolCalls.length > 0));
+  const activityCount = hasOrderedParts
+    ? activityParts.length
+    : (msg.reasoning ? 1 : 0) + (msg.toolCalls?.length ?? 0);
+
+  // Auto-open while streaming; auto-collapse into a single "Worked for Xs ›" row once finished.
+  const [groupOpen, setGroupOpen] = useState(Boolean(msg.streaming));
+  useEffect(() => {
+    setGroupOpen(Boolean(msg.streaming));
+  }, [msg.streaming]);
+
+  const finalText = hasOrderedParts ? textParts.map((p) => p.text).join('') : msg.text;
+  const showActivityGroup = msg.role === 'assistant' && activityCount > 0;
+
   return (
     <div className={`composer-msg composer-msg-${msg.role}`}>
       {msg.intent && msg.intent !== 'unknown' && <span className="composer-intent">{msg.intent}</span>}
@@ -94,77 +167,61 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission }: ComposerM
         </div>
       ) : null}
 
-      {hasOrderedParts ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {msg.parts!.map((p, i) => {
-            if (p.type === 'reasoning') {
-              return (
-                <details
-                  key={`r-${i}`}
-                  open={msg.streaming && i === msg.parts!.length - 1}
-                  style={{
-                    background: 'var(--bg)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 6,
-                    padding: '5px 9px',
-                    marginBottom: 4,
-                    fontSize: 11.5,
-                  }}
-                >
-                  <summary style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, color: 'var(--muted)' }}>
-                    <Brain size={12} style={{ color: 'var(--accent)' }} />
-                    <span>{msg.streaming && i === msg.parts!.length - 1 ? 'Thinking…' : 'Thinking'}</span>
-                  </summary>
-                  <div style={{ marginTop: 5, whiteSpace: 'pre-wrap', color: 'var(--muted)', lineHeight: 1.45 }}>
-                    {p.text}
-                  </div>
-                </details>
-              );
-            }
-            if (p.type === 'tool') {
-              return renderToolPart(p.call, p.output, p.call.id ?? `t-${i}`);
-            }
-            return (
-              <div key={`x-${i}`}>
-                <MarkdownText text={p.text} />
+      {showActivityGroup && (
+        <div className="cm-activity">
+          <button
+            type="button"
+            className={`cm-activity-toggle ${groupOpen ? 'cm-activity-toggle-open' : ''}`}
+            aria-expanded={groupOpen}
+            onClick={() => setGroupOpen((v) => !v)}
+          >
+            {msg.streaming && (
+              <Loader2 size={11} className="spin" style={{ color: 'var(--accent)', flexShrink: 0 }} />
+            )}
+            <span>{formatWorkedLabel(msg, activityCount)}</span>
+            {!msg.streaming && activityCount > 1 && (
+              <span className="cm-activity-count">· {activityCount} steps</span>
+            )}
+            <span className={`cm-chevron ${groupOpen ? 'cm-chevron-open' : ''}`}>
+              <ChevronRight size={13} />
+            </span>
+          </button>
+          <div className={`cm-collapse ${groupOpen ? 'cm-collapse-open' : ''}`} aria-hidden={!groupOpen}>
+            <div className="cm-collapse-inner">
+              <div className="cm-activity-list">
+                {hasOrderedParts ? (
+                  activityParts.map((p, i) =>
+                    p.type === 'reasoning' ? (
+                      <ThinkingTile
+                        key={`r-${i}`}
+                        text={p.text}
+                        active={Boolean(msg.streaming && i === activityParts.length - 1)}
+                      />
+                    ) : (
+                      <ToolTile key={p.call.id ?? `t-${i}`} tc={p.call} output={p.output} />
+                    ),
+                  )
+                ) : (
+                  <>
+                    {msg.reasoning && (
+                      <ThinkingTile text={msg.reasoning} active={Boolean(msg.streaming)} />
+                    )}
+                    {hasFallbackActivity &&
+                      (msg.toolCalls ?? []).map((tc, i) => (
+                        <ToolTile key={tc.id ?? `${tc.name}-${i}`} tc={tc} />
+                      ))}
+                  </>
+                )}
               </div>
-            );
-          })}
-        </div>
-      ) : (
-        <>
-          {msg.reasoning && (
-            <details
-              open={msg.streaming}
-              style={{
-                background: 'var(--bg)',
-                border: '1px solid var(--border)',
-                borderRadius: 6,
-                padding: '5px 9px',
-                marginBottom: 8,
-                fontSize: 11.5,
-              }}
-            >
-              <summary style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, color: 'var(--muted)' }}>
-                <Brain size={12} style={{ color: 'var(--accent)' }} />
-                <span>{msg.streaming ? 'Thinking…' : 'Thinking'}</span>
-              </summary>
-              <div style={{ marginTop: 5, whiteSpace: 'pre-wrap', color: 'var(--muted)', lineHeight: 1.45 }}>
-                {msg.reasoning}
-              </div>
-            </details>
-          )}
-          {msg.toolCalls && msg.toolCalls.length > 0 && (
-            <div className="composer-tool-calls" style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 8 }}>
-              {msg.toolCalls.map((tc, i) => renderToolPart(tc, undefined, tc.id ?? `${tc.name}-${i}`))}
             </div>
-          )}
-          {msg.role === 'assistant' ? (
-            msg.text ? <MarkdownText text={msg.text} /> : <div>{msg.streaming ? '…' : ''}</div>
-          ) : (
-            <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
-          )}
-        </>
+          </div>
+        </div>
+      )}
+
+      {msg.role === 'assistant' ? (
+        finalText ? <MarkdownText text={finalText} /> : <div>{msg.streaming ? '…' : ''}</div>
+      ) : (
+        <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
       )}
 
       {msg.pendingPermission && onPermission && (

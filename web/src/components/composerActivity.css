@@ -1,0 +1,158 @@
+/* Smooth accordion motion for Composer activity summary ("Worked for Xs ›"), Thinking, and tool tiles */
+
+@keyframes cmTileEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cm-activity {
+  margin-bottom: 8px;
+}
+
+.cm-activity-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.cm-activity-toggle:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: var(--text);
+}
+
+.cm-activity-toggle-open {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(148, 163, 184, 0.16);
+  color: var(--text);
+}
+
+.cm-activity-count {
+  font-size: 10.5px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+}
+
+.cm-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--faint);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease;
+}
+
+.cm-chevron-open {
+  transform: rotate(90deg);
+  color: var(--muted);
+}
+
+.cm-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+
+.cm-collapse-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.cm-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.cm-activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 6px;
+}
+
+.cm-tile {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  animation: cmTileEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.cm-tile:hover {
+  border-color: rgba(56, 189, 248, 0.32);
+}
+
+.cm-tile-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cm-tile-head:hover {
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+}
+
+.cm-tile-head-mono {
+  font-family: var(--font-mono);
+}
+
+.cm-tile-body {
+  padding: 0 9px 7px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cm-tile-pre {
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #0b0e14;
+  color: #cbd5e1;
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-collapse,
+  .cm-chevron,
+  .cm-tile {
+    animation: none;
+    transition: none;
+  }
+}
