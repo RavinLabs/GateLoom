@@ -12,17 +12,28 @@ import {
 } from '../githubOpsApi.js';
 import { LlmDiscoveryError, discoverModels, testProviderConnection } from '../llmDiscovery.js';
 import { handleMcpRpc, type RpcRequest } from '../mcp/protocol.js';
+function isHostGhAllowed(): boolean {
+  return process.env.GATELOOM_REQUIRE_AUTH !== '1';
+}
 function resolveGithubToken(req: Request): string | null {
   const headerToken = req.header('x-gateloom-github-token')?.trim();
   if (headerToken) return headerToken;
-  return getGhToken();
+  return isHostGhAllowed() ? getGhToken() : null;
 }
 /**
- * Integration routes: native GitHub CLI status/login/repos, LLM model
- * discovery/test, and remote MCP (Streamable HTTP, stateless).
+ * Integration routes: LLM model discovery/test, remote MCP (Streamable HTTP, stateless),
+ * and GitHub operations (host `gh` CLI strictly disabled when `GATELOOM_REQUIRE_AUTH=1`).
  */
 export function registerIntegrationRoutes(app: Express): void {
   app.get('/api/github/gh-status', (_req, res) => {
+    if (!isHostGhAllowed()) {
+      res.json({
+        available: false,
+        authenticated: false,
+        detail: 'Host gh CLI is disabled in SaaS mode. Sign in with GitHub instead.',
+      });
+      return;
+    }
     res.json(getGhStatus());
   });
   app.get('/api/github/activity', async (req, res) => {
@@ -40,10 +51,18 @@ export function registerIntegrationRoutes(app: Express): void {
     }
   });
   app.post('/api/github/gh-login/start', async (_req, res) => {
+    if (!isHostGhAllowed()) {
+      res.status(403).json({ ok: false, error: 'Host gh CLI is disabled in SaaS mode. Sign in with GitHub instead.' });
+      return;
+    }
     const result = await startGhLogin();
     res.json(result);
   });
   app.get('/api/github/gh-repos', (_req, res) => {
+    if (!isHostGhAllowed()) {
+      res.status(403).json({ error: 'Host gh CLI is disabled in SaaS mode.', repos: [] });
+      return;
+    }
     const { repos, error } = listGhRepos();
     if (error) {
       res.status(400).json({ error, repos: [] });

@@ -270,9 +270,9 @@ describe('SettingsPanel + GitHubSettings', () => {
     fireEvent.click(screen.getByText('Save settings'));
   });
 
-  it('github settings shows login button when unauthenticated (mocked)', async () => {
+  it('github settings shows Sign in with GitHub button when unauthenticated', async () => {
     render(<GitHubSettings />);
-    await waitFor(() => expect(screen.getByText(/Login with GitHub CLI \(gh\)|gh installed but not authenticated/)).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText(/Sign in with GitHub/i).length).toBeGreaterThan(0));
   });
 });
 

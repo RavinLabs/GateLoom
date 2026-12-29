@@ -19,7 +19,7 @@ interface SettingsPanelProps {
 const SECTIONS: Array<{ id: SettingsSection; label: string; desc: string; icon: typeof User }> = [
   { id: 'profile', label: 'Profile & General', desc: 'Name and workspace defaults', icon: User },
   { id: 'provider', label: 'AI Provider & Models', desc: 'Key, discovery, model selection', icon: KeyRound },
-  { id: 'github', label: 'GitHub Connection', desc: 'gh CLI login or token connect', icon: GitBranch },
+  { id: 'github', label: 'GitHub Connection', desc: 'GitHub sign-in & repository access', icon: GitBranch },
   { id: 'integrations', label: 'Integrations', desc: 'MCP server, CLI and GitHub tools', icon: Blocks },
   { id: 'data', label: 'Data & Reset', desc: 'Delete history and local data', icon: Trash2 },
 ];
