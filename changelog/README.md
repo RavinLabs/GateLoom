@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.38.0`** | 2026-12-29 | feat(web): upgrade Right Sidebar Browser with full toolbar, zoom, history, Home, and ove | [v0.38.0.md](./v0.38.0.md) |
 | **`v0.37.0`** | 2026-12-29 | feat: add Admin Level 2 browser toggle, 8-category local collector, and live view reload | [v0.37.0.md](./v0.37.0.md) |
 | **`v0.36.0`** | 2026-12-29 | feat: add 8-category universal scanner, SSRF-safe live URL header auditor, and Right Sid | [v0.36.0.md](./v0.36.0.md) |
 | **`v0.35.2`** | 2026-12-29 | chore: remove dead ComposerSidebar/KpiGrid, guard remaining gh CLI calls, and clean stal | [v0.35.2.md](./v0.35.2.md) |
