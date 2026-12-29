@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.19.0`** | 2026-12-29 | feat(auth): add GitHub OAuth, SQLite users/sessions/audit_events, WelcomeScreen, site Si | [v0.19.0.md](./v0.19.0.md) |
 | **`v0.18.1`** | 2026-12-28 | fix(site): unify background and add loom motion | [v0.18.1.md](./v0.18.1.md) |
 | **`v0.18.0`** | 2026-12-28 | feat(site): rebuild GateLoom project website | [v0.18.0.md](./v0.18.0.md) |
 | **`v0.17.1`** | 2026-12-28 | fix(site): add critical marketing content to initial HTML for immediate visibility | [v0.17.1.md](./v0.17.1.md) |
