@@ -25,7 +25,7 @@
 ## Known Limitations (Honest Scope)
 
 - **Multi-tenant SQLite persistence:** `server/src/store.ts` persists scans in `gateloom.db` (built-in `node:sqlite`, WAL mode, `0700`/`0600` POSIX modes) scoped by validated `tenant_id` (`X-GateLoom-Tenant` header, defaulting to `default`). Tenants cannot read, delete, clear, or evict one another's runs. Legacy `runs.json` migrates automatically on first startup.
-- **No user authentication in v0.x:** While scan storage is tenant-isolated by `X-GateLoom-Tenant`, add an external auth/SSO gateway before exposing multi-user accounts on a shared public deployment.
+- **Optional GitHub OAuth & server-derived `tenant_id`:** `server/src/authDb.ts` + `server/src/routes/auth.ts` add `users`, SHA-256 hashed `sessions`, and `audit_events` tables inside `gateloom.db`. Raw GitHub OAuth access tokens are discarded immediately after reading the profile. When `GATELOOM_REQUIRE_AUTH=1`, API routes derive `tenant_id` strictly from the verified session (`401` if unauthenticated) and `GET /api/admin/overview` requires `role === 'super_admin'` (`403` otherwise). Electron supports `gateloom://auth?code=...` one-time handoff codes.
 - Passing Gateloom's patch re-verification proves only: valid YAML/Dockerfile syntax, targeted rule cleared, and zero new configured rule regressions. It does **not** guarantee runtime correctness or full system security.
 
 ## Reporting a Vulnerability

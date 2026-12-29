@@ -1,0 +1,192 @@
+import crypto from 'node:crypto';
+import type { Express, Request } from 'express';
+import { AuthDb, type AuthUser, type ClientKind } from '../authDb.js';
+import type { RunStore } from '../store.js';
+
+const SESSION_COOKIE = 'gl_session';
+const STATE_TTL_MS = 1000 * 60 * 10;
+
+function parseCookies(header: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!header) return out;
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) out[key] = decodeURIComponent(val);
+  }
+  return out;
+}
+
+export function extractSessionToken(req: Request): string | undefined {
+  const auth = req.header('authorization');
+  if (auth && auth.toLowerCase().startsWith('bearer ')) {
+    const t = auth.slice(7).trim();
+    if (t) return t;
+  }
+  const cookies = parseCookies(req.header('cookie'));
+  return cookies[SESSION_COOKIE] || undefined;
+}
+
+export function isAuthRequired(): boolean {
+  return process.env.GATELOOM_REQUIRE_AUTH === '1';
+}
+
+export function isOAuthConfigured(): boolean {
+  return Boolean(process.env.GITHUB_OAUTH_CLIENT_ID && process.env.GITHUB_OAUTH_CLIENT_SECRET);
+}
+
+/**
+ * Registers GitHub OAuth, session inspection, account deletion, and Super Admin overview routes.
+ * Raw GitHub OAuth access tokens are discarded immediately after fetching user profile metadata.
+ */
+export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore) {
+  const pendingStates = new Map<string, { client: ClientKind; expiresAt: number }>();
+
+  app.get('/api/auth/config', (_req, res) => {
+    res.json({
+      oauthConfigured: isOAuthConfigured(),
+      authRequired: isAuthRequired(),
+      mode: isAuthRequired() ? 'saas' : 'local-or-demo',
+    });
+  });
+
+  app.get('/api/auth/me', (req, res) => {
+    const token = extractSessionToken(req);
+    const user: AuthUser | null = authDb.verifySession(token);
+    res.json({ authenticated: Boolean(user), user });
+  });
+
+  app.get('/api/auth/github/start', (req, res) => {
+    if (!isOAuthConfigured()) {
+      res.status(503).json({
+        error: 'GitHub OAuth is not configured on this server. Set GITHUB_OAUTH_CLIENT_ID and GITHUB_OAUTH_CLIENT_SECRET.',
+      });
+      return;
+    }
+    const client: ClientKind = req.query.client === 'electron' ? 'electron' : 'web';
+    const state = crypto.randomBytes(20).toString('base64url');
+    pendingStates.set(state, { client, expiresAt: Date.now() + STATE_TTL_MS });
+    const redirectUri =
+      process.env.GITHUB_OAUTH_CALLBACK_URL ||
+      `${req.protocol}://${req.get('host')}/api/auth/github/callback`;
+    const params = new URLSearchParams({
+      client_id: process.env.GITHUB_OAUTH_CLIENT_ID ?? '',
+      redirect_uri: redirectUri,
+      scope: 'read:user',
+      state,
+    });
+    res.redirect(302, `https://github.com/login/oauth/authorize?${params.toString()}`);
+  });
+
+  app.get('/api/auth/github/callback', async (req, res) => {
+    const code = typeof req.query.code === 'string' ? req.query.code : '';
+    const state = typeof req.query.state === 'string' ? req.query.state : '';
+    const entry = pendingStates.get(state);
+    pendingStates.delete(state);
+    if (!code || !entry || entry.expiresAt <= Date.now()) {
+      res.status(400).send('Invalid or expired OAuth state. Please try signing in again.');
+      return;
+    }
+    try {
+      const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          client_id: process.env.GITHUB_OAUTH_CLIENT_ID,
+          client_secret: process.env.GITHUB_OAUTH_CLIENT_SECRET,
+          code,
+        }),
+      });
+      const tokenData = (await tokenRes.json()) as { access_token?: string };
+      if (!tokenData.access_token) {
+        res.status(401).send('GitHub OAuth token exchange failed.');
+        return;
+      }
+      const userRes = await fetch('https://api.github.com/user', {
+        headers: {
+          Authorization: `Bearer ${tokenData.access_token}`,
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'GateLoom-OAuth',
+        },
+      });
+      if (!userRes.ok) {
+        res.status(401).send('Could not fetch GitHub profile.');
+        return;
+      }
+      const ghUser = (await userRes.json()) as { id: number; login: string; avatar_url?: string };
+      // Note: tokenData.access_token is intentionally discarded here and never persisted.
+      const user = authDb.upsertGitHubUser({
+        id: String(ghUser.id),
+        login: ghUser.login,
+        avatarUrl: ghUser.avatar_url ?? '',
+      });
+      const { rawToken } = authDb.createSession(user.id, entry.client);
+      authDb.logEvent('login', user.id, String(res.locals.requestId ?? ''));
+      if (entry.client === 'electron') {
+        const handoff = authDb.createHandoffCode(rawToken, user);
+        res.redirect(302, `gateloom://auth?code=${encodeURIComponent(handoff)}`);
+        return;
+      }
+      const secureFlag = process.env.NODE_ENV === 'production' && req.secure ? '; Secure' : '';
+      res.setHeader(
+        'Set-Cookie',
+        `${SESSION_COOKIE}=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 14}${secureFlag}`,
+      );
+      res.redirect(302, '/');
+    } catch {
+      res.status(502).send('OAuth callback failed. Please try again.');
+    }
+  });
+
+  app.post('/api/auth/exchange', (req, res) => {
+    const code = typeof (req.body as { code?: unknown })?.code === 'string' ? (req.body as { code: string }).code.trim() : '';
+    if (!code) {
+      res.status(400).json({ error: 'Missing handoff code.' });
+      return;
+    }
+    const exchanged = authDb.consumeHandoffCode(code);
+    if (!exchanged) {
+      res.status(401).json({ error: 'Invalid or expired handoff code.' });
+      return;
+    }
+    res.json({ ok: true, token: exchanged.token, user: exchanged.user });
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    const token = extractSessionToken(req);
+    const user = authDb.verifySession(token);
+    authDb.revokeSession(token);
+    if (user) authDb.logEvent('logout', user.id, String(res.locals.requestId ?? ''));
+    res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+    res.json({ ok: true });
+  });
+
+  app.delete('/api/account', (req, res) => {
+    const token = extractSessionToken(req);
+    const user = authDb.verifySession(token);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const removedScans = store.clear(user.id);
+    authDb.deleteAccount(user.id);
+    authDb.logEvent('account_deleted', null, String(res.locals.requestId ?? ''));
+    res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+    res.json({ ok: true, removedScans });
+  });
+
+  app.get('/api/admin/overview', (req, res) => {
+    const user = authDb.verifySession(extractSessionToken(req));
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (user.role !== 'super_admin') {
+      res.status(403).json({ error: 'Super Admin role required.' });
+      return;
+    }
+    res.json(authDb.adminOverview());
+  });
+}

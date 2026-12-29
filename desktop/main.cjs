@@ -13,6 +13,34 @@ let serverProc = null;
 let serverPort = 8787;
 let tray = null;
 let isQuitting = false;
+function handleDeepLink(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'gateloom:' || parsed.hostname !== 'auth') return;
+    const code = parsed.searchParams.get('code');
+    if (code && mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+      mainWindow.webContents.send('gateloom:auth-callback', code);
+    }
+  } catch {
+    // ignore malformed deep links
+  }
+}
+try {
+  app.setAsDefaultProtocolClient('gateloom');
+} catch {
+  // ignore in restricted environments
+}
+app.on('open-url', (event, url) => {
+  event.preventDefault();
+  handleDeepLink(url);
+});
+app.on('second-instance', (_event, argv) => {
+  const link = argv.find((a) => typeof a === 'string' && a.startsWith('gateloom://'));
+  if (link) handleDeepLink(link);
+});
 {
 
 const singleLock = app.requestSingleInstanceLock();

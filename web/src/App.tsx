@@ -20,6 +20,7 @@ import { FindingsList } from './components/FindingsList.tsx';
 import { GlobalTooltip } from './components/GlobalTooltip.tsx';
 import { HistoryPanel } from './components/HistoryPanel.tsx';
 import { TitleBar } from './components/TitleBar.tsx';
+import { WelcomeAuthScreen } from './components/WelcomeAuthScreen.tsx';
 import { KpiGrid } from './components/KpiGrid.tsx';
 import { RightSidebar } from './components/RightSidebar.tsx';
 const McpPanel = lazy(() => import('./components/McpPanel.tsx').then((m) => ({ default: m.McpPanel })));
@@ -56,6 +57,19 @@ export default function App() {
   const [composerMsgStats, setComposerMsgStats] = useState<{ count: number; chars: number }>({ count: 0, chars: 0 });
   const [settings, setSettings] = useState<GateLoomSettings>(() => loadSettings());
   const [llmKey, setLlmKey] = useState<string>(() => loadApiKey());
+  const isDesktop = Boolean((window as { gateloomDesktop?: { isDesktop?: boolean } }).gateloomDesktop?.isDesktop);
+  const [authConfig, setAuthConfig] = useState<{ oauthConfigured: boolean; authRequired: boolean } | null>(null);
+  const [authUser, setAuthUser] = useState<{ id: string; login: string; role: string } | null>(null);
+  const [launchMode, setLaunchMode] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('gateloom-launch-mode');
+    } catch {
+      return null;
+    }
+  });
+  const [loginPromptOpen, setLoginPromptOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('auth') === 'login',
+  );
   const refreshHistory = useCallback(() => {
     fetchScans().then(setHistory).catch(() => { });
   }, []);
@@ -82,6 +96,30 @@ export default function App() {
   });
   useEffect(() => {
     fetchHealth().then(setHealth).catch(() => { });
+    fetch('/api/auth/config').then((r) => r.json()).then(setAuthConfig).catch(() => { });
+    fetch('/api/auth/me').then((r) => r.json()).then((d: { authenticated?: boolean; user?: { id: string; login: string; role: string } | null }) => {
+      if (d?.authenticated && d.user) setAuthUser(d.user);
+    }).catch(() => { });
+    const desktopApi = (window as { gateloomDesktop?: { onAuthCallback?: (cb: (code: string) => void) => () => void } }).gateloomDesktop;
+    const unsubAuth = desktopApi?.onAuthCallback?.((code) => {
+      const base = localStorage.getItem('gateloom-cloud-url') || window.location.origin;
+      fetch(`${base}/api/auth/exchange`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      })
+        .then((r) => r.json())
+        .then((data: { ok?: boolean; token?: string; user?: { id: string; login: string; role: string } }) => {
+          if (data.ok && data.token && data.user) {
+            localStorage.setItem('gateloom-launch-mode', 'cloud');
+            sessionStorage.setItem('gateloom-session-token', data.token);
+            setLaunchMode('cloud');
+            setAuthUser(data.user);
+            setLoginPromptOpen(false);
+          }
+        })
+        .catch(() => { });
+    });
     fetchScans()
       .then((list) => {
         setHistory(list);
@@ -94,6 +132,9 @@ export default function App() {
         }
       })
       .catch(() => { });
+    return () => {
+      unsubAuth?.();
+    };
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
@@ -313,6 +354,32 @@ export default function App() {
         onOpenPanel={() => setRightOpen(true)}
       />
       <GlobalTooltip />
+      {isDesktop && !launchMode && !authUser && (
+        <WelcomeAuthScreen
+          mode="electron-welcome"
+          oauthConfigured={Boolean(authConfig?.oauthConfigured)}
+          onContinueOffline={() => {
+            localStorage.setItem('gateloom-launch-mode', 'offline');
+            setLaunchMode('offline');
+          }}
+          onSignIn={(serverUrl) => {
+            const url = `${serverUrl}/api/auth/github/start?client=electron`;
+            const api = (window as { gateloomDesktop?: { openExternal?: (u: string) => void } }).gateloomDesktop;
+            if (api?.openExternal) api.openExternal(url);
+            else window.location.href = url;
+          }}
+        />
+      )}
+      {!isDesktop && (loginPromptOpen || (authConfig?.authRequired && !authUser)) && (
+        <WelcomeAuthScreen
+          mode="web-login"
+          oauthConfigured={Boolean(authConfig?.oauthConfigured)}
+          onSignIn={(serverUrl) => {
+            window.location.href = `${serverUrl}/api/auth/github/start?client=web`;
+          }}
+          onClose={authConfig?.authRequired ? undefined : () => setLoginPromptOpen(false)}
+        />
+      )}
     </div>
     </>
   );

@@ -23,4 +23,9 @@ contextBridge.exposeInMainWorld('gateloomDesktop', {
     ipcRenderer.on('gateloom:folder-picked', handler);
     return () => ipcRenderer.removeListener('gateloom:folder-picked', handler);
   },
+  onAuthCallback: (cb) => {
+    const handler = (_event, code) => cb(String(code || ''));
+    ipcRenderer.on('gateloom:auth-callback', handler);
+    return () => ipcRenderer.removeListener('gateloom:auth-callback', handler);
+  },
 });

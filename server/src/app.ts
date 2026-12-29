@@ -13,6 +13,8 @@ import { AGENT_TOOL_SCHEMAS } from './composer/agentTools.js';
 import { resolvePermission, type PermissionDecision } from './composer/permissions.js';
 import { executeComposerMessage } from './composer/service.js';
 import { getGhToken } from './ghCli.js';
+import { AuthDb } from './authDb.js';
+import { extractSessionToken, isAuthRequired, registerAuthRoutes } from './routes/auth.js';
 import { registerIntegrationRoutes } from './routes/integrations.js';
 import { registerWorkspaceRoutes } from './routes/workspace.js';
 import {
@@ -28,7 +30,17 @@ import { resolveTenantId, RunStore } from './store.js';
 import type { ScannedFileInput } from './types.js';
 export const app = express();
 const store = new RunStore();
+const authDb = new AuthDb();
 const providerConfig = resolveProviderConfig();
+function requestTenantId(req: express.Request, res: express.Response): string | null {
+  const verified = authDb.verifySession(extractSessionToken(req));
+  if (verified) return verified.id;
+  if (isAuthRequired()) {
+    res.status(401).json({ error: 'Authentication required. Sign in with GitHub.' });
+    return null;
+  }
+  return resolveTenantId(req.header('x-gateloom-tenant'));
+}
 app.use(createRequestIdMiddleware());
 app.use(createStructuredLoggerMiddleware());
 app.use(
@@ -85,10 +97,14 @@ app.get('/api/github/repos', async (req, res) => {
   }
 });
 app.get('/api/scans', (req, res) => {
-  res.json(store.list(resolveTenantId(req.header('x-gateloom-tenant'))));
+  const tenantId = requestTenantId(req, res);
+  if (!tenantId) return;
+  res.json(store.list(tenantId));
 });
 app.get('/api/overview/stats', (req, res) => {
-  const list = store.list(resolveTenantId(req.header('x-gateloom-tenant')));
+  const tenantId = requestTenantId(req, res);
+  if (!tenantId) return;
+  const list = store.list(tenantId);
   const now = new Date();
   const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const thisMonthScans = list.filter((s) => s.createdAt.startsWith(monthPrefix));
@@ -131,17 +147,24 @@ app.get('/api/overview/stats', (req, res) => {
   });
 });
 app.delete('/api/scans', (req, res) => {
-  const removed = store.clear(resolveTenantId(req.header('x-gateloom-tenant')));
+  const tenantId = requestTenantId(req, res);
+  if (!tenantId) return;
+  const removed = store.clear(tenantId);
+  authDb.logEvent('scans_cleared', tenantId === 'default' ? null : tenantId, String(res.locals.requestId ?? ''));
   res.json({ ok: true, removed });
 });
 app.delete('/api/scans/:id', (req, res) => {
-  const removed = store.remove(req.params.id, resolveTenantId(req.header('x-gateloom-tenant')));
+  const tenantId = requestTenantId(req, res);
+  if (!tenantId) return;
+  const removed = store.remove(req.params.id, tenantId);
   if (!removed) {
     res.status(404).json({ error: 'Scan run not found' });
     return;
   }
+  authDb.logEvent('scan_deleted', tenantId === 'default' ? null : tenantId, String(res.locals.requestId ?? ''));
   res.json({ ok: true, removed: 1 });
 });
+registerAuthRoutes(app, authDb, store);
 registerIntegrationRoutes(app);
 registerWorkspaceRoutes(app);
 app.post('/api/composer/permission', (req, res) => {
@@ -333,8 +356,11 @@ app.post('/api/scans', async (req, res) => {
       res.status(400).json({ error: 'Provide repoUrl, localPath, or files[].' });
       return;
     }
+    const tenantId = requestTenantId(req, res);
+    if (!tenantId) return;
     const run = await executeScanPipeline(sourceType, sourceRef, inputs, buildProviderConfigOverride(providerConfig, body.llm), { sessionId: body.sessionId });
-    store.save(run, resolveTenantId(req.header('x-gateloom-tenant')));
+    store.save(run, tenantId);
+    authDb.logEvent('scan', tenantId === 'default' ? null : tenantId, String(res.locals.requestId ?? ''));
     res.status(201).json(run);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Scan failed';
@@ -342,7 +368,9 @@ app.post('/api/scans', async (req, res) => {
   }
 });
 app.get('/api/scans/:id', (req, res) => {
-  const run = store.get(req.params.id, resolveTenantId(req.header('x-gateloom-tenant')));
+  const tenantId = requestTenantId(req, res);
+  if (!tenantId) return;
+  const run = store.get(req.params.id, tenantId);
   if (!run) {
     res.status(404).json({ error: 'Scan run not found' });
     return;
@@ -350,7 +378,9 @@ app.get('/api/scans/:id', (req, res) => {
   res.json(run);
 });
 app.get('/api/scans/:id/diff', (req, res) => {
-  const run = store.get(req.params.id, resolveTenantId(req.header('x-gateloom-tenant')));
+  const tenantId = requestTenantId(req, res);
+  if (!tenantId) return;
+  const run = store.get(req.params.id, tenantId);
   if (!run) {
     res.status(404).json({ error: 'Scan run not found' });
     return;
@@ -360,7 +390,9 @@ app.get('/api/scans/:id/diff', (req, res) => {
   res.send(run.combinedDiff || '# No auto-applied verified patches for this scan.\n');
 });
 app.get('/api/scans/:id/audit', (req, res) => {
-  const run = store.get(req.params.id, resolveTenantId(req.header('x-gateloom-tenant')));
+  const tenantId = requestTenantId(req, res);
+  if (!tenantId) return;
+  const run = store.get(req.params.id, tenantId);
   if (!run) {
     res.status(404).json({ error: 'Scan run not found' });
     return;
