@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.57.0`** | 2026-12-29 | feat(openui): add HeroBanner, StatRing, DonutChart, StepsTimeline, CompareCard, and Metr | [v0.57.0.md](./v0.57.0.md) |
 | **`v0.56.0`** | 2026-12-29 | feat(openui): dashboard-grade OpenUI prompt rules + colored RepoCard badges | [v0.56.0.md](./v0.56.0.md) |
 | **`v0.55.0`** | 2026-12-29 | feat(composer): enforce 100% OpenUI Lang rendering (remove MarkdownText fallback) | [v0.55.0.md](./v0.55.0.md) |
 | **`v0.54.0`** | 2026-12-29 | feat(composer): integrate real streaming @openuidev/react-lang OpenUI Lang end-to-end | [v0.54.0.md](./v0.54.0.md) |
