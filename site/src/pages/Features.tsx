@@ -77,7 +77,7 @@ const capabilities = [
     icon: LayoutDashboard,
     label: 'Live SSE',
     title: 'Live Overview & security hardening',
-    text: 'Tenant-scoped SSE auto-refreshes Overview & File Explorer on workspace:changed and scan:saved. Backed by optional AES-256-GCM encryption (GATELOOM_DATA_KEY), Grade-A headers (nosniff, DENY, HSTS), and fast summary_json SQLite reads.',
+    text: 'Tenant-scoped SSE auto-refreshes Overview & File Explorer on workspace:changed and scan:saved. Backed by optional enc:v2: per-tenant AAD AES-256-GCM encryption (GATELOOM_DATA_KEY), Grade-A headers (nosniff, DENY, HSTS), and fast summary_json SQLite reads.',
   },
 ];
 

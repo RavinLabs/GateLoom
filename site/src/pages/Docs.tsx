@@ -18,7 +18,7 @@ const references = [
   { title: 'Detailed comparison', description: 'Scope and known limits alongside existing security tools.', path: 'docs/COMPARISON.md', icon: Code2 },
   { title: 'Universal scanners', description: '8 configuration categories, rule IDs, and up to 20 prioritized files per scan.', path: 'docs/UNIVERSAL_SCANNERS.md', icon: BookOpen },
   { title: 'Browser & preview', description: 'Secure Browser (Level 1/2), 7 browser agent tools, and multi-format previews.', path: 'docs/BROWSER_AND_PREVIEW.md', icon: Code2 },
-  { title: 'GitHub App & SaaS', description: 'GitHub App OAuth, Super Admin scrypt + TOTP, tenant-scoped SSE, AES-256-GCM, and quotas.', path: 'docs/AUTH_AND_SAAS.md', icon: Braces },
+  { title: 'GitHub App & SaaS', description: 'GitHub App OAuth, Super Admin scrypt2 + replay-safe TOTP, tenant-scoped SSE, enc:v2: AES-256-GCM, and persistent quotas.', path: 'docs/AUTH_AND_SAAS.md', icon: Braces },
   { title: 'Rule catalog', description: 'All 8 config categories (GH-*, CI-*, DF-*, DC-*, K8S-*, IAC-*, SRV-*, PKG-*, SEC-*, GOV-*).', path: 'server/src/scanner/README.md', icon: BookOpen },
   { title: 'CLI and terminal UI', description: 'Commands, flags, modes, output and exit codes.', path: 'server/src/cli/README.md', icon: Terminal },
   { title: 'MCP server', description: 'Available scan tools and client connection options.', path: 'server/src/mcp/README.md', icon: Braces },

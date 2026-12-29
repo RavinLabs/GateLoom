@@ -153,23 +153,32 @@ test('llmDiscovery & config: blocks private/loopback SSRF URLs in SaaS mode', as
 });
 
 test('quotas: enforces plan-based monthly scan caps and tracks LLM tokens', () => {
-  resetQuotaBuckets();
-  const freeQuota = getPlanQuota('free');
-  assert.equal(freeQuota.scansPerMonth, 60);
-  assert.ok(getPlanQuota('pro').scansPerMonth > freeQuota.scansPerMonth);
-  assert.ok(getPlanQuota('team').scansPerMonth > getPlanQuota('pro').scansPerMonth);
+  const prevDir = process.env.GATELOOM_DATA_DIR;
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gateloom-quota-'));
+  process.env.GATELOOM_DATA_DIR = tmpDir;
+  try {
+    resetQuotaBuckets();
+    const freeQuota = getPlanQuota('free');
+    assert.equal(freeQuota.scansPerMonth, 60);
+    assert.ok(getPlanQuota('pro').scansPerMonth > freeQuota.scansPerMonth);
+    assert.ok(getPlanQuota('team').scansPerMonth > getPlanQuota('pro').scansPerMonth);
 
-  for (let i = 0; i < freeQuota.scansPerMonth; i += 1) {
-    assert.equal(checkAndConsumeScanQuota('u-q1', 'free').allowed, true);
+    for (let i = 0; i < freeQuota.scansPerMonth; i += 1) {
+      assert.equal(checkAndConsumeScanQuota('u-q1', 'free').allowed, true);
+    }
+    assert.equal(checkAndConsumeScanQuota('u-q1', 'free').allowed, false);
+    assert.equal(checkAndConsumeScanQuota('u-q1', 'pro').allowed, true);
+
+    recordTokenUsage('u-q1', 1500);
+    const snap = getQuotaSnapshot('u-q1', 'pro');
+    assert.equal(snap.tokensUsed, 1500);
+    assert.equal(snap.scansUsed, 61);
+    resetQuotaBuckets();
+  } finally {
+    if (prevDir === undefined) delete process.env.GATELOOM_DATA_DIR;
+    else process.env.GATELOOM_DATA_DIR = prevDir;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
-  assert.equal(checkAndConsumeScanQuota('u-q1', 'free').allowed, false);
-  assert.equal(checkAndConsumeScanQuota('u-q1', 'pro').allowed, true);
-
-  recordTokenUsage('u-q1', 1500);
-  const snap = getQuotaSnapshot('u-q1', 'pro');
-  assert.equal(snap.tokensUsed, 1500);
-  assert.equal(snap.scansUsed, 61);
-  resetQuotaBuckets();
 });
 
 test('store: persists encrypted payload + fast summary_json column when GATELOOM_DATA_KEY is set', async () => {
