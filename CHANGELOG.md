@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.29.0](./changelog/v0.29.0.md)** (2026-12-29) — feat(security): share isLocalAllowed() lockdown and wire Composer + /api/scans to GitHub
 - **[v0.28.2](./changelog/v0.28.2.md)** (2026-12-29) — fix(profile): remove accidental duplicate linkedApp block inside avatar ternary
 - **[v0.28.1](./changelog/v0.28.1.md)** (2026-12-29) — fix(profile): show linked GitHub App account & repo count even during Super Admin sessio
 - **[v0.28.0](./changelog/v0.28.0.md)** (2026-12-29) — ui(admin): replace native plan select with dark rounded-square CustomSelect
