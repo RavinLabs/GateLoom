@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Cloud, Github, HardDrive, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, Cloud, Github, Globe, HardDrive, ShieldCheck } from 'lucide-react';
+import './welcomeAuth.css';
 
 interface WelcomeAuthScreenProps {
   mode: 'electron-welcome' | 'web-login';
@@ -17,153 +18,153 @@ export function WelcomeAuthScreen({
   onClose,
 }: WelcomeAuthScreenProps) {
   const [serverUrl, setServerUrl] = useState<string>(
-    () => localStorage.getItem('gateloom-cloud-url') || window.location.origin,
+    () => localStorage.getItem('gateloom-cloud-url') || '',
   );
   const isWelcome = mode === 'electron-welcome';
 
+  const handleGitHubSignIn = () => {
+    const target = serverUrl.trim().replace(/\/$/, '') || window.location.origin;
+    localStorage.setItem('gateloom-cloud-url', target);
+    onSignIn(target);
+  };
+
   return (
     <div
+      className="welcome-backdrop"
       role="dialog"
       aria-label={isWelcome ? 'Welcome to GateLoom' : 'Sign in to GateLoom'}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 90,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 20,
-        background: 'rgba(6, 9, 14, 0.88)',
-        backdropFilter: 'blur(16px)',
-      }}
     >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: isWelcome ? 560 : 420,
-          borderRadius: 18,
-          background: 'var(--panel, #0f141c)',
-          border: '1px solid var(--border-strong, rgba(148,163,184,0.22))',
-          boxShadow: '0 28px 64px rgba(0,0,0,0.6)',
-          padding: 24,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <ShieldCheck size={24} style={{ color: 'var(--accent, #38bdf8)' }} />
-          <div>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
-              {isWelcome ? 'Welcome to GateLoom' : 'Sign in to GateLoom'}
-            </h2>
-            <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--muted, #94a3b8)' }}>
-              {isWelcome
-                ? 'Choose how you want to run this desktop app. You can switch later in Settings.'
-                : 'Sign in with GitHub to access your cloud workspace and synced scan history.'}
-            </p>
+      <div className={`welcome-shell ${isWelcome ? '' : 'welcome-shell-narrow'}`}>
+        <div className="welcome-brand">
+          <div className="welcome-logo-wrap">
+            <ShieldCheck size={26} style={{ color: '#38bdf8' }} />
           </div>
+          <h1 className="welcome-title">
+            {isWelcome ? 'Welcome to GateLoom' : 'Sign in to GateLoom'}
+          </h1>
+          <p className="welcome-sub">
+            {isWelcome
+              ? 'Cross-file CI/CD & container security verification. Choose how you want to run this desktop workspace.'
+              : 'Authenticate with GitHub to access your cloud workspace, synced scans, and audit receipts.'}
+          </p>
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: isWelcome ? '1fr 1fr' : '1fr',
-            gap: 12,
-          }}
-        >
+        <div className={`welcome-grid ${isWelcome ? '' : 'welcome-grid-single'}`}>
           {isWelcome && (
-            <button
-              type="button"
-              onClick={onContinueOffline}
-              style={{
-                textAlign: 'left',
-                padding: 16,
-                borderRadius: 14,
-                border: '1px solid var(--border, rgba(148,163,184,0.2))',
-                background: 'rgba(255,255,255,0.03)',
-                color: 'var(--text, #f1f5f9)',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 8,
-              }}
-            >
-              <HardDrive size={20} style={{ color: '#34d399' }} />
-              <div style={{ fontSize: 13.5, fontWeight: 600 }}>Continue Offline</div>
-              <div style={{ fontSize: 11.5, color: 'var(--muted, #94a3b8)', lineHeight: 1.45 }}>
-                100% local on this device. No login, no VPS connection. Scans stay in local SQLite.
+            <section className="welcome-card">
+              <div className="welcome-card-head">
+                <div className="welcome-card-icon welcome-card-icon-local">
+                  <HardDrive size={18} />
+                </div>
+                <span className="welcome-badge welcome-badge-local">Private</span>
               </div>
-            </button>
+              <h2 className="welcome-card-title">Local Mode</h2>
+              <p className="welcome-card-desc">
+                Run everything directly on this computer with zero external network required.
+              </p>
+              <ul className="welcome-list">
+                <li>
+                  <Check size={14} style={{ color: '#34d399', flexShrink: 0 }} />
+                  <span>No login or account needed</span>
+                </li>
+                <li>
+                  <Check size={14} style={{ color: '#34d399', flexShrink: 0 }} />
+                  <span>History stored locally in SQLite</span>
+                </li>
+                <li>
+                  <Check size={14} style={{ color: '#34d399', flexShrink: 0 }} />
+                  <span>Works 100% offline</span>
+                </li>
+              </ul>
+              <button
+                type="button"
+                className="welcome-btn welcome-btn-local"
+                onClick={onContinueOffline}
+              >
+                <span>Continue Offline</span>
+                <ArrowRight size={14} />
+              </button>
+            </section>
           )}
 
-          <div
-            style={{
-              padding: 16,
-              borderRadius: 14,
-              border: '1px solid rgba(56,189,248,0.34)',
-              background: 'rgba(56,189,248,0.07)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 10,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <Cloud size={18} style={{ color: 'var(--accent, #38bdf8)' }} />
-              <span style={{ fontSize: 13.5, fontWeight: 600 }}>Sign in with GitHub</span>
+          <section className="welcome-card welcome-card-cloud">
+            <div className="welcome-card-head">
+              <div className="welcome-card-icon welcome-card-icon-cloud">
+                <Cloud size={18} />
+              </div>
+              <span className="welcome-badge welcome-badge-cloud">Cloud Sync</span>
             </div>
-            <p style={{ margin: 0, fontSize: 11.5, color: 'var(--muted, #94a3b8)', lineHeight: 1.45 }}>
-              Connect to your GateLoom server. Account metadata & scan receipts sync across devices; API keys never leave your device.
+            <h2 className="welcome-card-title">Sign in with GitHub</h2>
+            <p className="welcome-card-desc">
+              Sync account metadata and scan receipts across desktop and web.
             </p>
+            <ul className="welcome-list">
+              <li>
+                <Check size={14} style={{ color: '#38bdf8', flexShrink: 0 }} />
+                <span>Resume scans from any device</span>
+              </li>
+              <li>
+                <Check size={14} style={{ color: '#38bdf8', flexShrink: 0 }} />
+                <span>Tenant-isolated cloud storage</span>
+              </li>
+              <li>
+                <Check size={14} style={{ color: '#38bdf8', flexShrink: 0 }} />
+                <span>API keys stay on your device</span>
+              </li>
+            </ul>
+
             {isWelcome && (
-              <input
-                type="url"
-                value={serverUrl}
-                onChange={(e) => setServerUrl(e.target.value)}
-                placeholder="https://app.yourdomain.com"
-                aria-label="GateLoom server URL"
-                style={{
-                  height: 32,
-                  padding: '0 10px',
-                  borderRadius: 9,
-                  border: '1px solid var(--border, rgba(148,163,184,0.22))',
-                  background: 'rgba(0,0,0,0.3)',
-                  color: 'var(--text, #f1f5f9)',
-                  fontSize: 11.5,
-                }}
-              />
+              <label className="welcome-field">
+                <span className="welcome-field-label">Server URL (optional)</span>
+                <div className="welcome-input-wrap">
+                  <Globe size={13} style={{ color: 'var(--faint, #64748b)', flexShrink: 0 }} />
+                  <input
+                    type="url"
+                    value={serverUrl}
+                    onChange={(e) => setServerUrl(e.target.value)}
+                    placeholder="https://app.yourdomain.com"
+                    aria-label="GateLoom server URL"
+                  />
+                </div>
+              </label>
             )}
+
             <button
               type="button"
-              onClick={() => {
-                const target = serverUrl.trim().replace(/\/$/, '') || window.location.origin;
-                localStorage.setItem('gateloom-cloud-url', target);
-                onSignIn(target);
-              }}
-              className="btn btn-primary"
-              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 10 }}
+              className="welcome-btn welcome-btn-github"
+              onClick={handleGitHubSignIn}
             >
-              <Github size={15} />
+              <Github size={16} />
               <span>Continue with GitHub</span>
             </button>
-            {!oauthConfigured && (
-              <span style={{ fontSize: 10.5, color: '#fbbf24' }}>
-                Server OAuth env vars not set yet (`GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET`).
-              </span>
-            )}
-          </div>
+          </section>
         </div>
 
-        {onClose && !isWelcome && (
-          <button
-            type="button"
-            className="btn"
-            onClick={onClose}
-            style={{ alignSelf: 'flex-end', borderRadius: 10 }}
-          >
-            Continue without signing in
-          </button>
+        {!oauthConfigured && (
+          <div className="welcome-notice" role="status">
+            <AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+            <span>
+              GitHub OAuth is not configured on this server yet. Add your OAuth client credentials on the VPS to enable Cloud Sync.
+            </span>
+          </div>
         )}
+
+        <div className="welcome-footer">
+          {isWelcome ? (
+            <span>You can switch between Local Mode and Cloud Sync anytime in Settings.</span>
+          ) : onClose ? (
+            <button
+              type="button"
+              className="welcome-btn welcome-btn-local"
+              style={{ width: 'auto', height: 32, padding: '0 14px', fontSize: 12 }}
+              onClick={onClose}
+            >
+              Continue without signing in
+            </button>
+          ) : (
+            <span>Secured with GitHub OAuth · Zero passwords stored</span>
+          )}
+        </div>
       </div>
     </div>
   );
