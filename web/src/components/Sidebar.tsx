@@ -39,12 +39,13 @@ interface SidebarProps {
   view: AppView;
   onNavigate: (view: AppView) => void;
   llmMode: string | undefined;
+  version?: string;
   hasRun: boolean;
   profileName?: string;
   rightOpen: boolean;
   onToggleRight: () => void;
 }
-export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName }: SidebarProps) {
+export function Sidebar({ view, onNavigate, llmMode, version, hasRun, profileName }: SidebarProps) {
   const [ghUser, setGhUser] = useState<GitHubUser | null>(null);
   const [ghCliLogin, setGhCliLogin] = useState<string | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -79,7 +80,7 @@ export function Sidebar({ view, onNavigate, llmMode, hasRun, profileName }: Side
       <div className="brand sidebar-brand">
         <img src="/logo.svg" alt="" width="26" height="26" className="brand-logo" />
         <h1>GateLoom</h1>
-        <span className="pill">v0.1</span>
+        <span className="pill">{version ? `v${version}` : '…'}</span>
       </div>
       <div className="sidebar-label">Workspace</div>
       <nav className="sidebar-nav">

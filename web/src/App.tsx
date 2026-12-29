@@ -39,7 +39,7 @@ import {
   type GateLoomSettings,
 } from './settings.ts';
 export default function App() {
-  const [health, setHealth] = useState<{ ok: boolean; llmMode: string } | null>(null);
+  const [health, setHealth] = useState<{ ok: boolean; llmMode: string; version?: string } | null>(null);
   const [history, setHistory] = useState<ScanListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -205,7 +205,7 @@ export default function App() {
         className={`layout ${rightOpen ? 'layout-right-open' : ''} ${resizing ? 'layout-resizing' : ''}`}
         style={rightOpen ? ({ '--rs-width': `${rightWidth}px` } as React.CSSProperties) : undefined}
       >
-      <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} hasRun={run !== null} profileName={settings.profileName} rightOpen={rightOpen} onToggleRight={() => setRightOpen((v) => !v)} />
+      <Sidebar view={view} onNavigate={setView} llmMode={health?.llmMode} version={health?.version} hasRun={run !== null} profileName={settings.profileName} rightOpen={rightOpen} onToggleRight={() => setRightOpen((v) => !v)} />
       <div className={`center-col ${view === 'composer' ? 'center-col-composer' : ''}`}>
         <main className={`main ${view === 'composer' ? 'main-composer' : ''}`}>
           {/* Keep-alive views: stay mounted when switching pages so in-flight prompts,

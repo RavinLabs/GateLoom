@@ -8,7 +8,7 @@ function authHeaders(): Record<string, string> {
     return {};
   }
 }
-export async function fetchHealth(): Promise<{ ok: boolean; llmMode: string }> {
+export async function fetchHealth(): Promise<{ ok: boolean; llmMode: string; version?: string }> {
   const res = await fetch('/api/health');
   return res.json();
 }
