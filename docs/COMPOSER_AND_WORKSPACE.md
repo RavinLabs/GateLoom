@@ -91,3 +91,15 @@ Behavior when `workspaceContext.linkedRepo` is set:
 | **Interleaved Timeline** | Chronological `parts[]` rendering (`Thinking → Tool → Text → Tool → Answer`) in `ComposerMessage.tsx` |
 | **Streaming Markdown** | Zero-dependency, XSS-safe `MarkdownText.tsx` rendering tokens live as they arrive |
 | **TUI Parity** | `server/src/cli/tui.ts` streams through the same `runComposerAgentLoop` with `y`/`a`/`n` permission keys |
+
+## 6. Multi-Session Tabs, Steer & Queue, Persistent History & Exact Context Panel
+
+| Feature | Implementation |
+| :--- | :--- |
+| **Parallel Multi-Session Isolation** | Browser-style open tabs (`openTabIds`) with independent per-session `busyMap`, `statusMap`, `abortMapRef`, and `queueMap` — multiple tabs running the same LLM model never interfere |
+| **4×4 Loom-Orbit Status Indicator** | `SessionStatusGrid.tsx` + `sessionStatusGrid.css`: pure-CSS dual opposing perimeter comet orbit + diagonal 2×2 core cross-stitch (`running` cyan, `done` green, `stopped` amber, `error` red; ink mode inside the Send/Stop button; respects `prefers-reduced-motion`) |
+| **Steer & Queue System** | `ComposerQueueBar.tsx`: enqueue multiple messages (with attachments) while running (`Enter` or Queue button), `Ctrl+Enter`/`Cmd+Enter` to steer immediately, HTML5 drag-and-drop reorder (`before`/`after` drop lines), inline edit, `Undo` back into composer input, remove/clear, auto-drain on normal completion |
+| **Encrypted SQLite Chat Persistence** | `composerSessionsDb.ts` + `routes/composerSessions.ts` (`GET/PUT/PATCH/DELETE /api/composer/sessions`, `enc:v2:` per-tenant AAD AES-256-GCM, `PRAGMA secure_delete = ON`, `credentials: 'include'`), synced in real time over tenant-scoped SSE (`composer:sessions:changed`) |
+| **Session History Side Drawer** | `ComposerSessionHistory.tsx`: docked sliding vertical drawer toggled from the rounded-square icon before tabs, with search, rename, clean delete (aborts stream, clears queue/status, closes tab), and time groups (`Current`, `Today`, `Yesterday`, `Last 7 days`, `Older`) |
+| **27 Registered Agent Tools** | Includes 2 tenant-scoped cross-session tools (`gateloom_list_chat_sessions`, `gateloom_read_chat_session`) plus GitHub App & Secure Browser tools |
+| **Exact Context Panel** | `contextStats.ts` + `ContextPanel.tsx`: 2D squarified treemap, `Added \| Total \| Cache` timeline guaranteed to match total (`timeline.at(-1).cumulative === used`), zero phantom empty-section tokens, live `contextMeta` from `GET /api/composer/tools`, dynamic model context budget (`32k`–`1M`), and live `AgentUsage` (`live` pill + Provider Usage view) |

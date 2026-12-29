@@ -7,13 +7,13 @@
   <img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React_Flow-12-22d3ee?style=for-the-badge" alt="React Flow" />
-  <img src="https://img.shields.io/badge/tests-188%20server%20%2B%2075%20web%20%2B%204%20desktop%20%2B%204%20site-10b981?style=for-the-badge" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/tests-188%20server%20%2B%2082%20web%20%2B%204%20desktop%20%2B%204%20site-10b981?style=for-the-badge" alt="Tests Passing" />
   <img src="https://img.shields.io/badge/execution-static_only-f59e0b?style=for-the-badge" alt="Static Only" />
 </p>
 
 <p align="center">
   <strong>Universal cross-file DevSecOps &amp; cloud-native security verifier — built fresh for the Zyrelyx Global AI Hackathon.</strong><br/>
-  Scans 8 configuration categories in memory (CI/CD, Docker/Compose, Kubernetes, IaC/Terraform, Serverless, Supply Chain, Secrets &amp; Headers, Governance), re-verifies patches deterministically, and seals a SHA-256 audit receipt. See <a href="./docs/UNIVERSAL_SCANNERS.md"><code>docs/UNIVERSAL_SCANNERS.md</code></a> and <a href="./docs/BROWSER_AND_PREVIEW.md"><code>docs/BROWSER_AND_PREVIEW.md</code></a>.
+  Scans 8 configuration categories in memory (CI/CD, Docker/Compose, Kubernetes, IaC/Terraform, Serverless, Supply Chain, Secrets &amp; Headers, Governance), re-verifies patches deterministically, and seals a SHA-256 audit receipt. See <a href="./docs/UNIVERSAL_SCANNERS.md"><code>docs/UNIVERSAL_SCANNERS.md</code></a>, <a href="./docs/BROWSER_AND_PREVIEW.md"><code>docs/BROWSER_AND_PREVIEW.md</code></a>, and <a href="./docs/COMPOSER_AND_WORKSPACE.md"><code>docs/COMPOSER_AND_WORKSPACE.md</code></a>.
 </p>
 
 ---

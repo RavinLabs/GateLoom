@@ -25,7 +25,7 @@ One component per file, props in, JSX out. No fetching inside components.
 | `RsFilesTab.tsx` | Right-sidebar Files tab: live GitHub App repo explorer (`RsGitHubSection.tsx`) + local folder browser (Offline Electron only) |
 | `RsGitHubSection.tsx` | Live GitHub App repository picker (`CustomSelect`) + nested file tree reading in memory via 1-hour installation tokens |
 | `RsPreviewTab.tsx` | Right-sidebar Universal Preview tab (auto-opens on file click with real filename): code, JSON, Markdown+Mermaid, SVG, images, PDF, Excel/CSV, DOCX, PPTX, binary fallback |
-| `RsBrowserTab.tsx` | Right-sidebar GateLoom Secure Browser: Back/Forward/Reload/Home/Omnibox, Header Audit toggle, `⋯` menu (Zoom, Copy link, Hard reload, Open external, Clear history), per-user isolated history |
+| `RsBrowserTab.tsx` | Right-sidebar GateLoom Secure Browser: Back/Forward/Reload/Home/Omnibox, sliding `Audit \| Live` toggle (native hardened `<webview>` on Electron, SSRF-safe `<iframe>` + Header Audit on Web), `⋯` menu (Zoom, Copy link, Hard reload, Open external, Clear history), per-user isolated history |
 | `preview/` | Modular lazy-loaded previewers (`previewUtils.ts`, `MarkdownMermaidView.tsx`, `MediaPreview.tsx`, `SpreadsheetView.tsx`, `DocxView.tsx`, `PptxView.tsx`, `preview.css`) |
 | `ComposerWelcome.tsx` | Informative Composer empty state: 3-step pipeline strip, 2×2 starter workflow cards, and quick slash-command hints |
 | `OverviewEmptyDashboard.tsx` | Live zero-scan Overview dashboard showing connected GitHub App repos, KPIs, and one-click `Scan` buttons with inline progress & error banner |
@@ -35,11 +35,14 @@ One component per file, props in, JSX out. No fetching inside components.
 | `OverviewSideCards.tsx` | Overview artifacts/storage, this-month/services, and activity/recent-scans row |
 | `overviewUtils.ts` | Overview formatting helpers (relative time, bytes, month range, heatmap palette) |
 | `CustomSelect.tsx` | Styled single-select dropdown used across settings/forms |
-| `ContextPanel.tsx` | Context usage breakdown panel + ring (opened from composer/right sidebar) |
+| `ContextPanel.tsx` | Context usage breakdown panel + ring: OpenCode-style 2D squarified treemap, `Added \| Total \| Cache` timeline (exact sum invariant `lastCumulative === used`), live `/api/composer/tools` `contextMeta`, dynamic model budget, and `liveUsage` (`live` pill + provider usage tab) |
 | `BottomDock.tsx` | Bottom dock: terminal, trace/agent activity, history panels under the center column |
 | `TrajectoryView.tsx` | Agent trajectory visualization (bottom dock) |
-| `ComposerPanel.tsx` | Composer chat orchestration: messages, send flow, attachments handling, effort/model state |
-| `ComposerDock.tsx` | Bottom composer dock: input, + menu (attach/commands/context/shell), slash + @ menus, model pill, send button |
+| `ComposerPanel.tsx` | Composer chat orchestration: multi-session top tabs, isolated per-session `busyMap`/`abortMapRef`/`queueMap`, Steer & Queue, SQLite session sync via SSE (`composer:sessions:changed`), `liveUsage` emitter, attachments & effort/model state |
+| `ComposerQueueBar.tsx` | Per-session Steer & Queue bar docked above the input: HTML5 drag-and-drop reorder with `before`/`after` drop lines, monochrome `↑ Steer` / `Run`, `Undo` to composer input, inline edit, remove, and clear |
+| `ComposerSessionHistory.tsx` | Docked vertical Session History side drawer with smooth slide transition, search, rename, delete, and time groups (`Current`, `Today`, `Yesterday`, `Last 7 days`, `Older`) |
+| `SessionStatusGrid.tsx` | Bespoke 4×4 GateLoom Loom-Orbit matrix indicator (dual opposing perimeter probes + diagonal 2×2 core cross-stitch) for running sessions, plus green/amber/red status dots |
+| `ComposerDock.tsx` | Bottom composer dock: input (`Enter` queues while running, `Ctrl+Enter`/`Cmd+Enter` steers immediately), `+` menu, slash + `@` menus, model pill, Queue button, and 4×4 Loom-Orbit Stop button |
 | `ModelPicker.tsx` | Model picker popover: search, discover, model list, effort selector (Minimal..Max) |
 | `ComposerMessage.tsx` | Single chat message (user bubble / assistant plain text + copy + meta/agents) |
 | `RightSidebar.tsx` | Docking right sidebar: closable tab strip (Start/Files/Preview/Terminal/Details), edge icon rail, collapse/expand with motion (`rightSidebar.css` alongside) |

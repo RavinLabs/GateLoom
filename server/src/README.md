@@ -7,7 +7,7 @@ Backend source. One responsibility per file; folders group related tools.
 | `index.ts` | Entry point: loads `./env.js`, listens on `PORT`, handles graceful `SIGTERM`/`SIGINT` draining (`10s` timeout) |
 | `env.ts` | Zero-dependency `.env` loader (`server/.env` + repo-root `.env`, never overwrites existing env vars) |
 | `authDb.ts` | SQLite auth tables (`users`, SHA-256 `sessions` w/ `60s` throttled `last_seen_at`, `audit_events`, `github_installations`); `WAL`, `foreign_keys = ON`, `secure_delete = ON` |
-| `app.ts` | Express app: `trust proxy`, tiered rate limits (`240/min` API, `30/min` heavy POST), routes, immutable `/assets/*` caching, static web serving |
+| `app.ts` | Express app: `trust proxy`, tiered rate limits (`240/min` API, `30/min` heavy POST), routes, `GET /api/composer/tools` w/ live `contextMeta`, immutable `/assets/*` caching, static web serving |
 | `middleware.ts` | Request ID (`X-Request-Id`), Grade-A security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` on sensitive routes, HTTPS `HSTS`), structured JSON request logger, Origin CSRF guard, and tiered per-IP rate limiter |
 | `pipeline.ts` | Agent pipeline orchestration: scan → correlate → patch/verify → advise → audit |
 | `types.ts` | Shared domain types (files, findings, chains, graph, patches, audit) |
@@ -28,10 +28,11 @@ Backend source. One responsibility per file; folders group related tools.
 | `githubApi.ts` | GitHub token validation + repo listing for the connect-GitHub workspace flow |
 | `llmDiscovery.ts` | Provider model discovery (`/models`, Ollama `/api/tags`) + connection test |
 | `composer/` | Autonomous SSE tool-calling agent, permissions, auto-compaction & deterministic router (`POST /api/composer`, `/api/composer/stream`, `/api/composer/permission`) (see its README) |
-| `events.ts` | Tenant-scoped real-time SSE broadcast bus (`GET /api/events` w/ cookie, Bearer, or `?token=`) |
+| `events.ts` | Tenant-scoped real-time SSE broadcast bus (`GET /api/events` w/ cookie, Bearer, or `?token=`) including `composer:sessions:changed` |
 | `githubOpsApi.ts` | GitHub PR, Actions workflow, dispatch & re-run API client |
 | `workspaceRegistry.ts` | Canonicalized local workspace registry (no disk deletion on remove) |
-| `routes/` | Express routers for GitHub OAuth/admin (`auth.ts`), GitHub App (`githubApp.ts`), integrations (`integrations.ts`), local workspaces (`workspace.ts`), and browser/header scanner (`browser.ts`) |
+| `composerSessionsDb.ts` | Multi-tenant SQLite (`composer_sessions`) chat session store sharing `gateloom.db` (`WAL`, `secure_delete = ON`, `enc:v2:` per-tenant AAD AES-256-GCM payloads) |
+| `routes/` | Express routers for GitHub OAuth/admin (`auth.ts`), GitHub App (`githubApp.ts`), integrations (`integrations.ts`), local workspaces (`workspace.ts`), browser/header scanner (`browser.ts`), and Composer sessions (`composerSessions.ts`) |
 | `ghCli.ts` | Native GitHub CLI (`gh`) detection via spawnSync without a shell (doctor/composer) |
 | `demos.ts` | Test-fixture config sets (internal, used by tests only) |
 | `store.ts` | Multi-tenant persistent scan store (`node:sqlite`, `gateloom.db`, WAL mode, `tenant_id` isolation, `summary_json`-only list reads, `enc:v2:` per-tenant AAD encryption) |
