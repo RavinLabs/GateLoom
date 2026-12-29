@@ -2,6 +2,7 @@ import { collectConfigFiles } from '../cli/collect.js';
 import type { ProviderConfig } from '../config.js';
 import { fetchGitHubConfigs } from '../github.js';
 import { getGhStatus, getGhToken, listGhRepos, startGhLogin } from '../ghCli.js';
+import { getGitHubAppConfig } from '../githubApp.js';
 import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun } from '../githubOpsApi.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { resolveProvider } from '../providers/index.js';
@@ -148,12 +149,15 @@ export async function executeComposerMessage(
       return { reply: `Dispatched workflow ${intent.query} on main in ${intent.repoUrl}.`, intent };
     }
     case 'doctor': {
-      const gh = getGhStatus();
+      const ghApp = getGitHubAppConfig();
+      const ghAppLine = ghApp.configured
+        ? `GitHub App: configured (${ghApp.slug})`
+        : 'GitHub App: not configured';
       return {
         reply: [
           `Node ${process.version} · ${process.platform}/${process.arch}`,
           `LLM: ${deps.providerConfig.mode} (${deps.providerConfig.mode === 'live_llm' ? deps.providerConfig.model : 'deterministic fallback'})`,
-          `GitHub CLI: ${gh.detail}`,
+          ghAppLine,
         ].join('\n'),
         intent,
       };

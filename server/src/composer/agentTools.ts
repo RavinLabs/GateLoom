@@ -4,7 +4,8 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { collectConfigFiles } from '../cli/collect.js';
 import type { ProviderConfig } from '../config.js';
-import { getGhStatus, getGhToken } from '../ghCli.js';
+import { getGhToken } from '../ghCli.js';
+import { getGitHubAppConfig } from '../githubApp.js';
 import { fetchGitHubConfigs } from '../github.js';
 import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun } from '../githubOpsApi.js';
 import { executeScanPipeline } from '../pipeline.js';
@@ -211,10 +212,16 @@ export async function execAgentTool(
   const { store } = deps;
   switch (name) {
     case 'gateloom_doctor': {
-      const gh = getGhStatus();
+      const ghApp = getGitHubAppConfig();
       return {
-        output: { node: process.version, platform: `${process.platform}/${process.arch}`, llmMode: deps.providerConfig.mode, model: deps.providerConfig.model, gh },
-        summary: `Node ${process.version} · ${deps.providerConfig.model} · gh ${gh.authenticated ? 'ok' : 'not logged in'}`,
+        output: {
+          node: process.version,
+          platform: `${process.platform}/${process.arch}`,
+          llmMode: deps.providerConfig.mode,
+          model: deps.providerConfig.model,
+          githubApp: { configured: ghApp.configured, slug: ghApp.slug || null },
+        },
+        summary: `Node ${process.version} · ${deps.providerConfig.model} · GitHub App ${ghApp.configured ? 'configured' : 'not configured'}`,
       };
     }
     case 'gateloom_list_scans': {
