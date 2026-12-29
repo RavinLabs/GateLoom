@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.34.0`** | 2026-12-29 | feat(web): add client-side chain verification, stage counts, CSV export, and hash copy t | [v0.34.0.md](./v0.34.0.md) |
 | **`v0.33.1`** | 2026-12-29 | fix(server): remove host gh CLI auto-detection from System doctor and agent tools | [v0.33.1.md](./v0.33.1.md) |
 | **`v0.33.0`** | 2026-12-29 | test(server): match oversize preview test size to 500KB text limit | [v0.33.0.md](./v0.33.0.md) |
 | **`v0.32.1`** | 2026-12-29 | fix(web): make Blast-Radius Graph fill full viewport width and height | [v0.32.1.md](./v0.32.1.md) |
