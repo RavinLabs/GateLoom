@@ -113,24 +113,38 @@ export function AuroraCanvas() {
     };
 
     const drawAuroraBand = (t: number, yCenter: number, amp: number, height: number, c1: string, c2: string, speed: number, offset: number) => {
-      const cols = 64;
-      for (let i = 0; i < cols; i++) {
-        const u = i / (cols - 1);
+      const cols = 48;
+      ctx.save();
+      ctx.filter = 'blur(26px)';
+      ctx.beginPath();
+      for (let i = 0; i <= cols; i++) {
+        const u = i / cols;
         const x = u * w;
         const wave =
           Math.sin(u * 4.5 + t * speed + offset) * amp +
           Math.cos(u * 9.2 - t * speed * 0.6 + offset) * (amp * 0.35);
-        const top = yCenter + wave - height * (0.55 + 0.45 * Math.sin(u * 6.2 + t * 0.45 + offset));
-        const bot = yCenter + wave + height * 0.32;
-        const edgeFade = Math.sin(u * Math.PI);
-        const g = ctx.createLinearGradient(x, bot, x, top);
-        g.addColorStop(0, 'rgba(0,0,0,0)');
-        g.addColorStop(0.28, c1.replace('ALPHA', String((0.26 * edgeFade).toFixed(3))));
-        g.addColorStop(0.68, c2.replace('ALPHA', String((0.18 * edgeFade).toFixed(3))));
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(x - 1, top, w / cols + 3, bot - top);
+        const top = yCenter + wave - height * (0.48 + 0.35 * Math.sin(u * 6.2 + t * 0.45 + offset));
+        if (i === 0) ctx.moveTo(x, top);
+        else ctx.lineTo(x, top);
       }
+      for (let i = cols; i >= 0; i--) {
+        const u = i / cols;
+        const x = u * w;
+        const wave =
+          Math.sin(u * 4.5 + t * speed + offset) * amp +
+          Math.cos(u * 9.2 - t * speed * 0.6 + offset) * (amp * 0.35);
+        const bot = yCenter + wave + height * 0.22;
+        ctx.lineTo(x, bot);
+      }
+      ctx.closePath();
+      const g = ctx.createLinearGradient(0, yCenter + height * 0.3, 0, yCenter - height * 0.7);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(0.35, c1.replace('ALPHA', '0.32'));
+      g.addColorStop(0.75, c2.replace('ALPHA', '0.24'));
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.restore();
     };
 
     const render = (now: number) => {
