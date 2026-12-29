@@ -43,4 +43,23 @@ describe('OpenUI Lang rendering in GateLoom Composer', () => {
     expect(screen.getByText('Legacy message')).toBeTruthy();
     expect(screen.getByText('Item one')).toBeTruthy();
   });
+
+  it('renders creative dashboard components (HeroBanner, StatRing, DonutChart, StepsTimeline, CompareCard, MetricRow)', () => {
+    const program = [
+      'root = Stack([hero, metrics, ring, donut, steps, cmp])',
+      'hero = HeroBanner("GateLoom Report", "Universal 8-category analysis", "VERIFIED", "ok")',
+      'metrics = MetricRow([{label: "Tools", value: "27", tone: "info"}, {label: "Chain", value: "VALID", tone: "ok"}])',
+      'ring = StatRing("Security Score", 94, 100, "ok", "Grade A")',
+      'donut = DonutChart("Visibility", [{label: "Public", value: 5, tone: "ok"}, {label: "Private", value: 2, tone: "warn"}])',
+      'steps = StepsTimeline([{title: "Parse AST", status: "done"}, {title: "Correlate", status: "active"}])',
+      'cmp = CompareCard("Dockerfile Fix", "BEFORE", "USER root", "AFTER", "USER node")',
+    ].join('\n');
+    const { container } = render(<OpenUiOutput text={program} />);
+    expect(screen.getByText('GateLoom Report')).toBeTruthy();
+    expect(screen.getByText('VERIFIED')).toBeTruthy();
+    expect(screen.getByText('94%')).toBeTruthy();
+    expect(container.querySelector('.oui-donut-wrap')).toBeTruthy();
+    expect(container.querySelector('.oui-steps')).toBeTruthy();
+    expect(screen.getByText('USER node')).toBeTruthy();
+  });
 });

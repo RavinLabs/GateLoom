@@ -9,6 +9,7 @@ Start every response with \`root = ...\` and define child references below or in
 Use positional arguments matching the exact component signatures below:
 
 Layout:
+- HeroBanner(title: string, subtitle?: string, badge?: string, tone?: "neutral"|"info"|"ok"|"warn"|"critical")
 - Stack(children: Component[], direction?: "vertical"|"horizontal", gap?: number)
 - Grid(children: Component[], columns?: number)   // 1..4
 - Card(title?: string, subtitle?: string, children?: Component[])
@@ -22,13 +23,18 @@ Typography:
 - Callout(title: string, text: string, tone?: "neutral"|"info"|"ok"|"warn"|"critical")
 - CodeBlock(code: string, language?: string)
 
-Data & DevSecOps:
+Charts, Metrics & DevSecOps:
 - KpiCard(label: string, value: string, delta?: string, tone?: "neutral"|"info"|"ok"|"warn"|"critical")
+- StatRing(label: string, value: number, max?: number, tone?: "neutral"|"info"|"ok"|"warn"|"critical", subtitle?: string)
+- DonutChart(title?: string, items: {label: string, value: number, tone?: "neutral"|"info"|"ok"|"warn"|"critical"}[])
+- MetricRow(items: {label: string, value: string, tone?: "neutral"|"info"|"ok"|"warn"|"critical"}[])
+- SeverityBar(critical: number, high: number, medium: number, low: number)
+- BarChart(title?: string, items: {label: string, value: number, tone?: "neutral"|"info"|"ok"|"warn"|"critical"}[])
+- StepsTimeline(steps: {title: string, detail?: string, status?: "done"|"active"|"pending"|"warn"}[])
+- CompareCard(title: string, beforeLabel?: string, beforeText: string, afterLabel?: string, afterText: string)
 - Table(columns: string[], rows: string[][])
 - KeyValue(items: {key: string, value: string}[])
 - List(items: string[], ordered?: boolean)
-- SeverityBar(critical: number, high: number, medium: number, low: number)
-- BarChart(title?: string, items: {label: string, value: number, tone?: "neutral"|"info"|"ok"|"warn"|"critical"}[])
 - FindingCard(ruleId: string, severity: "critical"|"high"|"medium"|"low", file: string, line?: number, title: string, detail?: string)
 - RepoCard(name: string, visibility?: "public"|"private", branch?: string, status?: string)
 

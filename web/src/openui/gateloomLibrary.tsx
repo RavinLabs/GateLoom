@@ -475,6 +475,218 @@ const Accordion = defineComponent({
   },
 });
 
+const HeroBanner = defineComponent({
+  name: 'HeroBanner',
+  description: 'Gradient hero banner with title, subtitle, optional status badge, and accent tone.',
+  props: z.object({
+    title: z.string(),
+    subtitle: z.string().optional(),
+    badge: z.string().optional(),
+    tone: Tone,
+  }),
+  component: ({ props }) => {
+    const t = props.tone ?? 'info';
+    const cls = t === 'ok' ? 'oui-hero-ok' : t === 'warn' ? 'oui-hero-warn' : t === 'critical' ? 'oui-hero-critical' : '';
+    return (
+      <div className={`oui-hero ${cls}`}>
+        <div className="oui-hero-top">
+          <div className="oui-hero-title">{props.title}</div>
+          {props.badge && <span className={`oui-badge ${toneClass(t)}`}>{props.badge}</span>}
+        </div>
+        {props.subtitle && <div className="oui-hero-sub">{props.subtitle}</div>}
+      </div>
+    );
+  },
+});
+
+const StatRing = defineComponent({
+  name: 'StatRing',
+  description: 'Circular SVG progress/score ring showing value out of max with label and subtitle.',
+  props: z.object({
+    label: z.string(),
+    value: z.number(),
+    max: z.number().optional(),
+    tone: Tone,
+    subtitle: z.string().optional(),
+  }),
+  component: ({ props }) => {
+    const max = Math.max(1, props.max ?? 100);
+    const pct = Math.max(0, Math.min(100, (props.value / max) * 100));
+    const r = 18;
+    const c = 2 * Math.PI * r;
+    const dash = (pct / 100) * c;
+    const hex = toneHex(props.tone ?? 'info');
+    return (
+      <div className="oui-ring-card">
+        <svg width={44} height={44} viewBox="0 0 44 44" aria-hidden="true" style={{ flexShrink: 0 }}>
+          <circle cx={22} cy={22} r={r} fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth={4} />
+          <circle
+            cx={22}
+            cy={22}
+            r={r}
+            fill="none"
+            stroke={hex}
+            strokeWidth={4}
+            strokeDasharray={`${dash} ${c}`}
+            strokeLinecap="round"
+            transform="rotate(-90 22 22)"
+          />
+          <text x={22} y={26} textAnchor="middle" fill="#f8fafc" fontSize={11} fontWeight={700} fontFamily="var(--font-mono)">
+            {Math.round(pct)}%
+          </text>
+        </svg>
+        <div style={{ minWidth: 0 }}>
+          <div className="oui-ring-label">{props.label}</div>
+          <div className="oui-ring-sub" style={{ fontFamily: 'var(--font-mono)' }}>
+            {props.value} / {max}{props.subtitle ? ` · ${props.subtitle}` : ''}
+          </div>
+        </div>
+      </div>
+    );
+  },
+});
+
+const DonutChart = defineComponent({
+  name: 'DonutChart',
+  description: 'Pure SVG donut chart with color-coded legend and percentages.',
+  props: z.object({
+    title: z.string().optional(),
+    items: z.array(z.object({ label: z.string(), value: z.number(), tone: Tone })),
+  }),
+  component: ({ props }) => {
+    const list = (props.items ?? []).filter((x) => x.value > 0);
+    const total = Math.max(1, list.reduce((s, x) => s + x.value, 0));
+    const r = 24;
+    const c = 2 * Math.PI * r;
+    let offset = 0;
+    return (
+      <div className="oui-card">
+        {props.title && <div className="oui-card-title" style={{ marginBottom: 8 }}>{props.title}</div>}
+        <div className="oui-donut-wrap">
+          <svg width={64} height={64} viewBox="0 0 64 64" aria-hidden="true" style={{ flexShrink: 0 }}>
+            <circle cx={32} cy={32} r={r} fill="none" stroke="rgba(148,163,184,0.14)" strokeWidth={8} />
+            {list.map((it, i) => {
+              const seg = (it.value / total) * c;
+              const dashOffset = -offset;
+              offset += seg;
+              return (
+                <circle
+                  key={i}
+                  cx={32}
+                  cy={32}
+                  r={r}
+                  fill="none"
+                  stroke={toneHex(it.tone ?? 'info')}
+                  strokeWidth={8}
+                  strokeDasharray={`${seg} ${c}`}
+                  strokeDashoffset={dashOffset}
+                  transform="rotate(-90 32 32)"
+                />
+              );
+            })}
+            <text x={32} y={36} textAnchor="middle" fill="#f8fafc" fontSize={12} fontWeight={700} fontFamily="var(--font-mono)">
+              {total}
+            </text>
+          </svg>
+          <div className="oui-donut-legend">
+            {list.map((it, i) => (
+              <div key={i} className="oui-donut-row">
+                <span className="oui-donut-dot" style={{ background: toneHex(it.tone ?? 'info') }} />
+                <span style={{ flex: 1 }}>{it.label}</span>
+                <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text)' }}>
+                  {it.value} ({Math.round((it.value / total) * 100)}%)
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  },
+});
+
+const StepsTimeline = defineComponent({
+  name: 'StepsTimeline',
+  description: 'Vertical connected timeline showing ordered steps and their status.',
+  props: z.object({
+    steps: z.array(
+      z.object({
+        title: z.string(),
+        detail: z.string().optional(),
+        status: z.enum(['done', 'active', 'pending', 'warn']).optional(),
+      }),
+    ),
+  }),
+  component: ({ props }) => {
+    const list = props.steps ?? [];
+    return (
+      <div className="oui-steps">
+        {list.map((st, i) => {
+          const s = st.status ?? 'pending';
+          const dotCls = s === 'done' ? 'oui-step-dot-done' : s === 'active' ? 'oui-step-dot-active' : s === 'warn' ? 'oui-step-dot-warn' : '';
+          return (
+            <div key={i} className="oui-step">
+              <div className="oui-step-rail">
+                <span className={`oui-step-dot ${dotCls}`} />
+                {i < list.length - 1 && <span className="oui-step-line" />}
+              </div>
+              <div className="oui-step-body">
+                <div className="oui-step-title">{st.title}</div>
+                {st.detail && <div className="oui-step-detail">{st.detail}</div>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  },
+});
+
+const CompareCard = defineComponent({
+  name: 'CompareCard',
+  description: 'Side-by-side Before vs After comparison card (ideal for security fixes and diffs).',
+  props: z.object({
+    title: z.string(),
+    beforeLabel: z.string().optional(),
+    beforeText: z.string(),
+    afterLabel: z.string().optional(),
+    afterText: z.string(),
+  }),
+  component: ({ props }) => (
+    <div className="oui-card">
+      <div className="oui-card-title" style={{ marginBottom: 7 }}>{props.title}</div>
+      <div className="oui-compare">
+        <div className="oui-compare-pane oui-compare-before">
+          <div style={{ fontSize: 10, opacity: 0.8, marginBottom: 4 }}>{props.beforeLabel ?? 'BEFORE'}</div>
+          {props.beforeText}
+        </div>
+        <div className="oui-compare-pane oui-compare-after">
+          <div style={{ fontSize: 10, opacity: 0.8, marginBottom: 4 }}>{props.afterLabel ?? 'AFTER'}</div>
+          {props.afterText}
+        </div>
+      </div>
+    </div>
+  ),
+});
+
+const MetricRow = defineComponent({
+  name: 'MetricRow',
+  description: 'Compact horizontal strip of inline metric pills.',
+  props: z.object({
+    items: z.array(z.object({ label: z.string(), value: z.string(), tone: Tone })),
+  }),
+  component: ({ props }) => (
+    <div className="oui-metric-row">
+      {(props.items ?? []).map((it, i) => (
+        <span key={i} className="oui-metric-pill">
+          <span style={{ color: 'var(--faint)' }}>{it.label}</span>
+          <strong style={{ fontFamily: 'var(--font-mono)', color: toneHex(it.tone ?? 'info') }}>{it.value}</strong>
+        </span>
+      ))}
+    </div>
+  ),
+});
+
 export const gateloomLibrary = createLibrary({
   root: 'Stack',
   components: [
@@ -483,17 +695,23 @@ export const gateloomLibrary = createLibrary({
     Card,
     Section,
     Divider,
+    HeroBanner,
     Heading,
     Text,
     Badge,
     Callout,
     CodeBlock,
     KpiCard,
+    StatRing,
+    DonutChart,
+    MetricRow,
     Table,
     KeyValue,
     List,
     SeverityBar,
     BarChart,
+    StepsTimeline,
+    CompareCard,
     FindingCard,
     RepoCard,
     Button,

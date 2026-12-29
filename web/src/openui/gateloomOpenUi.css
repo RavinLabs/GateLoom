@@ -448,3 +448,229 @@
   color: var(--muted);
   line-height: 1.45;
 }
+
+/* Creative Dashboard Components: HeroBanner, StatRing, DonutChart, StepsTimeline, CompareCard, MetricRow */
+
+.oui-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 12px;
+  padding: 13px 15px;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.18), transparent 52%),
+    linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(2, 6, 23, 0.92));
+}
+
+.oui-hero-ok {
+  border-color: rgba(74, 222, 128, 0.32);
+  background:
+    radial-gradient(circle at 88% 12%, rgba(74, 222, 128, 0.16), transparent 52%),
+    linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(2, 6, 23, 0.92));
+}
+
+.oui-hero-warn {
+  border-color: rgba(251, 191, 36, 0.32);
+  background:
+    radial-gradient(circle at 88% 12%, rgba(251, 191, 36, 0.15), transparent 52%),
+    linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(2, 6, 23, 0.92));
+}
+
+.oui-hero-critical {
+  border-color: rgba(248, 113, 113, 0.36);
+  background:
+    radial-gradient(circle at 88% 12%, rgba(248, 113, 113, 0.16), transparent 52%),
+    linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(2, 6, 23, 0.92));
+}
+
+.oui-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.oui-hero-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: -0.01em;
+}
+
+.oui-hero-sub {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.oui-ring-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.58);
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.oui-ring-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.oui-ring-sub {
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.oui-donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.oui-donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  min-width: 120px;
+  flex: 1;
+}
+
+.oui-donut-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+}
+
+.oui-donut-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.oui-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.oui-step {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 10px;
+}
+
+.oui-step-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.oui-step-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  margin-top: 4px;
+  flex-shrink: 0;
+  border: 2px solid #475569;
+  background: #0f172a;
+}
+
+.oui-step-dot-done {
+  border-color: #4ade80;
+  background: #4ade80;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.55);
+}
+
+.oui-step-dot-active {
+  border-color: #38bdf8;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+}
+
+.oui-step-dot-warn {
+  border-color: #fbbf24;
+  background: #fbbf24;
+}
+
+.oui-step-line {
+  width: 1.5px;
+  flex: 1;
+  min-height: 14px;
+  background: rgba(148, 163, 184, 0.22);
+  margin: 2px 0;
+}
+
+.oui-step-body {
+  padding-bottom: 10px;
+}
+
+.oui-step-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.oui-step-detail {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.oui-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .oui-compare {
+    grid-template-columns: 1fr;
+  }
+}
+
+.oui-compare-pane {
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+  border: 1px solid var(--border);
+}
+
+.oui-compare-before {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.06);
+  color: #fecaca;
+}
+
+.oui-compare-after {
+  border-color: rgba(74, 222, 128, 0.35);
+  background: rgba(74, 222, 128, 0.06);
+  color: #bbf7d0;
+}
+
+.oui-metric-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.oui-metric-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.55);
+  font-size: 11.5px;
+}
