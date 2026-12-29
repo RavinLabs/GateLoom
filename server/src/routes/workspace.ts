@@ -37,7 +37,8 @@ export interface TreeNode {
   size?: number;
   children?: TreeNode[];
 }
-function isLocalAllowed(): boolean {
+/** Single source of truth: local disk tools are strictly disabled whenever SaaS auth is enabled. */
+export function isLocalAllowed(): boolean {
   return process.env.GATELOOM_ALLOW_LOCAL_PATHS === '1' && process.env.GATELOOM_REQUIRE_AUTH !== '1';
 }
 function resolveInsideRoot(rootRaw: string, relRaw: string): { root: string; full: string; rel: string } | null {

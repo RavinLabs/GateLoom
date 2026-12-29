@@ -14,10 +14,11 @@ import { resolvePermission, type PermissionDecision } from './composer/permissio
 import { executeComposerMessage } from './composer/service.js';
 import { getGhToken } from './ghCli.js';
 import { AuthDb } from './authDb.js';
+import { resolveUserGitHubAppToken } from './githubApp.js';
 import { extractSessionToken, isAuthRequired, registerAuthRoutes } from './routes/auth.js';
 import { registerGitHubAppRoutes } from './routes/githubApp.js';
 import { registerIntegrationRoutes } from './routes/integrations.js';
-import { registerWorkspaceRoutes } from './routes/workspace.js';
+import { isLocalAllowed, registerWorkspaceRoutes } from './routes/workspace.js';
 import {
   createOriginGuardMiddleware,
   createRateLimiterMiddleware,
@@ -220,8 +221,16 @@ app.post('/api/composer/stream', async (req, res) => {
   res.on('close', () => controller.abort());
   const cfg = buildProviderConfigOverride(providerConfig, body.llm);
   const sessionId = typeof body.sessionId === 'string' && body.sessionId ? body.sessionId : undefined;
-  const githubToken = typeof body.githubToken === 'string' && body.githubToken ? body.githubToken : undefined;
-  const localPathsAllowed = process.env.GATELOOM_ALLOW_LOCAL_PATHS === '1';
+  const verifiedUser = authDb.verifySession(extractSessionToken(req));
+  const rawCtx = body.workspaceContext && typeof body.workspaceContext === 'object' ? (body.workspaceContext as Record<string, unknown>) : null;
+  const linkedRepoHint = typeof rawCtx?.linkedRepo === 'string' ? rawCtx.linkedRepo.trim() : undefined;
+  const explicitToken = typeof body.githubToken === 'string' && body.githubToken ? body.githubToken : undefined;
+  const githubToken =
+    explicitToken ??
+    (verifiedUser
+      ? await resolveUserGitHubAppToken(authDb.listGitHubInstallations(verifiedUser.id), linkedRepoHint || message)
+      : undefined);
+  const localPathsAllowed = isLocalAllowed();
   const history = Array.isArray(body.history)
     ? body.history.filter(
         (h): h is { role: 'user' | 'assistant'; content: string } =>
@@ -230,7 +239,6 @@ app.post('/api/composer/stream', async (req, res) => {
           typeof (h as { content?: unknown }).content === 'string'
       )
     : [];
-  const rawCtx = body.workspaceContext && typeof body.workspaceContext === 'object' ? (body.workspaceContext as Record<string, unknown>) : null;
   const workspaceContext = rawCtx
     ? {
         mode: rawCtx.mode === 'local' ? ('local' as const) : ('github' as const),
@@ -295,6 +303,13 @@ app.post('/api/composer', async (req, res) => {
       res.status(400).json({ error: 'Composer message is empty.' });
       return;
     }
+    const verifiedUser = authDb.verifySession(extractSessionToken(req));
+    const explicitToken = typeof body.githubToken === 'string' && body.githubToken ? body.githubToken : undefined;
+    const effectiveGithubToken =
+      explicitToken ??
+      (verifiedUser
+        ? await resolveUserGitHubAppToken(authDb.listGitHubInstallations(verifiedUser.id), message)
+        : undefined);
     const result = await executeComposerMessage(
       message,
       {
@@ -303,8 +318,8 @@ app.post('/api/composer', async (req, res) => {
         sessionId: typeof body.sessionId === 'string' && body.sessionId ? body.sessionId : undefined,
       },
       {
-        githubToken: typeof body.githubToken === 'string' && body.githubToken ? body.githubToken : undefined,
-        localPathsAllowed: process.env.GATELOOM_ALLOW_LOCAL_PATHS === '1',
+        githubToken: effectiveGithubToken,
+        localPathsAllowed: isLocalAllowed(),
       }
     );
     res.json({
@@ -334,16 +349,25 @@ app.post('/api/scans', async (req, res) => {
       sourceType = 'github';
       sourceRef = body.repoUrl.trim();
       let effectiveToken = body.githubToken;
-      if (body.useGhCli) {
+      if (body.useGhCli && isLocalAllowed()) {
         effectiveToken = getGhToken() ?? effectiveToken;
         if (!effectiveToken) {
           res.status(400).json({ error: 'Native gh scan requested but `gh` has no usable token. Run `gh auth login` (or use "Login with GitHub CLI" in My GitHub) first.' });
           return;
         }
       }
+      if (!effectiveToken) {
+        const verifiedScanUser = authDb.verifySession(extractSessionToken(req));
+        if (verifiedScanUser) {
+          effectiveToken = await resolveUserGitHubAppToken(
+            authDb.listGitHubInstallations(verifiedScanUser.id),
+            sourceRef,
+          );
+        }
+      }
       inputs = await fetchGitHubConfigs(sourceRef, effectiveToken);
     } else if (typeof body.localPath === 'string' && body.localPath.trim().length > 0) {
-      if (process.env.GATELOOM_ALLOW_LOCAL_PATHS !== '1') {
+      if (!isLocalAllowed()) {
         res.status(403).json({
           error:
             'Local-path scanning is disabled on this server. It is enabled only when the server runs on your own machine with GATELOOM_ALLOW_LOCAL_PATHS=1 (local dev / CLI). On a hosted server, use a GitHub URL or paste files.',

@@ -87,6 +87,31 @@ export async function getInstallationAccessToken(installationId: string): Promis
   return data.token;
 }
 
+/**
+ * Resolves a short-lived (1 hour, cached) GitHub App installation token for a user's
+ * linked installations. When `repoHint` contains `owner/repo`, prefers the installation
+ * matching that exact owner. Returns `undefined` safely if unconfigured or unavailable.
+ */
+export async function resolveUserGitHubAppToken(
+  installations: Array<{ installationId: string; accountLogin: string }>,
+  repoHint?: string,
+): Promise<string | undefined> {
+  if (!getGitHubAppConfig().configured || installations.length === 0) return undefined;
+  let ownerHint = '';
+  if (repoHint) {
+    const m = repoHint.match(/github\.com\/([^/\s]+)\//i) || repoHint.match(/^([^/\s]+)\/[^/\s]+$/);
+    if (m) ownerHint = m[1].toLowerCase();
+  }
+  const chosen =
+    (ownerHint && installations.find((i) => i.accountLogin.toLowerCase() === ownerHint)) ||
+    installations[0];
+  try {
+    return await getInstallationAccessToken(chosen.installationId);
+  } catch {
+    return undefined;
+  }
+}
+
 export async function fetchInstallationAccount(installationId: string): Promise<{ login: string; type: string }> {
   const cfg = getGitHubAppConfig();
   if (!cfg.configured) return { login: installationId, type: 'User' };
