@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Blocks, CheckCircle2, KeyRound, Loader2, Radar, Trash2, User } from 'lucide-react';
 import { discoverLlmModels, testLlmConnection } from '../api.ts';
-import { loadCachedModels, PROVIDER_PRESETS, saveCachedModels, type DefaultWorkspace, type GateLoomSettings, type ThemeId } from '../settings.ts';
-import { CustomSelect } from './CustomSelect.tsx';
+import { loadCachedModels, PROVIDER_PRESETS, saveCachedModels, type GateLoomSettings } from '../settings.ts';
 import { McpPanel } from './McpPanel.tsx';
 import { ModelsPreview } from './ModelsPreview.tsx';
 import { ProfileAccountCard } from './ProfileAccountCard.tsx';
@@ -103,42 +102,12 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
           <>
           <section className="card">
             <h2><User size={18} /> Profile &amp; General</h2>
-            <div className="settings-grid">
-              <label className="small-label">
-                Display name
-                <input type="text" placeholder="Your name (shown in sidebar)" value={form.profileName} onChange={(e) => set('profileName', e.target.value)} />
-              </label>
-              <div className="small-label">
-                Default workspace when app opens
-                <CustomSelect
-                  ariaLabel="Default workspace"
-                  value={form.defaultWorkspace}
-                  onChange={(v) => set('defaultWorkspace', v as DefaultWorkspace)}
-                  options={[
-                    { value: 'github', label: 'GitHub URL' },
-                    { value: 'mine', label: 'My GitHub' },
-                    { value: 'local', label: 'Local Path' },
-                    { value: 'paste', label: 'Paste Files' },
-                  ]}
-                />
-              </div>
-              <div className="small-label">
-                Theme
-                <CustomSelect
-                  ariaLabel="Theme"
-                  value={form.theme}
-                  onChange={(v) => set('theme', v as ThemeId)}
-                  options={[
-                    { value: 'midnight', label: 'Midnight (default)' },
-                    { value: 'graphite', label: 'Graphite' },
-                    { value: 'forest', label: 'Forest' },
-                    { value: 'slate', label: 'Slate' },
-                  ]}
-                />
-              </div>
-            </div>
+            <label className="small-label" style={{ display: 'block', maxWidth: 360 }}>
+              Display name
+              <input type="text" placeholder="Your name (shown in sidebar)" value={form.profileName} onChange={(e) => set('profileName', e.target.value)} />
+            </label>
             <p className="muted" style={{ marginTop: 10 }}>
-              These preferences are saved in this browser and applied when the app loads.
+              Saved in this browser and displayed in your workspace sidebar.
             </p>
           </section>
           <ProfileAccountCard />
