@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.38.1](./changelog/v0.38.1.md)** (2026-12-29) — docs: update root README with 8-category scanner, GitHub App, Secure Browser, and Univer
 - **[v0.38.0](./changelog/v0.38.0.md)** (2026-12-29) — feat(web): upgrade Right Sidebar Browser with full toolbar, zoom, history, Home, and ove
 - **[v0.37.0](./changelog/v0.37.0.md)** (2026-12-29) — feat: add Admin Level 2 browser toggle, 8-category local collector, and live view reload
 - **[v0.36.0](./changelog/v0.36.0.md)** (2026-12-29) — feat: add 8-category universal scanner, SSRF-safe live URL header auditor, and Right Sid
