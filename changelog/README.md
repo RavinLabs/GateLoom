@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.52.1`** | 2026-12-29 | fix(context): exact timeline/header math, zero empty phantoms, live tool meta, dynamic m | [v0.52.1.md](./v0.52.1.md) |
 | **`v0.52.0`** | 2026-12-29 | feat(composer): add per-session Steer & Queue system with drag-and-drop reorder | [v0.52.0.md](./v0.52.0.md) |
 | **`v0.51.2`** | 2026-12-29 | ui(composer): upgrade running status indicator to bespoke 4x4 Loom-Orbit matrix | [v0.51.2.md](./v0.51.2.md) |
 | **`v0.51.1`** | 2026-12-29 | ui(composer): add animated 3x3 pixel-grid status indicators on tabs, history, and send b | [v0.51.1.md](./v0.51.1.md) |
