@@ -3,6 +3,8 @@
 | Document | Purpose |
 |---|---|
 | `UPGRADE_PLAN.md` | Full build plan: agentic backend, LLM providers, frontend shell, milestones M0–M7 |
+| `UNIVERSAL_SCANNERS.md` | 8-category universal scanner engine, file matchers, rule catalog (`K8S-*`, `IAC-*`, `SRV-*`, `PKG-*`, `SEC-*`, `GOV-*`, `CI-*`), and Blast-Radius Graph integration |
+| `BROWSER_AND_PREVIEW.md` | GateLoom Secure Browser (Level 1 SSRF-safe header auditor + Level 2 Admin toggle) and Universal Right-Sidebar Preview (Markdown+Mermaid, PDF, Excel, DOCX, PPTX, Images/SVG) |
 | `COMPOSER_AND_WORKSPACE.md` | `GitHub ↔ Local` toggle, structured `workspaceContext`, `linkedRepo` guardrail, streaming agent loop & TUI parity |
 | `AUTH_AND_SAAS.md` | Dual-mode Offline vs. Cloud GitHub OAuth, 4-table SQLite schema, `gateloom://` deep link & Super Admin API |
 | `COMPARISON.md` | Honest comparison vs. `gh`, Zizmor, actionlint, Hadolint, Trivy, StepSecurity & GitHub Autofix |

@@ -6,10 +6,10 @@ One component per file, props in, JSX out. No fetching inside components.
 |---|---|
 | `Sidebar.tsx` | App shell navigation (Overview/Findings/Graph/Diff/Audit/History) + LLM-mode badge |
 | `ChainList.tsx` | Cross-file risk chains + diff/audit download links |
-| `BlastRadiusGraph.tsx` | React Flow rendering; finding nodes clickable → opens Findings |
-| `FindingsList.tsx` | Findings workspace: search + severity/status filters + detail drawer |
-| `DiffPanel.tsx` | Verified unified diff + patch attempts list |
-| `AuditPanel.tsx` | SHA-256 audit trail with chain-valid indicator |
+| `BlastRadiusGraph.tsx` | Full-viewport React Flow graph with `ResizeObserver` auto-fit, `F`/`Esc` shortcuts, clean-scan badge, and empty-filter overlay |
+| `FindingsList.tsx` | Findings workspace: clickable status KPIs, severity chips, rounded-square `CustomSelect` filters + sort, distinct empty states, Export JSON, sticky detail drawer with copy & preview |
+| `DiffPanel.tsx` | GitHub-PR-style Verified Patch Diff: 5 KPIs, per-file collapsible cards, `Unified / Split` toggle, line wrap, clean-scan verification summary, expandable verification attempts |
+| `AuditPanel.tsx` | SHA-256 audit trail: client-side `Verify chain`, stage counts, head/hash copy, `Expand all / Collapse all`, CSV + JSON export |
 | `HistoryPanel.tsx` | Past scans list; click reloads a full run |
 | `AgentSwarmPanel.tsx` | Agent tree (supervisor + subagents) with status/duration per agent |
 | `McpPanel.tsx` | Integrations view: MCP server config snippet + tool list |
@@ -17,14 +17,18 @@ One component per file, props in, JSX out. No fetching inside components.
 | `SettingsPanel.tsx` | Settings page: left section nav (Profile & General / AI Provider / Integrations / Data) + right content pane, sticky save bar (`settings.css` alongside) |
 | `ProfileAccountCard.tsx` | Profile & General account details: GitHub avatar/name/email, active session count, Logout / Logout all devices, plus isolated masked Super Admin card (`super_admin` only) |
 | `WelcomeAuthScreen.tsx` | Split-screen SaaS login (GitHub OAuth + secret nickname admin door) & Electron Offline vs Cloud Sync welcome screen |
-| `AdminPanel.tsx` | Super Admin metadata-only console: users, `CustomSelect` plan picker, suspend/delete, audit events |
+| `AdminPanel.tsx` | Super Admin metadata-only console: users, `CustomSelect` plan picker, suspend/delete, Level 2 Browser Mode toggle, audit events |
 | `ModelsPreview.tsx` | Discovered-models preview list inside AI Provider settings; click to assign advisor/fast/strong |
 | `BlastGraphNodes.tsx` | Graph custom node views (file/finding/chain) + status helpers + StatusFilter type |
 | `blastGraphLayout.ts` | Pure graph layout engine: banded columns (files → their findings → chains), selection dimming |
 | `BlastGraphPanels.tsx` | Graph toolbar (filters/search/tools) + node inspector drawer |
 | `RsFilesTab.tsx` | Right-sidebar Files tab: live GitHub App repo explorer (`RsGitHubSection.tsx`) + local folder browser (Offline Electron only) |
 | `RsGitHubSection.tsx` | Live GitHub App repository picker (`CustomSelect`) + nested file tree reading in memory via 1-hour installation tokens |
-| `RsPreviewTab.tsx` | Right-sidebar Preview tab: file viewer with finding-line highlights |
+| `RsPreviewTab.tsx` | Right-sidebar Universal Preview tab (auto-opens on file click with real filename): code, JSON, Markdown+Mermaid, SVG, images, PDF, Excel/CSV, DOCX, PPTX, binary fallback |
+| `RsBrowserTab.tsx` | Right-sidebar GateLoom Secure Browser: Back/Forward/Reload/Home/Omnibox, Header Audit toggle, `⋯` menu (Zoom, Copy link, Hard reload, Open external, Clear history), per-user isolated history |
+| `preview/` | Modular lazy-loaded previewers (`previewUtils.ts`, `MarkdownMermaidView.tsx`, `MediaPreview.tsx`, `SpreadsheetView.tsx`, `DocxView.tsx`, `PptxView.tsx`, `preview.css`) |
+| `ComposerWelcome.tsx` | Informative Composer empty state: 3-step pipeline strip, 2×2 starter workflow cards, and quick slash-command hints |
+| `OverviewEmptyDashboard.tsx` | Live zero-scan Overview dashboard showing connected GitHub App repos, KPIs, and one-click `Scan` buttons with inline progress & error banner |
 | `RsRunsTab.tsx` | Right-sidebar Scan Runs tab: stored scan list |
 | `RsDetailsTab.tsx` | Right-sidebar Details tab: scan metadata + summary JSON |
 | `OverviewCharts.tsx` | Overview donut + trend + severity cards (pure SVG from run/stats) |

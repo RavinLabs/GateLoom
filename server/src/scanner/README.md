@@ -5,10 +5,12 @@ source of truth for pass/fail — the LLM never overrides it.
 
 | File | Responsibility |
 |---|---|
-| `shared.ts` | File-kind detection, line/snippet helpers, YAML pair lookup |
+| `shared.ts` | File-kind detection (delegates to `categories.ts`), line/snippet helpers, YAML pair lookup |
+| `categories.ts` | Canonical 8-category universal classifier (`ci_cd`, `containers`, `kubernetes`, `iac`, `serverless`, `supply_chain`, `secrets_headers`, `governance`) |
 | `workflow.ts` | GitHub Actions rules GH-001…GH-006 (permissions, pull_request_target, injection, unpinned actions, secret build-args) |
 | `dockerfile.ts` | Dockerfile rules DF-001…DF-006 (root user, unpinned image, secret ARG/ENV, ADD URL, HEALTHCHECK, chmod 777) |
 | `compose.ts` | Compose rules DC-001…DC-006 incl. deterministic localhost-dev context exception |
+| `universal.ts` | Deterministic rules for Kubernetes (`K8S-*`), IaC/Terraform (`IAC-*`), Serverless (`SRV-*`), Supply Chain (`PKG-*`), Secrets/Headers (`SEC-*`), Governance (`GOV-*`), and Multi-CI (`CI-*`) |
 | `index.ts` | `scanFile()` dispatch by kind + barrel exports |
 
 Adding a rule: add it to exactly one kind file, give it a stable rule ID, exact line via

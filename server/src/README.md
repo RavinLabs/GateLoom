@@ -14,7 +14,10 @@ Backend source. One responsibility per file; folders group related tools.
 | `scanner/` | Deterministic rule scanners per file kind (see its README) |
 | `patcher/` | Deterministic patchers + re-verify loop (see its README) |
 | `graph/` | Cross-file chains + blast-radius graph builder (see its README) |
-| `github.ts` | Safe public-GitHub config fetching (strict URL validation, size/count caps) |
+| `github.ts` | Safe GitHub config fetching across all 8 scanner categories (strict URL validation, `MAX_FILES = 20`, size caps) |
+| `githubApp.ts` | Zero-dependency GitHub App client: RS256 JWT, cached 1-hour installation token, repo tree & binary-safe file reading, HMAC-SHA256 webhook verification |
+| `fileMime.ts` | Shared MIME type, binary detection, and preview byte caps (`500 KB` text, `8 MB` binary) |
+| `browserScanner.ts` | SSRF-safe Level 1 HTTP/TLS security header auditor (HTTPS, HSTS, CSP, XFO, nosniff, Referrer-Policy, CORS, cookies) |
 | `config.ts` | Explicit env resolution: `resolveServerConfig()` + `resolveProviderConfig()` (validated, typed `ConfigError`) |
 | `providers/` | Pluggable LLM layer: provider interface, advisor, deterministic fallback (see its README) |
 | `tools/` | Typed tool registry; pipeline stages execute as tools (see its README) |
@@ -26,7 +29,7 @@ Backend source. One responsibility per file; folders group related tools.
 | `events.ts` | Real-time SSE broadcast bus (`GET /api/events`) for live UI sync |
 | `githubOpsApi.ts` | GitHub PR, Actions workflow, dispatch & re-run API client |
 | `workspaceRegistry.ts` | Canonicalized local workspace registry (no disk deletion on remove) |
-| `routes/` | Express routers for GitHub OAuth/admin (`auth.ts`), GitHub integrations (`integrations.ts`), and local workspaces (`workspace.ts`) |
+| `routes/` | Express routers for GitHub OAuth/admin (`auth.ts`), GitHub App (`githubApp.ts`), integrations (`integrations.ts`), local workspaces (`workspace.ts`), and browser/header scanner (`browser.ts`) |
 | `ghCli.ts` | Native GitHub CLI (`gh`) detection via spawnSync without a shell (doctor/composer) |
 | `demos.ts` | Test-fixture config sets (internal, used by tests only) |
 | `store.ts` | Multi-tenant persistent scan store backed by built-in Node SQLite (`node:sqlite`, `gateloom.db`, WAL mode, `tenant_id` isolation; strictly no legacy JSON auto-import) |

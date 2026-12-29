@@ -11,7 +11,7 @@
 | `composerSessions.ts` | Composer session persistence (localStorage): load/save/normalize/export transcripts |
 | `contextStats.ts` | Composer context-usage estimation (tokens by category) for the context ring/panel |
 | `rightSidebarUtils.ts` | Right-sidebar helpers: file grouping, finding-line maps, GitHub blob URLs |
-| `useWorkspaceFiles.ts` | Hook: local workspace browsing state (status, tree, saved projects, disk preview) |
+| `useWorkspaceFiles.ts` | Hook: local workspace browsing state (status, tree, saved projects, binary-safe preview metadata) |
 | `usePanelResize.ts` | Hook: right-panel drag-resize pointer handling |
 | `useLiveEvents.ts` | Hook: SSE `/api/events` subscription for real-time scan/workspace updates |
 | `styles.css` | Global styles (kept within the ≤ 1,000-line ceiling) |
