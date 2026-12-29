@@ -4,7 +4,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import type { Request, Response } from 'express';
+import {
+  computeTotpCode,
+  generateTotpSecret,
+  hashPasswordScrypt,
+  verifyPasswordScrypt,
+  verifyTotpStep,
+} from '../../src/authCrypto.js';
+import { buildProviderConfigOverride, resolveProviderConfig } from '../../src/config.js';
 import { broadcastEvent, subscribeEvents } from '../../src/events.js';
+import { discoverModels } from '../../src/llmDiscovery.js';
 import { createSecurityHeadersMiddleware } from '../../src/middleware.js';
 import { decryptPayload, encryptPayload, isPayloadEncryptionEnabled } from '../../src/payloadCrypto.js';
 import { checkAndConsumeScanQuota, getPlanQuota, getQuotaSnapshot, recordTokenUsage, resetQuotaBuckets } from '../../src/quotas.js';
@@ -81,6 +90,7 @@ test('middleware: security headers set Grade-A defaults plus HSTS on HTTPS', () 
     },
   } as unknown as Response;
   const req = {
+    path: '/api/admin/overview',
     secure: false,
     header: (name: string) => (name.toLowerCase() === 'x-forwarded-proto' ? 'https' : undefined),
   } as unknown as Request;
@@ -92,7 +102,54 @@ test('middleware: security headers set Grade-A defaults plus HSTS on HTTPS', () 
   assert.equal(headers['x-content-type-options'], 'nosniff');
   assert.equal(headers['x-frame-options'], 'DENY');
   assert.equal(headers['referrer-policy'], 'strict-origin-when-cross-origin');
+  assert.equal(headers['permissions-policy'], 'camera=(), microphone=(), geolocation=()');
+  assert.equal(headers['cache-control'], 'no-store, private');
+  assert.equal(headers['pragma'], 'no-cache');
   assert.match(headers['strict-transport-security'], /max-age=31536000/);
+});
+
+test('authCrypto: scrypt2 hashing, legacy compatibility, and TOTP replay rejection', () => {
+  const hash = hashPasswordScrypt('S3cur3-P@ssphrase!');
+  assert.ok(hash.startsWith('scrypt2$32768$8$1$'));
+  assert.equal(verifyPasswordScrypt('S3cur3-P@ssphrase!', hash), true);
+  assert.equal(verifyPasswordScrypt('wrong-password', hash), false);
+  assert.equal(verifyPasswordScrypt('S3cur3-P@ssphrase!', 'invalid-hash'), false);
+
+  const secret = generateTotpSecret();
+  const now = 1_700_000_010_000;
+  const step = Math.floor(now / 30_000);
+  const code = computeTotpCode(secret, step);
+  const accepted = verifyTotpStep(secret, code, now, 1);
+  assert.equal(accepted, step);
+  // Replaying the exact same step must be rejected
+  assert.equal(verifyTotpStep(secret, code, now, 1, accepted ?? undefined), null);
+});
+
+test('llmDiscovery & config: blocks private/loopback SSRF URLs in SaaS mode', async () => {
+  const prev = process.env.GATELOOM_REQUIRE_AUTH;
+  process.env.GATELOOM_REQUIRE_AUTH = '1';
+  try {
+    await assert.rejects(
+      () => discoverModels('http://169.254.169.254/latest/meta-data'),
+      /SSRF protection/,
+    );
+    await assert.rejects(
+      () => discoverModels('http://127.0.0.1:11434/v1'),
+      /SSRF protection/,
+    );
+    const base = resolveProviderConfig({});
+    assert.throws(
+      () => buildProviderConfigOverride(base, { baseUrl: 'http://127.0.0.1:8080/v1' }),
+      /SSRF protection/,
+    );
+    assert.throws(
+      () => buildProviderConfigOverride(base, { baseUrl: 'http://10.0.0.5/v1' }),
+      /SSRF protection/,
+    );
+  } finally {
+    if (prev === undefined) delete process.env.GATELOOM_REQUIRE_AUTH;
+    else process.env.GATELOOM_REQUIRE_AUTH = prev;
+  }
 });
 
 test('quotas: enforces plan-based monthly scan caps and tracks LLM tokens', () => {

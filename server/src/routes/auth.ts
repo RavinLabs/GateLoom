@@ -6,7 +6,7 @@ import {
   isAdminAuthConfigured,
   isConfiguredAdminEmail,
   verifyPasswordScrypt,
-  verifyTotp,
+  verifyTotpStep,
 } from '../authCrypto.js';
 import { AuthDb, type AuthUser, type ClientKind } from '../authDb.js';
 import { findUserAppInstallations, getGitHubAppConfig } from '../githubApp.js';
@@ -55,13 +55,39 @@ export function isOAuthConfigured(): boolean {
 export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore) {
   const pendingStates = new Map<string, { client: ClientKind; expiresAt: number }>();
   const adminFailures = new Map<string, { count: number; lockedUntil: number }>();
+  let lastAdminTotpStep: number | undefined;
+  let globalAdminFailCount = 0;
+  let globalAdminLockedUntil = 0;
+
+  function pruneMap<K, V extends { expiresAt?: number; lockedUntil?: number }>(map: Map<K, V>, maxEntries = 2000) {
+    const now = Date.now();
+    if (map.size > maxEntries) {
+      for (const [k, v] of map) {
+        const exp = v.expiresAt ?? v.lockedUntil ?? 0;
+        if (exp > 0 && exp <= now) map.delete(k);
+      }
+      if (map.size > maxEntries) {
+        const oldest = map.keys().next().value;
+        if (oldest !== undefined) map.delete(oldest);
+      }
+    }
+  }
+
+  function isHttpsRequest(req: Request): boolean {
+    return req.secure || req.header('x-forwarded-proto') === 'https';
+  }
 
   function setSessionCookie(req: Request, res: { setHeader: (name: string, val: string) => void }, rawToken: string) {
-    const secureFlag = process.env.NODE_ENV === 'production' && req.secure ? '; Secure' : '';
+    const secureFlag = process.env.NODE_ENV === 'production' && isHttpsRequest(req) ? '; Secure' : '';
     res.setHeader(
       'Set-Cookie',
       `${SESSION_COOKIE}=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 14}${secureFlag}`,
     );
+  }
+
+  function clearSessionCookie(req: Request, res: { setHeader: (name: string, val: string) => void }) {
+    const secureFlag = process.env.NODE_ENV === 'production' && isHttpsRequest(req) ? '; Secure' : '';
+    res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureFlag}`);
   }
 
   app.get('/api/auth/config', (_req, res) => {
@@ -90,9 +116,15 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
   });
 
   app.post('/api/auth/admin/verify', (req, res) => {
+    pruneMap(adminFailures);
+    const now = Date.now();
+    if (globalAdminLockedUntil > now) {
+      res.status(429).json({ error: 'Too many failed attempts. Try again later.' });
+      return;
+    }
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const failState = adminFailures.get(ip);
-    if (failState && failState.lockedUntil > Date.now()) {
+    if (failState && failState.lockedUntil > now) {
       res.status(429).json({ error: 'Too many failed attempts. Try again later.' });
       return;
     }
@@ -109,19 +141,27 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
 
     const emailOk = Boolean(rawEmail.trim()) && isConfiguredAdminEmail(rawEmail);
     const passwordOk = verifyPasswordScrypt(password, process.env.ADMIN_PASSWORD_HASH ?? '');
-    const totpOk = verifyTotp(process.env.ADMIN_TOTP_SECRET ?? '', totpCode);
+    const matchedStep = verifyTotpStep(process.env.ADMIN_TOTP_SECRET ?? '', totpCode, now, 1, lastAdminTotpStep);
+    const totpOk = matchedStep !== null;
 
     if (!emailOk || !passwordOk || !totpOk) {
       const nextCount = (failState?.count ?? 0) + 1;
       adminFailures.set(ip, {
         count: nextCount >= ADMIN_MAX_FAILS ? 0 : nextCount,
-        lockedUntil: nextCount >= ADMIN_MAX_FAILS ? Date.now() + ADMIN_LOCKOUT_MS : 0,
+        lockedUntil: nextCount >= ADMIN_MAX_FAILS ? now + ADMIN_LOCKOUT_MS : 0,
       });
+      globalAdminFailCount += 1;
+      if (globalAdminFailCount >= ADMIN_MAX_FAILS * 4) {
+        globalAdminFailCount = 0;
+        globalAdminLockedUntil = now + ADMIN_LOCKOUT_MS;
+      }
       authDb.logEvent('admin_login_failed', null, String(res.locals.requestId ?? ''));
       res.status(401).json({ error: 'Invalid credentials or authenticator code.' });
       return;
     }
 
+    lastAdminTotpStep = matchedStep;
+    globalAdminFailCount = 0;
     adminFailures.delete(ip);
     const user = authDb.upsertEmailUser(rawEmail.trim().toLowerCase(), 'super_admin');
     const { rawToken } = authDb.createSession(user.id, client);
@@ -144,6 +184,7 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
       });
       return;
     }
+    pruneMap(pendingStates);
     const client: ClientKind = req.query.client === 'electron' ? 'electron' : 'web';
     const state = crypto.randomBytes(20).toString('base64url');
     pendingStates.set(state, { client, expiresAt: Date.now() + STATE_TTL_MS });
@@ -250,11 +291,7 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
         res.redirect(302, `gateloom://auth?code=${encodeURIComponent(handoff)}`);
         return;
       }
-      const secureFlag = process.env.NODE_ENV === 'production' && req.secure ? '; Secure' : '';
-      res.setHeader(
-        'Set-Cookie',
-        `${SESSION_COOKIE}=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 14}${secureFlag}`,
-      );
+      setSessionCookie(req, res, rawToken);
       res.redirect(302, '/');
     } catch {
       res.status(502).send('OAuth callback failed. Please try again.');
@@ -280,7 +317,7 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
     const user = authDb.verifySession(token);
     authDb.revokeSession(token);
     if (user) authDb.logEvent('logout', user.id, String(res.locals.requestId ?? ''));
-    res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+    clearSessionCookie(req, res);
     res.json({ ok: true });
   });
 
@@ -293,7 +330,7 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
     }
     const revoked = authDb.revokeAllSessions(user.id);
     authDb.logEvent(`logout_all:${revoked}`, user.id, String(res.locals.requestId ?? ''));
-    res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+    clearSessionCookie(req, res);
     res.json({ ok: true, revoked });
   });
 
@@ -307,7 +344,7 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
     const removedScans = store.clear(user.id);
     authDb.deleteAccount(user.id);
     authDb.logEvent('account_deleted', null, String(res.locals.requestId ?? ''));
-    res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+    clearSessionCookie(req, res);
     res.json({ ok: true, removedScans });
   });
 

@@ -61,7 +61,12 @@ const questions = [
   {
     question: 'How is multi-tenant data encrypted and isolated?',
     answer:
-      'Every SQLite query and every real-time SSE stream (/api/events) is strictly scoped by tenant_id. Raw GitHub OAuth tokens are never persisted, sessions store SHA-256 hashes only, and optional AES-256-GCM payload encryption (GATELOOM_DATA_KEY) protects stored scan payloads at rest. All API responses include Grade-A security headers (X-Content-Type-Options: nosniff, X-Frame-Options: DENY, Referrer-Policy, and HTTPS HSTS).',
+      'Every SQLite query and every real-time SSE stream (/api/events) is strictly scoped by tenant_id. Optional enc:v2: AES-256-GCM envelope encryption (GATELOOM_DATA_KEY) derives a unique 256-bit key per tenant and binds tenant_id as GCM Additional Authenticated Data (AAD), so a copied row can never decrypt under another tenant. SQLite runs with PRAGMA foreign_keys = ON, PRAGMA secure_delete = ON, and 0o600 permissions, and API responses emit Grade-A headers (nosniff, X-Frame-Options: DENY, Referrer-Policy, Permissions-Policy, Cache-Control: no-store on sensitive routes, and HTTPS HSTS).',
+  },
+  {
+    question: 'How are passwords, API keys, and Admin logins protected?',
+    answer:
+      'Regular users sign in with GitHub OAuth — zero passwords are stored, raw OAuth tokens are discarded immediately after profile lookup, and sessions store only SHA-256 token hashes (HttpOnly, SameSite=Lax, Secure over HTTPS). User BYOK LLM API keys live only in browser sessionStorage (cleared on tab close) and are never saved in SQLite or visible to admins. The decoupled Super Admin login verifies an SHA-256 email digest in constant time, a salted scrypt2 (N=32768) password hash via crypto.timingSafeEqual, and a replay-protected 6-digit RFC 6238 TOTP code with per-IP + global lockout. In SaaS mode, SSRF guards block private/loopback LLM and browser targets, and HMAC-SHA256 webhook verification is mandatory.',
   },
   {
     question: 'What cross-file risk chains does GateLoom detect?',

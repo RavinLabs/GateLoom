@@ -3,34 +3,61 @@ import crypto from 'node:crypto';
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const SCRYPT_KEYLEN = 64;
 const SCRYPT_COST = 16384;
+const SCRYPT_COST_V2 = 32768;
 const SCRYPT_BLOCK_SIZE = 8;
 const SCRYPT_PARALLEL = 1;
 
-/** Hash a password using Node's built-in `crypto.scrypt` with a random 16-byte salt. */
+/**
+ * Hash a password using Node's built-in `crypto.scrypt` with a random 16-byte salt
+ * and N=32768, r=8, p=1 (`scrypt2$<N>$<r>$<p>$<saltHex>$<hashHex>`).
+ */
 export function hashPasswordScrypt(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(password, salt, SCRYPT_KEYLEN, {
-    N: SCRYPT_COST,
+    N: SCRYPT_COST_V2,
     r: SCRYPT_BLOCK_SIZE,
     p: SCRYPT_PARALLEL,
+    maxmem: 64 * 1024 * 1024,
   });
-  return `scrypt$${salt}$${derived.toString('hex')}`;
+  return `scrypt2$${SCRYPT_COST_V2}$${SCRYPT_BLOCK_SIZE}$${SCRYPT_PARALLEL}$${salt}$${derived.toString('hex')}`;
 }
 
-/** Verify a password against a stored `scrypt$<saltHex>$<hashHex>` digest in constant time. */
+/**
+ * Verify a password against either `scrypt2$<N>$<r>$<p>$<saltHex>$<hashHex>`
+ * or legacy `scrypt$<saltHex>$<hashHex>` in constant time.
+ */
 export function verifyPasswordScrypt(password: string, stored: string): boolean {
   if (!password || !stored) return false;
   const parts = stored.split('$');
-  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
-  const [, salt, expectedHex] = parts;
+  let cost = SCRYPT_COST;
+  let blockSize = SCRYPT_BLOCK_SIZE;
+  let parallel = SCRYPT_PARALLEL;
+  let salt = '';
+  let expectedHex = '';
+  if (parts.length === 6 && parts[0] === 'scrypt2') {
+    cost = Number(parts[1]);
+    blockSize = Number(parts[2]);
+    parallel = Number(parts[3]);
+    salt = parts[4];
+    expectedHex = parts[5];
+    if (!Number.isInteger(cost) || cost < 1024 || cost > 131072 || !Number.isInteger(blockSize) || !Number.isInteger(parallel)) {
+      return false;
+    }
+  } else if (parts.length === 3 && parts[0] === 'scrypt') {
+    salt = parts[1];
+    expectedHex = parts[2];
+  } else {
+    return false;
+  }
   if (!salt || !expectedHex) return false;
   try {
     const expected = Buffer.from(expectedHex, 'hex');
     if (expected.length === 0) return false;
     const derived = crypto.scryptSync(password, salt, expected.length, {
-      N: SCRYPT_COST,
-      r: SCRYPT_BLOCK_SIZE,
-      p: SCRYPT_PARALLEL,
+      N: cost,
+      r: blockSize,
+      p: parallel,
+      maxmem: 128 * 1024 * 1024,
     });
     return crypto.timingSafeEqual(derived, expected);
   } catch {
@@ -109,25 +136,47 @@ export function computeTotpCode(secretBase32: string, counter: number): string {
   return String(codeInt % 1_000_000).padStart(6, '0');
 }
 
-/** Verify a 6-digit RFC 6238 TOTP code against a Base32 secret (±window steps of 30s). */
-export function verifyTotp(secretBase32: string, token: string, nowMs = Date.now(), window = 1): boolean {
+/**
+ * Verify a 6-digit RFC 6238 TOTP code against a Base32 secret (±window steps of 30s).
+ * Optionally rejects any step `<= lastUsedStep` to prevent code replay within the validity window.
+ */
+export function verifyTotp(
+  secretBase32: string,
+  token: string,
+  nowMs = Date.now(),
+  window = 1,
+  lastUsedStep?: number,
+): boolean {
+  return verifyTotpStep(secretBase32, token, nowMs, window, lastUsedStep) !== null;
+}
+
+/** Returns the matched 30s time step counter when valid (and newer than `lastUsedStep`), or `null`. */
+export function verifyTotpStep(
+  secretBase32: string,
+  token: string,
+  nowMs = Date.now(),
+  window = 1,
+  lastUsedStep?: number,
+): number | null {
   const clean = token.replace(/\s+/g, '');
-  if (!/^\d{6}$/.test(clean) || !secretBase32) return false;
+  if (!/^\d{6}$/.test(clean) || !secretBase32) return null;
   const currentStep = Math.floor(nowMs / 30_000);
   const providedBuf = Buffer.from(clean, 'utf8');
-  let matched = false;
+  let matchedStep: number | null = null;
   try {
     for (let delta = -window; delta <= window; delta++) {
-      const candidate = computeTotpCode(secretBase32, currentStep + delta);
+      const step = currentStep + delta;
+      if (typeof lastUsedStep === 'number' && step <= lastUsedStep) continue;
+      const candidate = computeTotpCode(secretBase32, step);
       const candidateBuf = Buffer.from(candidate, 'utf8');
       if (candidateBuf.length === providedBuf.length && crypto.timingSafeEqual(candidateBuf, providedBuf)) {
-        matched = true;
+        matchedStep = step;
       }
     }
   } catch {
-    return false;
+    return null;
   }
-  return matched;
+  return matchedStep;
 }
 
 /** Build an `otpauth://` URI compatible with Google Authenticator, Authy, and 1Password. */

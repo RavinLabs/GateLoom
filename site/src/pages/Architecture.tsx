@@ -47,7 +47,9 @@ export function ArchitecturePage() {
               </li>
               <li className="flex gap-3">
                 <ShieldCheck size={17} className="mt-1 shrink-0 text-green" />
-                <span>Tenant-scoped SSE, Grade-A security headers (nosniff, DENY, HSTS), fast <code>summary_json</code> SQLite reads, and optional <code>AES-256-GCM</code> payload encryption (<code>GATELOOM_DATA_KEY</code>).</span>
+                <span>
+                  End-to-end cryptography &amp; middleware hardening: <code>enc:v2:</code> per-tenant AAD <code>AES-256-GCM</code> payload encryption (<code>GATELOOM_DATA_KEY</code>), <code>scrypt2</code> (N=32768) + replay-safe RFC 6238 TOTP for Super Admin, SHA-256 hashed <code>HttpOnly</code> sessions, session-only BYOK LLM keys (never persisted in SQLite), tenant-scoped SSE, SSRF/CSRF guards, and <code>Cache-Control: no-store</code> Grade-A security headers.
+                </span>
               </li>
               <li className="flex gap-3">
                 <CheckCheck size={17} className="mt-1 shrink-0 text-amber" />

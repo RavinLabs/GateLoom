@@ -14,7 +14,7 @@ import {
 
 test('scrypt password hashing verifies valid passwords and rejects invalid ones', () => {
   const hash = hashPasswordScrypt('SuperStrongPassphrase!2026');
-  assert.ok(hash.startsWith('scrypt$'));
+  assert.ok(hash.startsWith('scrypt2$32768$8$1$'));
   assert.equal(verifyPasswordScrypt('SuperStrongPassphrase!2026', hash), true);
   assert.equal(verifyPasswordScrypt('wrong-password', hash), false);
   assert.equal(verifyPasswordScrypt('SuperStrongPassphrase!2026', 'invalid-format'), false);

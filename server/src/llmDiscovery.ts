@@ -1,3 +1,5 @@
+import { isPrivateOrBlockedHost } from './browserScanner.js';
+
 /**
  * LLM provider discovery + connection test.
  * Talks to OpenAI-compatible `/models` endpoints (and Ollama's `/api/tags` shape).
@@ -23,6 +25,9 @@ function validateBaseUrl(raw: string): string {
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
     throw new LlmDiscoveryError('Provider base URL must start with http:// or https://');
+  }
+  if (process.env.GATELOOM_REQUIRE_AUTH === '1' && isPrivateOrBlockedHost(url.hostname)) {
+    throw new LlmDiscoveryError('Private or loopback LLM base URLs are blocked in SaaS mode (SSRF protection).');
   }
   return base;
 }

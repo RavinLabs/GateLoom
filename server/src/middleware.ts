@@ -64,14 +64,21 @@ export function createRequestIdMiddleware(): RequestHandler {
   };
 }
 
+const SENSITIVE_NO_STORE_PREFIXES = ['/api/auth/', '/api/admin/', '/api/github-app/', '/api/usage', '/api/scans'];
+
 export function createSecurityHeadersMiddleware(): RequestHandler {
   return (req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     const isHttps = req.secure || req.header('x-forwarded-proto') === 'https';
     if (isHttps) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    if (SENSITIVE_NO_STORE_PREFIXES.some((p) => req.path.startsWith(p))) {
+      res.setHeader('Cache-Control', 'no-store, private');
+      res.setHeader('Pragma', 'no-cache');
     }
     next();
   };

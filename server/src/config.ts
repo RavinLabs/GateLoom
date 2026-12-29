@@ -1,3 +1,5 @@
+import { isPrivateOrBlockedHost } from './browserScanner.js';
+
 /**
  * Explicit configuration resolution.
  * Every environment-derived value is resolved and validated here, once.
@@ -79,6 +81,9 @@ export function buildProviderConfigOverride(base: ProviderConfig, llm: unknown):
   }
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
     throw new Error('LLM base URL must start with http:// or https://');
+  }
+  if (process.env.GATELOOM_REQUIRE_AUTH === '1' && isPrivateOrBlockedHost(parsed.hostname)) {
+    throw new Error('Private or loopback LLM base URLs are blocked in SaaS mode (SSRF protection).');
   }
   const apiKey = typeof body.apiKey === 'string' && body.apiKey.trim() ? body.apiKey.trim() : base.apiKey;
   const allowedEfforts = ['minimal', 'low', 'medium', 'high', 'xhigh'];

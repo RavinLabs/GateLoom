@@ -234,6 +234,10 @@ export function registerGitHubAppRoutes(app: Express, authDb: AuthDb): void {
     const rawReq = req as RawBodyRequest;
     const rawBody = rawReq.rawBody ?? Buffer.from(JSON.stringify(req.body ?? {}), 'utf8');
     const signature = req.header('x-hub-signature-256');
+    if (process.env.GATELOOM_REQUIRE_AUTH === '1' && !cfg.webhookSecret) {
+      res.status(503).json({ error: 'Webhook signature verification secret is required in SaaS mode.' });
+      return;
+    }
     if (cfg.webhookSecret && !verifyGitHubWebhookSignature(rawBody, signature, cfg.webhookSecret)) {
       res.status(401).json({ error: 'Invalid webhook signature.' });
       return;
