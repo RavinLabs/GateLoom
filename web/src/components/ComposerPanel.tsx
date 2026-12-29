@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, History, Plus, X } from 'lucide-react';
+import { Check, Copy, PanelLeft, PanelLeftClose, Plus, X } from 'lucide-react';
 import {
   discoverLlmModels,
   fetchWorkspaceGitRemote,
@@ -541,6 +541,29 @@ export function ComposerPanel({ initialWorkspace,
     <div className="composer-layout">
       <div className="composer-topbar">
         <div className="composer-tab-row" style={{ overflowX: 'auto', minWidth: 0, flexWrap: 'nowrap' }}>
+          <button
+            type="button"
+            className="composer-new-btn"
+            title={historyOpen ? 'Hide session history' : 'Show session history'}
+            aria-label={historyOpen ? 'Hide session history' : 'Show session history'}
+            aria-pressed={historyOpen}
+            onClick={() => setHistoryOpen((v) => !v)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: 28,
+              height: 28,
+              borderRadius: 8,
+              flexShrink: 0,
+              border: `1px solid ${historyOpen ? 'rgba(56,189,248,0.45)' : 'var(--border)'}`,
+              background: historyOpen ? 'rgba(56,189,248,0.12)' : 'rgba(255,255,255,0.03)',
+              color: historyOpen ? '#e0f2fe' : 'var(--muted)',
+              transition: 'background 0.16s ease, border-color 0.16s ease, color 0.16s ease',
+            }}
+          >
+            {historyOpen ? <PanelLeftClose size={14} /> : <PanelLeft size={14} />}
+          </button>
           {openTabIds.map((tabId) => {
             const tabSession = sessions.find((s) => s.id === tabId);
             const isActive = tabId === currentSessionId;
@@ -609,21 +632,10 @@ export function ComposerPanel({ initialWorkspace,
             title={`Copy session ID: ${currentSessionId}`}
             aria-label="Copy session ID"
             onClick={copySessionId}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, width: 'auto', padding: '0 7px', fontFamily: 'var(--font-mono)', fontSize: 10 }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, width: 'auto', padding: '0 7px', borderRadius: 7, fontFamily: 'var(--font-mono)', fontSize: 10 }}
           >
             {sessionIdCopied ? <Check size={11} style={{ color: '#4ade80' }} /> : <Copy size={11} />}
             <span>{sessionIdCopied ? 'Copied' : currentSessionId.slice(0, 10)}</span>
-          </button>
-          <button
-            type="button"
-            className={`composer-new-btn ${historyOpen ? 'composer-ctx-trigger-active' : ''}`}
-            title="Search session history"
-            aria-label="Session history"
-            onClick={() => setHistoryOpen((v) => !v)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, width: 'auto', padding: '0 7px', fontSize: 11 }}
-          >
-            <History size={12} />
-            <span>History{sessions.length > 0 ? ` (${sessions.length})` : ''}</span>
           </button>
         </div>
         <button
@@ -654,7 +666,21 @@ export function ComposerPanel({ initialWorkspace,
         </div>
       )}
       <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-        {historyOpen && (
+        <div
+          aria-hidden={!historyOpen}
+          style={{
+            width: historyOpen ? 276 : 0,
+            opacity: historyOpen ? 1 : 0,
+            flexShrink: 0,
+            overflow: 'hidden',
+            minHeight: 0,
+            padding: historyOpen ? '10px 0 10px 10px' : 0,
+            transform: historyOpen ? 'translateX(0)' : 'translateX(-10px)',
+            transition:
+              'width 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), padding 0.24s cubic-bezier(0.22, 1, 0.36, 1)',
+            pointerEvents: historyOpen ? 'auto' : 'none',
+          }}
+        >
           <ComposerSessionHistory
             sessions={sessions.map((s) => ({
               id: s.id,
@@ -671,7 +697,7 @@ export function ComposerPanel({ initialWorkspace,
             onDelete={handleDeleteSession}
             onClose={() => setHistoryOpen(false)}
           />
-        )}
+        </div>
         <section className="composer-main" style={{ flex: 1, minWidth: 0 }}>
         <div className="composer-scroll">
           <div className="composer-column">

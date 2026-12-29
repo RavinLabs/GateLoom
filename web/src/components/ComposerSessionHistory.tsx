@@ -83,14 +83,16 @@ export function ComposerSessionHistory({
       style={{
         display: 'flex',
         flexDirection: 'column',
-        width: 268,
+        width: 266,
         flexShrink: 0,
         minHeight: 0,
         height: '100%',
-        borderRight: '1px solid var(--border)',
+        borderRadius: 10,
+        border: '1px solid var(--border)',
         background: 'rgba(13, 15, 20, 0.94)',
         padding: '10px 10px 12px',
         gap: 8,
+        boxSizing: 'border-box',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
