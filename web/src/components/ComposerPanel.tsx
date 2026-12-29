@@ -15,6 +15,7 @@ import { slotModelForEffort } from '../modelCatalog.ts';
 import { ComposerDock, type Attachment } from './ComposerDock.tsx';
 import { ComposerMessage, type ComposerMsg } from './ComposerMessage.tsx';
 import { ContextRing } from './ContextPanel.tsx';
+import { ComposerWelcome } from './ComposerWelcome.tsx';
 import { type ComposerWorkspaceKind } from './ComposerSidebar.tsx';
 import { loadSessions, newSessionId, saveSessions, titleFor, transcriptMarkdown, type ComposerSession } from '../composerSessions.ts';
 import './composer.css';
@@ -32,7 +33,6 @@ interface ComposerPanelProps {
   onOpenContext?: () => void;
   onMessageStats?: (count: number, chars: number) => void;
 }
-const QUICK_PROMPTS = ['Scan my workspace', 'Explain CF-001', 'What did you find?', 'Export verified diff', 'Scan history', 'System doctor'];
 export function ComposerPanel({ initialWorkspace,
   run,
   history,
@@ -488,18 +488,7 @@ export function ComposerPanel({ initialWorkspace,
         <div className="composer-scroll">
           <div className="composer-column">
             {empty && (
-              <div className="composer-hero">
-                <img src="/logo.svg" alt="Gateloom" width={46} height={46} className="composer-hero-logo" />
-                <h2>What should GateLoom inspect?</h2>
-                <p>Ask in plain language or type / for commands. Every action executes against the deterministic scanner, cross-file graph, and audit verifier.</p>
-                <div className="composer-chips">
-                  {QUICK_PROMPTS.map((q) => (
-                    <button key={q} className="composer-chip" disabled={busy} onClick={() => void send(q)}>
-                      {q}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <ComposerWelcome busy={busy} onSend={(q) => void send(q)} />
             )}
             {messages.map((m, i) => (
               <ComposerMessage
