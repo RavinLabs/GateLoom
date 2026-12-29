@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -6,7 +5,6 @@ import {
   Cloud,
   GitBranch,
   Github,
-  Globe,
   HardDrive,
   Lock,
   ShieldCheck,
@@ -29,13 +27,10 @@ export function WelcomeAuthScreen({
   onSignIn,
   onClose,
 }: WelcomeAuthScreenProps) {
-  const [serverUrl, setServerUrl] = useState<string>(
-    () => localStorage.getItem('gateloom-cloud-url') || '',
-  );
   const isWelcome = mode === 'electron-welcome';
 
   const handleGitHubSignIn = () => {
-    const target = serverUrl.trim().replace(/\/$/, '') || window.location.origin;
+    const target = isWelcome ? 'https://gateloom.averqel.com' : window.location.origin;
     localStorage.setItem('gateloom-cloud-url', target);
     onSignIn(target);
   };
@@ -246,20 +241,6 @@ export function WelcomeAuthScreen({
                 <span>API keys stay on your device</span>
               </li>
             </ul>
-
-            <label className="welcome-field">
-              <span className="welcome-field-label">Server URL (optional)</span>
-              <div className="welcome-input-wrap">
-                <Globe size={13} style={{ color: 'var(--faint, #64748b)', flexShrink: 0 }} />
-                <input
-                  type="url"
-                  value={serverUrl}
-                  onChange={(e) => setServerUrl(e.target.value)}
-                  placeholder="https://app.yourdomain.com"
-                  aria-label="GateLoom server URL"
-                />
-              </div>
-            </label>
 
             <button
               type="button"
