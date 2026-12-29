@@ -363,7 +363,8 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
 
   function readDbFileSizeBytes(): number {
     try {
-      const dbPath = path.resolve(process.cwd(), 'data', 'gateloom.db');
+      const dataDir = path.resolve(process.env.GATELOOM_DATA_DIR || path.join(process.cwd(), 'data'));
+      const dbPath = path.join(dataDir, 'gateloom.db');
       return fs.statSync(dbPath).size;
     } catch {
       return 0;
