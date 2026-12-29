@@ -253,12 +253,25 @@ export default function App() {
           </div>
           {view !== 'history' && view !== 'integrations' && view !== 'settings' && view !== 'composer' && !run && !loading && (
             <section className="empty-state">
-              <h2>No scan yet</h2>
-              <p>Use the Composer to scan a repo or local workspace in natural language — the agents do the rest. GitHub connection lives in Settings.</p>
-              <div className="downloads" style={{ justifyContent: 'center', marginTop: 12 }}>
-                <button className="btn btn-primary" onClick={() => setView('composer')}>Open Composer</button>
-                <button className="btn" onClick={() => setView('settings')}>Connect GitHub in Settings</button>
-              </div>
+              {authConfig?.authRequired && !authUser ? (
+                <>
+                  <h2>Sign in to view your scans</h2>
+                  <p>This server has SaaS auth enabled. Sign in with GitHub to load and save your tenant-isolated scan history.</p>
+                  <div className="downloads" style={{ justifyContent: 'center', marginTop: 12 }}>
+                    <button className="btn btn-primary" onClick={() => setLoginPromptOpen(true)}>Sign in with GitHub</button>
+                    <button className="btn" onClick={() => setView('composer')}>Open Composer</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h2>No scan yet</h2>
+                  <p>Use the Composer to scan a GitHub repo or local workspace in natural language — the agents do the rest.</p>
+                  <div className="downloads" style={{ justifyContent: 'center', marginTop: 12 }}>
+                    <button className="btn btn-primary" onClick={() => setView('composer')}>Open Composer</button>
+                    <button className="btn" onClick={() => setView('settings')}>GitHub &amp; Model Settings</button>
+                  </div>
+                </>
+              )}
             </section>
           )}
           {run && (
