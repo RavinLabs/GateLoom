@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.45.2`** | 2026-12-29 | fix(sidebar): show Log out button for OAuth/Admin session users and call /api/auth/logou | [v0.45.2.md](./v0.45.2.md) |
 | **`v0.45.1`** | 2026-12-29 | ui(overview): align Scanned Files and Agent Swarm into fixed grids with role filters | [v0.45.1.md](./v0.45.1.md) |
 | **`v0.45.0`** | 2026-12-29 | feat(overview): show Private/Public pills, branch, counts, and filter tabs on repo cards | [v0.45.0.md](./v0.45.0.md) |
 | **`v0.44.0`** | 2026-12-29 | feat(overview): keep Connected GitHub Repos strip visible and polish charts/labels/discl | [v0.44.0.md](./v0.44.0.md) |
