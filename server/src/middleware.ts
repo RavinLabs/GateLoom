@@ -124,6 +124,7 @@ export function createOriginGuardMiddleware(): RequestHandler {
 export interface RateLimiterOptions {
   limit?: number;
   windowMs?: number;
+  match?: (req: Request) => boolean;
 }
 
 export function createRateLimiterMiddleware(options: RateLimiterOptions = {}): RequestHandler {
@@ -132,6 +133,10 @@ export function createRateLimiterMiddleware(options: RateLimiterOptions = {}): R
 
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.path.startsWith('/api/') || req.path === '/api/health' || req.path === '/api/events') {
+      next();
+      return;
+    }
+    if (options.match && !options.match(req)) {
       next();
       return;
     }

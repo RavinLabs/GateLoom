@@ -35,6 +35,14 @@ import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
 import { planScanLimit, resolveTenantId, RunStore } from './store.js';
 import type { ScannedFileInput } from './types.js';
 export const app = express();
+const trustProxyRaw = process.env.GATELOOM_TRUST_PROXY;
+if (trustProxyRaw === '0' || trustProxyRaw === 'false') {
+  app.set('trust proxy', false);
+} else if (trustProxyRaw && /^\d+$/.test(trustProxyRaw)) {
+  app.set('trust proxy', Number(trustProxyRaw));
+} else if (process.env.GATELOOM_REQUIRE_AUTH === '1' || process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
 const store = new RunStore();
 const authDb = new AuthDb();
 const providerConfig = resolveProviderConfig();
@@ -59,6 +67,17 @@ app.use(
 );
 app.use(createOriginGuardMiddleware());
 app.use(createRateLimiterMiddleware());
+app.use(
+  createRateLimiterMiddleware({
+    limit: 30,
+    match: (req) =>
+      req.method === 'POST' &&
+      (req.path === '/api/scans' ||
+        req.path === '/api/composer' ||
+        req.path === '/api/composer/stream' ||
+        req.path === '/api/browser/scan'),
+  }),
+);
 app.use(
   express.json({
     limit: '512kb',
