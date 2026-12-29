@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.46.0](./changelog/v0.46.0.md)** (2026-12-29) — feat(cli): dynamic package version in TUI, universal help tagline, and header-scan comma
 - **[v0.45.2](./changelog/v0.45.2.md)** (2026-12-29) — fix(sidebar): show Log out button for OAuth/Admin session users and call /api/auth/logou
 - **[v0.45.1](./changelog/v0.45.1.md)** (2026-12-29) — ui(overview): align Scanned Files and Agent Swarm into fixed grids with role filters
 - **[v0.45.0](./changelog/v0.45.0.md)** (2026-12-29) — feat(overview): show Private/Public pills, branch, counts, and filter tabs on repo cards
