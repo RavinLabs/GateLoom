@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.21.1`** | 2026-12-29 | fix(web): prevent blank screen on 401 /api/scans and suppress OAuth notice flash | [v0.21.1.md](./v0.21.1.md) |
 | **`v0.21.0`** | 2026-12-29 | feat(server): add zero-dependency .env loader for local and VPS runs | [v0.21.0.md](./v0.21.0.md) |
 | **`v0.20.2`** | 2026-12-29 | chore(env): add complete placeholder .env.example and site/.env.example | [v0.20.2.md](./v0.20.2.md) |
 | **`v0.20.1`** | 2026-12-29 | style(auth): redesign Welcome & GitHub Sign-in screen with balanced native desktop cards | [v0.20.1.md](./v0.20.1.md) |

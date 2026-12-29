@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.21.1](./changelog/v0.21.1.md)** (2026-12-29) — fix(web): prevent blank screen on 401 /api/scans and suppress OAuth notice flash
 - **[v0.21.0](./changelog/v0.21.0.md)** (2026-12-29) — feat(server): add zero-dependency .env loader for local and VPS runs
 - **[v0.20.2](./changelog/v0.20.2.md)** (2026-12-29) — chore(env): add complete placeholder .env.example and site/.env.example
 - **[v0.20.1](./changelog/v0.20.1.md)** (2026-12-29) — style(auth): redesign Welcome & GitHub Sign-in screen with balanced native desktop cards
