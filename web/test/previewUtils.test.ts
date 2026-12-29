@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { base64ToBytes, classifyPreview, formatBytes, getExt, kindLabel, toArrayBuffer } from '../src/components/preview/previewUtils.ts';
+import { base64ToBytes, classifyPreview, createDataUrl, formatBytes, getExt, kindLabel, toArrayBuffer } from '../src/components/preview/previewUtils.ts';
 
 describe('previewUtils', () => {
   it('classifies all supported preview formats accurately', () => {
@@ -28,5 +28,7 @@ describe('previewUtils', () => {
     expect(new TextDecoder().decode(bytes)).toBe('hello');
     const buf = toArrayBuffer({ path: 'a.txt', content: btoa('ok'), encoding: 'base64' });
     expect(new TextDecoder().decode(new Uint8Array(buf))).toBe('ok');
+    expect(createDataUrl({ path: 'icon.svg', content: '<svg></svg>', encoding: 'utf8' }, 'image/svg+xml')).toContain('data:image/svg+xml;charset=utf-8,');
+    expect(createDataUrl({ path: 'pic.png', content: 'AAAA', encoding: 'base64', mimeType: 'image/png' }, 'image/png')).toBe('data:image/png;base64,AAAA');
   });
 });

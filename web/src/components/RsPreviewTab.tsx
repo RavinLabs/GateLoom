@@ -115,7 +115,7 @@ export function RsPreviewTab({
       case 'image':
         return <ImagePreview file={fileData} />;
       case 'svg':
-        return <ImagePreview file={{ ...fileData, mimeType: 'image/svg+xml' }} />;
+        return <ImagePreview file={fileData} />;
       case 'pdf':
         return <PdfPreview file={fileData} />;
       case 'markdown':

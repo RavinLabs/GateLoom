@@ -81,6 +81,18 @@ export function toArrayBuffer(data: PreviewFileData): ArrayBuffer {
   return encoded.buffer.slice(encoded.byteOffset, encoded.byteOffset + encoded.byteLength) as ArrayBuffer;
 }
 
+export function createDataUrl(data: PreviewFileData, fallbackMime: string): string {
+  const mime = data.mimeType || fallbackMime;
+  if (data.encoding === 'base64') {
+    return `data:${mime};base64,${data.content}`;
+  }
+  if (mime === 'image/svg+xml') {
+    const encoded = encodeURIComponent(data.content).replace(/'/g, '%27').replace(/"/g, '%22');
+    return `data:image/svg+xml;charset=utf-8,${encoded}`;
+  }
+  return `data:${mime};charset=utf-8,${encodeURIComponent(data.content)}`;
+}
+
 export function createBlobUrl(data: PreviewFileData, fallbackMime: string): string {
   const mime = data.mimeType || fallbackMime;
   const blob = data.encoding === 'base64'

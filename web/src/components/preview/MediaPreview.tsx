@@ -1,32 +1,47 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Grid, ZoomIn, ZoomOut } from 'lucide-react';
-import { createBlobUrl, type PreviewFileData } from './previewUtils.ts';
+import { createBlobUrl, createDataUrl, type PreviewFileData } from './previewUtils.ts';
 
 export function ImagePreview({ file }: { file: PreviewFileData }) {
-  const [url, setUrl] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [checker, setChecker] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const src = useMemo(() => {
+    const fallback = file.path.toLowerCase().endsWith('.svg') ? 'image/svg+xml' : 'image/png';
+    return createDataUrl(file, file.mimeType || fallback);
+  }, [file.path, file.content, file.encoding, file.mimeType]);
 
   useEffect(() => {
-    const nextUrl = createBlobUrl(file, file.mimeType || 'image/png');
-    setUrl(nextUrl);
     setZoom(1);
-    return () => URL.revokeObjectURL(nextUrl);
-  }, [file]);
+    setLoadFailed(false);
+  }, [file.path, file.content]);
 
   return (
     <div className="pv-img-wrap">
       <div className="pv-img-controls">
-        <button type="button" className="pv-icon-btn" onClick={() => setZoom((z) => Math.max(0.25, +(z - 0.25).toFixed(2)))} aria-label="Zoom out">
+        <button
+          type="button"
+          className="pv-icon-btn"
+          onClick={() => setZoom((z) => Math.max(0.25, +(z - 0.25).toFixed(2)))}
+          aria-label="Zoom out"
+        >
           <ZoomOut size={12} />
         </button>
         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--muted)', minWidth: 42, textAlign: 'center' }}>
           {Math.round(zoom * 100)}%
         </span>
-        <button type="button" className="pv-icon-btn" onClick={() => setZoom((z) => Math.min(4, +(z + 0.25).toFixed(2)))} aria-label="Zoom in">
+        <button
+          type="button"
+          className="pv-icon-btn"
+          onClick={() => setZoom((z) => Math.min(4, +(z + 0.25).toFixed(2)))}
+          aria-label="Zoom in"
+        >
           <ZoomIn size={12} />
         </button>
-        <button type="button" className="pv-icon-btn" onClick={() => setZoom(1)}>Fit</button>
+        <button type="button" className="pv-icon-btn" onClick={() => setZoom(1)}>
+          Fit
+        </button>
         <button
           type="button"
           className={`pv-icon-btn ${checker ? 'active' : ''}`}
@@ -38,13 +53,19 @@ export function ImagePreview({ file }: { file: PreviewFileData }) {
         </button>
       </div>
       <div className={`pv-img-canvas ${checker ? 'pv-img-checker' : ''}`}>
-        {url && (
+        {loadFailed ? (
+          <div className="pv-mermaid-err">
+            Could not decode image preview for <code>{file.path}</code>. Try switching to Raw (for SVG) or downloading the file.
+          </div>
+        ) : (
           <img
-            src={url}
+            src={src}
             alt={file.path}
+            onError={() => setLoadFailed(true)}
             style={{
               maxWidth: zoom === 1 ? '100%' : 'none',
               maxHeight: zoom === 1 ? '100%' : 'none',
+              minWidth: file.path.toLowerCase().endsWith('.svg') ? 96 : undefined,
               transform: zoom === 1 ? undefined : `scale(${zoom})`,
             }}
           />
@@ -60,8 +81,11 @@ export function PdfPreview({ file }: { file: PreviewFileData }) {
   useEffect(() => {
     const nextUrl = createBlobUrl(file, 'application/pdf');
     setUrl(nextUrl);
-    return () => URL.revokeObjectURL(nextUrl);
-  }, [file]);
+    return () => {
+      window.setTimeout(() => URL.revokeObjectURL(nextUrl), 1500);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [file.path, file.content, file.encoding, file.mimeType]);
 
   if (!url) return <div className="pv-loading">Loading PDF…</div>;
 
