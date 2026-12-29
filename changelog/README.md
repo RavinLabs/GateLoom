@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.53.6`** | 2026-12-29 | ui(composer): collapse finished Thinking/tool tiles into animated Worked-for row | [v0.53.6.md](./v0.53.6.md) |
 | **`v0.53.5`** | 2026-12-29 | fix(composer): render GFM tables (incl. streaming partial rows), hr, h4-h6, and striketh | [v0.53.5.md](./v0.53.5.md) |
 | **`v0.53.4`** | 2026-12-29 | chore(hygiene): ignore .env.* and SQLite db/wal/shm files in git and Docker | [v0.53.4.md](./v0.53.4.md) |
 | **`v0.53.3`** | 2026-12-29 | site: update 27 live tools, 8-category copy, Composer v2 card, and docs link | [v0.53.3.md](./v0.53.3.md) |
