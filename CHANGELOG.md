@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.24.0](./changelog/v0.24.0.md)** (2026-12-29) — feat(auth): press Enter on admin password box to focus TOTP input
 - **[v0.23.0](./changelog/v0.23.0.md)** (2026-12-29) — feat(auth): minimal dark OTP email template with 6 digit tiles and one-click magic link
 - **[v0.22.0](./changelog/v0.22.0.md)** (2026-12-29) — feat(admin): add Super Admin Console with user suspend/plan/delete, audit logs & metadat
 - **[v0.21.6](./changelog/v0.21.6.md)** (2026-12-29) — docs & test: add 401 fetchScans regression test and sync docs/READMEs
