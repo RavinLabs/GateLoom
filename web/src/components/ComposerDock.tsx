@@ -407,7 +407,7 @@ export function ComposerDock(props: ComposerDockProps) {
               aria-label="Stop"
               title="Stop agent run"
             >
-              <SessionStatusGrid status="running" size={14} title="Stop agent run" />
+              <SessionStatusGrid status="running" size={15} title="Stop agent run" />
             </button>
           ) : (
             <button

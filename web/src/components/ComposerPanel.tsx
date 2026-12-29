@@ -641,7 +641,7 @@ export function ComposerPanel({ initialWorkspace,
                 title={`${label} (${tabId}) · ${tabStatus}`}
               >
                 <img src="/logo.svg" alt="" width={14} height={14} className="composer-tab-logo" />
-                <SessionStatusGrid status={tabStatus} size={10} />
+                <SessionStatusGrid status={tabStatus} size={11} />
                 <span style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
                 {openTabIds.length > 1 && (
                   <button

@@ -256,7 +256,7 @@ export function ComposerSessionHistory({
                         }}
                       >
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, maxWidth: '100%' }}>
-                          <SessionStatusGrid status={rowStatus} size={10} />
+                          <SessionStatusGrid status={rowStatus} size={11} />
                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.title}</span>
                         </span>
                         <span style={{ fontSize: 10, color: 'var(--faint)', fontFamily: 'var(--font-mono)', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

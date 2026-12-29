@@ -1,6 +1,7 @@
 .ssg-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
   gap: 1px;
   flex-shrink: 0;
   align-items: center;
@@ -11,8 +12,20 @@
   display: block;
   border-radius: 1px;
   background: #38bdf8;
-  opacity: 0.22;
-  animation: ssgPulse 1.05s ease-in-out infinite;
+  opacity: 0.12;
+  will-change: transform, opacity, background-color;
+}
+
+/* Outer 12-cell dual-probe opposing perimeter orbit (6-step period = 690ms) */
+.ssg-orbit {
+  animation: ssgOrbit 0.69s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Inner 2x2 loom core cross-stitches in diagonal lockstep (12-step period = 1380ms) */
+.ssg-core-a,
+.ssg-core-b {
+  border-radius: 1px;
+  animation: ssgLoomCore 1.38s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 .ssg-dot {
@@ -21,15 +34,95 @@
   flex-shrink: 0;
 }
 
-@keyframes ssgPulse {
-  0%, 100% {
-    opacity: 0.2;
-    transform: scale(0.86);
+@keyframes ssgOrbit {
+  0% {
+    opacity: 1;
+    transform: scale(1.06);
+    background: #e0f2fe;
+    box-shadow: 0 0 6px rgba(56, 189, 248, 0.95);
+  }
+  20% {
+    opacity: 0.82;
+    transform: scale(0.98);
+    background: #38bdf8;
+    box-shadow: 0 0 3px rgba(56, 189, 248, 0.55);
   }
   45% {
+    opacity: 0.3;
+    transform: scale(0.76);
+    background: #0ea5e9;
+    box-shadow: none;
+  }
+  75%, 100% {
+    opacity: 0.11;
+    transform: scale(0.64);
+    background: #38bdf8;
+    box-shadow: none;
+  }
+}
+
+@keyframes ssgLoomCore {
+  0%, 100% {
     opacity: 1;
-    transform: scale(1);
-    box-shadow: 0 0 5px rgba(56, 189, 248, 0.75);
+    transform: scale(1.12);
+    background: #e0f2fe;
+    box-shadow: 0 0 6px rgba(125, 211, 252, 0.95);
+  }
+  25% {
+    opacity: 0.65;
+    transform: scale(0.9);
+    background: #38bdf8;
+    box-shadow: 0 0 3px rgba(56, 189, 248, 0.5);
+  }
+  50% {
+    opacity: 0.14;
+    transform: scale(0.55);
+    background: #0284c7;
+    box-shadow: none;
+  }
+  75% {
+    opacity: 0.42;
+    transform: scale(0.82);
+    background: #38bdf8;
+    box-shadow: none;
+  }
+}
+
+@keyframes ssgOrbitInk {
+  0% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  22% {
+    opacity: 0.72;
+    transform: scale(0.94);
+  }
+  48% {
+    opacity: 0.28;
+    transform: scale(0.74);
+  }
+  78%, 100% {
+    opacity: 0.12;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes ssgLoomCoreInk {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  25% {
+    opacity: 0.6;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 0.12;
+    transform: scale(0.52);
+  }
+  75% {
+    opacity: 0.4;
+    transform: scale(0.8);
   }
 }
 
@@ -38,9 +131,21 @@
   box-shadow: none;
 }
 
+.dock-send-running .ssg-orbit {
+  animation-name: ssgOrbitInk;
+}
+
+.dock-send-running .ssg-core-a,
+.dock-send-running .ssg-core-b {
+  animation-name: ssgLoomCoreInk;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .ssg-cell {
+  .ssg-orbit,
+  .ssg-core-a,
+  .ssg-core-b {
     animation: none;
-    opacity: 0.9;
+    opacity: 0.85;
+    transform: none;
   }
 }

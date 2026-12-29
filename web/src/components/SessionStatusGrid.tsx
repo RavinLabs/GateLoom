@@ -1,6 +1,31 @@
 export type SessionRunStatus = 'idle' | 'running' | 'done' | 'stopped' | 'error';
 
-const DELAYS = [0, 110, 220, 330, 160, 270, 220, 330, 440];
+// 4×4 GateLoom Loom-Orbit matrix (row-major 0..15):
+//  0   1   2   3
+//  4  [5] [6]  7
+//  8  [9] [10] 11
+// 12  13  14  15
+// Outer 12 cells run dual opposing clockwise scanner probes (6-step half-period).
+// Inner 2×2 cells cross-stitch in diagonal lockstep with the corner passes.
+const ORBIT_INDEX = new Map<number, number>([
+  [0, 0],
+  [1, 1],
+  [2, 2],
+  [3, 3],
+  [7, 4],
+  [11, 5],
+  [15, 6],
+  [14, 7],
+  [13, 8],
+  [12, 9],
+  [8, 10],
+  [4, 11],
+]);
+
+const CORE_DIAG_A = new Set([5, 10]);
+const CORE_DIAG_B = new Set([6, 9]);
+const ORBIT_STEP_MS = 115;
+const CELLS = Array.from({ length: 16 }, (_, i) => i);
 
 export function SessionStatusGrid({
   status,
@@ -13,22 +38,43 @@ export function SessionStatusGrid({
 }) {
   if (status === 'idle') return null;
   if (status === 'running') {
-    const cell = Math.max(2, Math.floor((size - 2) / 3));
+    const gap = 1;
+    const cell = Math.max(2, Math.floor((size - gap * 3) / 4));
+    const dim = cell * 4 + gap * 3;
     return (
       <span
         className="ssg-grid"
         role="status"
         aria-label={title ?? 'Running'}
         title={title ?? 'Running…'}
-        style={{ width: cell * 3 + 2, height: cell * 3 + 2 }}
+        style={{ width: dim, height: dim, gap }}
       >
-        {DELAYS.map((delay, i) => (
-          <i
-            key={i}
-            className="ssg-cell"
-            style={{ width: cell, height: cell, animationDelay: `${delay}ms` }}
-          />
-        ))}
+        {CELLS.map((i) => {
+          const orbitStep = ORBIT_INDEX.get(i);
+          if (orbitStep !== undefined) {
+            const delay = -((orbitStep % 6) * ORBIT_STEP_MS);
+            return (
+              <i
+                key={i}
+                className="ssg-cell ssg-orbit"
+                data-role="orbit"
+                data-cell={i}
+                style={{ width: cell, height: cell, animationDelay: `${delay}ms` }}
+              />
+            );
+          }
+          const isDiagA = CORE_DIAG_A.has(i);
+          const coreDelay = isDiagA ? 0 : -(ORBIT_STEP_MS * 6);
+          return (
+            <i
+              key={i}
+              className={`ssg-cell ${isDiagA ? 'ssg-core-a' : CORE_DIAG_B.has(i) ? 'ssg-core-b' : ''}`}
+              data-role="core"
+              data-cell={i}
+              style={{ width: cell, height: cell, animationDelay: `${coreDelay}ms` }}
+            />
+          );
+        })}
       </span>
     );
   }
