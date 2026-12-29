@@ -14,8 +14,9 @@ describe('AgentSwarmPanel', () => {
         ]}
       />
     );
-    expect(screen.getByText(/Agent Swarm \(2 agents, 1 failed \(isolated\)\)/)).toBeTruthy();
-    expect(screen.getByText('supervisor')).toBeTruthy();
+    expect(screen.getByText(/Agent Swarm \(2 agents\)/)).toBeTruthy();
+    expect(screen.getByText(/1 failed \(isolated\)/)).toBeTruthy();
+    expect(screen.getByText('Supervisor')).toBeTruthy();
     expect(screen.getByText('<1ms')).toBeTruthy();
   });
 });

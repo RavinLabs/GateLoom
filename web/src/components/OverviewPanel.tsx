@@ -437,8 +437,10 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
                 <span className={`ov-file-syntax ${f.syntaxValid ? 'green' : 'red'}`}>
                   {f.syntaxValid ? <><CheckCircle2 size={11} /> parsed</> : 'syntax error'}
                 </span>
-                <span className="ov-file-meta">
-                  {count} finding(s){fixed > 0 ? ` · ${fixed} fixed` : ''}
+                <span className={`ov-file-meta ${count === 0 ? 'green' : fixed === count ? 'green' : 'amber'}`}>
+                  {count === 0
+                    ? 'Clean'
+                    : `${count} finding${count === 1 ? '' : 's'}${fixed > 0 ? ` · ${fixed} fixed` : ''}`}
                 </span>
               </button>
             );
