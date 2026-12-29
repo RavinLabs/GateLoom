@@ -144,6 +144,7 @@ async function startEmbeddedServer() {
     ELECTRON_RUN_AS_NODE: '1',
     PORT: String(serverPort),
     GATELOOM_ALLOW_LOCAL_PATHS: '1',
+    GATELOOM_REQUIRE_AUTH: '0',
     GATELOOM_DATA_DIR: dataDir,
     GATELOOM_STATIC_DIR: staticDir,
   };
