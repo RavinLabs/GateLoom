@@ -15,13 +15,16 @@ One component per file, props in, JSX out. No fetching inside components.
 | `AgentSwarmPanel.tsx` | Agent tree (supervisor + subagents) with status/duration per agent |
 | `McpPanel.tsx` | Integrations view: MCP server config snippet + tool list |
 | `ProviderPicker.tsx` | Searchable provider catalog popover (15 OpenAI-compatible providers, tiles + hosts) |
-| `SettingsPanel.tsx` | Settings page: left section nav (Profile / AI Provider / Data) + right content pane, sticky save bar (`settings.css` alongside) |
+| `SettingsPanel.tsx` | Settings page: left section nav (Profile & General / AI Provider / Integrations / Data) + right content pane, sticky save bar (`settings.css` alongside) |
+| `ProfileAccountCard.tsx` | Profile & General account details: GitHub avatar/name/email, active session count, Logout / Logout all devices, plus isolated masked Super Admin card (`super_admin` only) |
+| `WelcomeAuthScreen.tsx` | Split-screen SaaS login (GitHub OAuth + secret nickname admin door) & Electron Offline vs Cloud Sync welcome screen |
+| `AdminPanel.tsx` | Super Admin metadata-only console: users, `CustomSelect` plan picker, suspend/delete, audit events |
 | `ModelsPreview.tsx` | Discovered-models preview list inside AI Provider settings; click to assign advisor/fast/strong |
-| `GitHubSettings.tsx` | Settings → GitHub Connection shell (composes native-gh + token sections via useGitHubConnection hook) |
 | `BlastGraphNodes.tsx` | Graph custom node views (file/finding/chain) + status helpers + StatusFilter type |
 | `blastGraphLayout.ts` | Pure graph layout engine: banded columns (files → their findings → chains), selection dimming |
 | `BlastGraphPanels.tsx` | Graph toolbar (filters/search/tools) + node inspector drawer |
-| `RsFilesTab.tsx` | Right-sidebar Files tab: local workspace browser (saved projects, tree) + scanned-files fallback |
+| `RsFilesTab.tsx` | Right-sidebar Files tab: live GitHub App repo explorer (`RsGitHubSection.tsx`) + local folder browser (Offline Electron only) |
+| `RsGitHubSection.tsx` | Live GitHub App repository picker (`CustomSelect`) + nested file tree reading in memory via 1-hour installation tokens |
 | `RsPreviewTab.tsx` | Right-sidebar Preview tab: file viewer with finding-line highlights |
 | `RsRunsTab.tsx` | Right-sidebar Scan Runs tab: stored scan list |
 | `RsDetailsTab.tsx` | Right-sidebar Details tab: scan metadata + summary JSON |

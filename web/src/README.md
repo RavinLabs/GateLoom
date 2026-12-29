@@ -13,7 +13,7 @@
 | `rightSidebarUtils.ts` | Right-sidebar helpers: file grouping, finding-line maps, GitHub blob URLs |
 | `useWorkspaceFiles.ts` | Hook: local workspace browsing state (status, tree, saved projects, disk preview) |
 | `usePanelResize.ts` | Hook: right-panel drag-resize pointer handling |
-| `useGitHubConnection.ts` | Hook: GitHub connection state (gh status/login, token, hub PRs/runs/workflows, rerun/dispatch) |
+| `useLiveEvents.ts` | Hook: SSE `/api/events` subscription for real-time scan/workspace updates |
 | `styles.css` | Global styles (kept within the ≤ 1,000-line ceiling) |
 | `components/` | One component per file (see its README) |
 

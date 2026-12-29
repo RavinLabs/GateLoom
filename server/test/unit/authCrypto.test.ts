@@ -11,7 +11,6 @@ import {
   verifyPasswordScrypt,
   verifyTotp,
 } from '../../src/authCrypto.js';
-import { buildMagicLinkErrorHtml, buildOtpEmailContent } from '../../src/authEmailTemplate.js';
 
 test('scrypt password hashing verifies valid passwords and rejects invalid ones', () => {
   const hash = hashPasswordScrypt('SuperStrongPassphrase!2026');
@@ -56,22 +55,4 @@ test('isConfiguredAdminEmail matches case-insensitively without exposing secret'
     if (prev === undefined) delete process.env.ADMIN_EMAIL;
     else process.env.ADMIN_EMAIL = prev;
   }
-});
-
-test('OTP email template renders 6 digit tiles, one-click magic link & escapes HTML', () => {
-  const email = buildOtpEmailContent({
-    toEmail: 'alice+<test>@example.com',
-    code: '482910',
-    magicLinkUrl: 'https://gateloom.averqel.com/api/auth/email/magic?email=alice%40example.com&code=482910',
-  });
-  assert.equal(email.subject, '482910 is your GateLoom sign-in code');
-  assert.ok(email.html.includes('Sign in to GateLoom'));
-  assert.ok(email.html.includes('/api/auth/email/magic?'));
-  assert.ok(email.html.includes('alice+&lt;test&gt;@example.com'));
-  assert.ok(!email.html.includes('<test>'));
-  for (const d of '482910') {
-    assert.ok(email.html.includes(`>${d}</div>`));
-  }
-  const errHtml = buildMagicLinkErrorHtml('Expired <link>');
-  assert.ok(errHtml.includes('Expired &lt;link&gt;'));
 });

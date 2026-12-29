@@ -55,10 +55,6 @@ GITHUB_OAUTH_CLIENT_SECRET=...
 GITHUB_OAUTH_CALLBACK_URL=https://gateloom.averqel.com/api/auth/github/callback
 GATELOOM_ALLOWED_ORIGINS=https://gateloom.averqel.com
 
-# Passwordless Email OTP via Resend
-RESEND_API_KEY=re_...
-RESEND_FROM_EMAIL=GateLoom <onboarding@resend.dev>
-
 # Independent Super Admin (decoupled from GitHub OAuth)
 # Generate locally with: node scripts/setup-admin.mjs you@domain.com "YourStrongPassphrase"
 ADMIN_EMAIL=you@domain.com

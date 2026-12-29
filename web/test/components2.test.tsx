@@ -53,7 +53,6 @@ import { ModelsPreview } from '../src/components/ModelsPreview.tsx';
 import { ModelPicker } from '../src/components/ModelPicker.tsx';
 import { ComposerDock } from '../src/components/ComposerDock.tsx';
 import { SettingsPanel } from '../src/components/SettingsPanel.tsx';
-import { GitHubSettings } from '../src/components/GitHubSettings.tsx';
 import { OverviewPanel } from '../src/components/OverviewPanel.tsx';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import type { ScanRun } from '../src/api.ts';
@@ -262,17 +261,12 @@ describe('ComposerDock', () => {
   });
 });
 
-describe('SettingsPanel + GitHubSettings', () => {
+describe('SettingsPanel', () => {
   it('settings sections switch and save fires', () => {
     render(<SettingsPanel initial={{ ...DEFAULT_SETTINGS }} initialApiKey="" onSave={vi.fn()} onClearHistory={async () => 0} onResetAll={vi.fn()} />);
     fireEvent.click(screen.getByText('AI Provider & Models'));
     expect(screen.getAllByText(/AI Provider & Models/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByText('Save settings'));
-  });
-
-  it('github settings shows Sign in with GitHub button when unauthenticated', async () => {
-    render(<GitHubSettings />);
-    await waitFor(() => expect(screen.getAllByText(/Sign in with GitHub/i).length).toBeGreaterThan(0));
   });
 });
 

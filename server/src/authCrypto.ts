@@ -1,5 +1,4 @@
 import crypto from 'node:crypto';
-import { buildOtpEmailContent } from './authEmailTemplate.js';
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const SCRYPT_KEYLEN = 64;
@@ -153,11 +152,6 @@ export function isValidEmail(raw: string): boolean {
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-/** True when Resend API email delivery is configured on this server. */
-export function isResendConfigured(): boolean {
-  return Boolean(process.env.RESEND_API_KEY?.trim());
-}
-
 /** True when the independent Super Admin credentials (email + scrypt hash + TOTP) are configured. */
 export function isAdminAuthConfigured(): boolean {
   return Boolean(
@@ -175,42 +169,4 @@ export function isConfiguredAdminEmail(rawEmail: string): boolean {
   const a = crypto.createHash('sha256').update(candidate).digest();
   const b = crypto.createHash('sha256').update(configured).digest();
   return crypto.timingSafeEqual(a, b);
-}
-
-/** Send a 6-digit passwordless sign-in OTP + optional one-click magic link via Resend. */
-export async function sendOtpEmail(
-  toEmail: string,
-  code: string,
-  magicLinkUrl?: string,
-): Promise<{ ok: boolean; error?: string }> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  if (!apiKey) {
-    return { ok: false, error: 'RESEND_API_KEY is not configured on this server.' };
-  }
-  const from = process.env.RESEND_FROM_EMAIL?.trim() || 'GateLoom <onboarding@resend.dev>';
-  const { subject, html, text } = buildOtpEmailContent({ toEmail, code, magicLinkUrl });
-
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from,
-        to: [toEmail],
-        subject,
-        text,
-        html,
-      }),
-    });
-    if (!res.ok) {
-      const detail = await res.text().catch(() => '');
-      return { ok: false, error: `Email delivery failed (HTTP ${res.status})${detail ? `: ${detail.slice(0, 160)}` : ''}` };
-    }
-    return { ok: true };
-  } catch {
-    return { ok: false, error: 'Could not reach Resend email service.' };
-  }
 }

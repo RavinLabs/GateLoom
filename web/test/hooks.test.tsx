@@ -28,7 +28,6 @@ vi.mock('../src/api.ts', () => ({
   removeWorkspaceProject: mocks.removeWorkspaceProject,
 }));
 
-import { useGitHubConnection } from '../src/useGitHubConnection.ts';
 import { useWorkspaceFiles } from '../src/useWorkspaceFiles.ts';
 import { usePanelResize } from '../src/usePanelResize.ts';
 import { useLiveEvents } from '../src/useLiveEvents.ts';
@@ -37,34 +36,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   sessionStorage.clear();
-  mocks.fetchGhStatus.mockResolvedValue({ available: true, authenticated: true, login: 'octocat', detail: 'gh authenticated as octocat' });
-  mocks.fetchGhRepos.mockResolvedValue([{ fullName: 'o/r', url: 'https://github.com/o/r', isPrivate: false, description: null, updatedAt: '' }]);
   mocks.fetchWorkspaceStatus.mockResolvedValue({ localEnabled: true, defaultRoot: '/tmp/ws', projects: [] });
-});
-
-describe('useGitHubConnection', () => {
-  it('loads gh status and repos on mount', async () => {
-    const { result } = renderHook(() => useGitHubConnection());
-    await waitFor(() => expect(result.current.ghAuthed).toBe(true));
-    expect(result.current.ghLoginName).toBe('octocat');
-    expect(result.current.allRepos).toContain('o/r');
-  });
-
-  it('connects a token and persists it to sessionStorage', async () => {
-    const { result } = renderHook(() => useGitHubConnection());
-    await waitFor(() => expect(result.current.ghAuthed).toBe(true));
-    await act(async () => {
-      result.current.setToken('tok-123');
-    });
-    await act(async () => {
-      await result.current.connectToken();
-    });
-    expect(sessionStorage.getItem('gateloom-github-token')).toBe('tok-123');
-    await act(async () => {
-      result.current.disconnectToken();
-    });
-    expect(sessionStorage.getItem('gateloom-github-token')).toBeNull();
-  });
 });
 
 describe('useWorkspaceFiles', () => {
