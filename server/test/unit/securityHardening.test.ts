@@ -20,11 +20,12 @@ test('payloadCrypto: AES-256-GCM round-trip, tamper rejection, and plaintext bac
 
     process.env.GATELOOM_DATA_KEY = 'unit-test-envelope-key-32bytes!!';
     assert.equal(isPayloadEncryptionEnabled(), true);
-    const enc = encryptPayload('{"secret":"value"}');
-    assert.ok(enc.startsWith('enc:v1:'));
+    const enc = encryptPayload('{"secret":"value"}', 'tenant-a');
+    assert.ok(enc.startsWith('enc:v2:'));
     assert.equal(enc.includes('secret'), false);
-    assert.equal(decryptPayload(enc), '{"secret":"value"}');
-    assert.equal(decryptPayload('{"legacy":1}'), '{"legacy":1}');
+    assert.equal(decryptPayload(enc, 'tenant-a'), '{"secret":"value"}');
+    assert.throws(() => decryptPayload(enc, 'tenant-b'), 'AAD must block cross-tenant decrypt');
+    assert.equal(decryptPayload('{"legacy":1}', 'tenant-a'), '{"legacy":1}');
 
     // Flip last hex char to verify auth-tag tamper detection
     const last = enc.endsWith('0') ? '1' : '0';

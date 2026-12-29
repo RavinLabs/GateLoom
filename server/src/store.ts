@@ -56,6 +56,8 @@ export class RunStore {
       db.exec(`
         PRAGMA journal_mode = WAL;
         PRAGMA busy_timeout = 5000;
+        PRAGMA foreign_keys = ON;
+        PRAGMA secure_delete = ON;
         CREATE TABLE IF NOT EXISTS scans (
           id TEXT PRIMARY KEY,
           tenant_id TEXT NOT NULL DEFAULT 'default',
@@ -103,8 +105,8 @@ export class RunStore {
     const tenant = resolveTenantId(tenantId);
     const cap = Number.isFinite(maxRuns) && maxRuns > 0 ? Math.floor(maxRuns) : MAX_STORED_RUNS;
     const createdAt = run.createdAt ?? new Date().toISOString();
-    const summaryJson = JSON.stringify(toSummary(run));
-    const storedPayload = encryptPayload(JSON.stringify(run));
+    const summaryJson = encryptPayload(JSON.stringify(toSummary(run)), tenant);
+    const storedPayload = encryptPayload(JSON.stringify(run), tenant);
     if (this.db) {
       this.db
         .prepare(
@@ -141,8 +143,8 @@ export class RunStore {
       return rows
         .map((row) => {
           try {
-            if (row.summary_json) return JSON.parse(row.summary_json) as ReturnType<typeof toSummary>;
-            return toSummary(JSON.parse(decryptPayload(row.payload)) as ScanRun);
+            if (row.summary_json) return JSON.parse(decryptPayload(row.summary_json, tenant)) as ReturnType<typeof toSummary>;
+            return toSummary(JSON.parse(decryptPayload(row.payload, tenant)) as ScanRun);
           } catch {
             return null;
           }
@@ -160,7 +162,7 @@ export class RunStore {
         .get(id, tenant) as { payload: string } | undefined;
       if (!row) return undefined;
       try {
-        return JSON.parse(decryptPayload(row.payload)) as ScanRun;
+        return JSON.parse(decryptPayload(row.payload, tenant)) as ScanRun;
       } catch {
         return undefined;
       }

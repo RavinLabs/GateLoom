@@ -53,6 +53,8 @@ export interface ComposerDeps {
   store: RunStore;
   providerConfig: ProviderConfig;
   sessionId?: string;
+  tenantId?: string;
+  maxRuns?: number;
 }
 /** Executes one composer message against GateLoom and returns a human reply + any resulting scan. */
 export async function executeComposerMessage(
@@ -172,7 +174,7 @@ export async function executeComposerMessage(
       };
     }
     case 'history': {
-      const items = store.list().slice(0, 10);
+      const items = store.list(deps.tenantId).slice(0, 10);
       if (items.length === 0) return { reply: 'No scans stored yet. Ask me to scan a repo or a local path.', intent };
       return {
         reply:
@@ -182,18 +184,18 @@ export async function executeComposerMessage(
       };
     }
     case 'show_scan': {
-      const run = intent.scanId ? store.get(intent.scanId) : store.list()[0] && store.get(store.list()[0].id);
+      const run = intent.scanId ? store.get(intent.scanId, deps.tenantId) : store.list(deps.tenantId)[0] && store.get(store.list(deps.tenantId)[0].id, deps.tenantId);
       if (!run) return { reply: 'No such scan stored. Say "history" to list scan ids.', intent };
       return { reply: summarizeText(run), intent, scan: run };
     }
     case 'status': {
-      const latest = store.list()[0] && store.get(store.list()[0].id);
+      const latest = store.list(deps.tenantId)[0] && store.get(store.list(deps.tenantId)[0].id, deps.tenantId);
       if (!latest) return { reply: 'No scans yet. Give me a GitHub repo URL or a local path to scan.', intent };
       return { reply: summarizeText(latest), intent, scan: latest };
     }
     case 'explain': {
-      const latestId = store.list()[0]?.id;
-      const run = latestId ? store.get(latestId) : undefined;
+      const latestId = store.list(deps.tenantId)[0]?.id;
+      const run = latestId ? store.get(latestId, deps.tenantId) : undefined;
       if (!run) return { reply: 'Run a scan first, then I can explain its findings and chains.', intent };
       const q = (intent.query ?? '').toUpperCase();
       const chain = run.chains.find((c) => c.chainId === q);
@@ -221,7 +223,7 @@ export async function executeComposerMessage(
       };
     }
     case 'export': {
-      const run = intent.scanId ? store.get(intent.scanId) : store.list()[0] && store.get(store.list()[0].id);
+      const run = intent.scanId ? store.get(intent.scanId, deps.tenantId) : store.list(deps.tenantId)[0] && store.get(store.list(deps.tenantId)[0].id, deps.tenantId);
       if (!run) return { reply: 'No scan available to export yet. Run a scan first.', intent };
       const kind = intent.exportKind ?? 'diff';
       return {
@@ -237,7 +239,7 @@ export async function executeComposerMessage(
       }
       const inputs = await fetchGitHubConfigs(intent.repoUrl, options?.githubToken);
       const run = await executeScanPipeline('github', intent.repoUrl, inputs, deps.providerConfig, { sessionId: deps.sessionId });
-      store.save(run);
+      store.save(run, deps.tenantId, deps.maxRuns);
       return { reply: summarizeText(run), intent, scan: run };
     }
     case 'scan_local': {
@@ -253,7 +255,7 @@ export async function executeComposerMessage(
       }
       const inputs = await collectConfigFiles(intent.localPath);
       const run = await executeScanPipeline('local', `local:${intent.localPath}`, inputs, deps.providerConfig, { sessionId: deps.sessionId });
-      store.save(run);
+      store.save(run, deps.tenantId, deps.maxRuns);
       return { reply: summarizeText(run), intent, scan: run };
     }
     default: {

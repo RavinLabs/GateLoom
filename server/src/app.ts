@@ -307,9 +307,17 @@ app.post('/api/composer/stream', async (req, res) => {
         return;
       }
     }
+    const fallbackUser = authDb.verifySession(extractSessionToken(req));
+    const fallbackTenantId = fallbackUser?.id ?? resolveTenantId(req.header('x-gateloom-tenant'));
     const fallback = await executeComposerMessage(
       message,
-      { store, providerConfig: cfg, sessionId },
+      {
+        store,
+        providerConfig: cfg,
+        sessionId,
+        tenantId: fallbackTenantId,
+        maxRuns: planScanLimit(fallbackUser?.plan),
+      },
       { githubToken, localPathsAllowed }
     );
     if (fallback.scan) sendEvent('scan', { scan: fallback.scan });
@@ -342,12 +350,16 @@ app.post('/api/composer', async (req, res) => {
       (verifiedUser
         ? await resolveUserGitHubAppToken(authDb.listGitHubInstallations(verifiedUser.id), message)
         : undefined);
+    const composerTenantId = verifiedUser?.id ?? requestTenantId(req, res);
+    if (!composerTenantId) return;
     const result = await executeComposerMessage(
       message,
       {
         store,
         providerConfig: buildProviderConfigOverride(providerConfig, body.llm),
         sessionId: typeof body.sessionId === 'string' && body.sessionId ? body.sessionId : undefined,
+        tenantId: composerTenantId,
+        maxRuns: planScanLimit(verifiedUser?.plan),
       },
       {
         githubToken: effectiveGithubToken,

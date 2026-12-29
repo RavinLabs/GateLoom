@@ -96,12 +96,16 @@ export function Sidebar({
         setAppLogin(login || null);
       })
       .catch(() => { });
-    fetchGhStatus()
-      .then((s) => {
-        if (s.authenticated && s.login) setGhCliLogin(s.login);
-        else setGhCliLogin(null);
-      })
-      .catch(() => { });
+    if (isDesktop) {
+      fetchGhStatus()
+        .then((s) => {
+          if (s.authenticated && s.login) setGhCliLogin(s.login);
+          else setGhCliLogin(null);
+        })
+        .catch(() => { });
+    } else {
+      setGhCliLogin(null);
+    }
   }, [view]);
   function handleLogout() {
     sessionStorage.removeItem('gateloom-github-token');

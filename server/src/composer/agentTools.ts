@@ -398,18 +398,18 @@ export async function execAgentTool(
       };
     }
     case 'gateloom_list_scans': {
-      const scans = store.list().slice(0, 12);
+      const scans = store.list(deps.tenantId).slice(0, 12);
       return { output: scans, summary: `${scans.length} saved scan(s)` };
     }
     case 'gateloom_get_scan': {
-      const id = typeof args.scanId === 'string' && args.scanId.trim() ? args.scanId.trim() : store.list()[0]?.id;
-      const run = id ? store.get(id) : undefined;
+      const id = typeof args.scanId === 'string' && args.scanId.trim() ? args.scanId.trim() : store.list(deps.tenantId)[0]?.id;
+      const run = id ? store.get(id, deps.tenantId) : undefined;
       if (!run) throw new Error('No matching scan found.');
       return { output: summarizeScan(run), summary: `${run.id}: ${run.summary.totalFindings} finding(s)`, scan: run };
     }
     case 'gateloom_explain': {
-      const latestId = store.list()[0]?.id;
-      const run = latestId ? store.get(latestId) : undefined;
+      const latestId = store.list(deps.tenantId)[0]?.id;
+      const run = latestId ? store.get(latestId, deps.tenantId) : undefined;
       if (!run) throw new Error('No active scan yet. Scan a repo first.');
       const q = String(args.id ?? '').toUpperCase();
       const chain = run.chains.find((c) => c.chainId === q);
@@ -546,7 +546,7 @@ export async function execAgentTool(
       const repoUrl = String(args.repoUrl ?? '').trim();
       const inputs = await fetchGitHubConfigs(repoUrl, deps.githubToken);
       const run = await executeScanPipeline('github', repoUrl, inputs, deps.providerConfig, { sessionId: deps.sessionId });
-      store.save(run);
+      store.save(run, deps.tenantId);
       return { output: summarizeScan(run), summary: `Scanned ${repoUrl}: ${run.summary.totalFindings} finding(s)`, scan: run };
     }
     case 'gateloom_scan_local': {
@@ -554,7 +554,7 @@ export async function execAgentTool(
       const target = String(args.path ?? '').trim();
       const inputs = await collectConfigFiles(target);
       const run = await executeScanPipeline('local', `local:${target}`, inputs, deps.providerConfig, { sessionId: deps.sessionId });
-      store.save(run);
+      store.save(run, deps.tenantId);
       return { output: summarizeScan(run), summary: `Scanned ${target}: ${run.summary.totalFindings} finding(s)`, scan: run };
     }
     case 'gateloom_list_prs': {
