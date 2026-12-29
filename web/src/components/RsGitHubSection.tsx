@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, ExternalLink, FileCode2, Folder, FolderOpen, Github, RefreshCw } from 'lucide-react';
 import type { WorkspaceTreeNode } from '../api.ts';
+import { CustomSelect } from './CustomSelect.tsx';
 
 interface GitHubAppStatus {
   configured: boolean;
@@ -245,36 +246,25 @@ export function RsGitHubSection({
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ display: 'flex', gap: 6 }}>
-            <select
-              value={selectedSlug}
-              onChange={(e) => setSelectedSlug(e.target.value)}
-              aria-label="Select GitHub repository"
-              style={{
-                flex: 1,
-                minWidth: 0,
-                height: 30,
-                borderRadius: 8,
-                background: 'rgba(0,0,0,0.28)',
-                border: '1px solid rgba(148,163,184,0.2)',
-                color: 'var(--text, #f8fafc)',
-                fontSize: 11.5,
-                padding: '0 8px',
-              }}
-            >
-              {repos.map((r) => (
-                <option key={r.id} value={r.fullName}>
-                  {r.fullName}{r.private ? ' (private)' : ''}
-                </option>
-              ))}
-            </select>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <CustomSelect
+                ariaLabel="Select GitHub repository"
+                value={selectedSlug}
+                onChange={setSelectedSlug}
+                options={repos.map((r) => ({
+                  value: r.fullName,
+                  label: `${r.fullName}${r.private ? ' (private)' : ''}`,
+                }))}
+              />
+            </div>
             <a
               href={status.manageUrl || status.installUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="btn"
               title="Manage selected GitHub repos"
-              style={{ height: 30, padding: '0 8px', display: 'inline-flex', alignItems: 'center' }}
+              style={{ height: 34, padding: '0 8px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}
             >
               <ExternalLink size={12} />
             </a>
