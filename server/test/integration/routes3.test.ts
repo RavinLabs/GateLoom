@@ -73,7 +73,7 @@ test('llm test route: invalid base URL -> 400 with ok:false; gh-login/start retu
 test('workspace routes: disabled branches for projects/file, enabled list + oversize file 413', async () => {
   const prev = process.env.GATELOOM_ALLOW_LOCAL_PATHS;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gateloom-ws3-'));
-  fs.writeFileSync(path.join(dir, 'big.txt'), 'x'.repeat(130_000), 'utf8');
+  fs.writeFileSync(path.join(dir, 'big.txt'), 'x'.repeat(520_000), 'utf8');
   try {
     await withServer(async (base) => {
       delete process.env.GATELOOM_ALLOW_LOCAL_PATHS;
