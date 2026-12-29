@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Check, Copy, History, Plus } from 'lucide-react';
 import {
   discoverLlmModels,
   fetchWorkspaceGitRemote,
@@ -18,6 +18,14 @@ import { ContextRing } from './ContextPanel.tsx';
 import { ComposerWelcome } from './ComposerWelcome.tsx';
 export type ComposerWorkspaceKind = 'none' | 'github' | 'mine' | 'local';
 import { loadSessions, newSessionId, saveSessions, titleFor, transcriptMarkdown, type ComposerSession } from '../composerSessions.ts';
+import {
+  deleteRemoteSession,
+  fetchRemoteSession,
+  fetchRemoteSessions,
+  renameRemoteSession,
+  saveRemoteSession,
+} from '../composerSessionsApi.ts';
+import { ComposerSessionHistory } from './ComposerSessionHistory.tsx';
 import './composer.css';
 interface ComposerPanelProps {
   initialWorkspace?: 'github' | 'mine' | 'local' | 'paste';
@@ -49,6 +57,9 @@ export function ComposerPanel({ initialWorkspace,
   const [sessions, setSessions] = useState<ComposerSession[]>(() => loadSessions());
   const [currentSessionId, setCurrentSessionId] = useState<string>(() => sessions[0]?.id ?? newSessionId());
   const [messages, setMessages] = useState<ComposerMsg[]>(() => sessions.find((s) => s.id === currentSessionId)?.messages ?? []);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [sessionIdCopied, setSessionIdCopied] = useState(false);
+  const syncTimerRef = useRef<number | null>(null);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [wsKind, setWsKind] = useState<ComposerWorkspaceKind>(initialWorkspace && initialWorkspace !== 'paste' ? initialWorkspace : 'github');
@@ -110,32 +121,98 @@ export function ComposerPanel({ initialWorkspace,
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, busy]);
+  // Hydrate session metadata from SQLite on mount so chat history follows the user across devices.
+  useEffect(() => {
+    void fetchRemoteSessions()
+      .then((remote) => {
+        if (remote.length === 0) return;
+        setSessions((prev) => {
+          const byId = new Map(prev.map((s) => [s.id, s]));
+          for (const r of remote) {
+            const existing = byId.get(r.id);
+            if (!existing) {
+              byId.set(r.id, { id: r.id, title: r.title, createdAt: r.createdAt, updatedAt: r.updatedAt, messages: [] });
+            } else if (r.updatedAt > existing.updatedAt) {
+              byId.set(r.id, { ...existing, title: r.title, updatedAt: r.updatedAt });
+            }
+          }
+          return Array.from(byId.values()).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 50);
+        });
+      })
+      .catch(() => {});
+  }, []);
   useEffect(() => {
     if (messages.length === 0) return;
     const existing = sessions.find((s) => s.id === currentSessionId);
     const updated: ComposerSession = {
       id: currentSessionId,
-      title: titleFor(messages),
+      title: existing && existing.title && existing.title !== 'New session' ? existing.title : titleFor(messages),
       createdAt: existing?.createdAt ?? Date.now(),
       updatedAt: Date.now(),
       messages,
     };
-    const next = [updated, ...sessions.filter((s) => s.id !== currentSessionId)].slice(0, 20);
+    const next = [updated, ...sessions.filter((s) => s.id !== currentSessionId)].slice(0, 50);
     saveSessions(next);
     setSessions(next);
+    if (!busy) {
+      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = window.setTimeout(() => {
+        void saveRemoteSession(updated).catch(() => {});
+      }, 400);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages, currentSessionId]);
+  }, [messages, currentSessionId, busy]);
   function startNewSession() {
     setCurrentSessionId(newSessionId());
     setMessages([]);
+    setHistoryOpen(false);
     appendLog('$ new composer session started', 'cmd');
   }
-  function selectSession(id: string) {
-    const found = sessions.find((s) => s.id === id) ?? loadSessions().find((s) => s.id === id);
-    if (!found) return;
+  async function selectSession(id: string) {
+    const local = sessions.find((s) => s.id === id) ?? loadSessions().find((s) => s.id === id);
+    if (local && local.messages.length > 0) {
+      setCurrentSessionId(id);
+      setMessages(local.messages);
+      setHistoryOpen(false);
+      appendLog(`$ resumed session: ${local.title}`, 'cmd');
+      return;
+    }
+    const remote = await fetchRemoteSession(id).catch(() => null);
+    if (!remote) return;
     setCurrentSessionId(id);
-    setMessages(found.messages);
-    appendLog(`$ resumed session: ${found.title}`, 'cmd');
+    setMessages(remote.messages);
+    setSessions((prev) => {
+      const next = [remote, ...prev.filter((s) => s.id !== id)].slice(0, 50);
+      saveSessions(next);
+      return next;
+    });
+    setHistoryOpen(false);
+    appendLog(`$ resumed session: ${remote.title}`, 'cmd');
+  }
+  function handleRenameSession(id: string, title: string) {
+    setSessions((prev) => {
+      const next = prev.map((s) => (s.id === id ? { ...s, title, updatedAt: Date.now() } : s));
+      saveSessions(next);
+      return next;
+    });
+    void renameRemoteSession(id, title).catch(() => {});
+  }
+  function handleDeleteSession(id: string) {
+    setSessions((prev) => {
+      const next = prev.filter((s) => s.id !== id);
+      saveSessions(next);
+      return next;
+    });
+    void deleteRemoteSession(id).catch(() => {});
+    if (id === currentSessionId) {
+      setCurrentSessionId(newSessionId());
+      setMessages([]);
+    }
+  }
+  function copySessionId() {
+    navigator.clipboard?.writeText(currentSessionId).catch(() => {});
+    setSessionIdCopied(true);
+    window.setTimeout(() => setSessionIdCopied(false), 1500);
   }
   function exportCurrentSession() {
     const session: ComposerSession = {
@@ -456,6 +533,28 @@ export function ComposerPanel({ initialWorkspace,
           >
             <Plus size={14} />
           </button>
+          <button
+            type="button"
+            className="composer-new-btn"
+            title={`Copy session ID: ${currentSessionId}`}
+            aria-label="Copy session ID"
+            onClick={copySessionId}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, width: 'auto', padding: '0 7px', fontFamily: 'var(--font-mono)', fontSize: 10 }}
+          >
+            {sessionIdCopied ? <Check size={11} style={{ color: '#4ade80' }} /> : <Copy size={11} />}
+            <span>{sessionIdCopied ? 'Copied' : currentSessionId.slice(0, 10)}</span>
+          </button>
+          <button
+            type="button"
+            className={`composer-new-btn ${historyOpen ? 'composer-ctx-trigger-active' : ''}`}
+            title="Search session history"
+            aria-label="Session history"
+            onClick={() => setHistoryOpen((v) => !v)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, width: 'auto', padding: '0 7px', fontSize: 11 }}
+          >
+            <History size={12} />
+            <span>History{sessions.length > 0 ? ` (${sessions.length})` : ''}</span>
+          </button>
         </div>
         <button
           type="button"
@@ -467,14 +566,31 @@ export function ComposerPanel({ initialWorkspace,
           <span>{formatTokens(ctxStats.used)}</span>
         </button>
       </div>
-      {sessions.length > 0 && (
+      {historyOpen && (
+        <ComposerSessionHistory
+          sessions={sessions.map((s) => ({
+            id: s.id,
+            title: s.title,
+            createdAt: s.createdAt,
+            updatedAt: s.updatedAt,
+            messageCount: s.messages.length,
+          }))}
+          currentSessionId={currentSessionId}
+          history={history}
+          onSelect={(id) => void selectSession(id)}
+          onRename={handleRenameSession}
+          onDelete={handleDeleteSession}
+          onClose={() => setHistoryOpen(false)}
+        />
+      )}
+      {sessions.length > 0 && !historyOpen && (
         <div className="composer-sessions-row" aria-label="Composer sessions">
-          {sessions.map((s) => (
+          {sessions.slice(0, 8).map((s) => (
             <button
               key={s.id}
               className={`composer-session-chip ${s.id === currentSessionId ? 'composer-session-chip-active' : ''}`}
-              onClick={() => selectSession(s.id)}
-              title={new Date(s.updatedAt).toLocaleString()}
+              onClick={() => void selectSession(s.id)}
+              title={`${s.id} · ${new Date(s.updatedAt).toLocaleString()}`}
             >
               {s.title}
             </button>

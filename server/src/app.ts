@@ -20,6 +20,7 @@ import { registerGitHubAppRoutes } from './routes/githubApp.js';
 import { registerIntegrationRoutes } from './routes/integrations.js';
 import { isLocalAllowed, registerWorkspaceRoutes } from './routes/workspace.js';
 import { registerBrowserRoutes } from './routes/browser.js';
+import { registerComposerSessionRoutes } from './routes/composerSessions.js';
 import {
   createOriginGuardMiddleware,
   createRateLimiterMiddleware,
@@ -221,6 +222,7 @@ registerGitHubAppRoutes(app, authDb);
 registerIntegrationRoutes(app);
 registerWorkspaceRoutes(app);
 registerBrowserRoutes(app, authDb);
+registerComposerSessionRoutes(app, requestTenantId);
 app.post('/api/composer/permission', (req, res) => {
   const body = (req.body ?? {}) as { id?: unknown; decision?: unknown };
   const id = typeof body.id === 'string' ? body.id.trim() : '';
