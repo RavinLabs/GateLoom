@@ -159,7 +159,7 @@ export function RsGitHubSection({
 }: {
   query: string;
   activeFile?: string | null;
-  onSelectRepoFile?: (file: { fullName: string; path: string; content: string }) => void;
+  onSelectRepoFile?: (file: { fullName: string; path: string; content: string; encoding?: 'utf8' | 'base64'; mimeType?: string; size?: number; binary?: boolean }) => void;
 }) {
   const [status, setStatus] = useState<GitHubAppStatus | null>(() => memoryCache.status);
   const [repos, setRepos] = useState<GitHubAppRepoItem[]>(() => memoryCache.repos);
@@ -287,12 +287,27 @@ export function RsGitHubSection({
         installationId: activeRepo.installationId,
       });
       const res = await fetch(`/api/github-app/file?${qs.toString()}`, { headers: authHeaders() });
-      const data = (await res.json()) as { content?: string; error?: string };
+      const data = (await res.json()) as {
+        content?: string;
+        encoding?: 'utf8' | 'base64';
+        mimeType?: string;
+        size?: number;
+        binary?: boolean;
+        error?: string;
+      };
       if (!res.ok || typeof data.content !== 'string') {
         setErr(data.error ?? 'Failed to open file.');
         return;
       }
-      onSelectRepoFile?.({ fullName: activeRepo.fullName, path: relPath, content: data.content });
+      onSelectRepoFile?.({
+        fullName: activeRepo.fullName,
+        path: relPath,
+        content: data.content,
+        encoding: data.encoding,
+        mimeType: data.mimeType,
+        size: data.size,
+        binary: data.binary,
+      });
     } catch {
       setErr('Failed to read file from GitHub.');
     }

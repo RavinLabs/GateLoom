@@ -2,7 +2,7 @@ import type { Express, Request } from 'express';
 import type { AuthDb } from '../authDb.js';
 import { broadcastEvent } from '../events.js';
 import {
-  fetchGitHubRepoFile,
+  fetchGitHubRepoFilePayload,
   fetchGitHubRepoTree,
   fetchInstallationAccount,
   findUserAppInstallations,
@@ -166,8 +166,8 @@ export function registerGitHubAppRoutes(app: Express, authDb: AuthDb): void {
     }
     try {
       const token = await resolveTokenForRequest(req);
-      const content = await fetchGitHubRepoFile(owner, repo, filePath, ref, token);
-      res.json({ owner, repo, path: filePath, ref, content });
+      const file = await fetchGitHubRepoFilePayload(owner, repo, filePath, ref, token);
+      res.json({ owner, repo, path: filePath, ref, ...file });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to read GitHub file.' });
     }

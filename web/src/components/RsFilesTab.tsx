@@ -99,7 +99,7 @@ export interface RsFilesTabProps {
   onToggleDir: (rel: string) => void;
   onOpenScannedFile: (path: string) => void;
   onOpenComposer: () => void;
-  onSelectGitHubFile?: (file: { fullName: string; path: string; content: string }) => void;
+  onSelectGitHubFile?: (file: { fullName: string; path: string; content: string; encoding?: 'utf8' | 'base64'; mimeType?: string; size?: number; binary?: boolean }) => void;
 }
 // Body below is the local-workspace browser + GitHub App explorer + scanned-files fallback.
 export function RsFilesTab(props: RsFilesTabProps) {

@@ -231,14 +231,28 @@ export function RightSidebar({
                 onOpenScannedFile={openScannedFile}
                 onOpenComposer={() => onOpenView('composer')}
                 onSelectGitHubFile={(file) => {
-                  setDiskPreview({ path: file.path, content: file.content });
+                  setDiskPreview({
+                    path: file.path,
+                    content: file.content,
+                    encoding: file.encoding,
+                    mimeType: file.mimeType,
+                    size: file.size,
+                    binary: file.binary,
+                  });
                   onSelectFile(file.path);
                   openSurface('preview');
                 }}
               />
             )}
             {activeTab === 'preview' && (
-              <RsPreviewTab activePath={activePath} githubUrl={githubUrl} activeContent={activeContent} activeLines={activeLines} activeFlagged={activeFlagged} />
+              <RsPreviewTab
+                activePath={activePath}
+                githubUrl={githubUrl}
+                activeContent={activeContent}
+                activeLines={activeLines}
+                activeFlagged={activeFlagged}
+                activeFile={diskPreview && diskPreview.path === activePath ? diskPreview : null}
+              />
             )}
             {activeTab === 'runs' && (
               <RsRunsTab history={history} run={run} onOpenScan={onOpenScan} onRefreshHistory={onRefreshHistory} />

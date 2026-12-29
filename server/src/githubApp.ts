@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { TreeNode } from './routes/workspace.js';
+import { guessMimeType, isBinaryPreviewExt, looksBinaryBuffer, MAX_PREVIEW_BINARY_BYTES, MAX_PREVIEW_TEXT_BYTES } from './fileMime.js';
 
 const SECRET_FILE_RE = /(^|\/)\.env($|\.)|(\.pem|\.key|\.p12|\.pfx|(^|\/)id_rsa|(^|\/)id_ed25519)$/i;
 const IGNORED_PREFIXES = ['node_modules/', '.git/', 'dist/', 'build/', '.next/', '__pycache__/', '.venv/', 'coverage/'];
@@ -283,13 +284,21 @@ export async function fetchGitHubRepoTree(
   return buildNestedTree(data.tree ?? []);
 }
 
-export async function fetchGitHubRepoFile(
+export interface GitHubFilePayload {
+  content: string;
+  encoding: 'utf8' | 'base64';
+  mimeType: string;
+  size: number;
+  binary: boolean;
+}
+
+export async function fetchGitHubRepoFilePayload(
   owner: string,
   repo: string,
   filePath: string,
   ref: string,
   token?: string,
-): Promise<string> {
+): Promise<GitHubFilePayload> {
   if (isSecretRepoPath(filePath)) {
     throw new Error('Reading secret files (.env, keys, certs) is blocked.');
   }
@@ -306,9 +315,29 @@ export async function fetchGitHubRepoFile(
   if (!res.ok) {
     throw new Error(`Could not read file (HTTP ${res.status}).`);
   }
-  const text = await res.text();
-  if (text.length > 150_000) {
-    throw new Error('File is too large to preview in browser (>150 KB).');
+  const buf = Buffer.from(await res.arrayBuffer());
+  const mimeType = guessMimeType(filePath);
+  const binary = isBinaryPreviewExt(filePath) || looksBinaryBuffer(buf);
+  const limit = binary ? MAX_PREVIEW_BINARY_BYTES : MAX_PREVIEW_TEXT_BYTES;
+  if (buf.byteLength > limit) {
+    throw new Error(`File is too large to preview (${Math.round(buf.byteLength / 1024)} KB > ${Math.round(limit / 1024)} KB).`);
   }
-  return text;
+  return {
+    content: binary ? buf.toString('base64') : buf.toString('utf8'),
+    encoding: binary ? 'base64' : 'utf8',
+    mimeType,
+    size: buf.byteLength,
+    binary,
+  };
+}
+
+export async function fetchGitHubRepoFile(
+  owner: string,
+  repo: string,
+  filePath: string,
+  ref: string,
+  token?: string,
+): Promise<string> {
+  const payload = await fetchGitHubRepoFilePayload(owner, repo, filePath, ref, token);
+  return payload.content;
 }

@@ -217,7 +217,7 @@ export async function fetchWorkspaceTree(root: string, depth = 3): Promise<{ roo
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
   return data;
 }
-export async function fetchWorkspaceFile(root: string, relPath: string): Promise<{ root: string; path: string; size: number; lines: number; content: string }> {
+export async function fetchWorkspaceFile(root: string, relPath: string): Promise<{ root: string; path: string; size: number; lines: number; content: string; encoding?: 'utf8' | 'base64'; mimeType?: string; binary?: boolean }> {
   const res = await fetch(`/api/workspace/file?root=${encodeURIComponent(root)}&path=${encodeURIComponent(relPath)}`);
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);

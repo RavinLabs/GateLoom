@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { addWorkspaceProject, fetchWorkspaceFile, fetchWorkspaceStatus, fetchWorkspaceTree, removeWorkspaceProject, type SavedWorkspace, type WorkspaceTreeNode } from './api.ts';
+import type { PreviewFileData } from './components/preview/previewUtils.ts';
 import type { RsTab } from './rightSidebarUtils.ts';
 export interface WorkspaceFilesDeps {
   onSelectFile: (path: string) => void;
@@ -14,7 +15,7 @@ export function useWorkspaceFiles({ onSelectFile, openSurface }: WorkspaceFilesD
   const [wsBusy, setWsBusy] = useState(false);
   const [fileQuery, setFileQuery] = useState('');
   const [expandedDirs, setExpandedDirs] = useState<Set<string>>(() => new Set());
-  const [diskPreview, setDiskPreview] = useState<{ path: string; content: string } | null>(null);
+  const [diskPreview, setDiskPreview] = useState<PreviewFileData | null>(null);
   useEffect(() => {
     fetchWorkspaceStatus()
       .then((s) => {
@@ -64,7 +65,14 @@ export function useWorkspaceFiles({ onSelectFile, openSurface }: WorkspaceFilesD
     setWsError(null);
     try {
       const res = await fetchWorkspaceFile(wsRoot.trim(), relPath);
-      setDiskPreview({ path: res.path, content: res.content });
+      setDiskPreview({
+        path: res.path,
+        content: res.content,
+        encoding: res.encoding,
+        mimeType: res.mimeType,
+        size: res.size,
+        binary: res.binary,
+      });
       onSelectFile(res.path);
       openSurface('preview');
     } catch (err) {

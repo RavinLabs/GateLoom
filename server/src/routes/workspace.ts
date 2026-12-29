@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getGhStatus } from '../ghCli.js';
 import { WorkspaceRegistry } from '../workspaceRegistry.js';
+import { guessMimeType, isBinaryPreviewExt, looksBinaryBuffer, MAX_PREVIEW_BINARY_BYTES, MAX_PREVIEW_TEXT_BYTES } from '../fileMime.js';
 
 /** Extracts `owner/repo` from HTTPS or SSH GitHub remote URLs. */
 export function parseGitHubSlug(remoteUrl: string): string | null {
@@ -235,17 +236,25 @@ export function registerWorkspaceRoutes(app: Express): void {
       return;
     }
     const stat = fs.statSync(resolved.full);
-    if (stat.size > MAX_FILE_BYTES) {
-      res.status(413).json({ error: `File exceeds ${MAX_FILE_BYTES} byte preview limit.` });
+    const mimeType = guessMimeType(resolved.full);
+    const extBinary = isBinaryPreviewExt(resolved.full);
+    const maxBytes = extBinary ? MAX_PREVIEW_BINARY_BYTES : MAX_PREVIEW_TEXT_BYTES;
+    if (stat.size > maxBytes) {
+      res.status(413).json({ error: `File exceeds ${Math.round(maxBytes / 1024)} KB preview limit.` });
       return;
     }
-    const content = fs.readFileSync(resolved.full, 'utf8');
+    const buf = fs.readFileSync(resolved.full);
+    const binary = extBinary || looksBinaryBuffer(buf);
+    const content = binary ? buf.toString('base64') : buf.toString('utf8');
     res.json({
       root: resolved.root,
       path: resolved.rel,
       size: stat.size,
-      lines: content.split(/\r?\n/).length,
+      lines: binary ? 0 : content.split(/\r?\n/).length,
       content,
+      encoding: binary ? 'base64' : 'utf8',
+      mimeType,
+      binary,
     });
   });
 }
