@@ -10,6 +10,7 @@ import {
   type ScanRun,
 } from './api.ts';
 import { OverviewPanel } from './components/OverviewPanel.tsx';
+import { OverviewEmptyDashboard } from './components/OverviewEmptyDashboard.tsx';
 import { AuditPanel } from './components/AuditPanel.tsx';
 import { BottomDock } from './components/BottomDock.tsx';
 const ComposerPanel = lazy(() => import('./components/ComposerPanel.tsx').then((m) => ({ default: m.ComposerPanel })));
@@ -288,7 +289,25 @@ export default function App() {
           {view === 'admin' && authUser?.role === 'super_admin' && (
             <AdminPanel currentUserId={authUser.id} />
           )}
-          {view !== 'history' && view !== 'integrations' && view !== 'settings' && view !== 'composer' && view !== 'admin' && !run && !loading && (
+          {view === 'overview' && !run && !loading && !(authConfig?.authRequired && !authUser) && (
+            <OverviewEmptyDashboard
+              onNavigate={setView}
+              onScanRepo={async (repoUrl) => {
+                try {
+                  setLoading(true);
+                  const r = await runScan({ repoUrl, llm: buildLlmOverride(settings, llmKey) });
+                  setRun(r);
+                  setSelectedFindingId(null);
+                  refreshHistory();
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : 'Scan failed.');
+                } finally {
+                  setLoading(false);
+                }
+              }}
+            />
+          )}
+          {view !== 'history' && view !== 'integrations' && view !== 'settings' && view !== 'composer' && view !== 'admin' && !run && !loading && (view !== 'overview' || Boolean(authConfig?.authRequired && !authUser)) && (
             <section className="empty-state">
               {authConfig?.authRequired && !authUser ? (
                 <>
