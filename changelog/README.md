@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.21.5`** | 2026-12-29 | fix(ui): sync Sidebar version pill live from /api/health instead of hardcoded v0.1 | [v0.21.5.md](./v0.21.5.md) |
 | **`v0.21.4`** | 2026-12-29 | fix(auth): remove confusing Server URL input on Electron Welcome screen | [v0.21.4.md](./v0.21.4.md) |
 | **`v0.21.3`** | 2026-12-29 | style(ui): use crisp rounded-square 8px radius on right icon rail | [v0.21.3.md](./v0.21.3.md) |
 | **`v0.21.2`** | 2026-12-29 | fix(layout): subtract --titlebar-h from .center-col to eliminate outer scrollbar & enabl | [v0.21.2.md](./v0.21.2.md) |
