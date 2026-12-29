@@ -290,6 +290,7 @@ async function createWindow() {
     backgroundColor: '#090b0f',
     title: 'GateLoom',
     frame: false,
+    roundedCorners: true,
     icon: getIconPath(),
     autoHideMenuBar: true,
     webPreferences: {
