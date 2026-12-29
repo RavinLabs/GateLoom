@@ -310,10 +310,9 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
                     key={repo.id}
                     style={{
                       display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 8,
-                      padding: '9px 11px',
+                      flexDirection: 'column',
+                      gap: 7,
+                      padding: '10px 12px',
                       borderRadius: 8,
                       border: `1px solid ${isActive ? 'rgba(56,189,248,0.55)' : 'var(--border)'}`,
                       background: isActive ? 'rgba(56,189,248,0.08)' : 'rgba(255,255,255,0.02)',
@@ -324,11 +323,9 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
                       onClick={() => (match ? onOpenScan(match.id) : onScanRepo?.(repoUrl))}
                       style={{
                         display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'flex-start',
-                        gap: 4,
+                        alignItems: 'center',
+                        width: '100%',
                         minWidth: 0,
-                        flex: 1,
                         background: 'transparent',
                         border: 'none',
                         padding: 0,
@@ -338,10 +335,12 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
                       }}
                       title={match ? `View scan for ${repo.fullName}` : `Scan ${repo.fullName}`}
                     >
-                      <span style={{ fontSize: 12, fontWeight: 600, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 600, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {repo.fullName}
                       </span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 10.5, color: 'var(--muted)' }}>
+                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 10.5, color: 'var(--muted)', minWidth: 0 }}>
                         <span
                           style={{
                             display: 'inline-flex',
@@ -353,35 +352,35 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
                             background: repo.private ? 'rgba(251,191,36,0.08)' : 'rgba(56,189,248,0.08)',
                             color: repo.private ? '#fbbf24' : '#38bdf8',
                             fontWeight: 500,
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           {repo.private ? <Lock size={9} /> : <Globe size={9} />}
                           {repo.private ? 'Private' : 'Public'}
                         </span>
-                        <span style={{ opacity: 0.7 }}>{repo.defaultBranch}</span>
-                        <span>·</span>
+                        <span style={{ opacity: 0.75, whiteSpace: 'nowrap' }}>{repo.defaultBranch}</span>
                         {match ? (
-                          <span className={findings > 0 ? 'amber' : 'green'}>
-                            {findings === 0 ? 'Clean' : `${findings} finding${findings === 1 ? '' : 's'}`}
+                          <span className={findings > 0 ? 'amber' : 'green'} style={{ whiteSpace: 'nowrap' }}>
+                            · {findings === 0 ? 'Clean' : `${findings} finding${findings === 1 ? '' : 's'}`}
                           </span>
                         ) : (
-                          <span>Not scanned</span>
+                          <span style={{ whiteSpace: 'nowrap' }}>· Not scanned</span>
                         )}
                       </span>
-                    </button>
-                    {onScanRepo && (
-                      <button
-                        type="button"
-                        className="btn"
-                        style={{ padding: '4px 8px', fontSize: 11, flexShrink: 0 }}
-                        disabled={Boolean(scanningRepo)}
-                        onClick={() => onScanRepo(repoUrl)}
-                        title={match ? `Re-scan ${repo.fullName}` : `Scan ${repo.fullName}`}
-                      >
-                        {isScanning ? <RefreshCw size={11} className="spin" /> : match ? <RefreshCw size={11} /> : <Play size={11} />}
-                        {match ? 'Re-scan' : 'Scan'}
-                      </button>
-                    )}
+                      {onScanRepo && (
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ padding: '4px 9px', fontSize: 11, flexShrink: 0 }}
+                          disabled={Boolean(scanningRepo)}
+                          onClick={() => onScanRepo(repoUrl)}
+                          title={match ? `Re-scan ${repo.fullName}` : `Scan ${repo.fullName}`}
+                        >
+                          {isScanning ? <RefreshCw size={11} className="spin" /> : match ? <RefreshCw size={11} /> : <Play size={11} />}
+                          {match ? 'Re-scan' : 'Scan'}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
