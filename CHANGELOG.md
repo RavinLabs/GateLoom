@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.28.0](./changelog/v0.28.0.md)** (2026-12-29) — ui(admin): replace native plan select with dark rounded-square CustomSelect
 - **[v0.27.1](./changelog/v0.27.1.md)** (2026-12-29) — chore(settings): remove unused workspace and theme dropdowns from Profile & General
 - **[v0.27.0](./changelog/v0.27.0.md)** (2026-12-29) — feat(profile): add unified GitHub Account card, isolate masked Admin Account card, fix s
 - **[v0.26.0](./changelog/v0.26.0.md)** (2026-12-29) — feat(github): disable host gh CLI in SaaS mode and replace Settings gh panel with clean 
