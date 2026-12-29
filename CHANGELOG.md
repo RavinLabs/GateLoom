@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.52.0](./changelog/v0.52.0.md)** (2026-12-29) — feat(composer): add per-session Steer & Queue system with drag-and-drop reorder
 - **[v0.51.2](./changelog/v0.51.2.md)** (2026-12-29) — ui(composer): upgrade running status indicator to bespoke 4x4 Loom-Orbit matrix
 - **[v0.51.1](./changelog/v0.51.1.md)** (2026-12-29) — ui(composer): add animated 3x3 pixel-grid status indicators on tabs, history, and send b
 - **[v0.51.0](./changelog/v0.51.0.md)** (2026-12-29) — feat(composer): isolate parallel multi-tab sessions and add cross-session retrieval tool
