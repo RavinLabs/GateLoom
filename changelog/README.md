@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.48.0`** | 2026-12-29 | feat(composer): tenant-isolated enc:v2 SQLite session history, copyable sessionId, and s | [v0.48.0.md](./v0.48.0.md) |
 | **`v0.47.1`** | 2026-12-29 | fix(ui): align right sidebar icon rail width so active button fits cleanly inside pill | [v0.47.1.md](./v0.47.1.md) |
 | **`v0.46.0`** | 2026-12-29 | feat(cli): dynamic package version in TUI, universal help tagline, and header-scan comma | [v0.46.0.md](./v0.46.0.md) |
 | **`v0.45.2`** | 2026-12-29 | fix(sidebar): show Log out button for OAuth/Admin session users and call /api/auth/logou | [v0.45.2.md](./v0.45.2.md) |
