@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.35.1](./changelog/v0.35.1.md)** (2026-12-29) — fix(web): show inline Scan progress and error banner on live Overview dashboard
 - **[v0.35.0](./changelog/v0.35.0.md)** (2026-12-29) — feat(web): replace dead No-scan-yet box with live GitHub App Overview dashboard
 - **[v0.34.2](./changelog/v0.34.2.md)** (2026-12-29) — fix(server): remove legacy runs.json auto-import from RunStore to prevent ghost scans
 - **[v0.34.1](./changelog/v0.34.1.md)** (2026-12-29) — fix(web): use stable data URIs for Image/SVG preview and avoid blob URL revocation race
