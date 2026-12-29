@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, PanelLeft, PanelLeftClose, Plus, X } from 'lucide-react';
+import { Check, Copy, Download, PanelLeft, PanelLeftClose, Plus, X } from 'lucide-react';
 import {
   discoverLlmModels,
   fetchWorkspaceGitRemote,
@@ -777,6 +777,17 @@ export function ComposerPanel({ initialWorkspace,
             {sessionIdCopied ? <Check size={11} style={{ color: '#4ade80' }} /> : <Copy size={11} />}
             <span>{sessionIdCopied ? 'Copied' : currentSessionId.slice(0, 10)}</span>
           </button>
+          <button
+            type="button"
+            className="composer-new-btn"
+            title="Export transcript (.md)"
+            aria-label="Export transcript"
+            onClick={exportCurrentSession}
+            disabled={messages.length === 0}
+            style={{ opacity: messages.length === 0 ? 0.45 : 1 }}
+          >
+            <Download size={13} />
+          </button>
         </div>
         <button
           type="button"
@@ -788,23 +799,6 @@ export function ComposerPanel({ initialWorkspace,
           <span>{formatTokens(ctxStats.used)}</span>
         </button>
       </div>
-      {sessions.length > 0 && !historyOpen && (
-        <div className="composer-sessions-row" aria-label="Composer sessions">
-          {sessions.slice(0, 8).map((s) => (
-            <button
-              key={s.id}
-              className={`composer-session-chip ${s.id === currentSessionId ? 'composer-session-chip-active' : ''}`}
-              onClick={() => void selectSession(s.id)}
-              title={`${s.id} · ${new Date(s.updatedAt).toLocaleString()}`}
-            >
-              {s.title}
-            </button>
-          ))}
-          <button className="composer-chip" onClick={exportCurrentSession} disabled={messages.length === 0}>
-            Export transcript
-          </button>
-        </div>
-      )}
       <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <div
           aria-hidden={!historyOpen}
