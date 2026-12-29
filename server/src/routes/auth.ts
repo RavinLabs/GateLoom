@@ -13,6 +13,7 @@ import {
   verifyTotp,
 } from '../authCrypto.js';
 import { AuthDb, type AuthUser, type ClientKind } from '../authDb.js';
+import { buildMagicLinkErrorHtml } from '../authEmailTemplate.js';
 import type { RunStore } from '../store.js';
 
 const SESSION_COOKIE = 'gl_session';
@@ -102,13 +103,48 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
 
     const code = generateOtpCode();
     authDb.saveEmailOtp(email, hashOtpCode(email, code), OTP_TTL_MS);
-    const sent = await sendOtpEmail(email, code);
+    const publicBase =
+      (process.env.GATELOOM_PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+    const magicLinkUrl = `${publicBase}/api/auth/email/magic?email=${encodeURIComponent(email)}&code=${encodeURIComponent(code)}`;
+    const sent = await sendOtpEmail(email, code, magicLinkUrl);
     if (!sent.ok) {
       res.status(502).json({ error: sent.error ?? 'Failed to send verification email.' });
       return;
     }
     authDb.logEvent('otp_sent', null, String(res.locals.requestId ?? ''));
     res.json({ ok: true, step: 'otp' });
+  });
+
+  app.get('/api/auth/email/magic', (req, res) => {
+    const rawEmail = typeof req.query.email === 'string' ? req.query.email : '';
+    const code = typeof req.query.code === 'string' ? req.query.code.replace(/\s+/g, '') : '';
+    if (!isValidEmail(rawEmail) || !/^\d{6}$/.test(code)) {
+      res.status(400).type('html').send(buildMagicLinkErrorHtml('This sign-in link is invalid.'));
+      return;
+    }
+    const email = normalizeEmail(rawEmail);
+    if (isConfiguredAdminEmail(email)) {
+      res.status(403).type('html').send(buildMagicLinkErrorHtml('Use password and authenticator verification for this account.'));
+      return;
+    }
+    const check = authDb.verifyAndConsumeEmailOtp(email, hashOtpCode(email, code));
+    if (!check.ok) {
+      const msg =
+        check.reason === 'expired'
+          ? 'This sign-in link has expired. Please request a new one.'
+          : 'This sign-in link has already been used or is invalid.';
+      res.status(401).type('html').send(buildMagicLinkErrorHtml(msg));
+      return;
+    }
+    const user = authDb.upsertEmailUser(email, 'user');
+    if (user.suspended) {
+      res.status(403).type('html').send(buildMagicLinkErrorHtml('This account is suspended.'));
+      return;
+    }
+    const { rawToken } = authDb.createSession(user.id, 'web');
+    authDb.logEvent('login_email_magic', user.id, String(res.locals.requestId ?? ''));
+    setSessionCookie(req, res, rawToken);
+    res.redirect(302, '/');
   });
 
   app.post('/api/auth/email/verify', (req, res) => {

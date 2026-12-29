@@ -34,7 +34,8 @@ flowchart LR
 | Method & Endpoint | Purpose |
 | :--- | :--- |
 | `GET /api/auth/config` | Returns `{ oauthConfigured, emailOtpConfigured, authRequired, mode }` *(never exposes `ADMIN_EMAIL`)* |
-| `POST /api/auth/email/start` | Checks email: if `ADMIN_EMAIL` matches server-side returns `{ step: 'admin' }`; otherwise sends 6-digit OTP via Resend API and returns `{ step: 'otp' }` |
+| `POST /api/auth/email/start` | Checks email: if `ADMIN_EMAIL` matches server-side returns `{ step: 'admin' }`; otherwise sends a dark interactive 6-digit OTP + one-click magic link email via Resend (`server/src/authEmailTemplate.ts`) and returns `{ step: 'otp' }` |
+| `GET /api/auth/email/magic` | One-click email button handler: consumes the exact same hashed single-use OTP (blocks `ADMIN_EMAIL`), sets `HttpOnly` cookie, redirects straight to `/` |
 | `POST /api/auth/email/verify` | Verifies hashed 6-digit OTP (10-min TTL, max 5 attempts), creates `role: 'user'` session cookie |
 | `POST /api/auth/admin/verify` | Verifies `ADMIN_EMAIL` + `crypto.scrypt` password + RFC 6238 Google Authenticator TOTP (5 fails → 15-min lockout), creates `role: 'super_admin'` session |
 | `GET /api/auth/me` | Verifies cookie or `Authorization: Bearer <token>` and returns `{ authenticated, user }` |

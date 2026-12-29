@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { buildOtpEmailContent } from './authEmailTemplate.js';
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const SCRYPT_KEYLEN = 64;
@@ -176,21 +177,18 @@ export function isConfiguredAdminEmail(rawEmail: string): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
-/** Send a 6-digit passwordless sign-in OTP via the Resend REST API. */
-export async function sendOtpEmail(toEmail: string, code: string): Promise<{ ok: boolean; error?: string }> {
+/** Send a 6-digit passwordless sign-in OTP + optional one-click magic link via Resend. */
+export async function sendOtpEmail(
+  toEmail: string,
+  code: string,
+  magicLinkUrl?: string,
+): Promise<{ ok: boolean; error?: string }> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) {
     return { ok: false, error: 'RESEND_API_KEY is not configured on this server.' };
   }
   const from = process.env.RESEND_FROM_EMAIL?.trim() || 'GateLoom <onboarding@resend.dev>';
-  const html = `
-    <div style="font-family:Inter,system-ui,sans-serif;max-width:460px;margin:0 auto;padding:28px;background:#0b1120;color:#f8fafc;border-radius:12px;border:1px solid #1e293b">
-      <h2 style="margin:0 0 8px;font-size:20px;color:#f8fafc">Sign in to GateLoom</h2>
-      <p style="margin:0 0 20px;font-size:14px;color:#94a3b8">Enter this one-time verification code to complete your sign-in. It expires in 10 minutes.</p>
-      <div style="font-family:ui-monospace,SFMono-Regular,monospace;font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;padding:16px;background:#0f172a;border:1px solid #334155;border-radius:10px;color:#38bdf8">${code}</div>
-      <p style="margin:20px 0 0;font-size:12px;color:#64748b">If you did not request this code, you can safely ignore this email.</p>
-    </div>
-  `.trim();
+  const { subject, html, text } = buildOtpEmailContent({ toEmail, code, magicLinkUrl });
 
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -202,8 +200,8 @@ export async function sendOtpEmail(toEmail: string, code: string): Promise<{ ok:
       body: JSON.stringify({
         from,
         to: [toEmail],
-        subject: `${code} is your GateLoom sign-in code`,
-        text: `Your GateLoom sign-in code is ${code}. It expires in 10 minutes.`,
+        subject,
+        text,
         html,
       }),
     });
