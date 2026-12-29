@@ -47,7 +47,15 @@ GATELOOM_REQUIRE_AUTH=1
 GATELOOM_ADMIN_GITHUB_LOGINS=your-github-username
 GITHUB_OAUTH_CLIENT_ID=...
 GITHUB_OAUTH_CLIENT_SECRET=...
-GITHUB_OAUTH_CALLBACK_URL=https://app.yourdomain.com/api/auth/github/callback
-GATELOOM_ALLOWED_ORIGINS=https://app.yourdomain.com,https://yourdomain.com
+GITHUB_OAUTH_CALLBACK_URL=https://gateloom.averqel.com/api/auth/github/callback
+GATELOOM_ALLOWED_ORIGINS=https://gateloom.averqel.com
 ```
-On the landing page (`site/`), set `VITE_APP_URL=https://app.yourdomain.com`.
+On the landing page (`site/`), set `VITE_APP_URL=https://gateloom.averqel.com`.
+
+## 5. Offline Isolation & UI Details
+- **Zero-dependency `.env` loader (`server/src/env.ts`):** Loaded first by `server/src/index.ts`; reads `server/.env` then repo-root `.env` without overwriting explicit env vars.
+- **Offline Electron guarantee (`desktop/main.cjs`):** Electron explicitly passes `GATELOOM_REQUIRE_AUTH=0` to its embedded local server so Offline Desktop Mode never inherits a VPS login wall from `.env`.
+- **Welcome & Login UI (`WelcomeAuthScreen.tsx`, `AuroraCanvas.tsx`):**
+  - Electron first launch shows equal-height **Local Mode** vs **Sign in with GitHub** cards (Cloud Sync targets `https://gateloom.averqel.com` directly — no manual server URL box).
+  - Web Sign-in (`/?auth=login`) uses a full-page two-column split layout with `Space Grotesk` display typography and a live 60fps HTML5 canvas aurora/alpine mountain backdrop (100% offline, respects `prefers-reduced-motion`).
+- **Live version badge:** `Sidebar.tsx` reads `health.version` directly from `/api/health` (no hardcoded version strings).

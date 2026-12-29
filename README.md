@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React_Flow-12-22d3ee?style=for-the-badge" alt="React Flow" />
-  <img src="https://img.shields.io/badge/tests-160%20server%20%2B%2068%20web%20%2B%204%20desktop%20%2B%204%20site%20%2B%20E2E-10b981?style=for-the-badge" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/tests-161%20server%20%2B%2069%20web%20%2B%204%20desktop%20%2B%204%20site%20%2B%20E2E-10b981?style=for-the-badge" alt="Tests Passing" />
   <img src="https://img.shields.io/badge/execution-static_only-f59e0b?style=for-the-badge" alt="Static Only" />
 </p>
 
@@ -108,9 +108,9 @@ Modern pipelines split truth across **independent configuration systems** that n
 
 | Check | Command | Result |
 | :--- | :--- | :--- |
-| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **160 / 160 passed** (`0` failures, deterministic `--test-concurrency=1` — includes SQLite multi-tenant `RunStore`, `middleware.ts`, `workspaceGuardrail`, SSE streaming agent loop, 15 tools, interactive permissions, auto-compaction, OS keychain integration, TUI keyboard/sessions/settings, MCP, E2E CLI & server) |
-| **Playwright Headless Chromium E2E** | `python3 scripts/e2e-playwright.py <url>` | **All checks passed** (`X-Request-Id`, foreign-origin `403`, Composer `GitHub ↔ Local` toggle, lazy-loaded Settings, Overview navigation, `0` console/page errors) |
-| **Web Unit & Component Tests** | `cd web && npx vitest run --coverage` | **68 / 68 passed** across `14` test files (`2.65s`, `0` failures; Markdown streaming renderer, interleaved parts timeline, React Testing Library + jsdom + V8 coverage) |
+| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **161 / 161 passed** (`0` failures, deterministic `--test-concurrency=1` — includes `authDb.test.ts`, SQLite multi-tenant `RunStore`, `middleware.ts`, `workspaceGuardrail`, SSE streaming agent loop, 15 tools, interactive permissions, auto-compaction, OS keychain integration, TUI keyboard/sessions/settings, MCP, E2E CLI & server) |
+| **Playwright Headless Chromium E2E** | `python3 scripts/e2e-playwright.py <url>` | **All checks passed** (`X-Request-Id`, foreign-origin `403`, Composer `GitHub ↔ Local` toggle, lazy-loaded Settings, Overview navigation, split `AuroraCanvas` login screen, `0` console/page errors) |
+| **Web Unit & Component Tests** | `cd web && npx vitest run --coverage` | **69 / 69 passed** across `14` test files (`2.73s`, `0` failures; includes `401` `fetchScans()` regression guard, Markdown streaming renderer, interleaved parts timeline, React Testing Library + jsdom + V8 coverage) |
 | **Desktop Packaging & IPC Smoke Tests** | `cd desktop && npm test` | **4 / 4 passed** (`package.json`, assets, BMPs, `installer.nsh`, IPC channels & Electron isolation) |
 | **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded (`2.29s`, 0 errors) |
 | **Electron Desktop Package (Linux x64)** | `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --linux AppImage --x64` | **`GateLoom-0.1.0-linux-x86_64.AppImage` (`114 MB`)** built cleanly; unsigned Linux/Windows/macOS (`x64` & `arm64`) CI matrix in `.github/workflows/desktop-release.yml` |

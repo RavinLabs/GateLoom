@@ -95,4 +95,9 @@ describe('api client error paths', () => {
     stubFetch(() => json({ error: 'Invalid provider base URL' }, 400));
     await expect(discoverLlmModels('bad', '')).rejects.toThrow('Invalid provider base URL');
   });
+
+  it('fetchScans returns [] cleanly on HTTP 401 without crashing UI', async () => {
+    stubFetch(() => json({ error: 'Authentication required.' }, 401));
+    expect(await fetchScans()).toEqual([]);
+  });
 });

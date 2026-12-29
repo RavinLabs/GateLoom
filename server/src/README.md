@@ -4,7 +4,9 @@ Backend source. One responsibility per file; folders group related tools.
 
 | File / folder | Responsibility |
 |---|---|
-| `index.ts` | Entry point only: listen on `PORT`. No logic. |
+| `index.ts` | Entry point only: loads `./env.js`, then listens on `PORT`. No logic. |
+| `env.ts` | Zero-dependency `.env` loader (`server/.env` + repo-root `.env`, never overwrites existing env vars) |
+| `authDb.ts` | SQLite auth tables (`users`, SHA-256 `sessions`, `audit_events`) sharing `gateloom.db` (zero raw OAuth tokens stored) |
 | `app.ts` | Express app: routes (`/api/health`, `/api/github/*`, `/api/scans`, diff/audit downloads), static web serving |
 | `middleware.ts` | Request ID (`X-Request-Id`), structured JSON request logger, loopback/allowlist Origin CSRF guard, and per-IP sliding-window rate limiter |
 | `pipeline.ts` | Agent pipeline orchestration: scan → correlate → patch/verify → advise → audit |
@@ -24,7 +26,7 @@ Backend source. One responsibility per file; folders group related tools.
 | `events.ts` | Real-time SSE broadcast bus (`GET /api/events`) for live UI sync |
 | `githubOpsApi.ts` | GitHub PR, Actions workflow, dispatch & re-run API client |
 | `workspaceRegistry.ts` | Canonicalized local workspace registry (no disk deletion on remove) |
-| `routes/` | Express routers for GitHub integrations & local workspace management |
+| `routes/` | Express routers for GitHub OAuth/admin (`auth.ts`), GitHub integrations (`integrations.ts`), and local workspaces (`workspace.ts`) |
 | `ghCli.ts` | Native GitHub CLI (`gh`) detection via spawnSync without a shell (doctor/composer) |
 | `demos.ts` | Test-fixture config sets (internal, used by tests only) |
 | `store.ts` | Multi-tenant persistent scan store backed by built-in Node SQLite (`node:sqlite`, `gateloom.db`, WAL mode, `tenant_id` isolation + auto-migration from legacy `runs.json`) |
