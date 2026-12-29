@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.34.2](./changelog/v0.34.2.md)** (2026-12-29) — fix(server): remove legacy runs.json auto-import from RunStore to prevent ghost scans
 - **[v0.34.1](./changelog/v0.34.1.md)** (2026-12-29) — fix(web): use stable data URIs for Image/SVG preview and avoid blob URL revocation race
 - **[v0.34.0](./changelog/v0.34.0.md)** (2026-12-29) — feat(web): add client-side chain verification, stage counts, CSV export, and hash copy t
 - **[v0.33.1](./changelog/v0.33.1.md)** (2026-12-29) — fix(server): remove host gh CLI auto-detection from System doctor and agent tools
