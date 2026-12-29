@@ -51,6 +51,8 @@ interface SidebarProps {
 export function Sidebar({ view, onNavigate, llmMode, version, userRole, hasRun, profileName }: SidebarProps) {
   const [ghUser, setGhUser] = useState<GitHubUser | null>(null);
   const [ghCliLogin, setGhCliLogin] = useState<string | null>(null);
+  const [appLogin, setAppLogin] = useState<string | null>(null);
+  const [sessionUser, setSessionUser] = useState<{ login: string; displayName?: string; avatarUrl?: string; role: string } | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
   useEffect(() => {
     const token = sessionStorage.getItem('gateloom-github-token') ?? '';
@@ -62,9 +64,26 @@ export function Sidebar({ view, onNavigate, llmMode, version, userRole, hasRun, 
         })
         .catch(() => setGhUser(null));
     }
+    const bearer = sessionStorage.getItem('gateloom-session-token');
+    const headers: Record<string, string> = bearer ? { Authorization: `Bearer ${bearer}` } : {};
+    fetch('/api/auth/me', { headers })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { authenticated?: boolean; user?: { login: string; displayName?: string; avatarUrl?: string; role: string } | null } | null) => {
+        if (d?.authenticated && d.user) setSessionUser(d.user);
+        else setSessionUser(null);
+      })
+      .catch(() => { });
+    fetch('/api/github-app/status', { headers })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((st: { installations?: Array<{ accountLogin: string }> } | null) => {
+        const login = st?.installations?.[0]?.accountLogin;
+        setAppLogin(login || null);
+      })
+      .catch(() => { });
     fetchGhStatus()
       .then((s) => {
         if (s.authenticated && s.login) setGhCliLogin(s.login);
+        else setGhCliLogin(null);
       })
       .catch(() => { });
   }, [view]);
@@ -73,10 +92,30 @@ export function Sidebar({ view, onNavigate, llmMode, version, userRole, hasRun, 
     setGhUser(null);
     setAvatarFailed(false);
   }
-  const activeLogin = ghUser?.login ?? ghCliLogin ?? null;
-  const displayName = activeLogin ?? (profileName?.trim() || 'Guest');
-  const subLabel = ghUser ? 'GitHub connected' : ghCliLogin ? 'gh CLI active' : 'Local session';
-  const avatarSrc = ghUser?.avatarUrl ?? (ghCliLogin ? `https://github.com/${ghCliLogin}.png?size=64` : null);
+  const oauthGhUser = sessionUser && !sessionUser.login.includes('@') ? sessionUser : null;
+  const activeLogin = oauthGhUser?.login ?? appLogin ?? ghUser?.login ?? ghCliLogin ?? null;
+  const displayName =
+    oauthGhUser?.displayName ||
+    activeLogin ||
+    profileName?.trim() ||
+    (sessionUser?.role === 'super_admin' ? 'Admin' : 'Guest');
+  const subLabel = oauthGhUser
+    ? `@${oauthGhUser.login}`
+    : appLogin
+      ? sessionUser?.role === 'super_admin'
+        ? 'GitHub App · Admin'
+        : 'GitHub connected'
+      : ghUser
+        ? 'GitHub connected'
+        : ghCliLogin
+          ? 'gh CLI active'
+          : sessionUser?.role === 'super_admin'
+            ? 'Super Admin'
+            : 'Local session';
+  const avatarSrc =
+    oauthGhUser?.avatarUrl ||
+    ghUser?.avatarUrl ||
+    (activeLogin ? `https://github.com/${activeLogin}.png?size=64` : null);
   const profileUrl = activeLogin ? `https://github.com/${activeLogin}` : 'https://github.com';
   return (
     <aside className="sidebar">
