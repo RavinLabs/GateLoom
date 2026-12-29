@@ -144,17 +144,20 @@ export function RightSidebar({
   }
   const rail = (
     <nav className="rs-rail" aria-label="Right sidebar surfaces">
-      {RAIL.map(({ tab, label, icon: Icon }) => (
-        <button
-          key={tab}
-          className={`rs-rail-btn ${open && activeTab === tab ? 'rs-rail-btn-active' : ''}`}
-          title={label}
-          aria-label={label}
-          onClick={() => (open && activeTab === tab ? onClose() : openSurface(tab))}
-        >
-          <Icon size={17} />
-        </button>
-      ))}
+      {RAIL.filter(({ tab }) => tab !== 'preview' || activePath !== null || openTabs.includes('preview')).map(({ tab, label, icon: Icon }) => {
+        const displayLabel = tab === 'preview' && activePath ? (activePath.split(/[\\/]/).pop() ?? label) : label;
+        return (
+          <button
+            key={tab}
+            className={`rs-rail-btn ${open && activeTab === tab ? 'rs-rail-btn-active' : ''}`}
+            title={displayLabel}
+            aria-label={displayLabel}
+            onClick={() => (open && activeTab === tab ? onClose() : openSurface(tab))}
+          >
+            <Icon size={17} />
+          </button>
+        );
+      })}
       <button className="rs-rail-btn" title="Open Start" aria-label="Open Start" onClick={() => openSurface('start')}>
         <Plus size={17} />
       </button>
@@ -178,12 +181,15 @@ export function RightSidebar({
             {openTabs.map((tab) => {
               const meta = RAIL.find((r) => r.tab === tab);
               const Icon = meta?.icon ?? LayoutGrid;
+              const tabLabel = tab === 'preview' && activePath
+                ? (activePath.split(/[\\/]/).pop() ?? meta?.label ?? tab)
+                : (meta?.label ?? tab);
               return (
                 <span key={tab} className={`rs-tab-chip ${activeTab === tab ? 'rs-tab-chip-active' : ''}`}>
-                  <button className="rs-tab-main" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)}>
-                    <Icon size={13} /> {meta?.label ?? tab}
+                  <button className="rs-tab-main" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} title={tab === 'preview' && activePath ? activePath : tabLabel}>
+                    <Icon size={13} /> {tabLabel}
                   </button>
-                  <button className="rs-tab-x" aria-label={`Close ${meta?.label ?? tab}`} onClick={() => closeTab(tab)}>
+                  <button className="rs-tab-x" aria-label={`Close ${tabLabel}`} onClick={() => closeTab(tab)}>
                     <X size={12} />
                   </button>
                 </span>

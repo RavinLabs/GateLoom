@@ -1,4 +1,4 @@
-import { ChevronRight, FileText, FolderTree, History, Info, ShieldCheck } from 'lucide-react';
+import { ChevronRight, FolderTree, History, Info, ShieldCheck } from 'lucide-react';
 import type { ScanRun } from '../api.ts';
 import type { RsTab } from '../rightSidebarUtils.ts';
 import type { AppView } from './Sidebar.tsx';
@@ -16,8 +16,7 @@ export function RsStartPage({ run, onOpenSurface, onOpenView }: RsStartPageProps
     title: string;
     desc: string;
   }> = [
-    { tab: 'files', icon: FolderTree, tint: '#7dd3fc', title: 'Files', desc: run ? `${run.files.length} scanned file(s) · optional local folder` : 'GitHub-first · pick a local folder if needed' },
-    { tab: 'preview', icon: FileText, tint: '#c4b5fd', title: 'Preview', desc: 'Code, Markdown, Mermaid, PDF, Excel, DOCX, PPTX & images' },
+    { tab: 'files', icon: FolderTree, tint: '#7dd3fc', title: 'Files', desc: run ? `${run.files.length} scanned file(s) · browse & preview any format` : 'Browse repos or local folders — click any file to preview' },
     { tab: 'details', icon: Info, tint: '#fbbf24', title: 'Details', desc: 'Scan metadata, agents and summary JSON' },
     { tab: 'runs', icon: History, tint: '#38bdf8', title: 'Scan Runs', desc: 'Reopen saved security scans' },
   ];
