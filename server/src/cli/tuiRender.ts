@@ -1,3 +1,21 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+let cachedVersion: string | null = null;
+/** Reads the live server/package.json version once so TUI status & hit-test stay in sync. */
+export function getCliVersion(): string {
+  if (cachedVersion) return cachedVersion;
+  try {
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(dir, '../../../package.json'), 'utf8')) as { version?: string };
+    cachedVersion = pkg.version ? `v${pkg.version}` : 'v0.0.0';
+  } catch {
+    cachedVersion = 'v0.0.0';
+  }
+  return cachedVersion;
+}
+
 export interface TuiMessageView {
   role: 'user' | 'assistant';
   text: string;
@@ -402,7 +420,7 @@ function renderTabBar(state: TuiFrameState, width: number, t: Theme): string {
 function renderStatusBar(state: TuiFrameState, width: number, t: Theme): string {
   const ws = state.workspace && state.workspace !== 'none' ? state.workspace : process.cwd().replace(process.env.HOME ?? '', '~');
   const left = ` ${t.bold}${t.accent}◆${t.reset} ${t.text}gateloom${t.reset}  ${t.faint}${sliceVis(ws, Math.floor(width * 0.42))}${t.reset}`;
-  const right = `${t.faint}ctrl+, settings  ctrl+o context  ctrl+c quit  v0.1.0${t.reset} `;
+  const right = `${t.faint}ctrl+, settings  ctrl+o context  ctrl+c quit  ${getCliVersion()}${t.reset} `;
   const gap = Math.max(1, width - visLen(left) - visLen(right));
   return sliceVis(`${left}${' '.repeat(gap)}${right}`, width);
 }

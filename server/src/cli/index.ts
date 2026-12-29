@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { scanUrlSecurityHeaders } from '../browserScanner.js';
 import { resolveProviderConfig } from '../config.js';
 import { fetchGitHubConfigs } from '../github.js';
 import { getGhStatus } from '../ghCli.js';
@@ -168,6 +169,25 @@ async function main(): Promise<number> {
     switch (args.command) {
       case 'scan':
         return await doScan(args);
+      case 'header-scan': {
+        const targetUrl = args.positional[0];
+        if (!targetUrl) throw new CliUsageError('header-scan requires a URL (e.g. `gateloom header-scan https://example.com`).');
+        const report = await scanUrlSecurityHeaders(targetUrl);
+        if (args.json) {
+          printJson(report);
+        } else {
+          process.stdout.write(`GateLoom Header Audit: ${report.finalUrl}\n`);
+          process.stdout.write(`Grade: ${report.grade} (${report.score}/100) · HTTP ${report.statusCode} · ${report.durationMs}ms · HTTPS: ${report.https ? 'yes' : 'no'}\n\n`);
+          for (const check of report.checks) {
+            const tag = check.status === 'pass' ? '[PASS]' : check.status === 'warn' ? '[WARN]' : '[FAIL]';
+            process.stdout.write(`  ${tag} ${check.label}: ${check.detail}\n`);
+            if (check.status !== 'pass' && check.remediation) {
+              process.stdout.write(`         Fix: ${check.remediation}\n`);
+            }
+          }
+        }
+        return report.checks.some((c) => c.status === 'fail') ? 1 : 0;
+      }
       case 'history':
         return await doHistory(args);
       case 'show':

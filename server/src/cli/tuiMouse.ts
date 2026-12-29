@@ -1,3 +1,5 @@
+import { getCliVersion } from './tuiRender.js';
+
 export interface ParsedMouseEvent {
   btn: number;
   col: number;
@@ -60,7 +62,7 @@ export type StatusBarAction = 'settings' | 'context' | 'quit' | null;
 
 /** Computes clickable actions on the bottom status bar (`row === height`). */
 export function hitTestStatusBar(col: number, width: number): StatusBarAction {
-  const right = 'ctrl+, settings  ctrl+o context  ctrl+c quit  v0.1.0 ';
+  const right = `ctrl+, settings  ctrl+o context  ctrl+c quit  ${getCliVersion()} `;
   const start = width - right.length + 1;
   if (col < start) return null;
   const rel = col - start;
