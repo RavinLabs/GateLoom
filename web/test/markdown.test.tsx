@@ -27,4 +27,28 @@ describe('MarkdownText real-time streaming renderer', () => {
     expect(screen.getByText('yaml')).toBeTruthy();
     expect(container.querySelector('pre')?.textContent).toContain('contents: read');
   });
+
+  it('renders GFM tables cleanly including partial rows mid-stream', () => {
+    const md = [
+      '**1. Risk Scanning (8 Categories)**',
+      '| Category | What I check |',
+      '|----------|--------------|',
+      '| **CI/CD** | GitHub Actions workflows |',
+      '| **Packages** | Dependency manifests, lockfiles',
+    ].join('\n');
+    const { container } = render(<MarkdownText text={md} />);
+    expect(container.querySelector('table')).toBeTruthy();
+    expect(container.querySelectorAll('thead th')).toHaveLength(2);
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(screen.getByText('CI/CD')).toBeTruthy();
+    expect(screen.getByText('Dependency manifests, lockfiles')).toBeTruthy();
+  });
+
+  it('renders horizontal rules, h4 headings, and strikethrough inline text', () => {
+    const md = ['#### Details', '---', 'Old ~~secret~~ value'].join('\n');
+    const { container } = render(<MarkdownText text={md} />);
+    expect(screen.getByText('Details')).toBeTruthy();
+    expect(container.querySelector('hr')).toBeTruthy();
+    expect(container.querySelector('del')?.textContent).toBe('secret');
+  });
 });

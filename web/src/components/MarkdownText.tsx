@@ -4,10 +4,10 @@ function isSafeHref(url: string): boolean {
   return /^https?:\/\//i.test(url);
 }
 
-/** Renders inline markdown (**bold**, *italic*, `code`, [label](https://...)) as safe React nodes. */
+/** Renders inline markdown (**bold**, *italic*, ~~strike~~, `code`, [label](https://...)) as safe React nodes. */
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
   const nodes: ReactNode[] = [];
-  const re = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*\n]+\*|\[[^\]]+\]\([^)\s]+\))/g;
+  const re = /(`[^`]+`|\*\*[^*]+\*\*|~~[^~]+~~|\*[^*\n]+\*|\[[^\]]+\]\([^)\s]+\))/g;
   let last = 0;
   let idx = 0;
   let match: RegExpExecArray | null;
@@ -33,6 +33,8 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
       );
     } else if (token.startsWith('**') && token.endsWith('**')) {
       nodes.push(<strong key={key} style={{ color: 'var(--text)', fontWeight: 600 }}>{renderInline(token.slice(2, -2), key)}</strong>);
+    } else if (token.startsWith('~~') && token.endsWith('~~')) {
+      nodes.push(<del key={key} style={{ color: 'var(--faint)' }}>{renderInline(token.slice(2, -2), key)}</del>);
     } else if (token.startsWith('*') && token.endsWith('*')) {
       nodes.push(<em key={key}>{renderInline(token.slice(1, -1), key)}</em>);
     } else if (token.startsWith('[')) {
@@ -53,9 +55,47 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
   return nodes;
 }
 
+function isTableSeparator(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed.includes('-')) return false;
+  const cells = trimmed.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+  return cells.length >= 2 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+}
+
+function parseTableAlignments(line: string): Array<'left' | 'center' | 'right'> {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((raw) => {
+      const c = raw.trim();
+      if (c.startsWith(':') && c.endsWith(':')) return 'center';
+      if (c.endsWith(':')) return 'right';
+      return 'left';
+    });
+}
+
+function splitTableRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((c) => c.trim());
+}
+
+function isTableStart(lines: string[], idx: number): boolean {
+  return idx + 1 < lines.length && lines[idx].includes('|') && isTableSeparator(lines[idx + 1]);
+}
+
+function isHorizontalRule(line: string): boolean {
+  return /^\s*(?:---+|\*\*\*+|___+)\s*$/.test(line);
+}
+
 /**
  * Fast, XSS-safe, streaming-friendly Markdown renderer using pure React elements
- * (never uses dangerouslySetInnerHTML). Handles unclosed fenced code blocks gracefully mid-stream.
+ * (never uses dangerouslySetInnerHTML). Handles unclosed code blocks and partial GFM tables mid-stream.
  */
 export function MarkdownText({ text }: { text: string }) {
   if (!text) return null;
@@ -116,11 +156,100 @@ export function MarkdownText({ text }: { text: string }) {
       continue;
     }
 
-    // Heading (# .. ###)
-    const h = line.match(/^(#{1,3})\s+(.*)$/);
+    // Horizontal rule (---, ***, ___)
+    if (isHorizontalRule(line)) {
+      blocks.push(
+        <hr
+          key={`hr-${i}`}
+          style={{
+            margin: '10px 0',
+            border: 'none',
+            borderTop: '1px solid var(--border)',
+          }}
+        />,
+      );
+      i += 1;
+      continue;
+    }
+
+    // GFM Table (handles streaming partial rows without trailing pipe)
+    if (isTableStart(lines, i)) {
+      const startIdx = i;
+      const headers = splitTableRow(lines[i]);
+      const aligns = parseTableAlignments(lines[i + 1]);
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].trim() && lines[i].includes('|')) {
+        rows.push(splitTableRow(lines[i]));
+        i += 1;
+      }
+      blocks.push(
+        <div
+          key={`tbl-${startIdx}`}
+          style={{
+            margin: '10px 0',
+            borderRadius: 10,
+            border: '1px solid var(--border)',
+            background: 'rgba(15, 23, 42, 0.45)',
+            overflowX: 'auto',
+            maxWidth: '100%',
+          }}
+        >
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, lineHeight: 1.45 }}>
+            <thead>
+              <tr style={{ background: 'rgba(255, 255, 255, 0.04)', borderBottom: '1px solid var(--border)' }}>
+                {headers.map((hCell, hi) => (
+                  <th
+                    key={hi}
+                    style={{
+                      padding: '7px 11px',
+                      textAlign: aligns[hi] ?? 'left',
+                      fontWeight: 600,
+                      color: 'var(--text)',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {renderInline(hCell, `th-${startIdx}-${hi}`)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((rCells, ri) => (
+                <tr
+                  key={ri}
+                  style={{
+                    borderBottom: ri < rows.length - 1 ? '1px solid rgba(148, 163, 184, 0.12)' : 'none',
+                    background: ri % 2 === 1 ? 'rgba(255, 255, 255, 0.015)' : 'transparent',
+                  }}
+                >
+                  {headers.map((_, ci) => (
+                    <td
+                      key={ci}
+                      style={{
+                        padding: '6px 11px',
+                        textAlign: aligns[ci] ?? 'left',
+                        color: 'var(--muted)',
+                        verticalAlign: 'top',
+                      }}
+                    >
+                      {renderInline(rCells[ci] ?? '', `td-${startIdx}-${ri}-${ci}`)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      );
+      continue;
+    }
+
+    // Heading (# .. ######)
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
     if (h) {
       const level = h[1].length;
-      const fontSize = level === 1 ? 16 : level === 2 ? 14.5 : 13.5;
+      const fontSize = level === 1 ? 16 : level === 2 ? 14.5 : level === 3 ? 13.5 : 12.5;
       blocks.push(
         <div key={`h-${i}`} style={{ fontSize, fontWeight: 650, color: 'var(--text)', margin: '8px 0 4px', lineHeight: 1.35 }}>
           {renderInline(h[2], `hi-${i}`)}
@@ -195,7 +324,9 @@ export function MarkdownText({ text }: { text: string }) {
       i < lines.length &&
       lines[i].trim() &&
       !lines[i].trim().startsWith('```') &&
-      !/^(#{1,3})\s+/.test(lines[i]) &&
+      !isHorizontalRule(lines[i]) &&
+      !isTableStart(lines, i) &&
+      !/^(#{1,6})\s+/.test(lines[i]) &&
       !lines[i].trim().startsWith('> ') &&
       !/^\s*[-*•]\s+/.test(lines[i]) &&
       !/^\s*\d+\.\s+/.test(lines[i])
