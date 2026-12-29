@@ -79,6 +79,11 @@ const questions = [
       'GateLoom uses @openuidev/react-lang so every AI answer streams directly into interactive, dark-mode UI components — HeroBanner, circular StatRing scores, DonutChart/BarChart breakdowns, StepsTimeline, side-by-side CompareCard diffs, RepoCard grids, FindingCards, and clickable action Buttons that trigger real follow-up workflows. It uses strict Zod schemas with zero eval or raw HTML injection.',
   },
   {
+    question: 'How does human-in-the-loop approval work in Composer?',
+    answer:
+      'Choose directly in the Composer dock between Ask for approval (confirms every file edit, command, PR, workflow, or browser action), Auto approve (default — runs routine work automatically and only prompts for serious or destructive tasks like create_pr, workflow dispatch, rm -rf, or force-push), and Full access (no prompts; secret-file, SSRF, and linkedRepo guardrails always remain enforced). When requirements are ambiguous, the agent can also pause via gateloom_ask_user to show clickable MCQ choices and a custom answer box.',
+  },
+  {
     question: 'How do I report a bug or suggest something?',
     answer:
       'Use the feedback form on the home page or open a GitHub issue. The form fills a draft in GitHub; you can review it there before submitting.',

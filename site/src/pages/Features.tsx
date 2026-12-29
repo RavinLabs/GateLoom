@@ -86,6 +86,12 @@ const capabilities = [
     text: 'Run multiple isolated chats simultaneously (even on the same LLM model) with encrypted composer_sessions SQLite persistence, sliding Session History drawer, 4×4 Loom-Orbit status indicators, per-session Steer & Queue (Enter queues, Ctrl+Enter steers, drag-and-drop reorder, undo/edit), and an exact 2D squarified Context Panel with dynamic model budgets (32k–1M) and live provider usage.',
   },
   {
+    icon: ShieldCheck,
+    label: 'Human-in-the-Loop',
+    title: 'Ask / Auto / Full approvals & MCQ questions',
+    text: 'Toggle directly in the Composer dock between Ask for approval (confirm every edit/command), Auto approve (default — prompts only on serious/destructive tasks like PRs, workflows, or rm -rf), and Full access (zero prompts; secret/SSRF/repo guardrails stay on). Mid-loop gateloom_ask_user pauses cleanly with clickable MCQ options and a custom answer box.',
+  },
+  {
     icon: LayoutDashboard,
     label: 'OpenUI Lang',
     title: 'Real-time generative UI (28 components)',

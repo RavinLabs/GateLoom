@@ -42,9 +42,10 @@ One component per file, props in, JSX out. No fetching inside components.
 | `ComposerQueueBar.tsx` | Per-session Steer & Queue bar docked above the input: HTML5 drag-and-drop reorder with `before`/`after` drop lines, monochrome `↑ Steer` / `Run`, `Undo` to composer input, inline edit, remove, and clear |
 | `ComposerSessionHistory.tsx` | Docked vertical Session History side drawer with smooth slide transition, search, rename, delete, and time groups (`Current`, `Today`, `Yesterday`, `Last 7 days`, `Older`) |
 | `SessionStatusGrid.tsx` | Bespoke 4×4 GateLoom Loom-Orbit matrix indicator (dual opposing perimeter probes + diagonal 2×2 core cross-stitch) for running sessions, plus green/amber/red status dots |
-| `ComposerDock.tsx` | Bottom composer dock: input (`Enter` queues while running, `Ctrl+Enter`/`Cmd+Enter` steers immediately), `+` menu, slash + `@` menus, model pill, Queue button, and 4×4 Loom-Orbit Stop button |
+| `ComposerDock.tsx` | Bottom composer dock: input (`Enter` queues while running, `Ctrl+Enter`/`Cmd+Enter` steers immediately), `+` menu, slash + `@` menus, model pill, **`Ask / Auto / Full` approval mode toggle**, Queue button, and 4×4 Loom-Orbit Stop button |
 | `ModelPicker.tsx` | Model picker popover: search, discover, model list, effort selector (Minimal..Max) |
-| `ComposerMessage.tsx` | Single chat message: OpenUI Lang streaming output (`../openui/OpenUiOutput.tsx`), auto-collapsing animated `Worked for … ›` activity group with rotating chevrons & smooth grid accordion |
+| `ComposerMessage.tsx` | Single chat message: OpenUI Lang streaming output (`../openui/OpenUiOutput.tsx`), auto-collapsing animated `Worked for … ›` activity group, permission dialog (`Allow / Always allow / Full access / Deny`), and `ComposerQuestionCard` |
+| `ComposerQuestionCard.tsx` | Interactive mid-loop MCQ + custom-answer card emitted by `gateloom_ask_user` (single/multi-select chips, recommended badge, custom input, `Submit` / `Skip`) |
 | `../openui/` | Official `@openuidev/react-lang` integration: 28 dark-mode Zod-typed components (`gateloomLibrary.tsx`), `<Renderer />` wrapper (`OpenUiOutput.tsx`), and styles (`gateloomOpenUi.css`) |
 | `RightSidebar.tsx` | Docking right sidebar: closable tab strip (Start/Files/Preview/Terminal/Details), edge icon rail, collapse/expand with motion (`rightSidebar.css` alongside) |
 | `RsStartPage.tsx` | Right-sidebar Start surface: medallion + surface cards that open tabs or main views |
