@@ -1,0 +1,85 @@
+/* Ambient sci-fi loom watermark & footer sweeping wordmark */
+.ambient-backdrop { contain: strict; }
+.ambient-loom-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ambient-marquee-row {
+  position: absolute;
+  left: 0;
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  font-size: clamp(32px, 5vw, 68px);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: rgba(226, 232, 240, 0.024);
+  will-change: transform;
+}
+.ambient-row-top { top: 20%; animation: ambient-drift-left 58s linear infinite; }
+.ambient-row-bottom { bottom: 18%; animation: ambient-drift-right 64s linear infinite; }
+.ambient-gate-ring { transform-origin: 720px 450px; animation: ambient-gate-spin 80s linear infinite; }
+.ambient-pulse-a { stroke-dasharray: 180 1800; animation: ambient-flow 9s linear infinite; }
+.ambient-pulse-b { stroke-dasharray: 160 1800; animation: ambient-flow-rev 12s linear infinite; }
+.ambient-pulse-c { stroke-dasharray: 120 1500; animation: ambient-flow 7.5s linear infinite; }
+.ambient-node-pulse { animation: ambient-node 3.4s ease-in-out infinite; }
+.radar-sweep-arm { transform-origin: 170px 170px; animation: radar-spin 5.5s linear infinite; }
+.ig-pulse-in-1 { stroke-dasharray: 46 280; animation: ig-flow 2.8s linear infinite; }
+.ig-pulse-in-2 { stroke-dasharray: 42 260; animation: ig-flow 2.4s linear infinite 0.5s; }
+.ig-pulse-in-3 { stroke-dasharray: 46 280; animation: ig-flow 3.1s linear infinite 0.9s; }
+.ig-pulse-out-1 { stroke-dasharray: 46 280; animation: ig-flow 2.9s linear infinite 0.4s; }
+.ig-pulse-out-2 { stroke-dasharray: 42 260; animation: ig-flow 2.5s linear infinite 0.8s; }
+.ig-pulse-out-3 { stroke-dasharray: 46 280; animation: ig-flow 3.2s linear infinite 1.2s; }
+
+.footer-wordmark-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  padding: 28px 12px 0;
+  margin-bottom: -14px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.35) 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.35) 72%, transparent 100%);
+}
+.footer-wordmark {
+  display: block;
+  font-size: clamp(60px, 16vw, 224px);
+  font-weight: 700;
+  line-height: 0.84;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  color: transparent;
+  background-image: linear-gradient(
+    110deg,
+    rgba(226, 232, 240, 0.08) 0%,
+    rgba(226, 232, 240, 0.1) 36%,
+    rgba(110, 231, 183, 0.72) 48%,
+    rgba(236, 253, 245, 0.92) 50%,
+    rgba(52, 211, 153, 0.65) 52%,
+    rgba(226, 232, 240, 0.1) 64%,
+    rgba(226, 232, 240, 0.08) 100%
+  );
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  background-clip: text;
+  -webkit-background-clip: text;
+  filter: drop-shadow(0 0 28px rgba(16, 185, 129, 0.16));
+  animation: wordmark-sweep 5.5s ease-in-out infinite alternate;
+}
+
+@keyframes ambient-drift-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes ambient-drift-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@keyframes ambient-gate-spin { from { transform: translate(720px, 450px) rotate(0deg); } to { transform: translate(720px, 450px) rotate(360deg); } }
+@keyframes ambient-flow { from { stroke-dashoffset: 1980; } to { stroke-dashoffset: 0; } }
+@keyframes ambient-flow-rev { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1960; } }
+@keyframes ambient-node { 0%, 100% { fill-opacity: 0.14; r: 3; } 50% { fill-opacity: 0.45; r: 4.5; } }
+@keyframes wordmark-sweep { 0% { background-position: 100% 0; } 100% { background-position: 0% 0; } }
+@keyframes ig-flow { from { stroke-dashoffset: 326; } to { stroke-dashoffset: 0; } }
+@keyframes radar-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-row-top, .ambient-row-bottom, .ambient-gate-ring,
+  .ambient-pulse-a, .ambient-pulse-b, .ambient-pulse-c,
+  .ambient-node-pulse, .footer-wordmark,
+  .ig-pulse-in-1, .ig-pulse-in-2, .ig-pulse-in-3,
+  .ig-pulse-out-1, .ig-pulse-out-2, .ig-pulse-out-3, .radar-sweep-arm { animation: none !important; }
+}

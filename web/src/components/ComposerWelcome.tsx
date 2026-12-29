@@ -19,7 +19,7 @@ const STEPS = [
   {
     num: '01',
     label: 'Scan',
-    desc: 'Reads CI workflows, Dockerfiles, and Compose files in memory — zero repo cloning.',
+    desc: 'Reads up to 20 prioritized files across 8 categories (CI/CD, Docker, K8s, IaC, Serverless, Packages, Secrets, Governance) in memory.',
   },
   {
     num: '02',
@@ -71,8 +71,7 @@ export function ComposerWelcome({ busy, onSend }: ComposerWelcomeProps) {
         <img src="/logo.svg" alt="GateLoom" width={46} height={46} className="cw-logo" />
         <h2 className="cw-title">What should GateLoom inspect?</h2>
         <p className="cw-subtitle">
-          Cross-file security verifier for <code>.github/workflows/*.yml</code>,{' '}
-          <code>Dockerfile</code>, and <code>docker-compose*.yml</code>. Ask in plain language or pick a task below.
+          Universal cross-file verifier across 8 categories (<code>CI/CD</code>, <code>Docker</code>, <code>K8s</code>, <code>IaC</code>, <code>Serverless</code>, <code>Packages</code>, <code>Secrets</code>, <code>Governance</code>). Ask in plain language or pick a task below.
         </p>
       </div>
 

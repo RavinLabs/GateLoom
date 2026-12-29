@@ -12,8 +12,9 @@ interface CustomSelectProps {
   placeholder?: string;
   onChange: (value: string) => void;
   ariaLabel?: string;
+  disabled?: boolean;
 }
-export function CustomSelect({ value, options, placeholder = 'Select…', onChange, ariaLabel }: CustomSelectProps) {
+export function CustomSelect({ value, options, placeholder = 'Select…', onChange, ariaLabel, disabled = false }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -38,6 +39,7 @@ export function CustomSelect({ value, options, placeholder = 'Select…', onChan
     <div className={`cs-wrap ${open ? 'cs-open' : ''}`} ref={wrapRef}>
       <button
         type="button"
+        disabled={disabled}
         className="cs-trigger"
         aria-haspopup="listbox"
         aria-expanded={open}

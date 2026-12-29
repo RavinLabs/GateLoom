@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
-import type { Express, Request } from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Express, Request, Response } from 'express';
 import {
   isAdminAuthConfigured,
   isConfiguredAdminEmail,
@@ -7,7 +9,7 @@ import {
   verifyTotp,
 } from '../authCrypto.js';
 import { AuthDb, type AuthUser, type ClientKind } from '../authDb.js';
-import { findUserAppInstallations } from '../githubApp.js';
+import { findUserAppInstallations, getGitHubAppConfig } from '../githubApp.js';
 import type { RunStore } from '../store.js';
 
 const SESSION_COOKIE = 'gl_session';
@@ -309,29 +311,53 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
     res.json({ ok: true, removedScans });
   });
 
-  app.get('/api/admin/overview', (req, res) => {
+  function requireSuperAdmin(req: Request, res: Response): AuthUser | null {
     const user = authDb.verifySession(extractSessionToken(req));
     if (!user) {
       res.status(401).json({ error: 'Authentication required.' });
-      return;
+      return null;
     }
     if (user.role !== 'super_admin') {
       res.status(403).json({ error: 'Super Admin role required.' });
-      return;
+      return null;
     }
-    res.json(authDb.adminOverview());
+    return user;
+  }
+
+  function readDbFileSizeBytes(): number {
+    try {
+      const dbPath = path.resolve(process.cwd(), 'data', 'gateloom.db');
+      return fs.statSync(dbPath).size;
+    } catch {
+      return 0;
+    }
+  }
+
+  app.get('/api/admin/overview', (req, res) => {
+    if (!requireSuperAdmin(req, res)) return;
+    const mem = process.memoryUsage();
+    res.json({
+      ...authDb.adminOverview(),
+      system: {
+        nodeVersion: process.version,
+        platform: process.platform,
+        uptimeSec: Math.floor(process.uptime()),
+        rssBytes: mem.rss,
+        heapUsedBytes: mem.heapUsed,
+        dbSizeBytes: readDbFileSizeBytes(),
+        authRequired: process.env.GATELOOM_REQUIRE_AUTH === '1',
+        localPathsAllowed: process.env.GATELOOM_ALLOW_LOCAL_PATHS === '1' && process.env.GATELOOM_REQUIRE_AUTH !== '1',
+        oauthConfigured: Boolean(process.env.GITHUB_OAUTH_CLIENT_ID && process.env.GITHUB_OAUTH_CLIENT_SECRET),
+        githubAppConfigured: getGitHubAppConfig().configured,
+        adminAuthConfigured: isAdminAuthConfigured(),
+        serverTime: new Date().toISOString(),
+      },
+    });
   });
 
   app.post('/api/admin/users/:id/suspend', (req, res) => {
-    const admin = authDb.verifySession(extractSessionToken(req));
-    if (!admin) {
-      res.status(401).json({ error: 'Authentication required.' });
-      return;
-    }
-    if (admin.role !== 'super_admin') {
-      res.status(403).json({ error: 'Super Admin role required.' });
-      return;
-    }
+    const admin = requireSuperAdmin(req, res);
+    if (!admin) return;
     const targetId = req.params.id;
     if (targetId === admin.id) {
       res.status(400).json({ error: 'You cannot suspend your own Super Admin account.' });
@@ -347,15 +373,7 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
   });
 
   app.post('/api/admin/users/:id/plan', (req, res) => {
-    const admin = authDb.verifySession(extractSessionToken(req));
-    if (!admin) {
-      res.status(401).json({ error: 'Authentication required.' });
-      return;
-    }
-    if (admin.role !== 'super_admin') {
-      res.status(403).json({ error: 'Super Admin role required.' });
-      return;
-    }
+    if (!requireSuperAdmin(req, res)) return;
     const plan = (req.body as { plan?: unknown })?.plan;
     if (plan !== 'free' && plan !== 'pro' && plan !== 'team') {
       res.status(400).json({ error: 'Invalid plan (expected free | pro | team).' });
@@ -369,16 +387,64 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
     res.json({ ok: true, id: req.params.id, plan });
   });
 
+  app.post('/api/admin/users/:id/role', (req, res) => {
+    const admin = requireSuperAdmin(req, res);
+    if (!admin) return;
+    const targetId = req.params.id;
+    const role = (req.body as { role?: unknown })?.role;
+    if (role !== 'user' && role !== 'super_admin') {
+      res.status(400).json({ error: 'Invalid role (expected user | super_admin).' });
+      return;
+    }
+    if (targetId === admin.id && role !== 'super_admin') {
+      res.status(400).json({ error: 'You cannot demote your own Super Admin account.' });
+      return;
+    }
+    if (!authDb.setRole(targetId, role)) {
+      res.status(404).json({ error: 'User not found.' });
+      return;
+    }
+    authDb.logEvent(`role_updated:${role}`, targetId, String(res.locals.requestId ?? ''));
+    res.json({ ok: true, id: targetId, role });
+  });
+
+  app.post('/api/admin/users/:id/revoke-sessions', (req, res) => {
+    if (!requireSuperAdmin(req, res)) return;
+    const revoked = authDb.revokeAllSessions(req.params.id);
+    authDb.logEvent(`admin_revoked_sessions:${revoked}`, req.params.id, String(res.locals.requestId ?? ''));
+    res.json({ ok: true, id: req.params.id, revoked });
+  });
+
+  app.delete('/api/admin/users/:id/scans', (req, res) => {
+    if (!requireSuperAdmin(req, res)) return;
+    const removedScans = store.clear(req.params.id);
+    authDb.logEvent(`admin_purged_scans:${removedScans}`, req.params.id, String(res.locals.requestId ?? ''));
+    res.json({ ok: true, id: req.params.id, removedScans });
+  });
+
+  app.delete('/api/admin/installations/:installationId', (req, res) => {
+    if (!requireSuperAdmin(req, res)) return;
+    const installationId = req.params.installationId;
+    if (!authDb.adminRemoveInstallation(installationId)) {
+      res.status(404).json({ error: 'GitHub App installation not found.' });
+      return;
+    }
+    authDb.logEvent(`admin_unlinked_app:${installationId}`, null, String(res.locals.requestId ?? ''));
+    res.json({ ok: true, installationId });
+  });
+
+  app.get('/api/admin/audit/export', (req, res) => {
+    if (!requireSuperAdmin(req, res)) return;
+    const limit = Number(req.query.limit ?? 500);
+    const events = authDb.listAuditEvents(Number.isFinite(limit) ? limit : 500);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="gateloom-admin-audit.json"');
+    res.send(JSON.stringify({ exportedAt: new Date().toISOString(), count: events.length, events }, null, 2));
+  });
+
   app.delete('/api/admin/users/:id', (req, res) => {
-    const admin = authDb.verifySession(extractSessionToken(req));
-    if (!admin) {
-      res.status(401).json({ error: 'Authentication required.' });
-      return;
-    }
-    if (admin.role !== 'super_admin') {
-      res.status(403).json({ error: 'Super Admin role required.' });
-      return;
-    }
+    const admin = requireSuperAdmin(req, res);
+    if (!admin) return;
     const targetId = req.params.id;
     if (targetId === admin.id) {
       res.status(400).json({ error: 'You cannot delete your own Super Admin account.' });

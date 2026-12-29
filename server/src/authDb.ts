@@ -402,36 +402,95 @@ export class AuthDb {
     return Number(res.changes) > 0;
   }
 
+  setRole(userId: string, role: UserRole): boolean {
+    if (!this.db) return false;
+    const res = this.db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, userId);
+    return Number(res.changes) > 0;
+  }
+
+  adminRemoveInstallation(installationId: string): boolean {
+    if (!this.db) return false;
+    const res = this.db.prepare('DELETE FROM github_installations WHERE installation_id = ?').run(installationId);
+    return Number(res.changes) > 0;
+  }
+
+  listAuditEvents(limit = 500): AuditEventRow[] {
+    if (!this.db) return [];
+    const safeLimit = Math.min(2000, Math.max(1, Math.floor(limit)));
+    return this.db
+      .prepare('SELECT id, user_id AS userId, action, request_id AS requestId, ts FROM audit_events ORDER BY id DESC LIMIT ?')
+      .all(safeLimit) as unknown as AuditEventRow[];
+  }
+
   adminOverview() {
     if (!this.db) {
-      return { users: [], activeSessions: 0, suspendedUsers: 0, recentEvents: [] as AuditEventRow[], totalUsers: 0 };
+      return {
+        users: [],
+        installations: [],
+        activeSessions: 0,
+        suspendedUsers: 0,
+        totalScans: 0,
+        totalStorageBytes: 0,
+        totalInstallations: 0,
+        recentEvents: [] as AuditEventRow[],
+        totalUsers: 0,
+      };
     }
+    const nowIso = new Date().toISOString();
     const hasScansTable = Boolean(
       this.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'scans'").get(),
     );
+    const scanCols = hasScansTable
+      ? `(SELECT COUNT(*) FROM scans sc WHERE sc.tenant_id = u.id) AS scanCount,
+         (SELECT COALESCE(SUM(LENGTH(sc.payload)), 0) FROM scans sc WHERE sc.tenant_id = u.id) AS storageBytes,`
+      : `0 AS scanCount,
+         0 AS storageBytes,`;
     const users = this.db
       .prepare(
-        hasScansTable
-          ? `SELECT u.id, u.login, u.avatar_url AS avatarUrl, u.role, u.plan, u.suspended, u.created_at AS createdAt, u.last_login_at AS lastLoginAt,
-                    (SELECT COUNT(*) FROM scans sc WHERE sc.tenant_id = u.id) AS scanCount
-             FROM users u ORDER BY u.last_login_at DESC LIMIT 200`
-          : `SELECT u.id, u.login, u.avatar_url AS avatarUrl, u.role, u.plan, u.suspended, u.created_at AS createdAt, u.last_login_at AS lastLoginAt,
-                    0 AS scanCount
-             FROM users u ORDER BY u.last_login_at DESC LIMIT 200`,
+        `SELECT u.id, u.login, u.display_name AS displayName, u.email, u.avatar_url AS avatarUrl,
+                u.role, u.plan, u.suspended, u.created_at AS createdAt, u.last_login_at AS lastLoginAt,
+                ${scanCols}
+                (SELECT COUNT(*) FROM sessions se WHERE se.user_id = u.id AND se.expires_at > ?) AS activeSessions,
+                (SELECT COUNT(*) FROM github_installations gi WHERE gi.user_id = u.id) AS installationCount
+         FROM users u ORDER BY u.last_login_at DESC LIMIT 200`,
+      )
+      .all(nowIso) as Array<Record<string, unknown>>;
+    const installations = this.db
+      .prepare(
+        `SELECT gi.installation_id AS installationId, gi.user_id AS userId,
+                u.login AS ownerLogin, gi.account_login AS accountLogin,
+                gi.account_type AS accountType, gi.created_at AS createdAt
+         FROM github_installations gi
+         LEFT JOIN users u ON u.id = gi.user_id
+         ORDER BY gi.created_at DESC LIMIT 200`,
       )
       .all() as Array<Record<string, unknown>>;
     const sessRow = this.db
       .prepare('SELECT COUNT(*) AS n FROM sessions WHERE expires_at > ?')
-      .get(new Date().toISOString()) as { n: number } | undefined;
-    const recentEvents = this.db
-      .prepare('SELECT id, user_id AS userId, action, request_id AS requestId, ts FROM audit_events ORDER BY id DESC LIMIT 120')
-      .all() as unknown as AuditEventRow[];
-    const normalized = users.map((u) => ({ ...u, suspended: Boolean(u.suspended), scanCount: Number(u.scanCount ?? 0) }));
+      .get(nowIso) as { n: number } | undefined;
+    const recentEvents = this.listAuditEvents(150);
+    const normalized = users.map((u) => ({
+      ...u,
+      suspended: Boolean(u.suspended),
+      scanCount: Number(u.scanCount ?? 0),
+      storageBytes: Number(u.storageBytes ?? 0),
+      activeSessions: Number(u.activeSessions ?? 0),
+      installationCount: Number(u.installationCount ?? 0),
+    }));
+    const scanTotals = hasScansTable
+      ? (this.db
+          .prepare('SELECT COUNT(*) AS n, COALESCE(SUM(LENGTH(payload)), 0) AS bytes FROM scans')
+          .get() as { n: number; bytes: number } | undefined)
+      : undefined;
     return {
       totalUsers: normalized.length,
       suspendedUsers: normalized.filter((u) => u.suspended).length,
       activeSessions: Number(sessRow?.n ?? 0),
+      totalScans: Number(scanTotals?.n ?? 0),
+      totalStorageBytes: Number(scanTotals?.bytes ?? 0),
+      totalInstallations: installations.length,
       users: normalized,
+      installations,
       recentEvents,
     };
   }

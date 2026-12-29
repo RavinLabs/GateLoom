@@ -43,6 +43,7 @@ interface RightSidebarProps {
   history: ScanListItem[];
   open: boolean;
   width: number;
+  userId?: string;
   onWidthChange: (width: number) => void;
   onResizingChange: (resizing: boolean) => void;
   onClose: () => void;
@@ -77,6 +78,7 @@ export function RightSidebar({
   history,
   open,
   width,
+  userId,
   onWidthChange,
   onResizingChange,
   onClose,
@@ -255,7 +257,7 @@ export function RightSidebar({
                 }}
               />
             )}
-            {activeTab === 'browser' && <RsBrowserTab />}
+            {activeTab === 'browser' && <RsBrowserTab userId={userId} />}
             {activeTab === 'preview' && (
               <RsPreviewTab
                 activePath={activePath}

@@ -423,6 +423,7 @@ export default function App() {
         history={history}
         open={rightOpen}
         width={rightWidth}
+        userId={authUser?.id}
         onWidthChange={handleRightWidthChange}
         onResizingChange={setResizing}
         onClose={() => setRightOpen(false)}

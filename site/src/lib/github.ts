@@ -77,4 +77,3 @@ export const repoUrl = `https://github.com/${REPO}`;
 export const issuesUrl = `${repoUrl}/issues`;
 export const releasesUrl = `${repoUrl}/releases`;
 export const latestReleaseUrl = `${releasesUrl}/latest`;
-export const sponsorsUrl = 'https://github.com/sponsors/RavinLabs';

@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowUpRight, MessageSquareText } from 'lucide-react';
 import { issuesUrl } from '../lib/github';
+import { GlassSelect } from './GlassSelect';
+
+const KINDS = ['Feedback', 'Bug report', 'Feature idea', 'Question'] as const;
 
 export function FeedbackForm() {
-  const [kind, setKind] = useState('Feedback');
+  const [kind, setKind] = useState<string>(KINDS[0]);
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
   const [draftUrl, setDraftUrl] = useState('');
@@ -18,32 +21,70 @@ export function FeedbackForm() {
   };
 
   return (
-    <section id="feedback" className="section border-t border-white/[.06] bg-[#0c0d0f]">
-      <div className="container grid items-start gap-12 lg:grid-cols-[.8fr_1.2fr]">
+    <section id="feedback" className="section-band section-muted">
+      <div className="container-site grid items-start gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:gap-14">
         <div>
-          <span className="kicker"><MessageSquareText size={14} /> Feedback & support</span>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Help us make the checks sharper.</h2>
-          <p className="mt-4 max-w-md leading-7 text-muted">Report a finding, share a workflow edge case, or ask a question. Your note opens as a draft GitHub issue so the conversation stays with the project.</p>
-          <p className="mt-5 text-xs leading-6 text-faint">This static website does not store or send form data to a GateLoom server. You can review the draft in GitHub before posting it.</p>
+          <span className="kicker">
+            <MessageSquareText size={14} /> Feedback &amp; support
+          </span>
+          <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-text sm:text-4xl">
+            Help us make the checks sharper.
+          </h2>
+          <p className="mt-4 max-w-md text-base leading-7 text-muted">
+            Report a finding, share a workflow edge case, or ask a question. Your note opens as a draft GitHub issue so the conversation stays with the project.
+          </p>
+          <p className="mt-5 max-w-md text-xs leading-6 text-faint">
+            This static website does not store or send form data to a GateLoom server. You can review the draft in GitHub before posting it.
+          </p>
         </div>
 
-        <form className="card grid gap-4 border-white/10 bg-[#111215] p-5 sm:p-6" onSubmit={submit}>
-          <label className="grid gap-2 text-sm font-medium text-text">
-            What is this about?
-            <select className="form-control" value={kind} onChange={(event) => setKind(event.target.value)}>
-              <option>Feedback</option><option>Bug report</option><option>Feature idea</option><option>Question</option>
-            </select>
-          </label>
+        <form className="surface-panel grid gap-5 p-6 sm:p-7" onSubmit={submit}>
+          <div className="grid gap-2 text-sm font-medium text-text">
+            <span>What is this about?</span>
+            <GlassSelect
+              label="What is this about?"
+              value={kind}
+              options={KINDS}
+              onChange={setKind}
+            />
+          </div>
           <label className="grid gap-2 text-sm font-medium text-text">
             Short title
-            <input className="form-control" required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="What should we know?" />
+            <input
+              className="form-control"
+              required
+              maxLength={120}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="What should we know?"
+            />
           </label>
           <label className="grid gap-2 text-sm font-medium text-text">
-            Details
-            <textarea className="form-control min-h-32 resize-y" required maxLength={8000} value={details} onChange={(event) => setDetails(event.target.value)} placeholder="Add context, steps to reproduce, or the result you expected." />
+            Details (up to 2,000 characters)
+            <textarea
+              className="form-control min-h-32 resize-y"
+              required
+              maxLength={2000}
+              value={details}
+              onChange={(event) => setDetails(event.target.value)}
+              placeholder="Add context, steps to reproduce, or the result you expected."
+            />
           </label>
-          <button type="submit" className="btn btn-primary mt-1 justify-center sm:justify-self-start">Continue to GitHub <ArrowUpRight size={16} /></button>
-          {draftUrl && <a className="text-sm text-accent underline underline-offset-4" href={draftUrl} target="_blank" rel="noopener noreferrer">Open the issue draft if a new tab did not appear</a>}
+          <div className="flex flex-wrap items-center gap-4 pt-1">
+            <button type="submit" className="btn btn-primary">
+              Continue to GitHub <ArrowUpRight size={15} />
+            </button>
+            {draftUrl && (
+              <a
+                className="text-sm text-accent underline underline-offset-4 hover:text-accent-strong"
+                href={draftUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open issue draft
+              </a>
+            )}
+          </div>
         </form>
       </div>
     </section>

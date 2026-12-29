@@ -1,270 +1,201 @@
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Braces,
+  CheckCheck,
+  Layers3,
+  ShieldCheck,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Layers, ShieldCheck, Github, ArrowRight, Terminal, Code, Play, Zap } from 'lucide-react';
+import { ArchitectureInfographic } from '../components/ArchitectureInfographic';
+import { PipelineDiagram } from '../components/PipelineDiagram';
+import { repoUrl } from '../lib/github';
+import { ARCHITECTURE_SURFACES, PIPELINE_STAGES, RULE_GROUPS } from './architectureData';
 
 export function ArchitecturePage() {
   return (
-    <div className="space-y-16">
-      {/* Hero banner for the page */}
-      <section className="pt-24 pb-16 px-4">
-        <div className="container max-w-3xl mx-auto text-center">
-          <span className="reveal reveal-delay-1 inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-black/30 text-xs font-bold text-accent uppercase tracking-wider">
-            <Layers size={14} /> System architecture
+    <>
+      <section className="page-hero">
+        <div className="page-hero-glow pointer-events-none absolute inset-0 -z-10" />
+        <div className="container-site max-w-4xl">
+          <span className="kicker">
+            <Layers3 size={14} /> System architecture
           </span>
-          <h1 className="reveal reveal-delay-2 text-4xl md:text-5xl font-bold text-text leading-tight mt-4 mb-6">
-            How GateLoom verifies <br />
-            cross-file risk
+          <h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-[1.06] tracking-[-0.045em] text-text sm:text-6xl">
+            Deterministic checks. Connected evidence. Reviewable output.
           </h1>
-          <p className="reveal reveal-delay-3 text-lg text-muted leading-relaxed max-w-xl mx-auto">
-            One deterministic engine. LLM advises only — parsers and rules are
-            always the source of truth. Every stage is logged into a SHA-256
-            hash-chained audit trail.
+          <p className="mt-5 max-w-2xl text-base leading-7 text-muted sm:text-lg sm:leading-8">
+            One scan pipeline ingests configuration, correlates cross-file risk, verifies candidate changes and records what happened.
           </p>
         </div>
       </section>
 
-      {/* Design principle */}
-      <section className="section pt-0" id="design-principle">
-        <div className="container">
-          <div className="grid grid-2 items-center gap-10">
-            <div>
-              <div className="reveal reveal-delay-1 badge badge-accent mb-4 inline-block">Design principle</div>
-              <h2 className="text-3xl font-bold text-text mb-4">Deterministic engine, LLM advises</h2>
-              <p className="text-muted leading-relaxed mb-6">
-                GateLoom never lets an LLM decide what is secure. Static parsers
-                and deterministic rules own validity, pass/fail, and line
-                citations. The LLM only explains, prioritizes, and drafts
-                minimal patches — and every suggestion is re-verified before
-                it reaches you.
-              </p>
-              <ul className="space-y-3 text-sm text-muted">
-                <li className="flex items-center gap-3">
-                  <Code size={16} className="text-accent flex-shrink-0" />
-                  <span>Span-aware YAML parsing with exact line numbers — never guessed offsets.</span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <ShieldCheck size={16} className="text-green-400 flex-shrink-0" />
-                  <span>Deterministic context exceptions (e.g. `CTX-LOCAL-DEV`) — LLM cannot suppress findings.</span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Zap size={16} className="text-amber-400 flex-shrink-0" />
-                  <span>Bounded two-attempt patch loop: re-parse, re-scan, and check the target rule plus newly triggered configured rules.</span>
-                </li>
-              </ul>
-              <div className="mt-8 p-4 rounded-lg border border-white/10 bg-black/20">
-                <p className="text-sm text-muted">
-                  <strong>Verification proves:</strong> syntax valid + targeted
-                  rule cleared + no new configured rule triggered.<br />
-                  <span className="text-faint block mt-1">It does <em>not</em> prove the application still runs.</span>
-                </p>
-              </div>
+      <section className="section-band" id="principles">
+        <div className="container-site grid items-center gap-12 lg:grid-cols-[0.95fr_1.05fr]">
+          <div>
+            <span className="kicker">Design principle</span>
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-text sm:text-4xl">
+              Rules decide. Models advise.
+            </h2>
+            <p className="mt-4 text-base leading-7 text-muted">
+              Parsers and deterministic rules own pass or fail, line citations and patch verification. Deterministic patchers produce candidate fixes. If a provider is configured, its model may add context to cross-file chain explanations only.
+            </p>
+            <ul className="mt-6 grid gap-3.5 text-sm leading-6 text-muted">
+              <li className="flex gap-3">
+                <Braces size={17} className="mt-1 shrink-0 text-accent" />
+                <span>YAML line spans, JSON syntax validation, and line-aware rule locations across all 8 categories keep findings tied to source evidence.</span>
+              </li>
+              <li className="flex gap-3">
+                <ShieldCheck size={17} className="mt-1 shrink-0 text-green" />
+                <span>Context exceptions are explicit and deterministic. An LLM cannot silently suppress a finding.</span>
+              </li>
+              <li className="flex gap-3">
+                <CheckCheck size={17} className="mt-1 shrink-0 text-amber" />
+                <span>Unknown external SHAs, digests and architecture changes are sent to manual review.</span>
+              </li>
+            </ul>
+            <div className="mt-7 rounded-xl border border-amber/20 bg-amber/[0.05] px-5 py-4 text-sm leading-6 text-muted">
+              <strong className="font-semibold text-text">Verification scope:</strong>{' '}
+              syntax is valid, the targeted configured rule cleared and no new configured rule appeared. This does not prove that the application runs correctly or that the system is fully secure.
             </div>
+          </div>
 
-            <div className="reveal reveal-delay-2 relative">
-              <div className="aspect-square rounded-xl border border-white/10 bg-black/40 overflow-hidden flex items-center justify-center">
-                <img
-                  src="/architecture.svg"
-                  alt="GateLoom cross-file verification pipeline"
-                  className="w-full h-full object-contain p-4"
-                  loading="lazy"
-                />
-                <div className="absolute bottom-4 left-4 right-4 p-4 bg-black/80 backdrop-blur rounded-lg border border-white/10">
-                  <div className="flex items-center gap-2">
-                    <Github size={16} className="text-accent" />
-                    <span className="text-sm font-medium text-text">Architecture diagram</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <PipelineDiagram />
+        </div>
+      </section>
+
+      <ArchitectureInfographic />
+
+      <section className="section-band section-muted" id="pipeline">
+        <div className="container-site">
+          <div className="section-header">
+            <span className="kicker">Scan lifecycle</span>
+            <h2>Six stages from input to audit receipt.</h2>
+            <p>
+              The supervisor coordinates bounded subagents and registered tools. Each stage emits typed events for the run history.
+            </p>
+          </div>
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {PIPELINE_STAGES.map(([number, title, detail], index) => (
+              <article
+                key={number}
+                className={`reveal card flex h-full flex-col ${index ? `reveal-delay-${Math.min(index, 3)}` : ''}`}
+              >
+                <span className="font-mono text-[11px] font-semibold tracking-[0.12em] text-accent">
+                  STAGE {number}
+                </span>
+                <h3 className="mt-4 text-lg font-semibold text-text">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">{detail}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Pipeline stages */}
-      <section className="section bg-black/20" id="pipeline">
-        <div className="container">
+      <section className="section-band" id="rules">
+        <div className="container-site">
           <div className="section-header">
-            <span className="kicker">Agent pipeline</span>
-            <h2>One request, six pipeline stages</h2>
-            <p>Every stage is a registered tool emitting typed step events into the audit log.</p>
+            <span className="kicker">Configuration rule families</span>
+            <h2>Built around the files that ship and deploy an app.</h2>
+            <p>
+              GateLoom scans configuration statically. It does not execute repository code, inspect application source as SAST, or replace image CVE scanners.
+            </p>
           </div>
-
-          <div className="grid grid-3 gap-6">
-            {[
-              {
-                num: '01',
-                title: 'Supervisor',
-                desc: 'Receives the scan request (web, CLI, TUI, MCP) and fans out parallel scanner subagents (≤3 at once).',
-                icon: <Play size={18} />,
-              },
-              {
-                num: '02',
-                title: 'Scanner',
-                desc: 'Parses workflows, Dockerfile, and Compose with exact AST spans. Runs deterministic rules per file.',
-                icon: <Code size={18} />,
-              },
-              {
-                num: '03',
-                title: 'Correlator (pre-patch)',
-                desc: 'Joins cross-file constraints into risk chains (CF-001 – CF-003) before any patch is proposed.',
-                icon: <Zap size={18} />,
-              },
-              {
-                num: '04',
-                title: 'Patcher',
-                desc: 'Drafts minimal unified-diff patches per file in a frozen-context 2-attempt verify loop.',
-                icon: <Terminal size={18} />,
-              },
-              {
-                num: '05',
-                title: 'Advisor (LLM)',
-                desc: 'Advisory only: explains risk, prioritizes chains, proposes patches. Call logged with prompt hash + model.',
-                icon: <ShieldCheck size={18} />,
-              },
-              {
-                num: '06',
-                title: 'Graph + Audit',
-                desc: 'Builds the blast-radius graph and seals every step in a SHA-256 hash-chained receipt.',
-                icon: <Layers size={18} />,
-              },
-            ].map((stage) => (
-              <div
-                key={stage.title}
-                className={`reveal card p-6 hover:border-accent/50 transition-all`}
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+            {RULE_GROUPS.map(({ title, icon: Icon, tone, iconBg, items }, index) => (
+              <article
+                key={title}
+                className={`reveal card flex h-full flex-col ${index ? `reveal-delay-${index}` : ''}`}
               >
-                <div className="flex items-center gap-3 mb-5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/40 text-accent font-bold text-xs">
-                    {stage.num}
+                <div className="mb-5 flex items-center gap-3">
+                  <span className={`grid h-10 w-10 place-items-center rounded-xl border ${iconBg}`}>
+                    <Icon size={19} className={tone} />
                   </span>
-                  <h3 className="font-bold text-text">{stage.title}</h3>
+                  <h3 className="text-base font-semibold text-text">{title}</h3>
                 </div>
-                <div>{stage.icon}</div>
-                <p className="mt-4 text-sm text-muted leading-relaxed">{stage.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Surfaces */}
-      <section className="section" id="surfaces">
-        <div className="container">
-          <div className="section-header">
-            <span className="kicker">Surfaces</span>
-            <h2>One engine, every surface</h2>
-            <p>Same pipeline, different interface. Choose how you work.</p>
-          </div>
-
-          <div className="grid grid-3 gap-6">
-            {[
-              {
-                title: 'Web dashboard',
-                icon: <Github size={20} />,
-                desc: 'React + React Flow dashboard: Overview, Composer, Findings, Blast-Radius Graph, Diff, Audit, History, Settings.',
-                link: '/features',
-                label: 'Features',
-              },
-              {
-                title: 'CLI + TUI',
-                icon: <Terminal size={20} />,
-                desc: '`gateloom scan/history/show/export/apply/undo/doctor/serve` plus a full-screen chat TUI with mouse support.',
-                link: '/docs',
-                label: 'Docs',
-              },
-              {
-                title: 'Desktop app',
-                icon: <Code size={20} />,
-                desc: 'Electron shell bundling the server and web UI. Check the release page for currently attached platform installers.',
-                link: '/download',
-                label: 'Release files',
-                external: false,
-              },
-            ].map((surf) => (
-              <div
-                key={surf.title}
-                className={`reveal card p-6 hover:border-accent/50`}
-              >
-                <div className="flex items-center gap-3 mb-5">{surf.icon}</div>
-                <h3 className="font-bold text-text mb-2">{surf.title}</h3>
-                <p className="text-sm text-muted leading-relaxed mb-4">{surf.desc}</p>
-                {surf.external ? (
-                  <a
-                    href={surf.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline"
-                  >
-                    {surf.label}
-                    <ArrowRight size={14} className="text-faint" />
-                  </a>
-                ) : (
-                  <Link
-                    to={surf.link}
-                    className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline"
-                  >
-                    {surf.label}
-                    <ArrowRight size={14} className="text-faint" />
-                  </Link>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Rules catalog */}
-      <section className="section bg-black/20" id="rules">
-        <div className="container">
-          <div className="section-header">
-            <span className="kicker">Rule catalog</span>
-            <h2>Deterministic security rules</h2>
-            <p>A focused configuration ruleset for CI workflows and container deployment files. GateLoom is not source-code SAST or a CVE database.</p>
-          </div>
-
-          <div className="grid grid-3 gap-4">
-            {[
-              { group: 'Workflows', color: 'text-accent', rules: ['GH-001 permissions', 'GH-002 write-all', 'GH-003 pull_request_target', 'GH-004 script injection', 'GH-005 unpinned actions', 'GH-006 secret build-args'] },
-              { group: 'Dockerfile', color: 'text-cyan-400', rules: ['DF-001 root user', 'DF-002 unpinned base', 'DF-003 secret ARG/ENV', 'DF-004 ADD remote URL', 'DF-005 missing HEALTHCHECK', 'DF-006 chmod 777'] },
-              { group: 'Compose', color: 'text-green-400', rules: ['DC-001 privileged', 'DC-002 docker.sock', 'DC-003 hardcoded secrets', 'DC-004 public DB ports', 'DC-005 unpinned images', 'DC-006 no-new-privileges'] },
-            ].map((group) => (
-              <div key={group.group} className="reveal card p-5">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-faint mb-3">{group.group}</h4>
-                <ul className="space-y-2 text-xs text-muted font-mono leading-relaxed">
-                  {group.rules.map((rule) => (
-                    <li key={rule} className="flex items-start gap-2">
-                      <span className={`mt-0.5 w-1.5 h-1.5 rounded-full ${group.color === 'text-accent' ? 'bg-accent' : group.color === 'text-cyan-400' ? 'bg-cyan-400' : 'bg-green-400'} flex-shrink-0`} />
-                      <span className={group.color}>{rule}</span>
+                <ul className="grid gap-3 text-sm leading-6 text-muted">
+                  {items.map((item) => (
+                    <li key={item} className="flex gap-3">
+                      <span className={`mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-current ${tone}`} />
+                      {item}
                     </li>
                   ))}
                 </ul>
-              </div>
+              </article>
             ))}
           </div>
-          <p className="mt-6 text-xs text-faint max-w-xl mx-auto text-center">
-            Full rule IDs and severities live in server/src/scanner/README.md —
-            the source of truth is always the code.
+          <p className="mt-6 text-center text-xs leading-6 text-faint">
+            Rule IDs, severities and remediation hints live in{' '}
+            <a
+              className="text-accent underline-offset-4 hover:underline"
+              href={`${repoUrl}/blob/main/server/src/scanner/README.md`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              the scanner documentation <ArrowUpRight className="inline" size={12} />
+            </a>
+            .
           </p>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="section" id="try-it">
-        <div className="container max-w-2xl mx-auto text-center">
-          <div className="reveal card p-10 md:p-16 text-center">
-            <h2 className="text-3xl font-bold text-text mb-4">Try the architecture yourself</h2>
-            <p className="text-muted mb-8 leading-relaxed">
-              Run the CLI against a public GitHub repo without an LLM key. Inspect the finding, review the candidate diff, and export the audit receipt.
+      <section className="section-band section-muted" id="interfaces">
+        <div className="container-site">
+          <div className="section-header">
+            <span className="kicker">One engine, four interfaces</span>
+            <h2>Bring the pipeline to your workflow.</h2>
+            <p>
+              Run locally, use the desktop wrapper or deploy GateLoom yourself. The marketing site does not perform scans.
             </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link to="/download" className="btn btn-primary px-8 py-3">
-                Download Gateloom
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {ARCHITECTURE_SURFACES.map(({ title, detail, icon: Icon, href }, index) => (
+              <article
+                key={title}
+                className={`reveal card flex h-full flex-col ${index ? `reveal-delay-${Math.min(index, 3)}` : ''}`}
+              >
+                <span className="grid h-10 w-10 place-items-center rounded-xl border border-accent/20 bg-accent/10 text-accent">
+                  <Icon size={18} />
+                </span>
+                <h3 className="mt-4 font-semibold text-text">{title}</h3>
+                <p className="mt-2 flex-1 text-sm leading-6 text-muted">{detail}</p>
+                <Link
+                  to={href}
+                  className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent transition hover:text-accent-strong"
+                >
+                  Learn more <ArrowRight size={14} />
+                </Link>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="py-16 sm:py-20">
+        <div className="container-site">
+          <div className="reveal glass-nav flex flex-col gap-5 rounded-2xl border-accent/25 bg-gradient-to-br from-accent/[0.1] via-transparent to-transparent p-7 sm:flex-row sm:items-center sm:justify-between sm:p-9">
+            <div>
+              <p className="kicker">Inspect the implementation</p>
+              <h2 className="mt-2 text-2xl font-semibold text-text">
+                Read the source or run a scan locally.
+              </h2>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link className="btn btn-primary" to="/download">
+                Get GateLoom <ArrowRight size={15} />
               </Link>
-              <a href="https://github.com/RavinLabs/GateLoom" target="_blank" rel="noopener noreferrer" className="btn btn-ghost px-8 py-3">
-                Open on GitHub
+              <a
+                className="btn btn-ghost"
+                href={`${repoUrl}/blob/main/docs/ARCHITECTURE.md`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Full architecture doc <ArrowUpRight size={15} />
               </a>
             </div>
           </div>
         </div>
       </section>
-    </div>
+    </>
   );
 }

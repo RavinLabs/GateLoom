@@ -6,57 +6,115 @@ import { latestReleaseUrl, repoUrl } from '../lib/github';
 export function DownloadPage() {
   return (
     <>
-      <section className="relative overflow-hidden border-b border-white/[.06] py-20 sm:py-24">
-        <div className="hero-glow pointer-events-none absolute inset-0 -z-10" />
-        <div className="container max-w-4xl">
-          <span className="kicker"><Terminal size={14} /> Download GateLoom</span>
-          <h1 className="reveal mt-4 text-5xl font-semibold tracking-[-.045em] sm:text-6xl">Start with the files GitHub has published.</h1>
-          <p className="reveal reveal-delay-1 mt-5 max-w-2xl text-lg leading-8 text-muted">The list below reads the latest public GitHub release and links to its actual assets. No account is needed for public downloads.</p>
+      <section className="page-hero">
+        <div className="page-hero-glow pointer-events-none absolute inset-0 -z-10" />
+        <div className="container-site max-w-4xl">
+          <span className="kicker">
+            <Terminal size={14} /> Download GateLoom
+          </span>
+          <h1 className="mt-4 text-4xl font-semibold tracking-[-0.045em] text-text sm:text-6xl">
+            Start with the files GitHub has published.
+          </h1>
+          <p className="mt-5 max-w-2xl text-base leading-7 text-muted sm:text-lg sm:leading-8">
+            The list below reads the latest public GitHub release and links to its actual assets. No account is needed for public downloads.
+          </p>
         </div>
       </section>
 
-      <section className="section">
-        <div className="container max-w-5xl">
+      <section className="section-band">
+        <div className="container-site max-w-5xl">
           <ReleaseDownloads />
-          <p className="mt-5 text-xs leading-6 text-faint">Release files are hosted by GitHub. Verify downloads against the SHA-256 checksum file included with the release where available.</p>
+          <p className="mt-5 text-xs leading-6 text-faint">
+            Release files are hosted by GitHub. Verify downloads against the SHA-256 checksum file included with the release where available.
+          </p>
         </div>
       </section>
 
-      <section className="section border-y border-white/[.06] bg-[#0c0d0f]">
-        <div className="container">
+      <section className="section-band section-muted">
+        <div className="container-site">
           <div className="section-header">
             <span className="kicker">Build from source</span>
             <h2>Run the CLI without a packaged installer.</h2>
             <p>GateLoom uses Node.js 22. The CLI compiles the server before it runs.</p>
           </div>
           <div className="grid gap-5 lg:grid-cols-2">
-            <article className="card border-white/10 bg-[#111215] p-6 sm:p-8">
-              <h3 className="flex items-center gap-2 text-lg font-semibold"><Terminal size={18} className="text-accent" /> CLI + TUI</h3>
-              <pre className="mt-5 overflow-x-auto rounded-xl border border-white/[.07] bg-black/40 p-4 font-mono text-xs leading-7 text-muted"><code>{'git clone https://github.com/RavinLabs/GateLoom.git\ncd GateLoom/server\nnpm ci\nnpm run gate -- scan https://github.com/owner/repo'}</code></pre>
-              <p className="mt-4 text-xs leading-6 text-faint">Replace the sample URL with a public repository. Private repository access uses your GitHub CLI credentials or supported token flow.</p>
+            <article className="surface-panel p-6 sm:p-8">
+              <h3 className="flex items-center gap-2 text-lg font-semibold text-text">
+                <Terminal size={18} className="text-accent" /> CLI + TUI
+              </h3>
+              <pre className="mt-5 overflow-x-auto rounded-xl border border-white/[0.07] bg-bg/80 p-4 font-mono text-xs leading-7 text-text/90">
+                <code>
+                  {'git clone https://github.com/RavinLabs/GateLoom.git\ncd GateLoom/server\nnpm ci\nnpm run gate -- scan https://github.com/owner/repo'}
+                </code>
+              </pre>
+              <p className="mt-4 text-xs leading-6 text-faint">
+                Replace the sample URL with a public repository. For private repositories, SaaS and Web mode use the gateloom-security GitHub App (OAuth + 1-hour installation tokens, zero PATs); offline CLI/Desktop mode can optionally use your local git or gh CLI credentials.
+              </p>
             </article>
-            <article className="card border-white/10 bg-[#111215] p-6 sm:p-8">
-              <h3 className="flex items-center gap-2 text-lg font-semibold"><Github size={18} className="text-accent" /> Desktop from source</h3>
-              <pre className="mt-5 overflow-x-auto rounded-xl border border-white/[.07] bg-black/40 p-4 font-mono text-xs leading-7 text-muted"><code>{'git clone https://github.com/RavinLabs/GateLoom.git\ncd GateLoom\nnpm --prefix server ci\nnpm --prefix web ci\nnpm --prefix desktop ci\nnpm --prefix desktop run prepare:app\nnpm --prefix desktop start'}</code></pre>
-              <p className="mt-4 text-xs leading-6 text-faint">The desktop release workflow builds platform installers separately. A packaged installer is available only when its files are attached to a GitHub release.</p>
+            <article className="surface-panel p-6 sm:p-8">
+              <h3 className="flex items-center gap-2 text-lg font-semibold text-text">
+                <Github size={18} className="text-accent" /> Desktop from source
+              </h3>
+              <pre className="mt-5 overflow-x-auto rounded-xl border border-white/[0.07] bg-bg/80 p-4 font-mono text-xs leading-7 text-text/90">
+                <code>
+                  {'git clone https://github.com/RavinLabs/GateLoom.git\ncd GateLoom\nnpm --prefix server ci\nnpm --prefix web ci\nnpm --prefix desktop ci\nnpm --prefix desktop run prepare:app\nnpm --prefix desktop start'}
+                </code>
+              </pre>
+              <p className="mt-4 text-xs leading-6 text-faint">
+                The desktop app includes a <strong className="font-medium text-text">GitHub | Local</strong> sliding toggle below the logo (locked to Local when offline; Browser/VPS stays GitHub App–only). Release installers are built separately and appear only when attached to a GitHub release.
+              </p>
             </article>
           </div>
         </div>
       </section>
 
-      <section className="section">
-        <div className="container grid gap-5 md:grid-cols-3">
-          <InfoCard title="No key for core checks" text="Deterministic parsing and configured rules run without an LLM provider key." />
-          <InfoCard title="Review before applying" text="A verified patch has a defined rule-check scope. Review the diff and test your application before deployment." />
-          <InfoCard title="Source and release notes" text="Inspect the code, release history, licensing and issues in the public repository." />
+      <section className="section-band">
+        <div className="container-site grid gap-5 md:grid-cols-3">
+          <InfoCard
+            title="No key for core checks"
+            text="Deterministic parsing and configured rules run without an LLM provider key."
+          />
+          <InfoCard
+            title="Review before applying"
+            text="A verified patch has a defined rule-check scope. Review the diff and test your application before deployment."
+          />
+          <InfoCard
+            title="Source and release notes"
+            text="Inspect the code, release history, licensing and issues in the public repository."
+          />
         </div>
       </section>
 
-      <section className="pb-20">
-        <div className="container">
-          <div className="reveal flex flex-col gap-5 rounded-2xl border border-white/10 bg-white/[.025] p-7 sm:flex-row sm:items-center sm:justify-between sm:p-9">
-            <div><h2 className="text-2xl font-semibold">Need a different install path?</h2><p className="mt-2 text-sm text-muted">Read the setup notes or open the current release page directly.</p></div>
-            <div className="flex flex-wrap gap-3"><Link to="/docs" className="btn btn-ghost">Setup docs <ArrowRight size={15} /></Link><a className="btn btn-outline" href={latestReleaseUrl} target="_blank" rel="noopener noreferrer">GitHub Releases <ArrowUpRight size={15} /></a><a className="btn btn-outline" href={`${repoUrl}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">MIT license <Check size={14} /></a></div>
+      <section className="pb-20 pt-2">
+        <div className="container-site">
+          <div className="reveal glass-nav flex flex-col gap-5 rounded-2xl p-7 sm:flex-row sm:items-center sm:justify-between sm:p-9">
+            <div>
+              <h2 className="text-2xl font-semibold text-text">Need a different install path?</h2>
+              <p className="mt-2 text-sm text-muted">
+                Read the setup notes or open the current release page directly.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/docs" className="btn btn-ghost">
+                Setup docs <ArrowRight size={15} />
+              </Link>
+              <a
+                className="btn btn-outline"
+                href={latestReleaseUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub Releases <ArrowUpRight size={15} />
+              </a>
+              <a
+                className="btn btn-outline"
+                href={`${repoUrl}/blob/main/LICENSE`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                MIT license <Check size={14} />
+              </a>
+            </div>
           </div>
         </div>
       </section>
@@ -65,5 +123,10 @@ export function DownloadPage() {
 }
 
 function InfoCard({ title, text }: { title: string; text: string }) {
-  return <article className="reveal card border-white/10 p-5"><h3 className="font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-muted">{text}</p></article>;
+  return (
+    <article className="reveal card">
+      <h3 className="font-semibold text-text">{title}</h3>
+      <p className="mt-2 text-sm leading-6 text-muted">{text}</p>
+    </article>
+  );
 }

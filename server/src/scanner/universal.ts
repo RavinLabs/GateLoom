@@ -71,7 +71,7 @@ const RULES_BY_KIND: Partial<Record<FileKind, PatternRule[]>> = {
     {
       ruleId: 'IAC-003',
       severity: 'high',
-      pattern: /"(?:Action|Resource)"\s*:\s*"\*"|actions?\s*=\s*\[\s*"\*"\s*\]/i,
+      pattern: /\\?"(?:Action|Resource)\\?"\s*:\s*\\?"\*\\?"|actions?\s*=\s*\[\s*"\*"\s*\]/i,
       title: 'Wildcard IAM permission (*) detected',
       description: 'Granting wildcard actions or resources violates least-privilege security principles.',
       remediationHint: 'Scope IAM policies to the exact actions and resource ARNs required.',
@@ -89,7 +89,7 @@ const RULES_BY_KIND: Partial<Record<FileKind, PatternRule[]>> = {
     {
       ruleId: 'SRV-001',
       severity: 'medium',
-      pattern: /Access-Control-Allow-Origin["']?\s*[:=]\s*["']\*["']|\bcors\s*:\s*true\b/i,
+      pattern: /Access-Control-Allow-Origin["']?\s*(?:,\s*["']value["']\s*)?[:=]\s*["']\*["']|\bcors\s*:\s*true\b/i,
       title: 'Permissive wildcard CORS configuration',
       description: 'Allowing any origin to call API endpoints can expose data in cross-origin contexts.',
       remediationHint: 'Restrict CORS allowed origins to explicit production domains.',

@@ -8,6 +8,7 @@ import { repoUrl } from '../lib/github';
 const NAV = [
   { href: '/features', label: 'Features' },
   { href: '/architecture', label: 'Architecture' },
+  { href: '/pricing', label: 'Pricing' },
   { href: '/docs', label: 'Docs' },
   { href: '/faq', label: 'FAQ' },
   { href: '/about', label: 'About' },

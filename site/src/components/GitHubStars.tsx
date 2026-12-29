@@ -27,12 +27,18 @@ export function GitHubStars({ className = '' }: { className?: string }) {
       href={repoUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-muted transition hover:border-amber-300/40 hover:text-text ${className}`}
-      aria-label={stars === null ? 'View GateLoom on GitHub' : `GateLoom has ${stars.toLocaleString()} GitHub stars`}
+      className={`inline-flex items-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.04] px-3 py-1.5 text-xs text-muted backdrop-blur-md transition hover:border-amber/40 hover:bg-amber/[0.08] hover:text-text ${className}`}
+      aria-label={
+        stars === null
+          ? 'View GateLoom on GitHub'
+          : `GateLoom has ${stars.toLocaleString()} GitHub stars`
+      }
       title="Live star count from the GitHub repository"
     >
-      <Star size={14} className="text-amber-300" />
-      <span className="font-mono" aria-live="polite">{stars === null ? 'Stars' : stars.toLocaleString()}</span>
+      <Star size={13} className="text-amber" />
+      <span className="font-mono text-[11px]" aria-live="polite">
+        {stars === null ? 'Stars' : stars.toLocaleString()}
+      </span>
     </a>
   );
 }

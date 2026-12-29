@@ -1,196 +1,277 @@
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Box,
+  Braces,
+  FileCheck2,
+  FileText,
+  GitBranch,
+  Globe,
+  LayoutDashboard,
+  LockKeyhole,
+  Network,
+  ShieldCheck,
+  Terminal,
+  Workflow,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Zap, ShieldCheck, Terminal, Layers, Code, Github, Play, Lock, FileText, BarChart3, Bug, RefreshCw } from 'lucide-react';
+import { FeaturesShowcase } from '../components/FeaturesShowcase';
+import { repoUrl } from '../lib/github';
+
+const capabilities = [
+  {
+    icon: Network,
+    label: 'Cross-file',
+    title: 'Connect the risk chain',
+    text: 'Correlate CI/CD permissions, triggers and build args with containers, Kubernetes, Terraform/IaC, serverless, packages, secrets hygiene, and governance configs.',
+  },
+  {
+    icon: Braces,
+    label: 'Deterministic',
+    title: 'Show exact file evidence',
+    text: 'Span-aware YAML parsing, JSON syntax checks, and line-aware rules attach file paths, line numbers and snippets across all 8 categories.',
+  },
+  {
+    icon: FileCheck2,
+    label: 'Re-checked',
+    title: 'Verify candidate patches',
+    text: 'Re-parse and re-scan patched configuration. Confirm the target rule cleared and no new configured rule appeared.',
+  },
+  {
+    icon: LockKeyhole,
+    label: 'Auditable',
+    title: 'Export a hash-chained receipt',
+    text: 'Review scan events, patch attempts and verification results in a SHA-256 chained audit record.',
+  },
+  {
+    icon: ShieldCheck,
+    label: 'Honest limits',
+    title: 'Mark unknowns for review',
+    text: 'Changes that need a verified external SHA, image digest or architecture decision stay in manual review.',
+  },
+  {
+    icon: GitBranch,
+    label: 'Visual',
+    title: 'Upgraded review workspaces',
+    text: 'Full-viewport Blast-Radius Graph, PR-style Verified Patch Diff (Unified/Split, collapsible cards), Findings KPIs with severity chips & JSON export, client-side Audit Verify chain, and guided ComposerWelcome.',
+  },
+  {
+    icon: ShieldCheck,
+    label: 'GitHub App',
+    title: 'GitHub App integration',
+    text: 'One-click GitHub OAuth sign-in powered by RS256 JWT + short-lived 1-hour installation tokens. Browse and scan private or public repos without PATs under strict tenant isolation.',
+  },
+  {
+    icon: Globe,
+    label: 'Level 1 / 2',
+    title: 'GateLoom Secure Browser',
+    text: 'Built-in right-sidebar browser (← → ↻ ⌂, Omnibox, Zoom 50%–200%, bookmarks, per-user isolated history) with an SSRF-safe HTTP/TLS security header auditor graded A–F and Super Admin Level 2 toggle.',
+  },
+  {
+    icon: FileText,
+    label: 'Preview',
+    title: 'Universal multi-format preview',
+    text: 'Auto-opens on click with the real filename: Markdown + live Mermaid diagrams, SVG/Images (zoom + checkerboard), PDF, Excel/CSV, DOCX, PPTX (slides + speaker notes), JSON, and code with finding-line highlights.',
+  },
+  {
+    icon: LayoutDashboard,
+    label: 'Live',
+    title: 'Live Overview Dashboard',
+    text: 'Shows connected GitHub App repositories with live status, workspace KPIs, and one-click Scan buttons right away — even before your first scan.',
+  },
+];
+
+const surfaces = [
+  {
+    icon: Terminal,
+    title: 'CLI and terminal UI',
+    detail: 'Scan GitHub repositories or local paths, inspect history, export diffs and work in an interactive terminal.',
+    tag: 'npm run gate',
+  },
+  {
+    icon: Workflow,
+    title: 'Web dashboard',
+    detail: 'Review scans, findings, the blast-radius graph, diffs, audit history, integrations and workspace context.',
+    tag: 'React · React Flow',
+  },
+  {
+    icon: Box,
+    title: 'Desktop app',
+    detail: 'Use the Electron shell with the same web interface and a local GateLoom server. Installers depend on the current release.',
+    tag: 'Electron',
+  },
+  {
+    icon: Braces,
+    title: 'MCP server',
+    detail: 'Expose scan and history tools to compatible AI clients over stdio or Streamable HTTP.',
+    tag: 'npm run mcp',
+  },
+];
+
+const comparison = [
+  ['Inspect 8 universal config categories (up to 20 files/scan)', 'Per tool or file type', 'Yes · in memory, zero cloning'],
+  ['Correlate cross-file risks across 8 config categories', 'Usually separate checks', 'Yes · CF-001–CF-003 + universal rules'],
+  ['Re-check a proposed configuration patch', 'Tool-dependent', 'Yes · configured rules'],
+  ['Scan image and dependency CVEs', 'Common image-scanner focus', 'No'],
+  ['Monitor running workloads or CI network activity', 'Some runtime tools', 'No'],
+  ['Export a SHA-256 hash-chained scan receipt', 'Tool-dependent', 'Yes'],
+];
 
 export function FeaturesPage() {
   return (
-    <div className="space-y-16">
-      <section className="pt-24 pb-16 px-4">
-        <div className="container max-w-3xl mx-auto text-center">
-          <span className="reveal reveal-delay-1 inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-black/30 text-xs font-bold text-accent uppercase tracking-wider">
-            <Zap size={14} /> Capabilities
+    <>
+      <section className="page-hero">
+        <div className="page-hero-glow pointer-events-none absolute inset-0 -z-10" />
+        <div className="container-site max-w-4xl">
+          <span className="kicker">
+            <ShieldCheck size={14} /> Product capabilities
           </span>
-          <h1 className="reveal reveal-delay-2 text-4xl md:text-5xl font-bold text-text leading-tight mt-4 mb-6">
-            Everything GateLoom <br />
-            can verify
+          <h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-[1.06] tracking-[-0.045em] text-text sm:text-6xl">
+            See what changes when the files are read together.
           </h1>
-          <p className="reveal reveal-delay-3 text-lg text-muted leading-relaxed max-w-xl mx-auto">
-            Cross-file CI/CD ↔ container correlation, verified patches, and
-            tamper-evident audit — across CLI, TUI, desktop, web, and MCP.
+          <p className="mt-5 max-w-2xl text-base leading-7 text-muted sm:text-lg sm:leading-8">
+            GateLoom connects CI workflows to the containers they build, then gives you evidence, a bounded patch check and an audit trail to review.
           </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to="/download" className="btn btn-primary px-5 py-3">
+              Get GateLoom <ArrowRight size={16} />
+            </Link>
+            <Link to="/architecture" className="btn btn-ghost px-5 py-3">
+              Explore the architecture
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* Feature grid */}
-      <section className="section" id="features">
-        <div className="container">
-          <div className="grid grid-3 gap-6">
-            {[
-              {
-                title: 'Cross-file risk correlation',
-                icon: <Layers size={20} className="text-accent" />,
-                desc: 'Joins GitHub Actions workflows, Dockerfile, and Compose into one graph — finding compound risks single-file scanners miss (CF-001 – CF-003).',
-                badge: 'CF-001–003',
-              },
-              {
-                title: 'Exact AST line citations',
-                icon: <FileText size={20} className="text-cyan-400" />,
-                desc: 'Span-aware YAML parsing gives real line numbers, never guessed offsets, for every finding.',
-                badge: 'Deterministic',
-              },
-              {
-                title: 'Verified patch loop',
-                icon: <RefreshCw size={20} className="text-green-400" />,
-                desc: 'Every candidate patch is checked for valid syntax, a cleared target rule, and newly triggered configured rules. Runtime behavior remains outside this check.',
-                badge: 'Re-verified',
-              },
-              {
-                title: 'SHA-256 audit receipts',
-                icon: <Lock size={20} className="text-amber-400" />,
-                desc: 'Hash-chained, tamper-evident records of scan steps, patch attempts and verification results; downloadable as JSON.',
-                badge: 'Audited',
-              },
-              {
-                title: 'Honest manual_review',
-                icon: <Bug size={20} className="text-faint" />,
-                desc: 'External SHAs/digests that cannot be verified are honestly flagged manual_review — never fabricated.',
-                badge: 'Honest',
-              },
-              {
-                title: 'Blast-radius graph',
-                icon: <BarChart3 size={20} className="text-accent" />,
-                desc: 'Interactive visualization of cross-file risk chains and blast-radius impact across your pipeline.',
-                badge: 'Visual',
-              },
-            ].map((f) => (
-              <div key={f.title} className="reveal card p-6 hover:border-accent/50">
-                <div className="w-10 h-10 rounded-lg flex items-center justify-center mb-5 bg-white/5 border border-white/10">
-                  {f.icon}
+      <FeaturesShowcase />
+
+      <section className="section-band" id="features">
+        <div className="container-site">
+          <div className="section-header">
+            <span className="kicker">What it does</span>
+            <h2>Focused checks with traceable results.</h2>
+            <p>
+              Deterministic scanners establish findings. Optional model advice can add context to cross-file chains, but it does not change rule results.
+            </p>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {capabilities.map(({ icon: Icon, label, title, text }, index) => (
+              <article
+                key={title}
+                className={`reveal card flex h-full flex-col ${index ? `reveal-delay-${Math.min(index, 3)}` : ''}`}
+              >
+                <div className="mb-5 flex items-center justify-between gap-3">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl border border-accent/20 bg-accent/10 text-accent">
+                    <Icon size={19} />
+                  </span>
+                  <span className="badge badge-accent">{label}</span>
                 </div>
-                <span className="inline-block mb-3 badge badge-accent">{f.badge}</span>
-                <h3 className="font-bold text-text mb-2">{f.title}</h3>
-                <p className="text-sm text-muted leading-relaxed">{f.desc}</p>
-              </div>
+                <h3 className="text-base font-semibold text-text">{title}</h3>
+                <p className="mt-2.5 text-sm leading-6 text-muted">{text}</p>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Surfaces */}
-      <section className="section bg-black/20" id="surfaces">
-        <div className="container">
+      <section className="section-band section-muted" id="surfaces">
+        <div className="container-site">
           <div className="section-header">
-            <span className="kicker">Surfaces</span>
-            <h2>CLI · TUI · Desktop · Web · MCP</h2>
-            <p>One engine, every interface. Install what fits your workflow.</p>
+            <span className="kicker">Use the same engine</span>
+            <h2>Choose the interface that fits your workflow.</h2>
+            <p>
+              The website describes the project. Run the application locally or deploy the server yourself to scan repositories.
+            </p>
           </div>
-
-          <div className="grid grid-3 gap-6">
-            {[
-              {
-                title: 'GateLoom CLI',
-                icon: <Terminal size={20} className="text-accent" />,
-                desc: 'Scan any path or GitHub URL from the terminal. `--json` for scripting, `--tui` for the interactive UI. Exit codes 0/1/2.',
-                install: 'node dist/src/cli/index.js scan <path|url>',
-              },
-              {
-                title: 'GateLoom TUI',
-                icon: <Play size={20} className="text-green-400" />,
-                desc: 'Full-screen terminal chat with mouse support, live model discovery, 31 providers, workspace sessions, and settings overlay.',
-                install: 'node dist/src/cli/index.js tui',
-              },
-              {
-                title: 'GateLoom Desktop',
-                icon: <Code size={20} className="text-amber-400" />,
-                desc: 'Electron shell bundling the server and web UI with a system tray. Installer availability depends on the files attached to the latest release.',
-                install: 'Check current release assets',
-              },
-              {
-                title: 'Web dashboard',
-                icon: <Github size={20} className="text-text" />,
-                desc: 'React + React Flow dashboard: Overview, Composer, Findings, Blast-Radius Graph, Diff, Audit, History, Settings.',
-                install: 'Electron / self-host',
-              },
-              {
-                title: 'MCP server',
-                icon: <ShieldCheck size={20} className="text-green-400" />,
-                desc: 'Expose scan tools to AI clients over stdio or Streamable HTTP with optional bearer auth.',
-                install: 'npm run mcp',
-              },
-            ].map((surf) => (
-              <div key={surf.title} className="reveal card p-6 hover:border-accent/50">
-                <div className="flex items-center gap-3 mb-4">{surf.icon}</div>
-                <h3 className="font-bold text-text mb-2">{surf.title}</h3>
-                <p className="text-sm text-muted leading-relaxed mb-4">{surf.desc}</p>
-                <div className="mt-4 p-3 rounded bg-black/30 border border-white/5 font-mono text-xs text-faint break-all">
-                  {surf.install}
-                </div>
-              </div>
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {surfaces.map(({ icon: Icon, title, detail, tag }, index) => (
+              <article
+                key={title}
+                className={`reveal card flex h-full flex-col ${index ? `reveal-delay-${Math.min(index, 3)}` : ''}`}
+              >
+                <span className="mb-5 grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-accent">
+                  <Icon size={19} />
+                </span>
+                <h3 className="font-semibold text-text">{title}</h3>
+                <p className="mt-2 flex-1 text-sm leading-6 text-muted">{detail}</p>
+                <code className="mt-5 inline-flex self-start rounded-lg border border-white/[0.08] bg-bg/70 px-3 py-1.5 font-mono text-[11px] text-accent/90">
+                  {tag}
+                </code>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Honest comparison table */}
-      <section className="section" id="comparison">
-        <div className="container">
+      <section className="section-band" id="comparison">
+        <div className="container-site">
           <div className="section-header">
-            <span className="kicker">Honest comparison</span>
-            <h2>What GateLoom adds to the toolchain</h2>
-            <p>Keep workflow, image and runtime tools for their strengths. GateLoom adds a connected view of CI and container configuration.</p>
+            <span className="kicker">Where GateLoom fits</span>
+            <h2>Connect existing checks instead of replacing them.</h2>
+            <p>
+              Keep single-file scanners, image vulnerability tools and runtime monitoring for their strengths. GateLoom adds a joined view of CI and container configuration.
+            </p>
           </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
-              <thead>
-                <tr className="border-b border-white/10">
-                  <th className="pb-4 text-left text-faint font-semibold uppercase tracking-wider">Capability</th>
-                  <th className="pb-4 text-left text-faint font-semibold uppercase tracking-wider">Single-file checks</th>
-                  <th className="pb-4 text-left text-faint font-semibold uppercase tracking-wider">Image / runtime tools</th>
-                  <th className="pb-4 text-left text-accent font-semibold uppercase tracking-wider">GateLoom</th>
+          <div className="glass-surface overflow-x-auto rounded-2xl">
+            <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+              <thead className="bg-white/[0.035]">
+                <tr>
+                  <th scope="col" className="px-5 py-4 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-faint">
+                    Capability
+                  </th>
+                  <th scope="col" className="px-5 py-4 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-faint">
+                    Other tool categories
+                  </th>
+                  <th scope="col" className="px-5 py-4 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-accent">
+                    GateLoom
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10">
-                {[
-                  ['Inspect workflow or container config', 'Often the main scope', 'Varies by tool', 'Yes'],
-                  ['Connect risk across workflow, Dockerfile and Compose', 'Usually separate checks', 'Not the main scope', 'Yes · CF-001–003'],
-                  ['Find OS and package CVEs in images', 'Varies by tool', 'Common focus', 'No'],
-                  ['Monitor runtime or CI network behavior', 'No', 'Some tools do', 'No'],
-                  ['Re-check a candidate config patch against rules', 'Tool-dependent', 'Not the primary job', 'Yes · configured rules'],
-                  ['Export a hash-chained audit receipt', 'Tool-dependent', 'Tool-dependent', 'Yes'],
-            ].map((row, i) => (
-                  <tr key={i} className="reveal">
-                    <td className="py-5 text-text font-medium">{row[0]}</td>
-                    <td className="py-5 text-muted">{row[1]}</td>
-                    <td className="py-5 text-muted">{row[2]}</td>
-                    <td className="py-5 font-medium text-accent">{row[3]}</td>
+              <tbody>
+                {comparison.map(([capability, other, gateLoom]) => (
+                  <tr key={capability} className="border-t border-white/[0.07]">
+                    <th scope="row" className="px-5 py-4 font-medium text-text">{capability}</th>
+                    <td className="px-5 py-4 text-muted">{other}</td>
+                    <td className="px-5 py-4 text-text/90">{gateLoom}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="mt-4 text-xs leading-6 text-faint">This compares tool categories, not every product’s complete feature set. GateLoom is a static configuration checker, not a CVE database or runtime monitor.</p>
+          <p className="mt-4 text-xs leading-6 text-faint">
+            This is a category-level scope comparison, not a feature-by-feature audit of every product.{' '}
+            <a
+              className="text-accent underline-offset-4 hover:underline"
+              href={`${repoUrl}/blob/main/docs/COMPARISON.md`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Read the detailed comparison <ArrowUpRight className="inline" size={13} />
+            </a>
+          </p>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="section" id="get-started">
-        <div className="container max-w-2xl mx-auto text-center">
-          <div className="reveal card p-10 md:p-16 text-center">
-            <h2 className="text-3xl font-bold text-text mb-4">Start checking your first repository.</h2>
-            <p className="text-muted mb-8 leading-relaxed">
-              Clone and scan a repository without Docker. Check the Downloads page for current release assets and desktop installer availability.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link to="/download" className="btn btn-primary px-8 py-3">
-                Download GateLoom
+      <section className="pb-20 pt-2">
+        <div className="container-site">
+          <div className="reveal glass-nav flex flex-col gap-5 rounded-2xl border-accent/25 bg-gradient-to-br from-accent/[0.1] via-transparent to-transparent p-7 sm:flex-row sm:items-center sm:justify-between sm:p-9">
+            <div>
+              <p className="kicker">Start with a repository</p>
+              <h2 className="mt-2 text-2xl font-semibold text-text">
+                Download the current release or inspect the source.
+              </h2>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link className="btn btn-primary" to="/download">
+                Downloads <ArrowRight size={15} />
               </Link>
-              <a href="https://github.com/RavinLabs/GateLoom" target="_blank" rel="noopener noreferrer" className="btn btn-ghost px-8 py-3">
-                View source on GitHub
+              <a className="btn btn-ghost" href={repoUrl} target="_blank" rel="noopener noreferrer">
+                GitHub source <ArrowUpRight size={15} />
               </a>
             </div>
           </div>
         </div>
       </section>
-    </div>
+    </>
   );
 }
