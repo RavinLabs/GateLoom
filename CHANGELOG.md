@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.22.0](./changelog/v0.22.0.md)** (2026-12-29) — feat(admin): add Super Admin Console with user suspend/plan/delete, audit logs & metadat
 - **[v0.21.6](./changelog/v0.21.6.md)** (2026-12-29) — docs & test: add 401 fetchScans regression test and sync docs/READMEs
 - **[v0.21.5](./changelog/v0.21.5.md)** (2026-12-29) — fix(ui): sync Sidebar version pill live from /api/health instead of hardcoded v0.1
 - **[v0.21.4](./changelog/v0.21.4.md)** (2026-12-29) — fix(auth): remove confusing Server URL input on Electron Welcome screen
