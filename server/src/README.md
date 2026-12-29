@@ -29,7 +29,7 @@ Backend source. One responsibility per file; folders group related tools.
 | `routes/` | Express routers for GitHub OAuth/admin (`auth.ts`), GitHub integrations (`integrations.ts`), and local workspaces (`workspace.ts`) |
 | `ghCli.ts` | Native GitHub CLI (`gh`) detection via spawnSync without a shell (doctor/composer) |
 | `demos.ts` | Test-fixture config sets (internal, used by tests only) |
-| `store.ts` | Multi-tenant persistent scan store backed by built-in Node SQLite (`node:sqlite`, `gateloom.db`, WAL mode, `tenant_id` isolation + auto-migration from legacy `runs.json`) |
+| `store.ts` | Multi-tenant persistent scan store backed by built-in Node SQLite (`node:sqlite`, `gateloom.db`, WAL mode, `tenant_id` isolation; strictly no legacy JSON auto-import) |
 | `audit.ts` | SHA-256 hash-chained audit log |
 
 Rules: ESM with `.js` import suffixes; deterministic code decides validity; LLM never suppresses findings. See `../../docs/ENGINEERING.md`.

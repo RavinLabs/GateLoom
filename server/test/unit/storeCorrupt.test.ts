@@ -11,7 +11,7 @@ fs.writeFileSync(path.join(tmpRoot, 'data', 'runs.json'), '{not json!!', 'utf8')
 process.chdir(tmpRoot);
 const { RunStore } = await import('../../src/store.js');
 
-test('RunStore tolerates a corrupt runs.json (starts empty, can save again)', () => {
+test('RunStore ignores legacy runs.json (starts empty, never auto-imports stale scans)', () => {
   const store = new RunStore();
   assert.deepEqual(store.list(), []);
   store.save({ id: 'after-corrupt' } as never);

@@ -6,7 +6,6 @@ import type { ScanRun } from './types.js';
 
 const DATA_DIR = path.resolve(process.env.GATELOOM_DATA_DIR || path.join(process.cwd(), 'data'));
 const DB_FILE = path.join(DATA_DIR, 'gateloom.db');
-const LEGACY_RUNS_FILE = path.join(DATA_DIR, 'runs.json');
 const MAX_STORED_RUNS = 30;
 const TENANT_ID_RE = /^[\w.-]{1,64}$/;
 export const DEFAULT_TENANT_ID = 'default';
@@ -39,7 +38,7 @@ function toSummary(run: ScanRun) {
 
 /**
  * Multi-tenant persistent scan store backed by built-in Node SQLite (`node:sqlite`, zero native addons).
- * Automatically migrates legacy `runs.json` into `gateloom.db` on first startup.
+ * Never auto-imports legacy JSON files — starts strictly clean until real scans are saved.
  */
 export class RunStore {
   private db: DatabaseSync | null = null;
@@ -71,43 +70,10 @@ export class RunStore {
         // Ignore on filesystems that do not support POSIX modes
       }
       this.db = db;
-      this.migrateLegacyJson();
     } catch {
       this.db = null;
-      this.loadLegacyIntoMemory();
+      this.memory = [];
     }
-  }
-
-  private readLegacyRuns(): ScanRun[] {
-    try {
-      if (!fs.existsSync(LEGACY_RUNS_FILE)) return [];
-      const parsed = JSON.parse(fs.readFileSync(LEGACY_RUNS_FILE, 'utf8'));
-      return Array.isArray(parsed) ? (parsed as ScanRun[]) : [];
-    } catch {
-      return [];
-    }
-  }
-
-  private migrateLegacyJson() {
-    if (!this.db) return;
-    const countRow = this.db.prepare('SELECT COUNT(*) AS n FROM scans').get() as { n: number } | undefined;
-    if ((countRow?.n ?? 0) > 0) return;
-    const legacy = this.readLegacyRuns();
-    if (legacy.length === 0) return;
-    const insert = this.db.prepare(
-      'INSERT OR IGNORE INTO scans (id, tenant_id, created_at, payload) VALUES (?, ?, ?, ?)',
-    );
-    for (const run of legacy.slice(0, MAX_STORED_RUNS)) {
-      if (!run || typeof run.id !== 'string') continue;
-      insert.run(run.id, DEFAULT_TENANT_ID, run.createdAt ?? new Date().toISOString(), JSON.stringify(run));
-    }
-  }
-
-  private loadLegacyIntoMemory() {
-    this.memory = this.readLegacyRuns()
-      .filter((r) => r && typeof r.id === 'string')
-      .slice(0, MAX_STORED_RUNS)
-      .map((run) => ({ tenantId: DEFAULT_TENANT_ID, run }));
   }
 
   backend(): 'sqlite' | 'memory-fallback' {
