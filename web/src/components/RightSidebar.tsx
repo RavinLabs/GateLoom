@@ -101,17 +101,20 @@ export function RightSidebar({
   const counts = useMemo(() => (run ? findingCountByFile(run) : new Map<string, number>()), [run]);
   const flaggedLines = useMemo(() => (run ? findingLinesByFile(run) : new Map<string, Set<number>>()), [run]);
   const activePath =
-    previewPath && run?.files.some((f) => f.path === previewPath)
-      ? previewPath
-      : (diskPreview?.path ?? run?.files[0]?.path ?? null);
+    diskPreview && (!previewPath || diskPreview.path === previewPath)
+      ? diskPreview.path
+      : previewPath && run?.files.some((f) => f.path === previewPath)
+        ? previewPath
+        : (diskPreview?.path ?? run?.files[0]?.path ?? null);
   const activeScannedFile = run?.files.find((f) => f.path === activePath) ?? null;
-  const activeContent = diskPreview && diskPreview.path === activePath ? diskPreview.content : (activeScannedFile?.content ?? null);
-  const activeLines = activeContent !== null ? activeContent.split('\n') : [];
+  const isDiskActive = Boolean(diskPreview && diskPreview.path === activePath);
+  const activeContent = isDiskActive ? diskPreview!.content : (activeScannedFile?.content ?? null);
+  const activeLines = activeContent !== null && !(isDiskActive && diskPreview?.encoding === 'base64') ? activeContent.split('\n') : [];
   const activeFlagged = activePath ? flaggedLines.get(activePath) : undefined;
   const githubUrl = run && activePath ? githubFileUrl(run.sourceRef, activePath) : null;
   useEffect(() => {
     if (previewPath) {
-      setDiskPreview(null);
+      setDiskPreview((cur) => (cur && cur.path === previewPath ? cur : null));
       openSurface('preview');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
