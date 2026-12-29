@@ -84,6 +84,14 @@ export class AuthDb {
           expires_at TEXT NOT NULL,
           created_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS github_installations (
+          installation_id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          account_login TEXT NOT NULL,
+          account_type TEXT NOT NULL DEFAULT 'User',
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_gh_inst_user ON github_installations (user_id);
       `);
       try {
         db.exec('ALTER TABLE users ADD COLUMN suspended INTEGER NOT NULL DEFAULT 0');
@@ -299,8 +307,41 @@ export class AuthDb {
 
   deleteAccount(userId: string): void {
     if (!this.db) return;
+    this.db.prepare('DELETE FROM github_installations WHERE user_id = ?').run(userId);
     this.db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
     this.db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+  }
+
+  linkGitHubInstallation(inst: { installationId: string; userId: string; accountLogin: string; accountType: string }): void {
+    if (!this.db) return;
+    this.db
+      .prepare(
+        `INSERT INTO github_installations (installation_id, user_id, account_login, account_type, created_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(installation_id) DO UPDATE SET
+           user_id = excluded.user_id,
+           account_login = excluded.account_login,
+           account_type = excluded.account_type`,
+      )
+      .run(inst.installationId, inst.userId, inst.accountLogin, inst.accountType, new Date().toISOString());
+  }
+
+  listGitHubInstallations(userId: string): Array<{ installationId: string; accountLogin: string; accountType: string; createdAt: string }> {
+    if (!this.db) return [];
+    return this.db
+      .prepare(
+        `SELECT installation_id AS installationId, account_login AS accountLogin, account_type AS accountType, created_at AS createdAt
+         FROM github_installations WHERE user_id = ? ORDER BY created_at DESC`,
+      )
+      .all(userId) as unknown as Array<{ installationId: string; accountLogin: string; accountType: string; createdAt: string }>;
+  }
+
+  removeGitHubInstallation(userId: string, installationId: string): boolean {
+    if (!this.db) return false;
+    const res = this.db
+      .prepare('DELETE FROM github_installations WHERE user_id = ? AND installation_id = ?')
+      .run(userId, installationId);
+    return Number(res.changes) > 0;
   }
 
   logEvent(action: string, userId: string | null, requestId?: string): void {

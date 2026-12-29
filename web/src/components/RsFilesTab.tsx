@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronRight, FileCode2, Folder, FolderOpen, Search, ShieldCheck, X } from 'lucide-react';
 import type { ScanRun, WorkspaceTreeNode } from '../api.ts';
+import { RsGitHubSection } from './RsGitHubSection.tsx';
 function TreeRows({
   nodes,
   depth,
@@ -98,10 +99,11 @@ export interface RsFilesTabProps {
   onToggleDir: (rel: string) => void;
   onOpenScannedFile: (path: string) => void;
   onOpenComposer: () => void;
+  onSelectGitHubFile?: (file: { fullName: string; path: string; content: string }) => void;
 }
-// Body below is the local-workspace browser + scanned-files fallback.
+// Body below is the local-workspace browser + GitHub App explorer + scanned-files fallback.
 export function RsFilesTab(props: RsFilesTabProps) {
-  const { run, localEnabled, wsRoot, onWsRootChange: setWsRoot, wsBusy, savedProjects, wsTree, onClearWsTree: setWsTreeNull, wsError, fileQuery, onFileQueryChange: setFileQuery, groups, counts, activePath, onLoadFolder: loadFolder, onPickFolder, onRemoveSaved: removeSaved, onOpenDiskFile: openDiskFile, expandedDirs, onToggleDir: toggleDir, onOpenScannedFile: openScannedFile, onOpenComposer } = props;
+  const { run, localEnabled, wsRoot, onWsRootChange: setWsRoot, wsBusy, savedProjects, wsTree, onClearWsTree: setWsTreeNull, wsError, fileQuery, onFileQueryChange: setFileQuery, groups, counts, activePath, onLoadFolder: loadFolder, onPickFolder, onRemoveSaved: removeSaved, onOpenDiskFile: openDiskFile, expandedDirs, onToggleDir: toggleDir, onOpenScannedFile: openScannedFile, onOpenComposer, onSelectGitHubFile } = props;
   const wsTreeEmpty = false;
   void wsTreeEmpty;
   return (
@@ -166,9 +168,10 @@ export function RsFilesTab(props: RsFilesTabProps) {
                   </>
                 ) : (
                   <p className="muted" style={{ marginBottom: 8, fontSize: 11 }}>
-                    Local folder browsing requires <code>GATELOOM_ALLOW_LOCAL_PATHS=1</code>. Showing scanned repo files.
+                    Local folder browsing is disabled in hosted SaaS mode. Use GitHub App repos below.
                   </p>
                 )}
+                <RsGitHubSection query={fileQuery} onSelectRepoFile={onSelectGitHubFile} />
                 <div className="rs-search-box">
                   <Search size={12} />
                   <input
@@ -214,7 +217,7 @@ export function RsFilesTab(props: RsFilesTabProps) {
                       if (matched.length === 0) return null;
                       return (
                         <div key={g.dir}>
-                          <div className="rs-group-label">{g.dir === '.' ? 'workspace root' : g.dir}</div>
+                          <div className="rs-group-label">{g.dir === '.' ? (localEnabled ? 'workspace root' : 'scanned repo files') : g.dir}</div>
                           {matched.map((f) => (
                             <button
                               key={f.path}

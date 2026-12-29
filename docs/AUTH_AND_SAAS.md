@@ -77,4 +77,17 @@ On the landing page (`site/`), set `VITE_APP_URL=https://gateloom.averqel.com`.
 - **Welcome & Login UI (`WelcomeAuthScreen.tsx`, `AuroraCanvas.tsx`):**
   - Electron first launch shows equal-height **Local Mode** vs **Sign in with GitHub** cards (Cloud Sync targets `https://gateloom.averqel.com` directly — no manual server URL box).
   - Web Sign-in (`/?auth=login`) uses a full-page two-column split layout with `Space Grotesk` display typography and a live 60fps HTML5 canvas aurora/alpine mountain backdrop (100% offline, respects `prefers-reduced-motion`).
-- **Live version badge:** `Sidebar.tsx` reads `health.version` directly from `/api/health` (no hardcoded version strings).
+## 6. GitHub App Integration (Per-Repo Access, Live File Tree & Webhooks)
+Unlike GitHub OAuth (used **only** for sign-in), the optional **GitHub App** lets users pick exact repositories to connect to GateLoom with short-lived 1-hour installation tokens (zero cloned repos, zero SSH keys, zero long-lived PATs).
+
+| Endpoint | Purpose |
+| :--- | :--- |
+| `GET /api/github-app/status` | Returns `{ configured, slug, installUrl, installations }` |
+| `GET /api/github-app/callback` | Links a GitHub App `installation_id` to the signed-in user in SQLite |
+| `GET /api/github-app/repos` | Lists repositories granted across the user's installations |
+| `GET /api/github-app/tree?owner=&repo=&branch=` | Live recursive GitHub file tree (in-memory, filters `.env`/keys/`node_modules`) |
+| `GET /api/github-app/file?owner=&repo=&path=&ref=` | Reads live file content for the Preview tab (blocks secret files) |
+| `POST /api/github-app/webhook` | Verifies `X-Hub-Signature-256` and broadcasts `workspace:changed` over SSE |
+| `DELETE /api/github-app/installations/:id` | Unlinks an installation from the user's account |
+
+**Local-path lockdown:** `server/src/routes/workspace.ts` enforces `localEnabled = GATELOOM_ALLOW_LOCAL_PATHS === '1' && GATELOOM_REQUIRE_AUTH !== '1'`, so hosted Web/SaaS servers **never** expose the local folder picker.

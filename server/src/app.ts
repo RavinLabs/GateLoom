@@ -15,6 +15,7 @@ import { executeComposerMessage } from './composer/service.js';
 import { getGhToken } from './ghCli.js';
 import { AuthDb } from './authDb.js';
 import { extractSessionToken, isAuthRequired, registerAuthRoutes } from './routes/auth.js';
+import { registerGitHubAppRoutes } from './routes/githubApp.js';
 import { registerIntegrationRoutes } from './routes/integrations.js';
 import { registerWorkspaceRoutes } from './routes/workspace.js';
 import {
@@ -52,7 +53,16 @@ app.use(
 );
 app.use(createOriginGuardMiddleware());
 app.use(createRateLimiterMiddleware());
-app.use(express.json({ limit: '512kb' }));
+app.use(
+  express.json({
+    limit: '512kb',
+    verify: (req, _res, buf) => {
+      if ((req as express.Request).originalUrl === '/api/github-app/webhook') {
+        (req as express.Request & { rawBody?: Buffer }).rawBody = Buffer.from(buf);
+      }
+    },
+  }),
+);
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
@@ -165,6 +175,7 @@ app.delete('/api/scans/:id', (req, res) => {
   res.json({ ok: true, removed: 1 });
 });
 registerAuthRoutes(app, authDb, store);
+registerGitHubAppRoutes(app, authDb);
 registerIntegrationRoutes(app);
 registerWorkspaceRoutes(app);
 app.post('/api/composer/permission', (req, res) => {

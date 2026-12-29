@@ -38,7 +38,7 @@ export interface TreeNode {
   children?: TreeNode[];
 }
 function isLocalAllowed(): boolean {
-  return process.env.GATELOOM_ALLOW_LOCAL_PATHS === '1';
+  return process.env.GATELOOM_ALLOW_LOCAL_PATHS === '1' && process.env.GATELOOM_REQUIRE_AUTH !== '1';
 }
 function resolveInsideRoot(rootRaw: string, relRaw: string): { root: string; full: string; rel: string } | null {
   const root = path.resolve(rootRaw);

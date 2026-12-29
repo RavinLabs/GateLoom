@@ -230,6 +230,11 @@ export function RightSidebar({
                 onToggleDir={toggleDir}
                 onOpenScannedFile={openScannedFile}
                 onOpenComposer={() => onOpenView('composer')}
+                onSelectGitHubFile={(file) => {
+                  setDiskPreview({ path: file.path, content: file.content });
+                  onSelectFile(file.path);
+                  openSurface('preview');
+                }}
               />
             )}
             {activeTab === 'preview' && (
