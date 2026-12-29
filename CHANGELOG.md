@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.42.2](./changelog/v0.42.2.md)** (2026-12-29) — security: harden scrypt2, TOTP replay, SSRF LLM guards, proxy Secure cookies, and update
 - **[v0.42.1](./changelog/v0.42.1.md)** (2026-12-29) — fix(security): enforce enc:v2 tenant-AAD encryption, Composer tenantId isolation, and de
 - **[v0.42.0](./changelog/v0.42.0.md)** (2026-12-29) — feat: add 7 browser agent tools, live Scan Activity chart, and update site/docs
 - **[v0.41.0](./changelog/v0.41.0.md)** (2026-12-29) — feat: add tenant-scoped SSE, AES-256-GCM encryption, quotas, GitHub App tools, and docs
