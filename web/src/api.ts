@@ -15,7 +15,9 @@ export async function fetchHealth(): Promise<{ ok: boolean; llmMode: string }> {
 export async function fetchScans(): Promise<ScanListItem[]> {
   const headers = authHeaders();
   const res = await fetch('/api/scans', Object.keys(headers).length ? { headers } : undefined);
-  return res.json();
+  if (!res.ok) return [];
+  const data = await res.json();
+  return Array.isArray(data) ? (data as ScanListItem[]) : [];
 }
 export async function fetchScan(id: string): Promise<ScanRun> {
   const headers = authHeaders();

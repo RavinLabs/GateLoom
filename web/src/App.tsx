@@ -357,7 +357,7 @@ export default function App() {
       {isDesktop && !launchMode && !authUser && (
         <WelcomeAuthScreen
           mode="electron-welcome"
-          oauthConfigured={Boolean(authConfig?.oauthConfigured)}
+          oauthConfigured={authConfig === null ? true : Boolean(authConfig.oauthConfigured)}
           onContinueOffline={() => {
             localStorage.setItem('gateloom-launch-mode', 'offline');
             setLaunchMode('offline');
@@ -373,7 +373,7 @@ export default function App() {
       {!isDesktop && (loginPromptOpen || (authConfig?.authRequired && !authUser)) && (
         <WelcomeAuthScreen
           mode="web-login"
-          oauthConfigured={Boolean(authConfig?.oauthConfigured)}
+          oauthConfigured={authConfig === null ? true : Boolean(authConfig.oauthConfigured)}
           onSignIn={(serverUrl) => {
             window.location.href = `${serverUrl}/api/auth/github/start?client=web`;
           }}
