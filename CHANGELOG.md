@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.43.1](./changelog/v0.43.1.md)** (2026-12-29) — site: update AmbientBackdrop ticker from CF-001..CF-003 to CF-001..CF-008
 - **[v0.42.3](./changelog/v0.42.3.md)** (2026-12-29) — site: add single-container Docker stack notes and loopback latency benchmark table
 - **[v0.42.2](./changelog/v0.42.2.md)** (2026-12-29) — security: harden scrypt2, TOTP replay, SSRF LLM guards, proxy Secure cookies, and update
 - **[v0.42.1](./changelog/v0.42.1.md)** (2026-12-29) — fix(security): enforce enc:v2 tenant-AAD encryption, Composer tenantId isolation, and de

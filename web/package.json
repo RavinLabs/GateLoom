@@ -1,6 +1,6 @@
 {
   "name": "gateloom-web",
-  "version": "0.42.3",
+  "version": "0.43.1",
   "private": true,
   "type": "module",
   "scripts": {
