@@ -194,7 +194,10 @@ export async function runComposerAgentLoop(
     if (wc.linkedRepo) ctxLines.push(`Linked GitHub repo: ${wc.linkedRepo}`);
     if (wc.branch) ctxLines.push(`Git branch: ${wc.branch}${wc.dirty === true ? ' (dirty)' : wc.dirty === false ? ' (clean)' : ''}`);
   }
-  const systemPrompt = ctxLines.length > 0 ? `${SYSTEM_PROMPT}\n\nActive Workspace Context:\n${ctxLines.join('\n')}` : SYSTEM_PROMPT;
+  const systemPrompt =
+    ctxLines.length > 0
+      ? `${SYSTEM_PROMPT}\n\nActive Workspace Context:\n${ctxLines.join('\n')}\n\nCRITICAL: Ignore any Markdown style from earlier messages. Start your final reply with \`root = Stack([...])\` using ONLY OpenUI Lang statements.`
+      : `${SYSTEM_PROMPT}\n\nCRITICAL: Ignore any Markdown style from earlier messages. Start your final reply with \`root = Stack([...])\` using ONLY OpenUI Lang statements.`;
   const messages: ChatMessage[] = [
     { role: 'system', content: systemPrompt },
     ...compacted.messages,

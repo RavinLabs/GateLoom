@@ -1,5 +1,4 @@
 import { Renderer } from '@openuidev/react-lang';
-import { MarkdownText } from '../components/MarkdownText.tsx';
 import { extractOpenUiSource, gateloomLibrary, OpenUiActionContext } from './gateloomLibrary.tsx';
 
 interface OpenUiOutputProps {
@@ -8,32 +7,90 @@ interface OpenUiOutputProps {
   onActionPrompt?: (prompt: string) => void;
 }
 
+function escapeOpenUiString(s: string): string {
+  return JSON.stringify(s);
+}
+
 /**
- * Renders live streaming OpenUI Lang via `@openuidev/react-lang`'s `<Renderer />`
- * using GateLoom's dark-mode component library. Falls back cleanly to `MarkdownText`
- * only for legacy saved messages or deterministic non-LLM responses.
+ * Converts plain/legacy text into valid OpenUI Lang statements so 100% of Composer
+ * output renders through `@openuidev/react-lang`'s `<Renderer />` (no Markdown renderer).
+ */
+function wrapPlainAsOpenUi(raw: string): string {
+  const lines = raw.split('\n');
+  const nodes: string[] = [];
+  const defs: string[] = [];
+  let idx = 0;
+
+  const pushNode = (expr: string) => {
+    const id = `n${idx++}`;
+    defs.push(`${id} = ${expr}`);
+    nodes.push(id);
+  };
+
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) {
+      i += 1;
+      continue;
+    }
+    if (line.trim().startsWith('```')) {
+      const lang = line.trim().slice(3).trim();
+      const codeLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length) i += 1;
+      pushNode(lang ? `CodeBlock(${escapeOpenUiString(codeLines.join('\n'))}, ${escapeOpenUiString(lang)})` : `CodeBlock(${escapeOpenUiString(codeLines.join('\n'))})`);
+      continue;
+    }
+    if (/^\s*[-*•]\s+/.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s*[-*•]\s+/, '').replace(/\*\*/g, '').replace(/`/g, '').trim());
+        i += 1;
+      }
+      pushNode(`List([${items.map(escapeOpenUiString).join(', ')}], false)`);
+      continue;
+    }
+    const heading = line.match(/^(#{1,4})\s+(.*)$/);
+    if (heading) {
+      pushNode(`Heading(${escapeOpenUiString(heading[2].replace(/\*\*/g, '').trim())}, ${heading[1].length})`);
+      i += 1;
+      continue;
+    }
+    pushNode(`Text(${escapeOpenUiString(line.replace(/\*\*/g, '').replace(/`/g, '').trim())})`);
+    i += 1;
+  }
+
+  if (nodes.length === 0) return 'root = Stack([])';
+  return [`root = Stack([${nodes.join(', ')}])`, ...defs].join('\n');
+}
+
+/**
+ * Pure OpenUI Lang streaming renderer powered by `@openuidev/react-lang`.
+ * Uses GateLoom's dark-mode component library for every assistant response — zero Markdown renderer.
  */
 export function OpenUiOutput({ text, streaming = false, onActionPrompt }: OpenUiOutputProps) {
-  const openUiSource = extractOpenUiSource(text);
-  if (openUiSource) {
-    return (
-      <OpenUiActionContext.Provider value={onActionPrompt}>
-        <div className="oui-root">
-          <Renderer
-            response={openUiSource}
-            library={gateloomLibrary}
-            isStreaming={streaming}
-            onAction={(event) => {
-              const params = (event?.params ?? {}) as { prompt?: unknown };
-              const prompt = typeof params.prompt === 'string' && params.prompt.trim()
-                ? params.prompt.trim()
-                : event?.humanFriendlyMessage?.trim();
-              if (prompt && onActionPrompt) onActionPrompt(prompt);
-            }}
-          />
-        </div>
-      </OpenUiActionContext.Provider>
-    );
-  }
-  return <MarkdownText text={text} />;
+  const source = extractOpenUiSource(text) ?? wrapPlainAsOpenUi(text);
+  return (
+    <OpenUiActionContext.Provider value={onActionPrompt}>
+      <div className="oui-root">
+        <Renderer
+          response={source}
+          library={gateloomLibrary}
+          isStreaming={streaming}
+          onAction={(event) => {
+            const params = (event?.params ?? {}) as { prompt?: unknown };
+            const prompt = typeof params.prompt === 'string' && params.prompt.trim()
+              ? params.prompt.trim()
+              : event?.humanFriendlyMessage?.trim();
+            if (prompt && onActionPrompt) onActionPrompt(prompt);
+          }}
+        />
+      </div>
+    </OpenUiActionContext.Provider>
+  );
 }

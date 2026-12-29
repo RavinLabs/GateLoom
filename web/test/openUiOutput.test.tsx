@@ -36,8 +36,11 @@ describe('OpenUI Lang rendering in GateLoom Composer', () => {
     expect(onActionPrompt).toHaveBeenCalledWith('/doctor');
   });
 
-  it('falls back safely to MarkdownText for legacy non-OpenUI messages', () => {
-    render(<OpenUiOutput text="**Legacy** message" />);
-    expect(screen.getByText('Legacy')).toBeTruthy();
+  it('wraps plain or legacy text into OpenUI Lang rendered through @openuidev/react-lang', () => {
+    const { container } = render(<OpenUiOutput text={'Legacy message\n- Item one\n- Item two'} />);
+    expect(container.querySelector('.oui-root')).toBeTruthy();
+    expect(container.querySelector('.oui-list')).toBeTruthy();
+    expect(screen.getByText('Legacy message')).toBeTruthy();
+    expect(screen.getByText('Item one')).toBeTruthy();
   });
 });
