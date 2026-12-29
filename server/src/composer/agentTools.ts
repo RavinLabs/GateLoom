@@ -26,7 +26,10 @@ import {
 import { fetchGitHubConfigs } from '../github.js';
 import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun } from '../githubOpsApi.js';
 import { executeScanPipeline } from '../pipeline.js';
+import { ComposerSessionsDb } from '../composerSessionsDb.js';
 import type { RunStore } from '../store.js';
+
+const chatSessionsDb = new ComposerSessionsDb();
 import type { ScanRun } from '../types.js';
 
 const execAsync = promisify(exec);
@@ -159,6 +162,28 @@ export const AGENT_TOOL_SCHEMAS = [
       name: 'gateloom_github_list_repos',
       description: 'List repositories accessible via the connected GateLoom GitHub App (zero PATs).',
       parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_list_chat_sessions',
+      description: 'List this user\'s other Composer chat sessions (title, sessionId, messageCount, updatedAt) so you can cross-reference prior work.',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_read_chat_session',
+      description: 'Read messages from another Composer chat session belonging to this same user by sessionId.',
+      parameters: {
+        type: 'object',
+        required: ['sessionId'],
+        properties: {
+          sessionId: { type: 'string', description: 'Target session ID (e.g. s-abc123)' },
+        },
+      },
     },
   },
   {
@@ -540,6 +565,26 @@ export async function execAgentTool(
       return {
         output: res,
         summary: `Executed ${res.executed.length} browser action(s) on ${res.url}`,
+      };
+    }
+    case 'gateloom_list_chat_sessions': {
+      const tenant = deps.tenantId ?? 'default';
+      const list = chatSessionsDb.list(tenant).slice(0, 30);
+      return { output: { sessions: list }, summary: `Listed ${list.length} chat session(s)` };
+    }
+    case 'gateloom_read_chat_session': {
+      const tenant = deps.tenantId ?? 'default';
+      const sid = String(args.sessionId ?? '').trim();
+      if (!sid) throw new Error('sessionId is required.');
+      const session = chatSessionsDb.get(tenant, sid);
+      if (!session) throw new Error(`Chat session not found: ${sid}`);
+      const messages = session.messages.slice(-40).map((m) => {
+        const msg = m as { role?: string; text?: string };
+        return { role: msg.role ?? 'unknown', text: String(msg.text ?? '').slice(0, 2000) };
+      });
+      return {
+        output: { id: session.id, title: session.title, messageCount: session.messageCount, messages },
+        summary: `Read ${messages.length} message(s) from "${session.title}"`,
       };
     }
     case 'gateloom_scan_repo': {

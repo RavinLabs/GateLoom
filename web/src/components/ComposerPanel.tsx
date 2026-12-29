@@ -57,12 +57,45 @@ export function ComposerPanel({ initialWorkspace,
   const [sessions, setSessions] = useState<ComposerSession[]>(() => loadSessions());
   const [currentSessionId, setCurrentSessionId] = useState<string>(() => sessions[0]?.id ?? newSessionId());
   const [openTabIds, setOpenTabIds] = useState<string[]>(() => [sessions[0]?.id ?? currentSessionId]);
-  const [messages, setMessages] = useState<ComposerMsg[]>(() => sessions.find((s) => s.id === currentSessionId)?.messages ?? []);
+  const [busyMap, setBusyMap] = useState<Record<string, boolean>>({});
+  const busy = Boolean(busyMap[currentSessionId]);
+  const messages = useMemo(
+    () => sessions.find((s) => s.id === currentSessionId)?.messages ?? [],
+    [sessions, currentSessionId],
+  );
+  const sessionsRef = useRef<ComposerSession[]>(sessions);
+  sessionsRef.current = sessions;
+  const setSessionBusy = (sid: string, val: boolean) => {
+    setBusyMap((prev) => {
+      if (val) return { ...prev, [sid]: true };
+      const next = { ...prev };
+      delete next[sid];
+      return next;
+    });
+  };
+  const updateSessionMessages = (sid: string, updater: (prev: ComposerMsg[]) => ComposerMsg[]) => {
+    setSessions((prev) => {
+      const existing = prev.find((s) => s.id === sid);
+      const nextMsgs = updater(existing?.messages ?? []);
+      const updated: ComposerSession = {
+        id: sid,
+        title: existing && existing.title && existing.title !== 'New session' ? existing.title : titleFor(nextMsgs),
+        createdAt: existing?.createdAt ?? Date.now(),
+        updatedAt: Date.now(),
+        messages: nextMsgs,
+      };
+      const next = [updated, ...prev.filter((s) => s.id !== sid)].slice(0, 50);
+      saveSessions(next);
+      return next;
+    });
+  };
+  const setMessages = (updater: ComposerMsg[] | ((prev: ComposerMsg[]) => ComposerMsg[])) => {
+    updateSessionMessages(currentSessionId, (prev) => (typeof updater === 'function' ? updater(prev) : updater));
+  };
   const [historyOpen, setHistoryOpen] = useState(false);
   const [sessionIdCopied, setSessionIdCopied] = useState(false);
   const syncTimerRef = useRef<number | null>(null);
   const [input, setInput] = useState('');
-  const [busy, setBusy] = useState(false);
   const [wsKind, setWsKind] = useState<ComposerWorkspaceKind>(initialWorkspace && initialWorkspace !== 'paste' ? initialWorkspace : 'github');
   const [wsValue, setWsValue] = useState('');
   const [workMode, setWorkMode] = useState<'github' | 'local'>('github');
@@ -118,7 +151,7 @@ export function ComposerPanel({ initialWorkspace,
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const abortMapRef = useRef<Map<string, AbortController>>(new Map());
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, busy]);
@@ -143,40 +176,30 @@ export function ComposerPanel({ initialWorkspace,
       .catch(() => {});
   }, []);
   useEffect(() => {
-    if (messages.length === 0) return;
+    if (messages.length === 0 || busy) return;
     const existing = sessions.find((s) => s.id === currentSessionId);
-    const updated: ComposerSession = {
-      id: currentSessionId,
-      title: existing && existing.title && existing.title !== 'New session' ? existing.title : titleFor(messages),
-      createdAt: existing?.createdAt ?? Date.now(),
-      updatedAt: Date.now(),
-      messages,
-    };
-    const next = [updated, ...sessions.filter((s) => s.id !== currentSessionId)].slice(0, 50);
-    saveSessions(next);
-    setSessions(next);
-    if (!busy) {
-      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
-      syncTimerRef.current = window.setTimeout(() => {
-        void saveRemoteSession(updated).catch(() => {});
-      }, 400);
-    }
+    if (!existing) return;
+    if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = window.setTimeout(() => {
+      void saveRemoteSession(existing).catch(() => {});
+    }, 400);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages, currentSessionId, busy]);
   function startNewSession() {
     const id = newSessionId();
     setOpenTabIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
     setCurrentSessionId(id);
-    setMessages([]);
     appendLog('$ new composer session started', 'cmd');
   }
   function closeTab(id: string) {
+    abortMapRef.current.get(id)?.abort();
+    abortMapRef.current.delete(id);
+    setSessionBusy(id, false);
     setOpenTabIds((prev) => {
       const next = prev.filter((t) => t !== id);
       if (next.length === 0) {
         const fresh = newSessionId();
         setCurrentSessionId(fresh);
-        setMessages([]);
         return [fresh];
       }
       if (id === currentSessionId) {
@@ -188,26 +211,23 @@ export function ComposerPanel({ initialWorkspace,
   }
   async function selectSession(id: string) {
     setOpenTabIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-    const local = sessions.find((s) => s.id === id) ?? loadSessions().find((s) => s.id === id);
+    const local = sessionsRef.current.find((s) => s.id === id) ?? loadSessions().find((s) => s.id === id);
     if (local && local.messages.length > 0) {
       setCurrentSessionId(id);
-      setMessages(local.messages);
       appendLog(`$ resumed session: ${local.title}`, 'cmd');
       return;
     }
     const remote = await fetchRemoteSession(id).catch(() => null);
     if (!remote) {
       setCurrentSessionId(id);
-      setMessages([]);
       return;
     }
-    setCurrentSessionId(id);
-    setMessages(remote.messages);
     setSessions((prev) => {
       const next = [remote, ...prev.filter((s) => s.id !== id)].slice(0, 50);
       saveSessions(next);
       return next;
     });
+    setCurrentSessionId(id);
     appendLog(`$ resumed session: ${remote.title}`, 'cmd');
   }
   function handleRenameSession(id: string, title: string) {
@@ -283,10 +303,10 @@ export function ComposerPanel({ initialWorkspace,
       setDiscovering(false);
     }
   }
-  function applyRun(run: ScanRun, intent: string, started: number, toolCalls?: ComposerMsg['toolCalls']) {
+  function applyRun(sid: string, run: ScanRun, intent: string, started: number, toolCalls?: ComposerMsg['toolCalls']) {
     const secs = ((performance.now() - started) / 1000).toFixed(1);
     const meta = `${intent} · ${run.agents.length} agents · ${secs}s`;
-    setMessages((m) => [
+    updateSessionMessages(sid, (m) => [
       ...m,
       {
         role: 'assistant',
@@ -301,36 +321,39 @@ export function ComposerPanel({ initialWorkspace,
     onRunLoaded(run);
   }
   async function send(raw?: string) {
+    const sid = currentSessionId;
+    const setTargetMessages = (updater: (prev: ComposerMsg[]) => ComposerMsg[]) => updateSessionMessages(sid, updater);
     const text = (raw ?? input).trim();
-    if (busy || (!text && attachments.length === 0)) return;
+    if (busyMap[sid] || (!text && attachments.length === 0)) return;
     setInput('');
     const started = performance.now();
     // Attached config files: scan them directly through the composer pipeline path.
     const textFiles = attachments.filter((a) => !a.isImage && a.content.trim().length > 0);
     if (attachments.length > 0) {
       const names = attachments.map((a) => a.name).join(', ');
-      setMessages((m) => [...m, { role: 'user', text: text || `Scan attached files: ${names}` }]);
+      setTargetMessages((m) => [...m, { role: 'user', text: text || `Scan attached files: ${names}` }]);
       appendLog(`$ composer: attached ${names}`, 'cmd');
       setAttachments([]);
       if (textFiles.length === 0) {
-        setMessages((m) => [...m, { role: 'assistant', text: 'Images are attached for context only — GateLoom scans config text files (Dockerfile, compose YAML, workflows). Attach those to run a scan.' }]);
+        setTargetMessages((m) => [...m, { role: 'assistant', text: 'Images are attached for context only — GateLoom scans config text files (Dockerfile, compose YAML, workflows). Attach those to run a scan.' }]);
         return;
       }
-      setBusy(true);
+      setSessionBusy(sid, true);
       try {
-        const run = await onScanFiles(textFiles.map((a) => ({ path: a.name, content: a.content })), currentSessionId);
-        applyRun(run, 'scan_files', started);
+        const run = await onScanFiles(textFiles.map((a) => ({ path: a.name, content: a.content })), sid);
+        applyRun(sid, run, 'scan_files', started);
       } catch (e) {
         appendLog(`error: ${e instanceof Error ? e.message : 'scan failed'}`, 'err');
       } finally {
-        setBusy(false);
+        setSessionBusy(sid, false);
         onRefreshHistory();
       }
       return;
     }
     if (!text) return;
-    setMessages((m) => [...m, { role: 'user', text }]);
-    appendLog(`$ composer: ${text}`, 'cmd');
+    const priorMsgs = sessionsRef.current.find((s) => s.id === sid)?.messages ?? [];
+    setTargetMessages((m) => [...m, { role: 'user', text }]);
+    appendLog(`$ composer [${sid.slice(0, 8)}]: ${text}`, 'cmd');
     let effective = text.replace(/^!/, '');
     const hasTarget = /https:\/\/github\.com\/|(?:[A-Za-z]:\\)|(?:\/[\w.\-]+)+/.test(effective);
     const target = workspaceTarget();
@@ -357,17 +380,17 @@ export function ComposerPanel({ initialWorkspace,
       }
       return next;
     };
-    const history = messages
+    const history = priorMsgs
       .filter((m) => m.text && (m.role === 'user' || m.role === 'assistant'))
       .map((m) => ({ role: m.role, content: m.text }));
-    const streamId = `${currentSessionId}-s${Date.now()}`;
+    const streamId = `${sid}-s${Date.now()}`;
     const controller = new AbortController();
-    abortRef.current = controller;
-    setMessages((m) => [
+    abortMapRef.current.set(sid, controller);
+    setTargetMessages((m) => [
       ...m,
-      { id: streamId, sessionId: currentSessionId, ts: Date.now(), role: 'assistant', text: '', reasoning: '', toolCalls: [], parts: [], streaming: true },
+      { id: streamId, sessionId: sid, ts: Date.now(), role: 'assistant', text: '', reasoning: '', toolCalls: [], parts: [], streaming: true },
     ]);
-    setBusy(true);
+    setSessionBusy(sid, true);
     let finalReply = '';
     let finalIntent = 'agent';
     let finalToolCalls: ComposerToolCallRecord[] = [];
@@ -381,18 +404,18 @@ export function ComposerPanel({ initialWorkspace,
         {
           githubToken: token,
           llm: buildLlmOverride(settings, llmKey, effort),
-          sessionId: currentSessionId,
+          sessionId: sid,
           history,
           workspaceContext,
           signal: controller.signal,
         },
         ({ event, data }) => {
           if (event === 'compacted' && typeof data.count === 'number') {
-            setMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, compactedCount: data.count as number } : m)));
+            setTargetMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, compactedCount: data.count as number } : m)));
           } else if (event === 'reasoning' && typeof data.delta === 'string') {
             const delta = data.delta;
             finalReasoning += delta;
-            setMessages((prev) =>
+            setTargetMessages((prev) =>
               prev.map((m) =>
                 m.id === streamId
                   ? { ...m, reasoning: (m.reasoning ?? '') + delta, parts: appendTextPart(m.parts, 'reasoning', delta) }
@@ -402,7 +425,7 @@ export function ComposerPanel({ initialWorkspace,
           } else if (event === 'text' && typeof data.delta === 'string') {
             const delta = data.delta;
             finalReply += delta;
-            setMessages((prev) =>
+            setTargetMessages((prev) =>
               prev.map((m) =>
                 m.id === streamId
                   ? { ...m, text: m.text + delta, parts: appendTextPart(m.parts, 'text', delta) }
@@ -419,8 +442,8 @@ export function ComposerPanel({ initialWorkspace,
               durationMs: 0,
               summary: '',
             };
-            appendLog(`$ tool → ${call.name}`, 'cmd');
-            setMessages((prev) =>
+            appendLog(`$ tool [${sid.slice(0, 8)}] → ${call.name}`, 'cmd');
+            setTargetMessages((prev) =>
               prev.map((m) =>
                 m.id === streamId
                   ? {
@@ -434,7 +457,7 @@ export function ComposerPanel({ initialWorkspace,
           } else if (event === 'tool_output' && typeof data.id === 'string' && typeof data.chunk === 'string') {
             const tid = data.id;
             const chunk = data.chunk;
-            setMessages((prev) =>
+            setTargetMessages((prev) =>
               prev.map((m) => {
                 if (m.id !== streamId) return m;
                 const parts = (m.parts ?? []).map((p) =>
@@ -449,12 +472,12 @@ export function ComposerPanel({ initialWorkspace,
               tool: String(data.tool ?? 'tool'),
               args: (data.args as Record<string, unknown>) ?? {},
             };
-            appendLog(`$ permission requested: ${perm.tool}`, 'cmd');
-            setMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, pendingPermission: perm } : m)));
+            appendLog(`$ permission requested [${sid.slice(0, 8)}]: ${perm.tool}`, 'cmd');
+            setTargetMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, pendingPermission: perm } : m)));
           } else if (event === 'tool_done' && data.call) {
             const done = data.call as ComposerToolCallRecord;
-            appendLog(`$ tool ${done.ok ? '✓' : '✗'} ${done.name} (${done.durationMs}ms)`, done.ok ? 'ok' : 'err');
-            setMessages((prev) =>
+            appendLog(`$ tool [${sid.slice(0, 8)}] ${done.ok ? '✓' : '✗'} ${done.name} (${done.durationMs}ms)`, done.ok ? 'ok' : 'err');
+            setTargetMessages((prev) =>
               prev.map((m) => {
                 if (m.id !== streamId) return m;
                 const list = m.toolCalls ?? [];
@@ -474,7 +497,7 @@ export function ComposerPanel({ initialWorkspace,
             onRunLoaded(data.scan as ScanRun);
           } else if (event === 'usage' && data.usage) {
             finalUsage = data.usage as AgentUsage;
-            setMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, usage: finalUsage } : m)));
+            setTargetMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, usage: finalUsage } : m)));
           } else if (event === 'done') {
             if (typeof data.reply === 'string' && data.reply) finalReply = data.reply;
             if (typeof data.reasoning === 'string' && data.reasoning) finalReasoning = data.reasoning;
@@ -490,7 +513,7 @@ export function ComposerPanel({ initialWorkspace,
       );
       const secs = ((performance.now() - started) / 1000).toFixed(1);
       const toolMeta = finalToolCalls.length ? ` · ${finalToolCalls.length} tool call(s)` : '';
-      setMessages((prev) =>
+      setTargetMessages((prev) =>
         prev.map((m) =>
           m.id === streamId
             ? {
@@ -506,17 +529,19 @@ export function ComposerPanel({ initialWorkspace,
             : m
         )
       );
-      appendLog(`intent=${finalIntent}${sawScan ? ' (scan loaded)' : ''}`, 'ok');
+      appendLog(`intent=${finalIntent} [${sid.slice(0, 8)}]${sawScan ? ' (scan loaded)' : ''}`, 'ok');
     } catch (e) {
       const aborted = controller.signal.aborted;
       const msg = aborted ? 'Stopped by user.' : e instanceof Error ? e.message : 'Composer request failed';
-      setMessages((prev) =>
+      setTargetMessages((prev) =>
         prev.map((m) => (m.id === streamId ? { ...m, text: m.text || msg, streaming: false } : m))
       );
-      if (!aborted) appendLog(`error: ${msg}`, 'err');
+      if (!aborted) appendLog(`error [${sid.slice(0, 8)}]: ${msg}`, 'err');
     } finally {
-      abortRef.current = null;
-      setBusy(false);
+      abortMapRef.current.delete(sid);
+      setSessionBusy(sid, false);
+      const finishedSession = sessionsRef.current.find((s) => s.id === sid);
+      if (finishedSession) void saveRemoteSession(finishedSession).catch(() => {});
       onRefreshHistory();
     }
   }
@@ -588,6 +613,13 @@ export function ComposerPanel({ initialWorkspace,
                 title={`${label} (${tabId})`}
               >
                 <img src="/logo.svg" alt="" width={14} height={14} className="composer-tab-logo" />
+                {busyMap[tabId] && (
+                  <span
+                    aria-label="Running"
+                    title="Agents running in this tab"
+                    style={{ width: 6, height: 6, borderRadius: 999, background: '#38bdf8', flexShrink: 0 }}
+                  />
+                )}
                 <span style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
                 {openTabIds.length > 1 && (
                   <button
@@ -727,7 +759,7 @@ export function ComposerPanel({ initialWorkspace,
           value={input}
           onChange={setInput}
           onSubmit={() => void send()}
-          onStop={() => abortRef.current?.abort()}
+          onStop={() => abortMapRef.current.get(currentSessionId)?.abort()}
           busy={busy}
           workMode={workMode}
           onWorkModeChange={(m) => {
