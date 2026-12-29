@@ -11,6 +11,7 @@ import {
   FileDiff,
   GitBranch,
   Github,
+  Globe,
   HardDrive,
   Link2,
   Lock,
@@ -60,6 +61,7 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
   const [activityError, setActivityError] = useState<string | null>(null);
   const [ghApp, setGhApp] = useState<{ connected: boolean; login?: string; slug?: string } | null>(null);
   const [appRepos, setAppRepos] = useState<GitHubAppRepoItem[]>([]);
+  const [repoFilter, setRepoFilter] = useState<'all' | 'private' | 'public'>('all');
   useEffect(() => {
     const refreshLive = () => {
       const token = (() => {
@@ -243,93 +245,150 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
         <span>{s.disclaimer}</span>
       </div>
       {/* Always-visible Connected GitHub Repositories switcher */}
-      {appRepos.length > 0 && (
-        <section className="card ov-card" aria-label="Connected GitHub Repositories">
-          <div className="ov-card-head">
-            <h3><Github size={14} /> Connected GitHub Repositories ({appRepos.length})</h3>
-            {ghApp?.login && <span className="ov-chip-muted">@{ghApp.login}</span>}
-          </div>
-          {scanError && (
-            <div className="ov-notice" style={{ marginTop: 0 }}>
-              <AlertTriangle size={14} />
-              <span>{scanError}</span>
+      {appRepos.length > 0 && (() => {
+        const privateCount = appRepos.filter((r) => r.private).length;
+        const publicCount = appRepos.length - privateCount;
+        const filteredRepos =
+          repoFilter === 'private'
+            ? appRepos.filter((r) => r.private)
+            : repoFilter === 'public'
+              ? appRepos.filter((r) => !r.private)
+              : appRepos;
+        const scannedCount = appRepos.filter((r) => {
+          const url = `https://github.com/${r.fullName}`.toLowerCase();
+          return history.some((h) => h.sourceRef.replace(/\.git$/i, '').replace(/\/$/, '').toLowerCase() === url);
+        }).length;
+        return (
+          <section className="card ov-card" aria-label="Connected GitHub Repositories">
+            <div className="ov-card-head" style={{ flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <h3 style={{ margin: 0 }}><Github size={14} /> Connected GitHub Repositories ({appRepos.length})</h3>
+                <span className="ov-chip-muted">{publicCount} public · {privateCount} private · {scannedCount} scanned</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                {(['all', 'private', 'public'] as const).map((tab) => {
+                  const active = repoFilter === tab;
+                  const label = tab === 'all' ? `All (${appRepos.length})` : tab === 'private' ? `Private (${privateCount})` : `Public (${publicCount})`;
+                  return (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setRepoFilter(tab)}
+                      style={{
+                        padding: '3px 8px',
+                        borderRadius: 6,
+                        fontSize: 11,
+                        cursor: 'pointer',
+                        border: `1px solid ${active ? 'rgba(56,189,248,0.55)' : 'var(--border)'}`,
+                        background: active ? 'rgba(56,189,248,0.14)' : 'transparent',
+                        color: active ? 'var(--text)' : 'var(--muted)',
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          )}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 8 }}>
-            {appRepos.map((repo) => {
-              const repoUrl = `https://github.com/${repo.fullName}`;
-              const match = history.find(
-                (h) => h.sourceRef.replace(/\.git$/i, '').replace(/\/$/, '').toLowerCase() === repoUrl.toLowerCase(),
-              );
-              const isScanning = scanningRepo === repoUrl;
-              const isActive = run.sourceRef.replace(/\.git$/i, '').replace(/\/$/, '').toLowerCase() === repoUrl.toLowerCase();
-              const findings = match?.summary.totalFindings ?? 0;
-              return (
-                <div
-                  key={repo.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    border: `1px solid ${isActive ? 'rgba(56,189,248,0.55)' : 'var(--border)'}`,
-                    background: isActive ? 'rgba(56,189,248,0.08)' : 'rgba(255,255,255,0.02)',
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => (match ? onOpenScan(match.id) : onScanRepo?.(repoUrl))}
+            {scanError && (
+              <div className="ov-notice" style={{ marginTop: 0 }}>
+                <AlertTriangle size={14} />
+                <span>{scanError}</span>
+              </div>
+            )}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 8 }}>
+              {filteredRepos.map((repo) => {
+                const repoUrl = `https://github.com/${repo.fullName}`;
+                const match = history.find(
+                  (h) => h.sourceRef.replace(/\.git$/i, '').replace(/\/$/, '').toLowerCase() === repoUrl.toLowerCase(),
+                );
+                const isScanning = scanningRepo === repoUrl;
+                const isActive = run.sourceRef.replace(/\.git$/i, '').replace(/\/$/, '').toLowerCase() === repoUrl.toLowerCase();
+                const findings = match?.summary.totalFindings ?? 0;
+                return (
+                  <div
+                    key={repo.id}
                     style={{
                       display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'flex-start',
-                      gap: 2,
-                      minWidth: 0,
-                      flex: 1,
-                      background: 'transparent',
-                      border: 'none',
-                      padding: 0,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      color: 'inherit',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                      padding: '9px 11px',
+                      borderRadius: 8,
+                      border: `1px solid ${isActive ? 'rgba(56,189,248,0.55)' : 'var(--border)'}`,
+                      background: isActive ? 'rgba(56,189,248,0.08)' : 'rgba(255,255,255,0.02)',
                     }}
-                    title={match ? `View scan for ${repo.fullName}` : `Scan ${repo.fullName}`}
                   >
-                    <span style={{ fontSize: 12, fontWeight: 600, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {repo.fullName}
-                    </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--muted)' }}>
-                      {repo.private && <Lock size={10} />}
-                      {match ? (
-                        <span className={findings > 0 ? 'amber' : 'green'}>
-                          {findings === 0 ? 'Clean' : `${findings} finding${findings === 1 ? '' : 's'}`}
-                        </span>
-                      ) : (
-                        <span>Not scanned</span>
-                      )}
-                    </span>
-                  </button>
-                  {onScanRepo && (
                     <button
                       type="button"
-                      className="btn"
-                      style={{ padding: '4px 8px', fontSize: 11, flexShrink: 0 }}
-                      disabled={Boolean(scanningRepo)}
-                      onClick={() => onScanRepo(repoUrl)}
-                      title={match ? `Re-scan ${repo.fullName}` : `Scan ${repo.fullName}`}
+                      onClick={() => (match ? onOpenScan(match.id) : onScanRepo?.(repoUrl))}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'flex-start',
+                        gap: 4,
+                        minWidth: 0,
+                        flex: 1,
+                        background: 'transparent',
+                        border: 'none',
+                        padding: 0,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        color: 'inherit',
+                      }}
+                      title={match ? `View scan for ${repo.fullName}` : `Scan ${repo.fullName}`}
                     >
-                      {isScanning ? <RefreshCw size={11} className="spin" /> : match ? <RefreshCw size={11} /> : <Play size={11} />}
-                      {match ? 'Re-scan' : 'Scan'}
+                      <span style={{ fontSize: 12, fontWeight: 600, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {repo.fullName}
+                      </span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 10.5, color: 'var(--muted)' }}>
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 3,
+                            padding: '1px 6px',
+                            borderRadius: 5,
+                            border: `1px solid ${repo.private ? 'rgba(251,191,36,0.35)' : 'rgba(56,189,248,0.3)'}`,
+                            background: repo.private ? 'rgba(251,191,36,0.08)' : 'rgba(56,189,248,0.08)',
+                            color: repo.private ? '#fbbf24' : '#38bdf8',
+                            fontWeight: 500,
+                          }}
+                        >
+                          {repo.private ? <Lock size={9} /> : <Globe size={9} />}
+                          {repo.private ? 'Private' : 'Public'}
+                        </span>
+                        <span style={{ opacity: 0.7 }}>{repo.defaultBranch}</span>
+                        <span>·</span>
+                        {match ? (
+                          <span className={findings > 0 ? 'amber' : 'green'}>
+                            {findings === 0 ? 'Clean' : `${findings} finding${findings === 1 ? '' : 's'}`}
+                          </span>
+                        ) : (
+                          <span>Not scanned</span>
+                        )}
+                      </span>
                     </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+                    {onScanRepo && (
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ padding: '4px 8px', fontSize: 11, flexShrink: 0 }}
+                        disabled={Boolean(scanningRepo)}
+                        onClick={() => onScanRepo(repoUrl)}
+                        title={match ? `Re-scan ${repo.fullName}` : `Scan ${repo.fullName}`}
+                      >
+                        {isScanning ? <RefreshCw size={11} className="spin" /> : match ? <RefreshCw size={11} /> : <Play size={11} />}
+                        {match ? 'Re-scan' : 'Scan'}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
       <OverviewActivityRow
         activity={activity}
         activityError={activityError}
