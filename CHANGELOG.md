@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.20.1](./changelog/v0.20.1.md)** (2026-12-29) — style(auth): redesign Welcome & GitHub Sign-in screen with balanced native desktop cards
 - **[v0.19.0](./changelog/v0.19.0.md)** (2026-12-29) — feat(auth): add GitHub OAuth, SQLite users/sessions/audit_events, WelcomeScreen, site Si
 - **[v0.18.1](./changelog/v0.18.1.md)** (2026-12-28) — fix(site): unify background and add loom motion
 - **[v0.18.0](./changelog/v0.18.0.md)** (2026-12-28) — feat(site): rebuild GateLoom project website
