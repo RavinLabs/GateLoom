@@ -33,6 +33,33 @@ button { font: inherit; }
 ::-webkit-scrollbar-track { background: transparent; }
 .layout { display: grid; grid-template-columns: 248px 1fr; min-height: calc(100vh - var(--titlebar-h, 0px)); }
 .main { padding: 20px 24px 64px; max-width: 1160px; width: 100%; margin: 0 auto; min-width: 0; }
+.center-col-full { height: calc(100vh - var(--titlebar-h, 0px)); overflow: hidden; display: flex; flex-direction: column; }
+.main-full {
+  max-width: none;
+  margin: 0;
+  padding: 10px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.graph-page-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.graph-page-card {
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 0 !important;
+  border-radius: 14px;
+  border-color: var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+}
 /* Sidebar: matching rounded-square docked pane */
 .sidebar {
   background: var(--panel);

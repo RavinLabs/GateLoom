@@ -162,6 +162,7 @@
   font-size: 11px;
   color: var(--muted);
   font-family: var(--font-mono);
+  flex-shrink: 0;
 }
 .gg-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .gg-legend i { width: 12px; height: 2.5px; display: inline-block; border-radius: 2px; }

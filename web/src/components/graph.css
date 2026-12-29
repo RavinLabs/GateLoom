@@ -3,6 +3,8 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  flex: 1;
+  min-height: 0;
 }
 .gg-toolbar {
   display: flex;
@@ -13,6 +15,7 @@
   border-radius: 10px;
   background: var(--bg);
   border: 1px solid var(--border);
+  flex-shrink: 0;
 }
 .gg-filters {
   display: flex;
@@ -106,8 +109,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  min-height: 460px;
-  height: calc(100vh - 208px);
+  flex: 1;
+  min-height: 0;
 }
 .gg-body-split {
   grid-template-columns: minmax(0, 1fr) 316px;

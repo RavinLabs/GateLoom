@@ -240,8 +240,8 @@ export default function App() {
         workMode={effectiveWorkMode}
         onWorkModeChange={handleWorkModeChange}
       />
-      <div className={`center-col ${view === 'composer' ? 'center-col-composer' : ''}`}>
-        <main className={`main ${view === 'composer' ? 'main-composer' : ''}`}>
+      <div className={`center-col ${view === 'composer' ? 'center-col-composer' : ''} ${view === 'graph' ? 'center-col-full' : ''}`}>
+        <main className={`main ${view === 'composer' ? 'main-composer' : ''} ${view === 'graph' ? 'main-full' : ''}`}>
           {/* Keep-alive views: stay mounted when switching pages so in-flight prompts,
               scans, unsaved settings, filters, and graph state never reset or interrupt. */}
           <Suspense fallback={<div className="empty-state"><p className="muted">Loading view…</p></div>}>
@@ -346,9 +346,9 @@ export default function App() {
                   onNavigate={setView}
                 />
               </div>
-              <div style={{ display: view === 'graph' ? undefined : 'none' }}>
-                <section className="card" style={{ marginBottom: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
+              <div className="graph-page-wrap" style={{ display: view === 'graph' ? undefined : 'none' }}>
+                <section className="card graph-page-card">
+                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 10, flexShrink: 0 }}>
                     <h2 style={{ margin: 0 }}>Blast-Radius Graph</h2>
                     <span className="muted" style={{ fontSize: 11.5 }}>
                       {run.sourceRef}
