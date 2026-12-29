@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, MessageSquare, Pencil, Search, Trash2, X } from 'lucide-react';
+import { Check, MessageSquare, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import type { ScanListItem } from '../api.ts';
 
 export interface SessionHistoryItem {
@@ -10,11 +10,28 @@ export interface SessionHistoryItem {
   messageCount: number;
 }
 
+type GroupKey = 'Current' | 'Today' | 'Yesterday' | 'Last 7 days' | 'Older';
+
+function groupForSession(s: SessionHistoryItem, currentSessionId: string, now: number): GroupKey {
+  if (s.id === currentSessionId) return 'Current';
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+  const todayMs = startOfToday.getTime();
+  const dayMs = 24 * 60 * 60 * 1000;
+  if (s.updatedAt >= todayMs) return 'Today';
+  if (s.updatedAt >= todayMs - dayMs) return 'Yesterday';
+  if (s.updatedAt >= todayMs - 7 * dayMs) return 'Last 7 days';
+  return 'Older';
+}
+
+const GROUP_ORDER: GroupKey[] = ['Current', 'Today', 'Yesterday', 'Last 7 days', 'Older'];
+
 export function ComposerSessionHistory({
   sessions,
   currentSessionId,
   history,
   onSelect,
+  onNew,
   onRename,
   onDelete,
   onClose,
@@ -23,6 +40,7 @@ export function ComposerSessionHistory({
   currentSessionId: string;
   history: ScanListItem[];
   onSelect: (id: string) => void;
+  onNew?: () => void;
   onRename: (id: string, title: string) => void;
   onDelete: (id: string) => void;
   onClose: () => void;
@@ -39,41 +57,68 @@ export function ComposerSessionHistory({
     return map;
   }, [history]);
 
-  const filtered = useMemo(() => {
+  const grouped = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return sessions;
-    return sessions.filter((s) => s.title.toLowerCase().includes(q) || s.id.toLowerCase().includes(q));
-  }, [sessions, query]);
+    const list = q
+      ? sessions.filter((s) => s.title.toLowerCase().includes(q) || s.id.toLowerCase().includes(q))
+      : sessions;
+    const now = Date.now();
+    const map = new Map<GroupKey, SessionHistoryItem[]>();
+    for (const s of list) {
+      const k = groupForSession(s, currentSessionId, now);
+      const arr = map.get(k) ?? [];
+      arr.push(s);
+      map.set(k, arr);
+    }
+    return GROUP_ORDER.filter((k) => (map.get(k)?.length ?? 0) > 0).map((k) => ({
+      label: k,
+      items: map.get(k) ?? [],
+    }));
+  }, [sessions, currentSessionId, query]);
 
   return (
-    <div
+    <aside
       role="region"
       aria-label="Composer Session History"
       style={{
         display: 'flex',
         flexDirection: 'column',
+        width: 268,
+        flexShrink: 0,
+        minHeight: 0,
+        height: '100%',
+        borderRight: '1px solid var(--border)',
+        background: 'rgba(13, 15, 20, 0.94)',
+        padding: '10px 10px 12px',
         gap: 8,
-        padding: '10px 12px',
-        margin: '0 12px 6px',
-        borderRadius: 10,
-        border: '1px solid var(--border)',
-        background: 'rgba(15, 17, 22, 0.92)',
-        maxHeight: 280,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
         <span style={{ fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <MessageSquare size={13} /> Session History ({sessions.length})
+          <MessageSquare size={13} /> History ({sessions.length})
         </span>
-        <button
-          type="button"
-          className="composer-new-btn"
-          onClick={onClose}
-          title="Close history"
-          aria-label="Close session history"
-        >
-          <X size={13} />
-        </button>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+          {onNew && (
+            <button
+              type="button"
+              className="composer-new-btn"
+              onClick={onNew}
+              title="New session"
+              aria-label="New session from history"
+            >
+              <Plus size={13} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="composer-new-btn"
+            onClick={onClose}
+            title="Close history panel"
+            aria-label="Close session history"
+          >
+            <X size={13} />
+          </button>
+        </div>
       </div>
 
       <div
@@ -92,10 +137,11 @@ export function ComposerSessionHistory({
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search title or session ID…"
+          placeholder="Search title or ID…"
           aria-label="Search sessions"
           style={{
             flex: 1,
+            minWidth: 0,
             background: 'transparent',
             border: 'none',
             outline: 'none',
@@ -105,118 +151,135 @@ export function ComposerSessionHistory({
         />
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, overflowY: 'auto', minHeight: 0 }}>
-        {filtered.length === 0 ? (
-          <div style={{ fontSize: 11.5, color: 'var(--faint)', padding: '10px 4px', textAlign: 'center' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', flex: 1, minHeight: 0, paddingRight: 2 }}>
+        {grouped.length === 0 ? (
+          <div style={{ fontSize: 11.5, color: 'var(--faint)', padding: '16px 4px', textAlign: 'center' }}>
             {query ? 'No matching sessions.' : 'No saved sessions yet.'}
           </div>
         ) : (
-          filtered.map((s) => {
-            const active = s.id === currentSessionId;
-            const scans = scanCounts.get(s.id) ?? 0;
-            const isEditing = editingId === s.id;
-            return (
+          grouped.map((group) => (
+            <div key={group.label} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <div
-                key={s.id}
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  padding: '6px 8px',
-                  borderRadius: 7,
-                  border: `1px solid ${active ? 'rgba(56,189,248,0.45)' : 'transparent'}`,
-                  background: active ? 'rgba(56,189,248,0.08)' : 'rgba(255,255,255,0.02)',
+                  fontSize: 10,
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.07em',
+                  color: 'var(--faint)',
+                  padding: '2px 4px',
                 }}
               >
-                {isEditing ? (
-                  <form
-                    style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (draft.trim()) onRename(s.id, draft.trim());
-                      setEditingId(null);
-                    }}
-                  >
-                    <input
-                      type="text"
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      autoFocus
-                      style={{
-                        flex: 1,
-                        minWidth: 0,
-                        padding: '2px 6px',
-                        borderRadius: 5,
-                        border: '1px solid var(--accent)',
-                        background: 'var(--bg)',
-                        color: 'var(--text)',
-                        fontSize: 11.5,
-                      }}
-                    />
-                    <button type="submit" className="composer-new-btn" aria-label="Save rename">
-                      <Check size={12} />
-                    </button>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onSelect(s.id)}
+                {group.label}
+              </div>
+              {group.items.map((s) => {
+                const active = s.id === currentSessionId;
+                const scans = scanCounts.get(s.id) ?? 0;
+                const isEditing = editingId === s.id;
+                return (
+                  <div
+                    key={s.id}
                     style={{
                       display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'flex-start',
-                      gap: 2,
-                      flex: 1,
-                      minWidth: 0,
-                      border: 'none',
-                      background: 'transparent',
-                      padding: 0,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      color: 'inherit',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 6,
+                      padding: '6px 8px',
+                      borderRadius: 7,
+                      border: `1px solid ${active ? 'rgba(56,189,248,0.45)' : 'transparent'}`,
+                      background: active ? 'rgba(56,189,248,0.09)' : 'rgba(255,255,255,0.02)',
                     }}
                   >
-                    <span style={{ fontSize: 12, fontWeight: 500, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {s.title}
-                    </span>
-                    <span style={{ fontSize: 10, color: 'var(--faint)', fontFamily: 'var(--font-mono)' }}>
-                      {s.id} · {s.messageCount} msg{s.messageCount === 1 ? '' : 's'}
-                      {scans > 0 ? ` · ${scans} scan${scans === 1 ? '' : 's'}` : ''}
-                    </span>
-                  </button>
-                )}
+                    {isEditing ? (
+                      <form
+                        style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 1, minWidth: 0 }}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (draft.trim()) onRename(s.id, draft.trim());
+                          setEditingId(null);
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={draft}
+                          onChange={(e) => setDraft(e.target.value)}
+                          autoFocus
+                          style={{
+                            flex: 1,
+                            minWidth: 0,
+                            padding: '2px 6px',
+                            borderRadius: 5,
+                            border: '1px solid var(--accent)',
+                            background: 'var(--bg)',
+                            color: 'var(--text)',
+                            fontSize: 11.5,
+                          }}
+                        />
+                        <button type="submit" className="composer-new-btn" aria-label="Save rename">
+                          <Check size={12} />
+                        </button>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onSelect(s.id)}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'flex-start',
+                          gap: 2,
+                          flex: 1,
+                          minWidth: 0,
+                          border: 'none',
+                          background: 'transparent',
+                          padding: 0,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          color: 'inherit',
+                        }}
+                      >
+                        <span style={{ fontSize: 12, fontWeight: 500, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {s.title}
+                        </span>
+                        <span style={{ fontSize: 10, color: 'var(--faint)', fontFamily: 'var(--font-mono)', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {s.messageCount}m{scans > 0 ? ` · ${scans}s` : ''} · {s.id.slice(0, 10)}
+                        </span>
+                      </button>
+                    )}
 
-                {!isEditing && (
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
-                    <button
-                      type="button"
-                      className="composer-new-btn"
-                      title="Rename session"
-                      aria-label={`Rename ${s.title}`}
-                      onClick={() => {
-                        setEditingId(s.id);
-                        setDraft(s.title);
-                      }}
-                    >
-                      <Pencil size={11} />
-                    </button>
-                    <button
-                      type="button"
-                      className="composer-new-btn"
-                      title="Delete session"
-                      aria-label={`Delete ${s.title}`}
-                      onClick={() => onDelete(s.id)}
-                    >
-                      <Trash2 size={11} />
-                    </button>
+                    {!isEditing && (
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          className="composer-new-btn"
+                          style={{ width: 22, height: 22 }}
+                          title="Rename session"
+                          aria-label={`Rename ${s.title}`}
+                          onClick={() => {
+                            setEditingId(s.id);
+                            setDraft(s.title);
+                          }}
+                        >
+                          <Pencil size={11} />
+                        </button>
+                        <button
+                          type="button"
+                          className="composer-new-btn"
+                          style={{ width: 22, height: 22 }}
+                          title="Delete session"
+                          aria-label={`Delete ${s.title}`}
+                          onClick={() => onDelete(s.id)}
+                        >
+                          <Trash2 size={11} />
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            );
-          })
+                );
+              })}
+            </div>
+          ))
         )}
       </div>
-    </div>
+    </aside>
   );
 }

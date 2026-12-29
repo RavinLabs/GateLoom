@@ -173,7 +173,6 @@ export function ComposerPanel({ initialWorkspace,
     if (local && local.messages.length > 0) {
       setCurrentSessionId(id);
       setMessages(local.messages);
-      setHistoryOpen(false);
       appendLog(`$ resumed session: ${local.title}`, 'cmd');
       return;
     }
@@ -186,7 +185,6 @@ export function ComposerPanel({ initialWorkspace,
       saveSessions(next);
       return next;
     });
-    setHistoryOpen(false);
     appendLog(`$ resumed session: ${remote.title}`, 'cmd');
   }
   function handleRenameSession(id: string, title: string) {
@@ -566,23 +564,6 @@ export function ComposerPanel({ initialWorkspace,
           <span>{formatTokens(ctxStats.used)}</span>
         </button>
       </div>
-      {historyOpen && (
-        <ComposerSessionHistory
-          sessions={sessions.map((s) => ({
-            id: s.id,
-            title: s.title,
-            createdAt: s.createdAt,
-            updatedAt: s.updatedAt,
-            messageCount: s.messages.length,
-          }))}
-          currentSessionId={currentSessionId}
-          history={history}
-          onSelect={(id) => void selectSession(id)}
-          onRename={handleRenameSession}
-          onDelete={handleDeleteSession}
-          onClose={() => setHistoryOpen(false)}
-        />
-      )}
       {sessions.length > 0 && !historyOpen && (
         <div className="composer-sessions-row" aria-label="Composer sessions">
           {sessions.slice(0, 8).map((s) => (
@@ -600,7 +581,26 @@ export function ComposerPanel({ initialWorkspace,
           </button>
         </div>
       )}
-      <section className="composer-main">
+      <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+        {historyOpen && (
+          <ComposerSessionHistory
+            sessions={sessions.map((s) => ({
+              id: s.id,
+              title: s.title,
+              createdAt: s.createdAt,
+              updatedAt: s.updatedAt,
+              messageCount: s.messages.length,
+            }))}
+            currentSessionId={currentSessionId}
+            history={history}
+            onSelect={(id) => void selectSession(id)}
+            onNew={startNewSession}
+            onRename={handleRenameSession}
+            onDelete={handleDeleteSession}
+            onClose={() => setHistoryOpen(false)}
+          />
+        )}
+        <section className="composer-main" style={{ flex: 1, minWidth: 0 }}>
         <div className="composer-scroll">
           <div className="composer-column">
             {empty && (
@@ -672,6 +672,7 @@ export function ComposerPanel({ initialWorkspace,
           onInsertText={(text) => setInput((v) => (v.endsWith(text) ? v : v + text))}
         />
       </section>
+      </div>
     </div>
   );
 }
