@@ -26,25 +26,52 @@ function maskEmail(email: string): string {
   return `${local.slice(0, 2)}••••••@${domain}`;
 }
 
+interface LinkedInstallation {
+  installationId: string;
+  accountLogin: string;
+  accountType: string;
+}
+
 /**
  * Unified Profile & Account details rendered below Profile preferences.
  * Shows real GitHub avatar, name, @login, email, active session count, Log out,
- * and Log out from all devices. Only `super_admin` sees the extra Admin Account card below.
+ * and Log out from all devices. Also reflects a linked GitHub App installation
+ * even during an isolated Super Admin session.
  */
 export function ProfileAccountCard() {
   const [user, setUser] = useState<AuthMeUser | null>(null);
   const [activeSessions, setActiveSessions] = useState<number>(0);
+  const [linkedApp, setLinkedApp] = useState<{ inst: LinkedInstallation; manageUrl: string; repoCount: number } | null>(null);
   const [revealAdmin, setRevealAdmin] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    fetch('/api/auth/me', { headers: authHeaders() })
+    const headers = authHeaders();
+    fetch('/api/auth/me', { headers })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { authenticated?: boolean; user?: AuthMeUser | null; activeSessions?: number } | null) => {
         if (d?.authenticated && d.user) {
           setUser(d.user);
           setActiveSessions(Number(d.activeSessions ?? 1));
         }
+      })
+      .catch(() => {});
+    fetch('/api/github-app/status', { headers })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(async (st: { installations?: LinkedInstallation[]; manageUrl?: string; installUrl?: string } | null) => {
+        const inst = st?.installations?.[0];
+        if (!inst) return;
+        let repoCount = 0;
+        try {
+          const rr = await fetch('/api/github-app/repos', { headers });
+          if (rr.ok) {
+            const rd = (await rr.json()) as { repos?: unknown[] };
+            repoCount = Array.isArray(rd.repos) ? rd.repos.length : 0;
+          }
+        } catch {
+          // ignore
+        }
+        setLinkedApp({ inst, manageUrl: st?.manageUrl || st?.installUrl || '', repoCount });
       })
       .catch(() => {});
   }, []);
@@ -89,7 +116,44 @@ export function ProfileAccountCard() {
                     height={46}
                     style={{ borderRadius: 12, border: '1px solid rgba(148,163,184,0.22)' }}
                   />
-                ) : (
+                ) : linkedApp ? (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  background: 'rgba(56,189,248,0.12)',
+                  border: '1px solid rgba(56,189,248,0.25)',
+                  display: 'grid',
+                  placeItems: 'center',
+                  color: '#38bdf8',
+                }}
+              >
+                <Github size={20} />
+              </div>
+              <div>
+                <div style={{ fontSize: 14.5, fontWeight: 650, color: 'var(--text, #f8fafc)' }}>
+                  @{linkedApp.inst.accountLogin}
+                </div>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  {linkedApp.repoCount} repositor{linkedApp.repoCount === 1 ? 'y' : 'ies'} connected · GitHub App
+                </div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span className="ghs-pill ghs-pill-ok">
+                <CheckCircle2 size={12} /> Connected
+              </span>
+              {linkedApp.manageUrl && (
+                <a href={linkedApp.manageUrl} target="_blank" rel="noopener noreferrer" className="btn" style={{ textDecoration: 'none', height: 32, fontSize: 12 }}>
+                  Manage repos
+                </a>
+              )}
+            </div>
+          </div>
+        ) : (
                   <div
                     style={{
                       width: 46,
@@ -146,6 +210,43 @@ export function ProfileAccountCard() {
                   <LogOut size={13} /> Log out from all devices
                 </button>
               </div>
+            </div>
+          </div>
+        ) : linkedApp ? (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  background: 'rgba(56,189,248,0.12)',
+                  border: '1px solid rgba(56,189,248,0.25)',
+                  display: 'grid',
+                  placeItems: 'center',
+                  color: '#38bdf8',
+                }}
+              >
+                <Github size={20} />
+              </div>
+              <div>
+                <div style={{ fontSize: 14.5, fontWeight: 650, color: 'var(--text, #f8fafc)' }}>
+                  @{linkedApp.inst.accountLogin}
+                </div>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  {linkedApp.repoCount} repositor{linkedApp.repoCount === 1 ? 'y' : 'ies'} connected · GitHub App
+                </div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span className="ghs-pill ghs-pill-ok">
+                <CheckCircle2 size={12} /> Connected
+              </span>
+              {linkedApp.manageUrl && (
+                <a href={linkedApp.manageUrl} target="_blank" rel="noopener noreferrer" className="btn" style={{ textDecoration: 'none', height: 32, fontSize: 12 }}>
+                  Manage repos
+                </a>
+              )}
             </div>
           </div>
         ) : (
