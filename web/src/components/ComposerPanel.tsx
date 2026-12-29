@@ -661,7 +661,10 @@ export function ComposerPanel({ initialWorkspace,
   const files = run?.files ?? [];
   const empty = messages.length === 0;
   const messageChars = useMemo(() => messages.reduce((sum, m) => sum + m.text.length, 0), [messages]);
-  const ctxStats = useMemo(() => computeContextStats(run, messages.length, messageChars), [run, messages.length, messageChars]);
+  const ctxStats = useMemo(
+    () => computeContextStats(run, messages.length, messageChars, { model: settings.model }),
+    [run, messages.length, messageChars, settings.model],
+  );
   useEffect(() => {
     onMessageStats?.(messages.length, messageChars);
   }, [messages.length, messageChars, onMessageStats]);

@@ -57,8 +57,8 @@ export interface AgentLoopDeps {
   onEvent?: (ev: AgentStreamEvent) => void;
 }
 
-const SYSTEM_PROMPT = [
-  'You are GateLoom, an autonomous engineering & security agent for cross-file CI/CD and container risk verification (.github/workflows/*.yml, Dockerfile, docker-compose*.yml).',
+export const SYSTEM_PROMPT = [
+  'You are GateLoom, an autonomous engineering & security agent for universal 8-category cross-file risk verification (CI/CD, Containers, Kubernetes/Helm, IaC/Terraform, Serverless/Edge, Packages, Secrets/Headers, Governance).',
   'You decide autonomously which tools to call, in what order, and how many steps are needed to fulfill the user request.',
   'Never invent scan results, file contents, SHAs, digests, or command outputs. If a tool returns an error or invalid-JSON notice, inspect the error and adjust.',
   'Keep final answers crisp, accurate, and grounded in actual tool output.',

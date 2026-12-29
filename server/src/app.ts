@@ -8,7 +8,7 @@ import { buildProviderConfigOverride, resolveProviderConfig } from './config.js'
 import { liveClientCount, subscribeEvents } from './events.js';
 import { fetchGitHubConfigs } from './github.js';
 import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.js';
-import { runComposerAgentLoop } from './composer/agentLoop.js';
+import { runComposerAgentLoop, SYSTEM_PROMPT } from './composer/agentLoop.js';
 import { AGENT_TOOL_SCHEMAS } from './composer/agentTools.js';
 import { resolvePermission, type PermissionDecision } from './composer/permissions.js';
 import { executeComposerMessage } from './composer/service.js';
@@ -127,7 +127,19 @@ app.get('/api/composer/tools', (_req, res) => {
     description: t.function.description,
     category: t.function.name.startsWith('workspace_') ? 'local' : 'gateloom',
   }));
-  res.json({ count: tools.length, tools });
+  const rulesSummary =
+    '8 universal categories: CI/CD (GH-*, CI-*), Containers (DF-*, DC-*), Kubernetes/Helm (K8S-*), IaC/Terraform (IAC-*), Serverless/Edge (SRV-*), Packages (PKG-*), Secrets/Headers (SEC-*), Governance (GOV-*). Cross-file chains: CF-001..CF-008.';
+  res.json({
+    count: tools.length,
+    tools,
+    contextMeta: {
+      toolCount: tools.length,
+      toolSchemaChars: JSON.stringify(AGENT_TOOL_SCHEMAS).length,
+      systemPromptChars: SYSTEM_PROMPT.length,
+      categoryCount: 8,
+      rulesChars: rulesSummary.length,
+    },
+  });
 });
 app.post('/api/github/validate', async (req, res) => {
   try {

@@ -52,6 +52,8 @@ interface RightSidebarProps {
   onRequestedTabHandled?: () => void;
   messageCount?: number;
   messageChars?: number;
+  model?: string | null;
+  liveUsage?: import('../apiTypes.ts').AgentUsage | null;
   onSelectFile: (path: string) => void;
   onOpenScan: (id: string) => void;
   onRefreshHistory: () => void;
@@ -87,6 +89,8 @@ export function RightSidebar({
   onRequestedTabHandled,
   messageCount = 0,
   messageChars = 0,
+  model = null,
+  liveUsage = null,
   onSelectFile,
   onOpenScan,
   onRefreshHistory,
@@ -245,7 +249,7 @@ export function RightSidebar({
           <div className="rs-body" key={activeTab}>
             {activeTab === 'start' && <RsStartPage run={run} onOpenSurface={openSurface} onOpenView={onOpenView} />}
             {activeTab === 'context' && (
-              <ContextPanel run={run} messageCount={messageCount} messageChars={messageChars} />
+              <ContextPanel run={run} messageCount={messageCount} messageChars={messageChars} model={model} liveUsage={liveUsage} />
             )}
             {activeTab === 'files' && (
               <RsFilesTab

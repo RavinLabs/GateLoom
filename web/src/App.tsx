@@ -448,6 +448,7 @@ export default function App() {
         onRequestedTabHandled={() => setRequestedRsTab(null)}
         messageCount={composerMsgStats.count}
         messageChars={composerMsgStats.chars}
+        model={settings.model}
         onSelectFile={setPreviewPath}
         onOpenScan={(scanId) => {
           void openHistoryRun(scanId, false);

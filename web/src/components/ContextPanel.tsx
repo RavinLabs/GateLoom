@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Code2,
   Download,
@@ -11,14 +11,36 @@ import {
   Wrench,
 } from 'lucide-react';
 import type { ScanRun } from '../api.ts';
+import type { AgentUsage } from '../apiTypes.ts';
 import {
   computeContextStats,
   formatPct,
   formatTokens,
   layoutSquarifiedTreemap,
   type ContextCategoryId,
+  type ContextToolMeta,
 } from '../contextStats.ts';
 import './contextPanel.css';
+
+let cachedToolMeta: ContextToolMeta | null = null;
+let toolMetaPromise: Promise<ContextToolMeta | null> | null = null;
+
+function loadToolMeta(): Promise<ContextToolMeta | null> {
+  if (cachedToolMeta) return Promise.resolve(cachedToolMeta);
+  if (toolMetaPromise) return toolMetaPromise;
+  toolMetaPromise = fetch('/api/composer/tools', { credentials: 'include' })
+    .then(async (res) => {
+      if (!res.ok) return null;
+      const body = (await res.json()) as { contextMeta?: ContextToolMeta };
+      if (body.contextMeta && typeof body.contextMeta.toolCount === 'number') {
+        cachedToolMeta = body.contextMeta;
+        return body.contextMeta;
+      }
+      return null;
+    })
+    .catch(() => null);
+  return toolMetaPromise;
+}
 
 type TimelineMode = 'added' | 'total' | 'cache';
 
@@ -59,20 +81,36 @@ export function ContextPanel({
   run,
   messageCount = 0,
   messageChars = 0,
+  model = null,
+  liveUsage = null,
 }: {
   run: ScanRun | null;
   messageCount?: number;
   messageChars?: number;
+  model?: string | null;
+  liveUsage?: AgentUsage | null;
 }) {
   const [selected, setSelected] = useState<ContextCategoryId | null>(null);
   const [hovered, setHovered] = useState<ContextCategoryId | null>(null);
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
   const [timelineMode, setTimelineMode] = useState<TimelineMode>('added');
   const [showRaw, setShowRaw] = useState(false);
+  const [toolMeta, setToolMeta] = useState<ContextToolMeta | null>(cachedToolMeta);
+
+  useEffect(() => {
+    if (toolMeta) return;
+    let active = true;
+    void loadToolMeta().then((meta) => {
+      if (active && meta) setToolMeta(meta);
+    });
+    return () => {
+      active = false;
+    };
+  }, [toolMeta]);
 
   const stats = useMemo(
-    () => computeContextStats(run, messageCount, messageChars),
-    [run, messageCount, messageChars],
+    () => computeContextStats(run, messageCount, messageChars, { model, toolMeta, liveUsage }),
+    [run, messageCount, messageChars, model, toolMeta, liveUsage],
   );
 
   const activeId = hovered ?? selected;
@@ -154,7 +192,9 @@ export function ContextPanel({
         <div className="ctx-meter">
           <ContextRing pct={stats.pct} size={18} />
           <strong>{stats.pct.toFixed(stats.pct < 1 ? 1 : 0)}%</strong>
-          <span className="ctx-dim">· {formatTokens(stats.used)} / {formatTokens(stats.budget)} est.</span>
+          <span className="ctx-dim">
+            · {formatTokens(stats.used)} / {formatTokens(stats.budget)} {stats.isLiveUsage ? 'live' : 'est.'}
+          </span>
         </div>
         <div className="ctx-head-actions">
           <button
@@ -288,9 +328,21 @@ export function ContextPanel({
           </div>
           <div className="ctx-bars-wrap">
             {timelineMode === 'cache' ? (
-              <div className="ctx-cache-empty">
-                Prompt cache metrics populate automatically during live LLM tool-calling runs.
-              </div>
+              stats.liveUsage ? (
+                <div className="ctx-cache-empty" style={{ display: 'flex', justifyContent: 'space-around', gap: 10 }}>
+                  <span><strong>{formatTokens(stats.liveUsage.promptTokens)}</strong> prompt</span>
+                  <span><strong>{formatTokens(stats.liveUsage.completionTokens)}</strong> output</span>
+                  {stats.liveUsage.reasoningTokens > 0 && (
+                    <span><strong>{formatTokens(stats.liveUsage.reasoningTokens)}</strong> reasoning</span>
+                  )}
+                  <span><strong>{formatTokens(stats.liveUsage.totalTokens)}</strong> total</span>
+                  <span><strong>{stats.liveUsage.steps}</strong> steps</span>
+                </div>
+              ) : (
+                <div className="ctx-cache-empty">
+                  Provider usage metrics populate automatically during live LLM tool-calling runs.
+                </div>
+              )
             ) : (
               <div className="ctx-bars" aria-label={`Tokens ${timelineMode} over time`}>
                 {stats.timeline.map((pt) => {
