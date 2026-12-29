@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.33.0](./changelog/v0.33.0.md)** (2026-12-29) — test(server): match oversize preview test size to 500KB text limit
 - **[v0.32.1](./changelog/v0.32.1.md)** (2026-12-29) — fix(web): make Blast-Radius Graph fill full viewport width and height
 - **[v0.32.0](./changelog/v0.32.0.md)** (2026-12-29) — fix(web): fix Blast-Radius Graph hidden-mount fitView, dynamic viewport height, and insp
 - **[v0.31.0](./changelog/v0.31.0.md)** (2026-12-29) — feat(nav): move GitHub/Local mode switch to Sidebar below logo (Electron only, locked to
