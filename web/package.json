@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@openuidev/react-lang": "^1.4.3",
     "@xyflow/react": "^12.4.4",
     "dompurify": "^3.5.2",
     "jszip": "^3.10.2",
@@ -19,7 +20,8 @@
     "mermaid": "^13.0.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",

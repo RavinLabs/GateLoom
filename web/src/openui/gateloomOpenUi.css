@@ -1,0 +1,450 @@
+/* GateLoom native dark-mode styling for @openuidev/react-lang components */
+
+.oui-root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.oui-stack {
+  display: flex;
+  min-width: 0;
+}
+
+.oui-stack-v {
+  flex-direction: column;
+}
+
+.oui-stack-h {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.oui-grid {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.oui-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.55);
+  padding: 10px 12px;
+  min-width: 0;
+  transition: border-color 0.16s ease;
+}
+
+.oui-card:hover {
+  border-color: rgba(148, 163, 184, 0.34);
+}
+
+.oui-card-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.oui-card-sub {
+  font-size: 11px;
+  color: var(--faint);
+  margin-bottom: 6px;
+}
+
+.oui-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oui-section-head {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+
+.oui-hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 4px 0;
+}
+
+.oui-heading {
+  font-weight: 650;
+  color: var(--text);
+  line-height: 1.3;
+  margin: 2px 0 0;
+}
+
+.oui-text {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.oui-text-muted {
+  color: var(--muted);
+}
+
+.oui-text-faint {
+  color: var(--faint);
+  font-size: 11.5px;
+}
+
+.oui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(148, 163, 184, 0.1);
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.oui-tone-ok {
+  border-color: rgba(74, 222, 128, 0.35);
+  background: rgba(74, 222, 128, 0.1);
+  color: #4ade80;
+}
+
+.oui-tone-info {
+  border-color: rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.1);
+  color: #7dd3fc;
+}
+
+.oui-tone-warn {
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.1);
+  color: #fbbf24;
+}
+
+.oui-tone-critical {
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.12);
+  color: #fca5a5;
+}
+
+.oui-callout {
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-left-width: 3px;
+  border-radius: 9px;
+  background: rgba(56, 189, 248, 0.06);
+  padding: 8px 11px;
+  font-size: 12px;
+}
+
+.oui-callout-ok {
+  border-color: rgba(74, 222, 128, 0.35);
+  background: rgba(74, 222, 128, 0.06);
+}
+
+.oui-callout-warn {
+  border-color: rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.06);
+}
+
+.oui-callout-critical {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(248, 113, 113, 0.07);
+}
+
+.oui-callout-title {
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.oui-code-wrap {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #0b0e14;
+  overflow: hidden;
+}
+
+.oui-code-lang {
+  padding: 4px 10px;
+  font-size: 10.5px;
+  color: var(--faint);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+}
+
+.oui-code-pre {
+  margin: 0;
+  padding: 9px 11px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  overflow-x: auto;
+}
+
+.oui-kpi {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.6);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.oui-kpi-label {
+  font-size: 10.5px;
+  color: var(--faint);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.oui-kpi-val {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text);
+  font-family: var(--font-mono);
+}
+
+.oui-kpi-delta {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.oui-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.45);
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.oui-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.oui-table th {
+  padding: 7px 11px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.oui-table td {
+  padding: 6px 11px;
+  color: var(--muted);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  vertical-align: top;
+}
+
+.oui-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.oui-table tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.oui-kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  font-size: 12px;
+}
+
+.oui-kv-k {
+  color: var(--faint);
+  font-family: var(--font-mono);
+}
+
+.oui-kv-v {
+  color: var(--text);
+  word-break: break-word;
+}
+
+.oui-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--muted);
+}
+
+.oui-sev-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.14);
+  gap: 2px;
+}
+
+.oui-sev-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+.oui-barchart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oui-bar-row {
+  display: grid;
+  grid-template-columns: minmax(80px, 140px) 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.oui-bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  overflow: hidden;
+}
+
+.oui-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.oui-finding {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.oui-finding-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.oui-repo {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: rgba(15, 23, 42, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.oui-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.oui-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(148, 163, 184, 0.4);
+}
+
+.oui-btn-primary {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+}
+
+.oui-btn-primary:hover {
+  background: rgba(56, 189, 248, 0.26);
+  border-color: rgba(56, 189, 248, 0.7);
+}
+
+.oui-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.oui-tabs-head {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+
+.oui-tab-btn {
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.oui-tab-btn-active {
+  color: var(--text);
+  border-bottom-color: #38bdf8;
+}
+
+.oui-acc-item {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(15, 23, 42, 0.4);
+}
+
+.oui-acc-head {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  text-align: left;
+}
+
+.oui-acc-body {
+  padding: 0 10px 8px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}

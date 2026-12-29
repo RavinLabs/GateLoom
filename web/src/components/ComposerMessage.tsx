@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Brain, Check, ChevronRight, Copy, Loader2, ShieldAlert, Wrench } from 'lucide-react';
-import { MarkdownText } from './MarkdownText.tsx';
+import { OpenUiOutput } from '../openui/OpenUiOutput.tsx';
 import type {
   AgentUsage,
   ComposerPart,
@@ -33,6 +33,7 @@ interface ComposerMessageProps {
   copied: boolean;
   onCopy: () => void;
   onPermission?: (id: string, decision: PermissionDecision) => void;
+  onActionPrompt?: (prompt: string) => void;
 }
 
 function formatWorkedLabel(msg: ComposerMsg, stepCount: number): string {
@@ -135,7 +136,7 @@ function ThinkingTile({ text, active }: { text: string; active: boolean }) {
   );
 }
 
-export function ComposerMessage({ msg, copied, onCopy, onPermission }: ComposerMessageProps) {
+export function ComposerMessage({ msg, copied, onCopy, onPermission, onActionPrompt }: ComposerMessageProps) {
   const hasOrderedParts = Array.isArray(msg.parts) && msg.parts.length > 0;
   const activityParts = hasOrderedParts
     ? msg.parts!.filter((p) => p.type === 'reasoning' || p.type === 'tool')
@@ -219,7 +220,11 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission }: ComposerM
       )}
 
       {msg.role === 'assistant' ? (
-        finalText ? <MarkdownText text={finalText} /> : <div>{msg.streaming ? '…' : ''}</div>
+        finalText ? (
+          <OpenUiOutput text={finalText} streaming={msg.streaming} onActionPrompt={onActionPrompt} />
+        ) : (
+          <div>{msg.streaming ? '…' : ''}</div>
+        )
       ) : (
         <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
       )}

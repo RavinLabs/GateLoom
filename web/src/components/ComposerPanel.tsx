@@ -851,6 +851,7 @@ export function ComposerPanel({ initialWorkspace,
                 msg={m}
                 copied={copiedIdx === i}
                 onCopy={() => void copyMessage(i, m.text)}
+                onActionPrompt={(prompt) => void send(prompt)}
                 onPermission={(permId, decision: PermissionDecision) => {
                   setMessages((prev) =>
                     prev.map((msg) => (msg.pendingPermission?.id === permId ? { ...msg, pendingPermission: null } : msg))
