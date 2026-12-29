@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Search, Shield, ShieldCheck, Trash2, UserCheck, UserX } from 'lucide-react';
+import { CustomSelect } from './CustomSelect.tsx';
 import './adminPanel.css';
 
 interface AdminUserRow {
@@ -216,16 +217,18 @@ export function AdminPanel({ currentUserId }: { currentUserId?: string }) {
                       </span>
                     </td>
                     <td>
-                      <select
-                        className="admin-plan-select"
-                        value={u.plan}
-                        onChange={(e) => void updatePlan(u, e.target.value as 'free' | 'pro' | 'team')}
-                        aria-label={`Plan for ${u.login}`}
-                      >
-                        <option value="free">free</option>
-                        <option value="pro">pro</option>
-                        <option value="team">team</option>
-                      </select>
+                      <div style={{ minWidth: 92 }}>
+                        <CustomSelect
+                          ariaLabel={`Plan for ${u.login}`}
+                          value={u.plan}
+                          onChange={(val) => void updatePlan(u, val as 'free' | 'pro' | 'team')}
+                          options={[
+                            { value: 'free', label: 'free' },
+                            { value: 'pro', label: 'pro' },
+                            { value: 'team', label: 'team' },
+                          ]}
+                        />
+                      </div>
                     </td>
                     <td style={{ fontFamily: 'var(--font-mono)' }}>{u.scanCount}</td>
                     <td>
