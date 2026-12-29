@@ -149,7 +149,7 @@ export function DocsPage() {
               ['CLI / TUI', 'Run scans, review history, export diffs and interact from a terminal.'],
               ['Web dashboard', 'Review scans, findings, graph, diff, audit, GET /api/usage quotas, and POST /api/github-app/create-pr.'],
               ['Desktop', 'Electron shell with GitHub | Local switch, built-in Chromium browser, and local server.'],
-              ['MCP & Composer tools', '27 live tools including gateloom_github_list_repos, gateloom_github_read_file, gateloom_github_create_pr, 2 session tools, and 7 browser tools.'],
+              ['MCP & Composer tools', '28 live tools including gateloom_ask_user (MCQ + custom input), Ask/Auto/Full approval modes, GitHub App tools, 2 session tools, and 7 browser tools.'],
             ].map(([title, body]) => (
               <article key={title} className="reveal card">
                 <h3 className="font-semibold text-text">{title}</h3>
