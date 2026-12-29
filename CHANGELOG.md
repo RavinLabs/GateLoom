@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.56.0](./changelog/v0.56.0.md)** (2026-12-29) — feat(openui): dashboard-grade OpenUI prompt rules + colored RepoCard badges
 - **[v0.55.0](./changelog/v0.55.0.md)** (2026-12-29) — feat(composer): enforce 100% OpenUI Lang rendering (remove MarkdownText fallback)
 - **[v0.54.0](./changelog/v0.54.0.md)** (2026-12-29) — feat(composer): integrate real streaming @openuidev/react-lang OpenUI Lang end-to-end
 - **[v0.53.6](./changelog/v0.53.6.md)** (2026-12-29) — ui(composer): collapse finished Thinking/tool tiles into animated Worked-for row
