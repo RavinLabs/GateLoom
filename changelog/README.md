@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.23.0`** | 2026-12-29 | feat(auth): minimal dark OTP email template with 6 digit tiles and one-click magic link | [v0.23.0.md](./v0.23.0.md) |
 | **`v0.22.0`** | 2026-12-29 | feat(admin): add Super Admin Console with user suspend/plan/delete, audit logs & metadat | [v0.22.0.md](./v0.22.0.md) |
 | **`v0.21.6`** | 2026-12-29 | docs & test: add 401 fetchScans regression test and sync docs/READMEs | [v0.21.6.md](./v0.21.6.md) |
 | **`v0.21.5`** | 2026-12-29 | fix(ui): sync Sidebar version pill live from /api/health instead of hardcoded v0.1 | [v0.21.5.md](./v0.21.5.md) |
