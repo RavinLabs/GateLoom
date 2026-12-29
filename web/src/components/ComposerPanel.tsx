@@ -16,7 +16,7 @@ import { ComposerDock, type Attachment } from './ComposerDock.tsx';
 import { ComposerMessage, type ComposerMsg } from './ComposerMessage.tsx';
 import { ContextRing } from './ContextPanel.tsx';
 import { ComposerWelcome } from './ComposerWelcome.tsx';
-import { type ComposerWorkspaceKind } from './ComposerSidebar.tsx';
+export type ComposerWorkspaceKind = 'none' | 'github' | 'mine' | 'local';
 import { loadSessions, newSessionId, saveSessions, titleFor, transcriptMarkdown, type ComposerSession } from '../composerSessions.ts';
 import './composer.css';
 interface ComposerPanelProps {

@@ -5,7 +5,6 @@ One component per file, props in, JSX out. No fetching inside components.
 | File | Responsibility |
 |---|---|
 | `Sidebar.tsx` | App shell navigation (Overview/Findings/Graph/Diff/Audit/History) + LLM-mode badge |
-| `KpiGrid.tsx` | Summary KPI cards for a completed run |
 | `ChainList.tsx` | Cross-file risk chains + diff/audit download links |
 | `BlastRadiusGraph.tsx` | React Flow rendering; finding nodes clickable → opens Findings |
 | `FindingsList.tsx` | Findings workspace: search + severity/status filters + detail drawer |
@@ -39,7 +38,6 @@ One component per file, props in, JSX out. No fetching inside components.
 | `ComposerDock.tsx` | Bottom composer dock: input, + menu (attach/commands/context/shell), slash + @ menus, model pill, send button |
 | `ModelPicker.tsx` | Model picker popover: search, discover, model list, effort selector (Minimal..Max) |
 | `ComposerMessage.tsx` | Single chat message (user bubble / assistant plain text + copy + meta/agents) |
-| `ComposerSidebar.tsx` | Composer right context column: workspace selector, scanned files, recent scans, terminal log |
 | `RightSidebar.tsx` | Docking right sidebar: closable tab strip (Start/Files/Preview/Terminal/Details), edge icon rail, collapse/expand with motion (`rightSidebar.css` alongside) |
 | `RsStartPage.tsx` | Right-sidebar Start surface: medallion + surface cards that open tabs or main views |
 | `statusClass.ts` | Shared status → CSS badge class mapping |

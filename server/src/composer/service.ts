@@ -67,9 +67,18 @@ export async function executeComposerMessage(
     case 'help':
       return { reply: HELP_TEXT, intent };
     case 'github_connect': {
+      if (process.env.GATELOOM_REQUIRE_AUTH === '1') {
+        const ghApp = getGitHubAppConfig();
+        return {
+          reply: ghApp.configured
+            ? `Host gh CLI login is disabled in SaaS mode. Connect your repositories via the GateLoom GitHub App (${ghApp.slug}) in Settings → Profile & General.`
+            : 'Host gh CLI login is disabled in SaaS mode. Sign in with GitHub in the login screen.',
+          intent,
+        };
+      }
       const gh = getGhStatus();
       if (!gh.available) {
-        return { reply: `${gh.detail}\nAlternative: connect with a token in Settings → GitHub Connection.`, intent };
+        return { reply: `${gh.detail}\nAlternative: connect via the GateLoom GitHub App in Settings → Profile & General.`, intent };
       }
       if (gh.authenticated) {
         const { repos } = listGhRepos(5);

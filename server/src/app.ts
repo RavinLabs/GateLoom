@@ -352,7 +352,7 @@ app.post('/api/scans', async (req, res) => {
       if (body.useGhCli && isLocalAllowed()) {
         effectiveToken = getGhToken() ?? effectiveToken;
         if (!effectiveToken) {
-          res.status(400).json({ error: 'Native gh scan requested but `gh` has no usable token. Run `gh auth login` (or use "Login with GitHub CLI" in My GitHub) first.' });
+          res.status(400).json({ error: 'Native gh scan requested but `gh` has no usable token. Run `gh auth login` on your machine, or use the GateLoom GitHub App.' });
           return;
         }
       }

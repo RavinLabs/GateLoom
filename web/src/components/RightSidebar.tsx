@@ -232,7 +232,6 @@ export function RightSidebar({
                 counts={counts}
                 activePath={activePath}
                 onLoadFolder={loadFolder}
-                onPickFolder={() => {}}
                 onRemoveSaved={removeSaved}
                 onOpenDiskFile={openDiskFile}
                 expandedDirs={expandedDirs}

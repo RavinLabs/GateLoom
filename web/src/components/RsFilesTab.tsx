@@ -92,7 +92,6 @@ export interface RsFilesTabProps {
   counts: Map<string, number>;
   activePath: string | null;
   onLoadFolder: (e?: React.FormEvent, explicitPath?: string) => void;
-  onPickFolder: () => void;
   onRemoveSaved: (id: string) => void;
   onOpenDiskFile: (rel: string) => void;
   expandedDirs: Set<string>;
@@ -103,7 +102,7 @@ export interface RsFilesTabProps {
 }
 // Body below is the local-workspace browser + GitHub App explorer + scanned-files fallback.
 export function RsFilesTab(props: RsFilesTabProps) {
-  const { run, localEnabled, wsRoot, onWsRootChange: setWsRoot, wsBusy, savedProjects, wsTree, onClearWsTree: setWsTreeNull, wsError, fileQuery, onFileQueryChange: setFileQuery, groups, counts, activePath, onLoadFolder: loadFolder, onPickFolder, onRemoveSaved: removeSaved, onOpenDiskFile: openDiskFile, expandedDirs, onToggleDir: toggleDir, onOpenScannedFile: openScannedFile, onOpenComposer, onSelectGitHubFile } = props;
+  const { run, localEnabled, wsRoot, onWsRootChange: setWsRoot, wsBusy, savedProjects, wsTree, onClearWsTree: setWsTreeNull, wsError, fileQuery, onFileQueryChange: setFileQuery, groups, counts, activePath, onLoadFolder: loadFolder, onRemoveSaved: removeSaved, onOpenDiskFile: openDiskFile, expandedDirs, onToggleDir: toggleDir, onOpenScannedFile: openScannedFile, onOpenComposer, onSelectGitHubFile } = props;
   const wsTreeEmpty = false;
   void wsTreeEmpty;
   return (

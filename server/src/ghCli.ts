@@ -26,7 +26,7 @@ export function getGhStatus(): GhStatus {
     return {
       available: false,
       authenticated: false,
-      detail: 'GitHub CLI (`gh`) not found on PATH. Install it for native GitHub access, or use a token in Settings / My GitHub.',
+      detail: 'GitHub CLI (`gh`) not found on PATH. Install it for local CLI access, or sign in with the GateLoom GitHub App.',
     };
   }
   const version = (versionRes.stdout ?? '').split('\n')[0]?.trim();

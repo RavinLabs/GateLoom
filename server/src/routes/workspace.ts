@@ -133,8 +133,8 @@ export function registerWorkspaceRoutes(app: Express): void {
         dirty = false;
       }
       const githubSlug = parseGitHubSlug(remoteUrl);
-      const gh = getGhStatus();
-      const ghLogin = gh.authenticated && gh.login ? gh.login : null;
+      const gh = isLocalAllowed() ? getGhStatus() : null;
+      const ghLogin = gh && gh.authenticated && gh.login ? gh.login : null;
       const owner = githubSlug ? githubSlug.split('/')[0] : null;
       const accountMatches = ghLogin && owner ? ghLogin.toLowerCase() === owner.toLowerCase() : null;
       res.json({

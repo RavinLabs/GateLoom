@@ -22,7 +22,6 @@ import { GlobalTooltip } from './components/GlobalTooltip.tsx';
 import { HistoryPanel } from './components/HistoryPanel.tsx';
 import { TitleBar } from './components/TitleBar.tsx';
 import { WelcomeAuthScreen } from './components/WelcomeAuthScreen.tsx';
-import { KpiGrid } from './components/KpiGrid.tsx';
 import { RightSidebar } from './components/RightSidebar.tsx';
 const McpPanel = lazy(() => import('./components/McpPanel.tsx').then((m) => ({ default: m.McpPanel })));
 const SettingsPanel = lazy(() => import('./components/SettingsPanel.tsx').then((m) => ({ default: m.SettingsPanel })));
