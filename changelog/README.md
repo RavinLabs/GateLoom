@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.51.0`** | 2026-12-29 | feat(composer): isolate parallel multi-tab sessions and add cross-session retrieval tool | [v0.51.0.md](./v0.51.0.md) |
 | **`v0.50.1`** | 2026-12-29 | ui(composer): rounded-square History toggle icon before tabs with smooth slide drawer | [v0.50.1.md](./v0.50.1.md) |
 | **`v0.50.0`** | 2026-12-29 | feat(composer): multi-session top tab bar with open/switch/close tabs synced with Histor | [v0.50.0.md](./v0.50.0.md) |
 | **`v0.49.1`** | 2026-12-29 | ui(composer): dock Session History as persistent vertical side drawer with time groups | [v0.49.1.md](./v0.49.1.md) |
