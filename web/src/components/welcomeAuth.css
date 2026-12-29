@@ -437,17 +437,49 @@
 }
 
 @media (max-width: 880px) {
-  .welcome-split {
-    grid-template-columns: 1fr;
+  .welcome-split-backdrop {
     overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .welcome-split {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
   }
   .welcome-split-left {
-    padding: 28px 24px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex: 0 0 auto;
+    padding: 24px 18px;
+    gap: 18px;
     border-right: none;
     border-bottom: 1px solid rgba(148, 163, 184, 0.14);
   }
+  .welcome-split-hero,
+  .welcome-split-features {
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+  .welcome-split-lead {
+    overflow-wrap: anywhere;
+  }
   .welcome-split-right {
-    padding: 28px 20px 44px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex: 0 0 auto;
+    padding: 22px 16px 36px;
+  }
+  .welcome-login-panel {
+    max-width: 100%;
+    padding: 22px 18px;
   }
 }
 

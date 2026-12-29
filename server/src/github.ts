@@ -50,6 +50,9 @@ export async function fetchGitHubConfigs(repoUrl: string, token?: string): Promi
     { headers: buildHeaders(token), signal: AbortSignal.timeout(10_000) }
   );
   if (!treeRes.ok) {
+    if (treeRes.status === 409) {
+      throw new Error(`Repository ${owner}/${repo} is empty (no commits or files yet).`);
+    }
     throw new Error(`Could not list repository tree (HTTP ${treeRes.status}).`);
   }
   const treeJson = (await treeRes.json()) as { tree?: Array<{ path: string; type: string }> };

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { scanUrlSecurityHeaders } from '../browserScanner.js';
 import { resolveProviderConfig } from '../config.js';
 import { fetchGitHubConfigs } from '../github.js';
-import { getGhStatus } from '../ghCli.js';
+import { getGhStatus, getGhToken } from '../ghCli.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { RunStore } from '../store.js';
 import type { ScannedFileInput, ScanRun } from '../types.js';
@@ -29,7 +29,8 @@ function printJson(value: unknown): void {
 }
 async function resolveLocalInputs(target: string): Promise<{ inputs: ScannedFileInput[]; sourceRef: string }> {
   if (/^https:\/\/github\.com\//.test(target)) {
-    return { inputs: await fetchGitHubConfigs(target), sourceRef: target };
+    const token = process.env.GITHUB_TOKEN?.trim() || getGhToken() || undefined;
+    return { inputs: await fetchGitHubConfigs(target, token), sourceRef: target };
   }
   return { inputs: await collectConfigFiles(target), sourceRef: target };
 }

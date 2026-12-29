@@ -65,6 +65,7 @@ export default function App() {
   const isDesktop = Boolean((window as { gateloomDesktop?: { isDesktop?: boolean } }).gateloomDesktop?.isDesktop);
   const [authConfig, setAuthConfig] = useState<{ oauthConfigured: boolean; emailOtpConfigured?: boolean; authRequired: boolean } | null>(null);
   const [authUser, setAuthUser] = useState<{ id: string; login: string; role: string } | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [workMode, setWorkMode] = useState<'github' | 'local'>(() => {
     try {
       const saved = localStorage.getItem('gateloom-work-mode');
@@ -98,8 +99,12 @@ export default function App() {
     fetchScans().then(setHistory).catch(() => { });
   }, []);
 
+  const isAuthBlocked = !isDesktop && Boolean(authConfig?.authRequired && !authUser);
+  const canFetchProtected = authChecked && (isDesktop || !authConfig?.authRequired || Boolean(authUser));
+
   // Real-time SSE sync — updates history, Overview & active scan live with zero refresh
   useLiveEvents({
+    enabled: canFetchProtected,
     onScanSaved: (item) => {
       setHistory((prev) => [item, ...prev.filter((s) => s.id !== item.id)]);
       setRun((prev) => {
@@ -123,10 +128,14 @@ export default function App() {
   });
   useEffect(() => {
     fetchHealth().then(setHealth).catch(() => { });
-    fetch('/api/auth/config').then((r) => r.json()).then(setAuthConfig).catch(() => { });
-    fetch('/api/auth/me').then((r) => r.json()).then((d: { authenticated?: boolean; user?: { id: string; login: string; role: string } | null }) => {
-      if (d?.authenticated && d.user) setAuthUser(d.user);
-    }).catch(() => { });
+    Promise.all([
+      fetch('/api/auth/config').then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ oauthConfigured: boolean; emailOtpConfigured?: boolean; authRequired: boolean } | null>,
+      fetch('/api/auth/me').then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ authenticated?: boolean; user?: { id: string; login: string; role: string } | null } | null>,
+    ]).then(([cfg, me]) => {
+      if (cfg) setAuthConfig(cfg);
+      if (me?.authenticated && me.user) setAuthUser(me.user);
+      setAuthChecked(true);
+    });
     const desktopApi = (window as { gateloomDesktop?: { onAuthCallback?: (cb: (code: string) => void) => () => void } }).gateloomDesktop;
     const unsubAuth = desktopApi?.onAuthCallback?.((code) => {
       const base = localStorage.getItem('gateloom-cloud-url') || window.location.origin;
@@ -147,6 +156,12 @@ export default function App() {
         })
         .catch(() => { });
     });
+    return () => {
+      unsubAuth?.();
+    };
+  }, []);
+  useEffect(() => {
+    if (!canFetchProtected) return;
     fetchScans()
       .then((list) => {
         setHistory(list);
@@ -159,10 +174,7 @@ export default function App() {
         }
       })
       .catch(() => { });
-    return () => {
-      unsubAuth?.();
-    };
-  }, []);
+  }, [canFetchProtected]);
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
   }, [settings.theme]);
@@ -224,6 +236,40 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
+  }
+  if (!isDesktop && !authChecked) {
+    return (
+      <>
+        <TitleBar />
+        <div className="welcome-backdrop welcome-split-backdrop" role="status" aria-label="Loading GateLoom" />
+      </>
+    );
+  }
+  if (isAuthBlocked) {
+    return (
+      <>
+        <TitleBar />
+        <WelcomeAuthScreen
+          mode="web-login"
+          oauthConfigured={authConfig === null ? true : Boolean(authConfig.oauthConfigured)}
+          emailOtpConfigured={Boolean(authConfig?.emailOtpConfigured)}
+          onSignIn={(serverUrl) => {
+            window.location.href = `${serverUrl}/api/auth/github/start?client=web`;
+          }}
+          onAuthSuccess={(user, token) => {
+            if (token) {
+              try {
+                sessionStorage.setItem('gateloom-session-token', token);
+              } catch {
+                // ignore storage errors
+              }
+            }
+            setAuthUser(user);
+            setLoginPromptOpen(false);
+          }}
+        />
+      </>
+    );
   }
   return (
     <>

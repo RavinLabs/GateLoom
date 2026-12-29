@@ -4,6 +4,7 @@ import type { ScanListItem } from './api.ts';
 export type LiveStatus = 'connecting' | 'connected' | 'reconnecting';
 
 interface LiveHandlers {
+  enabled?: boolean;
   onScanSaved?: (item: ScanListItem) => void;
   onScanDeleted?: (id: string) => void;
   onScansCleared?: () => void;
@@ -16,9 +17,14 @@ interface LiveHandlers {
  * Automatically reconnects on drop — zero manual refresh or polling required.
  */
 export function useLiveEvents(handlers: LiveHandlers): LiveStatus {
+  const enabled = handlers.enabled !== false;
   const [status, setStatus] = useState<LiveStatus>('connecting');
 
   useEffect(() => {
+    if (!enabled) {
+      setStatus('connecting');
+      return;
+    }
     const token = (() => {
       try {
         return typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('gateloom-session-token') : null;
@@ -75,7 +81,7 @@ export function useLiveEvents(handlers: LiveHandlers): LiveStatus {
     };
     // Handlers are wired via closures that only rely on stable React state setters
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [enabled]);
 
   return status;
 }
