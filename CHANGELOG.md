@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.54.0](./changelog/v0.54.0.md)** (2026-12-29) — feat(composer): integrate real streaming @openuidev/react-lang OpenUI Lang end-to-end
 - **[v0.53.6](./changelog/v0.53.6.md)** (2026-12-29) — ui(composer): collapse finished Thinking/tool tiles into animated Worked-for row
 - **[v0.53.5](./changelog/v0.53.5.md)** (2026-12-29) — fix(composer): render GFM tables (incl. streaming partial rows), hr, h4-h6, and striketh
 - **[v0.53.4](./changelog/v0.53.4.md)** (2026-12-29) — chore(hygiene): ignore .env.* and SQLite db/wal/shm files in git and Docker
