@@ -1,5 +1,20 @@
-import { useEffect, useState } from 'react';
-import { ExternalLink, Globe, RefreshCw, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Copy,
+  ExternalLink,
+  Globe,
+  Home,
+  Lock,
+  Minus,
+  MoreHorizontal,
+  Plus,
+  RotateCw,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
 import './browserTab.css';
 
 interface HeaderCheckItem {
@@ -30,16 +45,63 @@ interface BrowserStatus {
   mode: 'headers' | 'playwright';
 }
 
-export function RsBrowserTab() {
+const BOOKMARKS = [
+  { name: 'GateLoom', url: 'https://gateloom.averqel.com' },
+  { name: 'GitHub', url: 'https://github.com' },
+  { name: 'GitHub Docs', url: 'https://docs.github.com' },
+  { name: 'OWASP Headers', url: 'https://owasp.org/www-project-secure-headers/' },
+];
+
+function getHistoryKey(userId?: string): string {
+  return `gateloom-browser-history:${userId || 'anon'}`;
+}
+
+function readHistory(key: string): string[] {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string').slice(0, 20) : [];
+  } catch {
+    return [];
+  }
+}
+
+function normalizeUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.includes(' ') || !trimmed.includes('.')) {
+    return `https://duckduckgo.com/?q=${encodeURIComponent(trimmed)}`;
+  }
+  return `https://${trimmed}`;
+}
+
+export function RsBrowserTab({ userId }: { userId?: string }) {
   const isDesktop = Boolean((window as { gateloomDesktop?: { isDesktop?: boolean } }).gateloomDesktop?.isDesktop);
-  const [urlInput, setUrlInput] = useState('https://gateloom.averqel.com');
-  const [activeUrl, setActiveUrl] = useState<string | null>(null);
+  const historyKey = getHistoryKey(userId);
+  const [navStack, setNavStack] = useState<string[]>([]);
+  const [navIndex, setNavIndex] = useState(-1);
+  const [urlInput, setUrlInput] = useState('');
+  const [surface, setSurface] = useState<'home' | 'live' | 'audit'>('home');
+  const [zoom, setZoom] = useState(1);
   const [frameKey, setFrameKey] = useState(0);
-  const [tabMode, setTabMode] = useState<'audit' | 'live'>('audit');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [savedHistory, setSavedHistory] = useState<string[]>(() => readHistory(historyKey));
   const [status, setStatus] = useState<BrowserStatus | null>(null);
   const [report, setReport] = useState<BrowserHeaderScanReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const activeUrl = navIndex >= 0 ? navStack[navIndex] : null;
+  const canBack = navIndex > 0;
+  const canForward = navIndex >= 0 && navIndex < navStack.length - 1;
+  const isHttps = Boolean(activeUrl?.startsWith('https://'));
+
+  useEffect(() => {
+    setSavedHistory(readHistory(historyKey));
+  }, [historyKey]);
 
   useEffect(() => {
     fetch('/api/browser/status')
@@ -48,19 +110,56 @@ export function RsBrowserTab() {
       .catch(() => {});
   }, []);
 
-  async function runAudit(e?: React.FormEvent) {
-    e?.preventDefault();
-    const trimmed = urlInput.trim();
-    if (!trimmed) return;
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  function pushSavedHistory(url: string) {
+    setSavedHistory((prev) => {
+      const next = [url, ...prev.filter((u) => u !== url)].slice(0, 20);
+      try {
+        localStorage.setItem(historyKey, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }
+
+  function clearHistory() {
+    setSavedHistory([]);
+    setNavStack([]);
+    setNavIndex(-1);
+    setReport(null);
+    setSurface('home');
+    setMenuOpen(false);
+    try {
+      localStorage.removeItem(historyKey);
+    } catch {
+      // ignore
+    }
+  }
+
+  async function auditUrl(target: string) {
     setBusy(true);
     setError(null);
-    const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-    setActiveUrl(normalized);
     try {
       const res = await fetch('/api/browser/scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: normalized }),
+        body: JSON.stringify({ url: target }),
       });
       const data = (await res.json()) as BrowserHeaderScanReport & { error?: string };
       if (!res.ok) {
@@ -76,48 +175,178 @@ export function RsBrowserTab() {
     }
   }
 
+  function navigateTo(raw: string, nextSurface: 'live' | 'audit' = 'audit') {
+    const target = normalizeUrl(raw);
+    if (!target) return;
+    setUrlInput(target);
+    setNavStack((prev) => {
+      const trimmed = prev.slice(0, navIndex + 1);
+      return [...trimmed, target];
+    });
+    setNavIndex((i) => i + 1);
+    pushSavedHistory(target);
+    setSurface(nextSurface);
+    setFrameKey((k) => k + 1);
+    void auditUrl(target);
+  }
+
+  function goBack() {
+    if (!canBack) return;
+    const nextIdx = navIndex - 1;
+    const target = navStack[nextIdx];
+    setNavIndex(nextIdx);
+    setUrlInput(target);
+    if (surface === 'home') setSurface('audit');
+    void auditUrl(target);
+  }
+
+  function goForward() {
+    if (!canForward) return;
+    const nextIdx = navIndex + 1;
+    const target = navStack[nextIdx];
+    setNavIndex(nextIdx);
+    setUrlInput(target);
+    if (surface === 'home') setSurface('audit');
+    void auditUrl(target);
+  }
+
+  function reload(hard = false) {
+    if (!activeUrl) return;
+    setFrameKey((k) => k + 1);
+    if (hard) setReport(null);
+    void auditUrl(activeUrl);
+    setMenuOpen(false);
+  }
+
+  function goHome() {
+    setSurface('home');
+    setError(null);
+  }
+
+  function copyLink() {
+    if (!activeUrl) return;
+    navigator.clipboard?.writeText(activeUrl).catch(() => undefined);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1400);
+    setMenuOpen(false);
+  }
+
   const gradeCls = report ? `br-grade br-grade-${report.grade.toLowerCase()}` : 'br-grade';
 
   return (
     <div className="br-root">
-      <form className="br-bar" onSubmit={(e) => void runAudit(e)}>
-        <label className="br-url-wrap" aria-label="Target URL">
-          <Globe size={13} style={{ color: 'var(--faint)', flexShrink: 0 }} />
+      <div className="br-chrome" ref={menuRef}>
+        <button type="button" className="br-nav-btn" disabled={!canBack} onClick={goBack} title="Back" aria-label="Back">
+          <ArrowLeft size={14} />
+        </button>
+        <button type="button" className="br-nav-btn" disabled={!canForward} onClick={goForward} title="Forward" aria-label="Forward">
+          <ArrowRight size={14} />
+        </button>
+        <button type="button" className="br-nav-btn" disabled={!activeUrl || busy} onClick={() => reload(false)} title="Reload" aria-label="Reload">
+          <RotateCw size={13} className={busy ? 'spin' : undefined} />
+        </button>
+        <button type="button" className={`br-nav-btn ${surface === 'home' ? 'active' : ''}`} onClick={goHome} title="Home" aria-label="Home">
+          <Home size={13} />
+        </button>
+
+        <form
+          className="br-omnibox"
+          onSubmit={(e) => {
+            e.preventDefault();
+            navigateTo(urlInput, surface === 'live' ? 'live' : 'audit');
+          }}
+        >
+          {isHttps ? (
+            <Lock size={12} style={{ color: '#4ade80', flexShrink: 0 }} />
+          ) : (
+            <Globe size={12} style={{ color: 'var(--faint)', flexShrink: 0 }} />
+          )}
           <input
             type="text"
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="https://your-app.com"
+            placeholder="Search or enter address"
+            aria-label="Search or enter address"
           />
-        </label>
-        <button type="submit" className="btn btn-primary" disabled={busy}>
-          <RefreshCw size={12} /> {busy ? 'Scanning…' : 'Scan'}
-        </button>
-      </form>
+        </form>
 
-      <div className="br-mode-row">
-        <div className="br-seg" role="group" aria-label="Browser view mode">
-          <button
-            type="button"
-            className={`br-seg-btn ${tabMode === 'audit' ? 'active' : ''}`}
-            onClick={() => setTabMode('audit')}
-          >
-            Header Audit
-          </button>
-          <button
-            type="button"
-            className={`br-seg-btn ${tabMode === 'live' ? 'active' : ''}`}
-            onClick={() => {
-              if (!activeUrl && urlInput.trim()) {
-                const n = /^https?:\/\//i.test(urlInput.trim()) ? urlInput.trim() : `https://${urlInput.trim()}`;
-                setActiveUrl(n);
-              }
-              setTabMode('live');
-            }}
-          >
-            Live View
-          </button>
-        </div>
+        <button
+          type="button"
+          className={`br-nav-btn ${surface === 'audit' ? 'active' : ''}`}
+          onClick={() => setSurface((s) => (s === 'audit' ? 'live' : 'audit'))}
+          title={surface === 'audit' ? 'Switch to Live View' : 'Switch to Security Header Audit'}
+          aria-label="Toggle Header Audit"
+        >
+          <ShieldCheck size={14} />
+        </button>
+        <button
+          type="button"
+          className={`br-nav-btn ${menuOpen ? 'active' : ''}`}
+          onClick={() => setMenuOpen((v) => !v)}
+          title="More browser options"
+          aria-label="More browser options"
+          aria-expanded={menuOpen}
+        >
+          <MoreHorizontal size={15} />
+        </button>
+
+        {menuOpen && (
+          <div className="br-menu" role="menu">
+            <div className="br-zoom-row">
+              <span>Zoom</span>
+              <div className="br-zoom-ctrl">
+                <button type="button" className="br-zoom-btn" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(1)))} aria-label="Zoom out">
+                  <Minus size={11} />
+                </button>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, minWidth: 38, textAlign: 'center' }}>
+                  {Math.round(zoom * 100)}%
+                </span>
+                <button type="button" className="br-zoom-btn" onClick={() => setZoom((z) => Math.min(2, +(z + 0.1).toFixed(1)))} aria-label="Zoom in">
+                  <Plus size={11} />
+                </button>
+              </div>
+            </div>
+            <button type="button" className="br-menu-item" disabled={!activeUrl} onClick={copyLink}>
+              <span>{copied ? 'Copied link' : 'Copy link'}</span>
+              {copied ? <Check size={12} /> : <Copy size={12} />}
+            </button>
+            <button type="button" className="br-menu-item" disabled={!activeUrl} onClick={() => reload(true)}>
+              <span>Hard reload</span>
+              <RotateCw size={12} />
+            </button>
+            {activeUrl ? (
+              <a className="br-menu-item" href={activeUrl} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>
+                <span>Open in default browser</span>
+                <ExternalLink size={12} />
+              </a>
+            ) : (
+              <button type="button" className="br-menu-item" disabled>
+                <span>Open in default browser</span>
+                <ExternalLink size={12} />
+              </button>
+            )}
+            <div className="br-menu-sep" />
+            <div className="br-menu-label">More tools</div>
+            <button
+              type="button"
+              className="br-menu-item"
+              onClick={() => {
+                setSurface('audit');
+                setMenuOpen(false);
+              }}
+            >
+              <span>Security Header Audit</span>
+              <ShieldCheck size={12} />
+            </button>
+            <button type="button" className="br-menu-item" onClick={clearHistory}>
+              <span>Clear history</span>
+              <Trash2 size={12} />
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="br-mode-strip">
         <span className="br-mode-pill">
           {isDesktop
             ? 'Level 2 · Electron Chromium'
@@ -125,6 +354,11 @@ export function RsBrowserTab() {
               ? 'Level 2 · Headless Enabled'
               : 'Level 1 · SSRF-Safe Headers'}
         </span>
+        {activeUrl && (
+          <span className="muted" style={{ fontFamily: 'var(--font-mono)', fontSize: 10 }}>
+            {surface === 'live' ? 'Live View' : 'Header Audit'} · isolated session
+          </span>
+        )}
       </div>
 
       {error && (
@@ -133,39 +367,69 @@ export function RsBrowserTab() {
         </div>
       )}
 
-      {tabMode === 'live' ? (
-        <div className="br-frame-wrap" style={{ display: 'flex', flexDirection: 'column' }}>
-          {activeUrl ? (
-            <>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, padding: '6px 9px', borderBottom: '1px solid var(--border)', background: 'var(--panel)', flexShrink: 0 }}>
-                <span className="muted" style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {activeUrl}
-                </span>
-                <div style={{ display: 'flex', gap: 5 }}>
-                  <button type="button" className="pv-icon-btn" onClick={() => setFrameKey((k) => k + 1)} title="Reload live view">
-                    <RefreshCw size={11} />
+      {surface === 'home' && (
+        <div className="br-home">
+          <div className="br-home-hero">
+            <ShieldCheck size={24} style={{ color: 'var(--accent)' }} />
+            <h3 className="br-home-title">GateLoom Secure Browser</h3>
+            <p className="br-home-sub">
+              Isolated per-user session. Every URL runs through the SSRF-protected security header auditor.
+            </p>
+          </div>
+
+          <div>
+            <div className="sidebar-label" style={{ marginBottom: 6 }}>Quick links</div>
+            <div className="br-quick-grid">
+              {BOOKMARKS.map((b) => (
+                <button key={b.url} type="button" className="br-quick-card" onClick={() => navigateTo(b.url, 'audit')}>
+                  <span className="br-quick-name">{b.name}</span>
+                  <span className="br-quick-url">{b.url}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {savedHistory.length > 0 && (
+            <div>
+              <div className="sidebar-label" style={{ marginBottom: 6 }}>Recent history (isolated)</div>
+              <div className="br-hist-list">
+                {savedHistory.map((u) => (
+                  <button key={u} type="button" className="br-hist-row" onClick={() => navigateTo(u, 'audit')}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u}</span>
+                    <ArrowRight size={11} style={{ color: 'var(--faint)', flexShrink: 0 }} />
                   </button>
-                  <a className="pv-icon-btn" href={activeUrl} target="_blank" rel="noreferrer" title="Open externally">
-                    <ExternalLink size={11} />
-                  </a>
-                </div>
+                ))}
               </div>
-              <iframe
-                key={`${activeUrl}:${frameKey}`}
-                className="br-frame"
-                src={activeUrl}
-                title={`Live browser view of ${activeUrl}`}
-                sandbox="allow-scripts allow-forms allow-same-origin"
-                referrerPolicy="no-referrer"
-              />
-            </>
-          ) : (
-            <div style={{ padding: 24, textAlign: 'center', color: 'var(--muted)', fontSize: 12 }}>
-              Enter a URL and click Scan to open it live.
             </div>
           )}
         </div>
-      ) : report ? (
+      )}
+
+      {surface === 'live' && (
+        <div className="br-frame-wrap">
+          {activeUrl ? (
+            <iframe
+              key={`${activeUrl}:${frameKey}`}
+              className="br-frame"
+              src={activeUrl}
+              title={`Live view of ${activeUrl}`}
+              sandbox="allow-scripts allow-forms allow-same-origin"
+              referrerPolicy="no-referrer"
+              style={{
+                width: `${100 / zoom}%`,
+                height: `${100 / zoom}%`,
+                transform: `scale(${zoom})`,
+              }}
+            />
+          ) : (
+            <div style={{ padding: 24, textAlign: 'center', color: '#64748b', fontSize: 12 }}>
+              Enter a URL above to open it live.
+            </div>
+          )}
+        </div>
+      )}
+
+      {surface === 'audit' && report && (
         <>
           <div className="br-summary">
             <div className={gradeCls}>{report.grade}</div>
@@ -190,11 +454,10 @@ export function RsBrowserTab() {
                 {report.finalUrl}
               </div>
             </div>
-            <a className="btn" href={report.finalUrl} target="_blank" rel="noreferrer" title="Open URL in browser">
-              <ExternalLink size={12} />
-            </a>
+            <button type="button" className="btn" onClick={() => setSurface('live')}>
+              Live View
+            </button>
           </div>
-
           <div className="br-checks">
             {report.checks.map((c) => (
               <div key={c.id} className="br-check">
@@ -213,28 +476,6 @@ export function RsBrowserTab() {
             ))}
           </div>
         </>
-      ) : (
-        <div
-          style={{
-            padding: '28px 16px',
-            borderRadius: 10,
-            border: '1px dashed var(--border-strong)',
-            background: 'var(--bg)',
-            textAlign: 'center',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 8,
-            color: 'var(--muted)',
-            fontSize: 12,
-          }}
-        >
-          <ShieldCheck size={22} style={{ color: 'var(--accent)' }} />
-          <strong style={{ color: 'var(--text)' }}>Live Security Header Auditor</strong>
-          <span>
-            Enter any public <code>https://</code> URL to inspect TLS, HSTS, CSP, clickjacking, CORS, and cookie flags — with SSRF protection enabled.
-          </span>
-        </div>
       )}
     </div>
   );
