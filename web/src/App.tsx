@@ -44,6 +44,8 @@ export default function App() {
   const [health, setHealth] = useState<{ ok: boolean; llmMode: string; version?: string } | null>(null);
   const [history, setHistory] = useState<ScanListItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [scanningRepo, setScanningRepo] = useState<string | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [run, setRun] = useState<ScanRun | null>(null);
   const [view, setView] = useState<AppView>('overview');
@@ -292,17 +294,20 @@ export default function App() {
           {view === 'overview' && !run && !loading && !(authConfig?.authRequired && !authUser) && (
             <OverviewEmptyDashboard
               onNavigate={setView}
+              scanningRepo={scanningRepo}
+              scanError={scanError}
               onScanRepo={async (repoUrl) => {
+                setScanError(null);
+                setScanningRepo(repoUrl);
                 try {
-                  setLoading(true);
                   const r = await runScan({ repoUrl, llm: buildLlmOverride(settings, llmKey) });
                   setRun(r);
                   setSelectedFindingId(null);
                   refreshHistory();
                 } catch (err) {
-                  setError(err instanceof Error ? err.message : 'Scan failed.');
+                  setScanError(err instanceof Error ? err.message : 'Scan failed.');
                 } finally {
-                  setLoading(false);
+                  setScanningRepo(null);
                 }
               }}
             />
@@ -324,7 +329,7 @@ export default function App() {
                   <p>Use the Composer to scan a GitHub repo or local workspace in natural language — the agents do the rest.</p>
                   <div className="downloads" style={{ justifyContent: 'center', marginTop: 12 }}>
                     <button className="btn btn-primary" onClick={() => setView('composer')}>Open Composer</button>
-                    <button className="btn" onClick={() => setView('settings')}>GitHub &amp; Model Settings</button>
+                    <button className="btn" onClick={() => setView('settings')}>Settings</button>
                   </div>
                 </>
               )}

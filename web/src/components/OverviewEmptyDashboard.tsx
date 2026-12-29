@@ -36,6 +36,7 @@ interface OverviewEmptyDashboardProps {
   onNavigate: (view: AppView) => void;
   onScanRepo: (repoUrl: string) => void;
   scanningRepo?: string | null;
+  scanError?: string | null;
 }
 
 function authHeaders(): Record<string, string> {
@@ -51,6 +52,7 @@ export function OverviewEmptyDashboard({
   onNavigate,
   onScanRepo,
   scanningRepo,
+  scanError,
 }: OverviewEmptyDashboardProps) {
   const [stats, setStats] = useState<OverviewStats | null>(null);
   const [appStatus, setAppStatus] = useState<GitHubAppStatus | null>(null);
@@ -145,6 +147,12 @@ export function OverviewEmptyDashboard({
             </a>
           )}
         </div>
+
+        {scanError && (
+          <div className="error-box" role="alert" style={{ marginTop: 0 }}>
+            {scanError}
+          </div>
+        )}
 
         {loading ? (
           <div className="ove-empty-repos">Loading live repositories from GitHub App…</div>
