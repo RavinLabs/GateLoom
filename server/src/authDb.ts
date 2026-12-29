@@ -15,6 +15,8 @@ export type ClientKind = 'web' | 'electron';
 export interface AuthUser {
   id: string;
   login: string;
+  displayName?: string;
+  email?: string;
   avatarUrl: string;
   role: UserRole;
   plan: UserPlan;
@@ -99,6 +101,16 @@ export class AuthDb {
         // Column already exists
       }
       try {
+        db.exec("ALTER TABLE users ADD COLUMN display_name TEXT NOT NULL DEFAULT ''");
+      } catch {
+        // Column already exists
+      }
+      try {
+        db.exec("ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''");
+      } catch {
+        // Column already exists
+      }
+      try {
         fs.chmodSync(dbPath, 0o600);
       } catch {
         // Ignore on filesystems without POSIX modes
@@ -109,14 +121,18 @@ export class AuthDb {
     }
   }
 
-  upsertGitHubUser(profile: { id: string; login: string; avatarUrl: string }): AuthUser {
+  upsertGitHubUser(profile: { id: string; login: string; avatarUrl: string; displayName?: string; email?: string }): AuthUser {
     const now = new Date().toISOString();
     // GitHub OAuth accounts are always standard users; Super Admin is strictly decoupled.
     const role: UserRole = 'user';
+    const displayName = (profile.displayName ?? '').trim();
+    const email = (profile.email ?? '').trim();
     if (!this.db) {
       return {
         id: profile.id,
         login: profile.login,
+        displayName,
+        email,
         avatarUrl: profile.avatarUrl,
         role,
         plan: 'free',
@@ -133,17 +149,21 @@ export class AuthDb {
     const createdAt = existing?.created_at ?? now;
     this.db
       .prepare(
-        `INSERT INTO users (id, login, avatar_url, role, plan, suspended, created_at, last_login_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO users (id, login, display_name, email, avatar_url, role, plan, suspended, created_at, last_login_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            login = excluded.login,
+           display_name = excluded.display_name,
+           email = excluded.email,
            avatar_url = excluded.avatar_url,
            last_login_at = excluded.last_login_at`,
       )
-      .run(profile.id, profile.login, profile.avatarUrl, role, plan, suspended ? 1 : 0, createdAt, now);
+      .run(profile.id, profile.login, displayName, email, profile.avatarUrl, role, plan, suspended ? 1 : 0, createdAt, now);
     return {
       id: profile.id,
       login: profile.login,
+      displayName,
+      email,
       avatarUrl: profile.avatarUrl,
       role,
       plan,
@@ -252,7 +272,7 @@ export class AuthDb {
     const tokenHash = hashToken(rawToken);
     const row = this.db
       .prepare(
-        `SELECT u.id, u.login, u.avatar_url, u.role, u.plan, u.suspended, u.created_at, u.last_login_at, s.expires_at
+        `SELECT u.id, u.login, u.display_name, u.email, u.avatar_url, u.role, u.plan, u.suspended, u.created_at, u.last_login_at, s.expires_at
          FROM sessions s JOIN users u ON u.id = s.user_id
          WHERE s.token_hash = ?`,
       )
@@ -260,6 +280,8 @@ export class AuthDb {
       | {
           id: string;
           login: string;
+          display_name: string;
+          email: string;
           avatar_url: string;
           role: UserRole;
           plan: UserPlan;
@@ -278,6 +300,8 @@ export class AuthDb {
     return {
       id: row.id,
       login: row.login,
+      displayName: row.display_name || undefined,
+      email: row.email || undefined,
       avatarUrl: row.avatar_url,
       role: row.role,
       plan: row.plan,
@@ -290,6 +314,20 @@ export class AuthDb {
   revokeSession(rawToken: string | undefined): void {
     if (!rawToken || !this.db) return;
     this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(rawToken));
+  }
+
+  revokeAllSessions(userId: string): number {
+    if (!this.db) return 0;
+    const res = this.db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+    return Number(res.changes ?? 0);
+  }
+
+  countActiveSessions(userId: string): number {
+    if (!this.db) return 0;
+    const row = this.db
+      .prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ? AND expires_at > ?')
+      .get(userId, new Date().toISOString()) as { n: number } | undefined;
+    return Number(row?.n ?? 0);
   }
 
   createHandoffCode(token: string, user: AuthUser): string {

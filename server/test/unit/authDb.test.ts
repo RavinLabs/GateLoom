@@ -54,8 +54,16 @@ test('AuthDb decouples GitHub from super_admin, verifies email OTPs, enforces lo
   // Suspend blocks session verification and revokes active sessions
   const sess2 = db.createSession(member.id, 'electron');
   assert.equal(db.verifySession(sess2.rawToken)?.login, 'alice');
+  // Multi-device logout revokes all active sessions for that user
+  const sess3 = db.createSession(member.id, 'web');
+  assert.equal(db.countActiveSessions(member.id), 2);
+  assert.equal(db.revokeAllSessions(member.id), 2);
+  assert.equal(db.countActiveSessions(member.id), 0);
+  assert.equal(db.verifySession(sess3.rawToken), null);
+  const sess4 = db.createSession(member.id, 'electron');
+  assert.equal(db.verifySession(sess4.rawToken)?.login, 'alice');
   assert.equal(db.setSuspended(member.id, true), true);
-  assert.equal(db.verifySession(sess2.rawToken), null);
+  assert.equal(db.verifySession(sess4.rawToken), null);
   assert.equal(db.adminOverview().suspendedUsers, 1);
   assert.equal(db.setSuspended(member.id, false), true);
   assert.equal(db.setPlan(member.id, 'pro'), true);

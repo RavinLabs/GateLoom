@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Eye, EyeOff, Github, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, Github, LogOut, Mail, ShieldCheck, Smartphone } from 'lucide-react';
 
 interface AuthMeUser {
   id: string;
   login: string;
+  displayName?: string;
+  email?: string;
   avatarUrl?: string;
   role: string;
   plan?: string;
@@ -21,27 +23,50 @@ function authHeaders(): Record<string, string> {
 function maskEmail(email: string): string {
   const [local, domain] = email.split('@');
   if (!domain) return '••••••••';
-  const head = local.slice(0, 2);
-  return `${head}••••••@${domain}`;
+  return `${local.slice(0, 2)}••••••@${domain}`;
 }
 
 /**
  * Unified Profile & Account details rendered below Profile preferences.
- * Every user sees the same GitHub Account card; only `super_admin` sees the extra
- * isolated Admin Account card below it.
+ * Shows real GitHub avatar, name, @login, email, active session count, Log out,
+ * and Log out from all devices. Only `super_admin` sees the extra Admin Account card below.
  */
 export function ProfileAccountCard() {
   const [user, setUser] = useState<AuthMeUser | null>(null);
+  const [activeSessions, setActiveSessions] = useState<number>(0);
   const [revealAdmin, setRevealAdmin] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     fetch('/api/auth/me', { headers: authHeaders() })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { authenticated?: boolean; user?: AuthMeUser | null } | null) => {
-        if (d?.authenticated && d.user) setUser(d.user);
+      .then((d: { authenticated?: boolean; user?: AuthMeUser | null; activeSessions?: number } | null) => {
+        if (d?.authenticated && d.user) {
+          setUser(d.user);
+          setActiveSessions(Number(d.activeSessions ?? 1));
+        }
       })
       .catch(() => {});
   }, []);
+
+  async function handleLogout(allDevices: boolean) {
+    if (allDevices && !window.confirm('Sign out from all devices and browsers?')) return;
+    setBusy(true);
+    try {
+      await fetch(allDevices ? '/api/auth/logout-all' : '/api/auth/logout', {
+        method: 'POST',
+        headers: authHeaders(),
+      });
+      try {
+        sessionStorage.removeItem('gateloom-session-token');
+      } catch {
+        // ignore storage errors
+      }
+      window.location.href = '/?auth=login';
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const isAdmin = user?.role === 'super_admin';
   const isEmailOnlyAdmin = Boolean(isAdmin && user?.login.includes('@'));
@@ -53,49 +78,82 @@ export function ProfileAccountCard() {
           <Github size={18} /> GitHub Account
         </h2>
         {user && !isEmailOnlyAdmin ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              {user.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt={user.login}
-                  width={36}
-                  height={36}
-                  style={{ borderRadius: 10, border: '1px solid rgba(148,163,184,0.2)' }}
-                />
-              ) : (
-                <div
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 10,
-                    background: 'rgba(56,189,248,0.12)',
-                    border: '1px solid rgba(56,189,248,0.25)',
-                    display: 'grid',
-                    placeItems: 'center',
-                    color: '#38bdf8',
-                  }}
-                >
-                  <Github size={18} />
-                </div>
-              )}
-              <div>
-                <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text, #f8fafc)' }}>@{user.login}</div>
-                <div className="muted" style={{ fontSize: 11.5 }}>
-                  Plan: <strong style={{ textTransform: 'uppercase' }}>{user.plan ?? 'free'}</strong> · GitHub OAuth verified
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                {user.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.login}
+                    width={46}
+                    height={46}
+                    style={{ borderRadius: 12, border: '1px solid rgba(148,163,184,0.22)' }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: 46,
+                      height: 46,
+                      borderRadius: 12,
+                      background: 'rgba(56,189,248,0.12)',
+                      border: '1px solid rgba(56,189,248,0.25)',
+                      display: 'grid',
+                      placeItems: 'center',
+                      color: '#38bdf8',
+                    }}
+                  >
+                    <Github size={22} />
+                  </div>
+                )}
+                <div>
+                  <div style={{ fontSize: 15, fontWeight: 650, color: 'var(--text, #f8fafc)' }}>
+                    {user.displayName || user.login}
+                  </div>
+                  <div className="muted" style={{ fontSize: 12 }}>
+                    @{user.login} · <strong style={{ textTransform: 'uppercase' }}>{user.plan ?? 'free'}</strong>
+                  </div>
+                  {user.email && (
+                    <div className="muted" style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}>
+                      <Mail size={11} /> {user.email}
+                    </div>
+                  )}
                 </div>
               </div>
+              <span className="ghs-pill ghs-pill-ok">
+                <CheckCircle2 size={12} /> Connected
+              </span>
             </div>
-            <span className="ghs-pill ghs-pill-ok">
-              <CheckCircle2 size={12} /> Connected
-            </span>
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 10,
+                paddingTop: 12,
+                borderTop: '1px solid rgba(148,163,184,0.14)',
+              }}
+            >
+              <span className="muted" style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Smartphone size={13} /> {activeSessions} active session{activeSessions === 1 ? '' : 's'}
+              </span>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="btn" disabled={busy} onClick={() => void handleLogout(false)}>
+                  <LogOut size={13} /> Log out
+                </button>
+                <button type="button" className="btn" disabled={busy} onClick={() => void handleLogout(true)}>
+                  <LogOut size={13} /> Log out from all devices
+                </button>
+              </div>
+            </div>
           </div>
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
             <div className="muted" style={{ fontSize: 12.5, lineHeight: 1.5 }}>
               {isEmailOnlyAdmin
-                ? 'Your GitHub account is separate from your Super Admin session. Sign in with GitHub anytime to link repositories.'
-                : 'Sign in with GitHub to sync your profile, repositories, and scan history across devices.'}
+                ? 'Your GitHub account is separate from your Super Admin session. Connect GitHub anytime to link repositories.'
+                : 'Sign in with GitHub to display your profile, email, avatar, and synced repositories.'}
             </div>
             <a href="/api/auth/github/start?client=web" className="btn btn-primary" style={{ textDecoration: 'none' }}>
               <Github size={14} /> {isEmailOnlyAdmin ? 'Connect GitHub' : 'Sign in with GitHub'}
@@ -149,6 +207,30 @@ export function ProfileAccountCard() {
               {revealAdmin ? <EyeOff size={13} /> : <Eye size={13} />}
               <span>{revealAdmin ? 'Hide' : 'Show'}</span>
             </button>
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 10,
+              marginTop: 12,
+              paddingTop: 12,
+              borderTop: '1px solid rgba(148,163,184,0.14)',
+            }}
+          >
+            <span className="muted" style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Smartphone size={13} /> {activeSessions} active session{activeSessions === 1 ? '' : 's'}
+            </span>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="btn" disabled={busy} onClick={() => void handleLogout(false)}>
+                <LogOut size={13} /> Log out
+              </button>
+              <button type="button" className="btn" disabled={busy} onClick={() => void handleLogout(true)}>
+                <LogOut size={13} /> Log out from all devices
+              </button>
+            </div>
           </div>
         </section>
       )}

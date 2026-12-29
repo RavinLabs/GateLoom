@@ -131,7 +131,8 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
   app.get('/api/auth/me', (req, res) => {
     const token = extractSessionToken(req);
     const user: AuthUser | null = authDb.verifySession(token);
-    res.json({ authenticated: Boolean(user), user });
+    const activeSessions = user ? authDb.countActiveSessions(user.id) : 0;
+    res.json({ authenticated: Boolean(user), user, activeSessions });
   });
 
   app.get('/api/auth/github/start', (req, res) => {
@@ -150,7 +151,7 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
     const params = new URLSearchParams({
       client_id: process.env.GITHUB_OAUTH_CLIENT_ID ?? '',
       redirect_uri: redirectUri,
-      scope: 'read:user',
+      scope: 'read:user user:email',
       state,
     });
     res.redirect(302, `https://github.com/login/oauth/authorize?${params.toString()}`);
@@ -191,11 +192,40 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
         res.status(401).send('Could not fetch GitHub profile.');
         return;
       }
-      const ghUser = (await userRes.json()) as { id: number; login: string; avatar_url?: string };
+      const ghUser = (await userRes.json()) as {
+        id: number;
+        login: string;
+        name?: string | null;
+        email?: string | null;
+        avatar_url?: string;
+      };
+      let primaryEmail = ghUser.email ?? '';
+      if (!primaryEmail) {
+        try {
+          const emailRes = await fetch('https://api.github.com/user/emails', {
+            headers: {
+              Authorization: `Bearer ${tokenData.access_token}`,
+              Accept: 'application/vnd.github+json',
+              'User-Agent': 'GateLoom-OAuth',
+            },
+          });
+          if (emailRes.ok) {
+            const emails = (await emailRes.json()) as Array<{ email: string; primary?: boolean; verified?: boolean }>;
+            primaryEmail =
+              emails.find((e) => e.primary && e.verified)?.email ??
+              emails.find((e) => e.verified)?.email ??
+              '';
+          }
+        } catch {
+          // optional email lookup failed
+        }
+      }
       // Note: tokenData.access_token is intentionally discarded here and never persisted.
       const user = authDb.upsertGitHubUser({
         id: String(ghUser.id),
         login: ghUser.login,
+        displayName: ghUser.name ?? '',
+        email: primaryEmail,
         avatarUrl: ghUser.avatar_url ?? '',
       });
       // Auto-link any existing GitHub App installation owned by this exact GitHub user.
@@ -250,6 +280,19 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
     if (user) authDb.logEvent('logout', user.id, String(res.locals.requestId ?? ''));
     res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
     res.json({ ok: true });
+  });
+
+  app.post('/api/auth/logout-all', (req, res) => {
+    const token = extractSessionToken(req);
+    const user = authDb.verifySession(token);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const revoked = authDb.revokeAllSessions(user.id);
+    authDb.logEvent(`logout_all:${revoked}`, user.id, String(res.locals.requestId ?? ''));
+    res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+    res.json({ ok: true, revoked });
   });
 
   app.delete('/api/account', (req, res) => {
