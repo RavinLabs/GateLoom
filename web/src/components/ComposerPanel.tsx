@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, History, Plus } from 'lucide-react';
+import { Check, Copy, History, Plus, X } from 'lucide-react';
 import {
   discoverLlmModels,
   fetchWorkspaceGitRemote,
@@ -56,6 +56,7 @@ export function ComposerPanel({ initialWorkspace,
 }: ComposerPanelProps) {
   const [sessions, setSessions] = useState<ComposerSession[]>(() => loadSessions());
   const [currentSessionId, setCurrentSessionId] = useState<string>(() => sessions[0]?.id ?? newSessionId());
+  const [openTabIds, setOpenTabIds] = useState<string[]>(() => [sessions[0]?.id ?? currentSessionId]);
   const [messages, setMessages] = useState<ComposerMsg[]>(() => sessions.find((s) => s.id === currentSessionId)?.messages ?? []);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [sessionIdCopied, setSessionIdCopied] = useState(false);
@@ -163,12 +164,30 @@ export function ComposerPanel({ initialWorkspace,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages, currentSessionId, busy]);
   function startNewSession() {
-    setCurrentSessionId(newSessionId());
+    const id = newSessionId();
+    setOpenTabIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setCurrentSessionId(id);
     setMessages([]);
-    setHistoryOpen(false);
     appendLog('$ new composer session started', 'cmd');
   }
+  function closeTab(id: string) {
+    setOpenTabIds((prev) => {
+      const next = prev.filter((t) => t !== id);
+      if (next.length === 0) {
+        const fresh = newSessionId();
+        setCurrentSessionId(fresh);
+        setMessages([]);
+        return [fresh];
+      }
+      if (id === currentSessionId) {
+        const fallback = next[next.length - 1];
+        void selectSession(fallback);
+      }
+      return next;
+    });
+  }
   async function selectSession(id: string) {
+    setOpenTabIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
     const local = sessions.find((s) => s.id === id) ?? loadSessions().find((s) => s.id === id);
     if (local && local.messages.length > 0) {
       setCurrentSessionId(id);
@@ -177,7 +196,11 @@ export function ComposerPanel({ initialWorkspace,
       return;
     }
     const remote = await fetchRemoteSession(id).catch(() => null);
-    if (!remote) return;
+    if (!remote) {
+      setCurrentSessionId(id);
+      setMessages([]);
+      return;
+    }
     setCurrentSessionId(id);
     setMessages(remote.messages);
     setSessions((prev) => {
@@ -517,15 +540,64 @@ export function ComposerPanel({ initialWorkspace,
   return (
     <div className="composer-layout">
       <div className="composer-topbar">
-        <div className="composer-tab-row">
-          <div className="composer-session-tab">
-            <img src="/logo.svg" alt="" width={14} height={14} className="composer-tab-logo" />
-            <span>{sessionTitle}</span>
-          </div>
+        <div className="composer-tab-row" style={{ overflowX: 'auto', minWidth: 0, flexWrap: 'nowrap' }}>
+          {openTabIds.map((tabId) => {
+            const tabSession = sessions.find((s) => s.id === tabId);
+            const isActive = tabId === currentSessionId;
+            const label = tabSession?.title || (isActive ? sessionTitle : 'New session');
+            return (
+              <div
+                key={tabId}
+                className="composer-session-tab"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                  opacity: isActive ? 1 : 0.65,
+                  borderColor: isActive ? 'rgba(56,189,248,0.45)' : undefined,
+                  background: isActive ? undefined : 'transparent',
+                }}
+                onClick={() => {
+                  if (tabId !== currentSessionId) void selectSession(tabId);
+                }}
+                title={`${label} (${tabId})`}
+              >
+                <img src="/logo.svg" alt="" width={14} height={14} className="composer-tab-logo" />
+                <span style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+                {openTabIds.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={`Close tab ${label}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      closeTab(tabId);
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: 16,
+                      height: 16,
+                      padding: 0,
+                      border: 'none',
+                      borderRadius: 4,
+                      background: 'transparent',
+                      color: 'var(--muted)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <X size={11} />
+                  </button>
+                )}
+              </div>
+            );
+          })}
           <button
             type="button"
             className="composer-new-btn"
-            title="New session"
+            title="New session tab"
             aria-label="New session"
             onClick={startNewSession}
           >
