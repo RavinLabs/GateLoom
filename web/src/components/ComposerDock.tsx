@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, ChevronDown, FileText, Info, Paperclip, Plus, Search, Wrench, X, Zap } from 'lucide-react';
+import { ArrowUp, ChevronDown, FileText, Info, ListPlus, Paperclip, Plus, Search, Wrench, X, Zap } from 'lucide-react';
 import { ModelPicker } from './ModelPicker.tsx';
 import { SessionStatusGrid } from './SessionStatusGrid.tsx';
 import './sessionStatusGrid.css';
@@ -201,7 +201,11 @@ export function ComposerDock(props: ComposerDockProps) {
               props.onSubmit();
             }
           }}
-          placeholder="Ask GateLoom anything — “scan my workspace”, / for commands, @ for context…"
+          placeholder={
+            props.busy
+              ? 'Type next message to queue or steer while running… (Enter queues)'
+              : 'Ask GateLoom anything — “scan my workspace”, / for commands, @ for context…'
+          }
           aria-label="Composer message"
           rows={2}
         />
@@ -401,14 +405,27 @@ export function ComposerDock(props: ComposerDockProps) {
             </div>
           </div>
           {props.busy && props.onStop ? (
-            <button
-              className="dock-send-btn dock-send-running"
-              onClick={props.onStop}
-              aria-label="Stop"
-              title="Stop agent run"
-            >
-              <SessionStatusGrid status="running" size={15} title="Stop agent run" />
-            </button>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              {(props.value.trim() || props.attachments.length > 0) && (
+                <button
+                  type="button"
+                  className="dock-send-btn"
+                  onClick={props.onSubmit}
+                  aria-label="Queue message"
+                  title="Queue message (Enter)"
+                >
+                  <ListPlus size={15} />
+                </button>
+              )}
+              <button
+                className="dock-send-btn dock-send-running"
+                onClick={props.onStop}
+                aria-label="Stop"
+                title="Stop agent run"
+              >
+                <SessionStatusGrid status="running" size={15} title="Stop agent run" />
+              </button>
+            </div>
           ) : (
             <button
               className="dock-send-btn"

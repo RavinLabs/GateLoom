@@ -26,6 +26,7 @@ import {
   saveRemoteSession,
 } from '../composerSessionsApi.ts';
 import { ComposerSessionHistory } from './ComposerSessionHistory.tsx';
+import { ComposerQueueBar, type QueuedPrompt } from './ComposerQueueBar.tsx';
 import { SessionStatusGrid, type SessionRunStatus } from './SessionStatusGrid.tsx';
 import './sessionStatusGrid.css';
 import './composer.css';
@@ -61,7 +62,12 @@ export function ComposerPanel({ initialWorkspace,
   const [openTabIds, setOpenTabIds] = useState<string[]>(() => [sessions[0]?.id ?? currentSessionId]);
   const [busyMap, setBusyMap] = useState<Record<string, boolean>>({});
   const [statusMap, setStatusMap] = useState<Record<string, SessionRunStatus>>({});
+  const [queueMap, setQueueMap] = useState<Record<string, QueuedPrompt[]>>({});
+  const queueMapRef = useRef<Record<string, QueuedPrompt[]>>({});
+  queueMapRef.current = queueMap;
+  const steerPendingRef = useRef<Map<string, QueuedPrompt>>(new Map());
   const busy = Boolean(busyMap[currentSessionId]);
+  const currentQueue = queueMap[currentSessionId] ?? [];
   const messages = useMemo(
     () => sessions.find((s) => s.id === currentSessionId)?.messages ?? [],
     [sessions, currentSessionId],
@@ -200,6 +206,13 @@ export function ComposerPanel({ initialWorkspace,
   function closeTab(id: string) {
     abortMapRef.current.get(id)?.abort();
     abortMapRef.current.delete(id);
+    steerPendingRef.current.delete(id);
+    setQueueMap((prev) => {
+      if (!prev[id]) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
     setSessionBusy(id, false);
     setOpenTabIds((prev) => {
       const next = prev.filter((t) => t !== id);
@@ -326,33 +339,109 @@ export function ComposerPanel({ initialWorkspace,
     appendLog(`scan ${run.id} completed — ${run.summary.totalFindings} finding(s)`, 'ok');
     onRunLoaded(run);
   }
-  async function send(raw?: string) {
-    const sid = currentSessionId;
+  function enqueuePrompt(sid: string, text: string, atts: Attachment[]) {
+    const item: QueuedPrompt = {
+      id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      text,
+      attachments: atts,
+      createdAt: Date.now(),
+    };
+    setQueueMap((prev) => {
+      const next = [...(prev[sid] ?? []), item];
+      appendLog(`$ queued #${next.length} [${sid.slice(0, 8)}]: ${text || `${atts.length} attachment(s)`}`, 'cmd');
+      return { ...prev, [sid]: next };
+    });
+  }
+  function reorderQueue(sid: string, fromIndex: number, toIndex: number) {
+    setQueueMap((prev) => {
+      const list = [...(prev[sid] ?? [])];
+      if (fromIndex < 0 || fromIndex >= list.length || toIndex < 0 || toIndex >= list.length) return prev;
+      const [moved] = list.splice(fromIndex, 1);
+      list.splice(toIndex, 0, moved);
+      return { ...prev, [sid]: list };
+    });
+  }
+  function removeQueued(sid: string, id: string) {
+    setQueueMap((prev) => ({ ...prev, [sid]: (prev[sid] ?? []).filter((q) => q.id !== id) }));
+  }
+  function editQueued(sid: string, id: string, text: string) {
+    setQueueMap((prev) => ({ ...prev, [sid]: (prev[sid] ?? []).map((q) => (q.id === id ? { ...q, text } : q)) }));
+  }
+  function undoQueued(sid: string, id: string) {
+    const item = (queueMapRef.current[sid] ?? []).find((q) => q.id === id);
+    if (!item) return;
+    removeQueued(sid, id);
+    setInput(item.text);
+    if (item.attachments.length > 0) setAttachments((prev) => [...prev, ...item.attachments]);
+    appendLog(`$ pulled queued message back to input [${sid.slice(0, 8)}]`, 'cmd');
+  }
+  function steerQueued(sid: string, id: string) {
+    const item = (queueMapRef.current[sid] ?? []).find((q) => q.id === id);
+    if (!item) return;
+    removeQueued(sid, id);
+    if (busyMap[sid]) {
+      steerPendingRef.current.set(sid, item);
+      appendLog(`$ steering [${sid.slice(0, 8)}] → interrupting current turn`, 'cmd');
+      abortMapRef.current.get(sid)?.abort();
+    } else {
+      void send(item.text, sid, item.attachments);
+    }
+  }
+  function drainNext(sid: string, canAutoDrain: boolean) {
+    const steered = steerPendingRef.current.get(sid);
+    if (steered) {
+      steerPendingRef.current.delete(sid);
+      window.setTimeout(() => void send(steered.text, sid, steered.attachments), 0);
+      return;
+    }
+    if (!canAutoDrain) return;
+    const nextList = queueMapRef.current[sid] ?? [];
+    if (nextList.length === 0) return;
+    const [head, ...rest] = nextList;
+    setQueueMap((prev) => ({ ...prev, [sid]: rest }));
+    appendLog(`$ auto-running queued [${sid.slice(0, 8)}]: ${head.text || `${head.attachments.length} attachment(s)`}`, 'cmd');
+    window.setTimeout(() => void send(head.text, sid, head.attachments), 0);
+  }
+  async function send(raw?: string, targetSid?: string, explicitAttachments?: Attachment[]) {
+    const sid = targetSid ?? currentSessionId;
     const setTargetMessages = (updater: (prev: ComposerMsg[]) => ComposerMsg[]) => updateSessionMessages(sid, updater);
     const text = (raw ?? input).trim();
-    if (busyMap[sid] || (!text && attachments.length === 0)) return;
-    setInput('');
+    const activeAttachments = explicitAttachments ?? (targetSid ? [] : attachments);
+    if (!text && activeAttachments.length === 0) return;
+    // Queue automatically when this session is already running (only from user submit, not auto-drain/steer).
+    if (!targetSid && busyMap[sid]) {
+      enqueuePrompt(sid, text, activeAttachments);
+      setInput('');
+      setAttachments([]);
+      return;
+    }
+    if (busyMap[sid]) return;
+    if (!targetSid) setInput('');
     const started = performance.now();
     // Attached config files: scan them directly through the composer pipeline path.
-    const textFiles = attachments.filter((a) => !a.isImage && a.content.trim().length > 0);
-    if (attachments.length > 0) {
-      const names = attachments.map((a) => a.name).join(', ');
+    const textFiles = activeAttachments.filter((a) => !a.isImage && a.content.trim().length > 0);
+    if (activeAttachments.length > 0) {
+      const names = activeAttachments.map((a) => a.name).join(', ');
       setTargetMessages((m) => [...m, { role: 'user', text: text || `Scan attached files: ${names}` }]);
       appendLog(`$ composer: attached ${names}`, 'cmd');
-      setAttachments([]);
+      if (!targetSid) setAttachments([]);
       if (textFiles.length === 0) {
         setTargetMessages((m) => [...m, { role: 'assistant', text: 'Images are attached for context only — GateLoom scans config text files (Dockerfile, compose YAML, workflows). Attach those to run a scan.' }]);
+        drainNext(sid, true);
         return;
       }
       setSessionBusy(sid, true);
+      let scanOk = true;
       try {
         const run = await onScanFiles(textFiles.map((a) => ({ path: a.name, content: a.content })), sid);
         applyRun(sid, run, 'scan_files', started);
       } catch (e) {
+        scanOk = false;
         appendLog(`error: ${e instanceof Error ? e.message : 'scan failed'}`, 'err');
       } finally {
         setSessionBusy(sid, false);
         onRefreshHistory();
+        drainNext(sid, scanOk);
       }
       return;
     }
@@ -403,6 +492,7 @@ export function ComposerPanel({ initialWorkspace,
     let finalReasoning = '';
     let finalUsage: AgentUsage | undefined;
     let sawScan = false;
+    let finishedNormally = false;
     try {
       const token = sessionStorage.getItem('gateloom-github-token') ?? undefined;
       await streamComposer(
@@ -536,13 +626,11 @@ export function ComposerPanel({ initialWorkspace,
         )
       );
       appendLog(`intent=${finalIntent} [${sid.slice(0, 8)}]${sawScan ? ' (scan loaded)' : ''}`, 'ok');
+      const isErr = finalReply.startsWith('Error:');
+      finishedNormally = !controller.signal.aborted && !isErr;
       setStatusMap((prev) => ({
         ...prev,
-        [sid]: controller.signal.aborted
-          ? 'stopped'
-          : finalReply.startsWith('Error:')
-            ? 'error'
-            : 'done',
+        [sid]: controller.signal.aborted ? 'stopped' : isErr ? 'error' : 'done',
       }));
     } catch (e) {
       const aborted = controller.signal.aborted;
@@ -558,6 +646,7 @@ export function ComposerPanel({ initialWorkspace,
       const finishedSession = sessionsRef.current.find((s) => s.id === sid);
       if (finishedSession) void saveRemoteSession(finishedSession).catch(() => {});
       onRefreshHistory();
+      drainNext(sid, finishedNormally);
     }
   }
   async function copyMessage(idx: number, text: string) {
@@ -778,6 +867,16 @@ export function ComposerPanel({ initialWorkspace,
             <div ref={endRef} />
           </div>
         </div>
+        <ComposerQueueBar
+          items={currentQueue}
+          busy={busy}
+          onReorder={(from, to) => reorderQueue(currentSessionId, from, to)}
+          onSteer={(id) => steerQueued(currentSessionId, id)}
+          onUndo={(id) => undoQueued(currentSessionId, id)}
+          onEdit={(id, text) => editQueued(currentSessionId, id, text)}
+          onRemove={(id) => removeQueued(currentSessionId, id)}
+          onClear={() => setQueueMap((prev) => ({ ...prev, [currentSessionId]: [] }))}
+        />
         <ComposerDock
           value={input}
           onChange={setInput}
