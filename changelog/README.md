@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.53.3`** | 2026-12-29 | site: update 27 live tools, 8-category copy, Composer v2 card, and docs link | [v0.53.3.md](./v0.53.3.md) |
 | **`v0.53.2`** | 2026-12-29 | refactor: extract useComposerQueue hook and applyMenuInsert helper for LOC headroom | [v0.53.2.md](./v0.53.2.md) |
 | **`v0.53.1`** | 2026-12-29 | docs: document 4x4 Loom-Orbit grid, Steer & Queue, composer_sessions SSE, and exact Cont | [v0.53.1.md](./v0.53.1.md) |
 | **`v0.53.0`** | 2026-12-29 | feat(composer): live SSE session sync, delete tab cleanup, Ctrl+Enter steer, liveUsage w | [v0.53.0.md](./v0.53.0.md) |

@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.53.3](./changelog/v0.53.3.md)** (2026-12-29) — site: update 27 live tools, 8-category copy, Composer v2 card, and docs link
 - **[v0.53.2](./changelog/v0.53.2.md)** (2026-12-29) — refactor: extract useComposerQueue hook and applyMenuInsert helper for LOC headroom
 - **[v0.53.1](./changelog/v0.53.1.md)** (2026-12-29) — docs: document 4x4 Loom-Orbit grid, Steer & Queue, composer_sessions SSE, and exact Cont
 - **[v0.53.0](./changelog/v0.53.0.md)** (2026-12-29) — feat(composer): live SSE session sync, delete tab cleanup, Ctrl+Enter steer, liveUsage w
