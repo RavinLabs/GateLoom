@@ -1,7 +1,7 @@
 /* Browser & Live URL Security Header Scanner routes (Level 1 default + Super Admin Level 2 toggle). */
 import type { Express } from 'express';
 import type { AuthDb } from '../authDb.js';
-import { scanUrlSecurityHeaders } from '../browserScanner.js';
+import { scanUrlWithOptionalPlaywright } from '../browserScanner.js';
 import { extractSessionToken } from './auth.js';
 
 let runtimeLevel2Override: boolean | null = null;
@@ -48,7 +48,7 @@ export function registerBrowserRoutes(app: Express, authDb?: AuthDb): void {
       return;
     }
     try {
-      const report = await scanUrlSecurityHeaders(url);
+      const report = await scanUrlWithOptionalPlaywright(url, isLevel2BrowserEnabled());
       res.json(report);
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Header scan failed.' });

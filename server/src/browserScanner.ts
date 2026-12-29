@@ -24,6 +24,13 @@ export interface BrowserHeaderScanReport {
   headers: Record<string, string>;
   cookies: string[];
   scannedAt: string;
+  engine?: 'headers' | 'playwright';
+  level2Attempted?: boolean;
+  level2Note?: string;
+  pageTitle?: string;
+  consoleErrors?: string[];
+  failedRequests?: string[];
+  screenshotDataUrl?: string;
 }
 
 export function isPrivateOrBlockedHost(hostname: string): boolean {
@@ -207,5 +214,92 @@ export async function scanUrlSecurityHeaders(rawUrl: string): Promise<BrowserHea
     headers,
     cookies,
     scannedAt: new Date().toISOString(),
+    engine: 'headers',
   };
+}
+
+interface PlaywrightBrowserLike {
+  newContext(opts: { viewport: { width: number; height: number } }): Promise<{
+    newPage(): Promise<{
+      on(ev: string, fn: (...args: unknown[]) => void): void;
+      goto(url: string, opts: { waitUntil: string; timeout: number }): Promise<unknown>;
+      title(): Promise<string>;
+      screenshot(opts: { type: 'png'; fullPage: false }): Promise<Buffer>;
+    }>;
+    close(): Promise<void>;
+  }>;
+  close(): Promise<void>;
+}
+
+/**
+ * Runs Level 1 SSRF-safe header auditing and, when Level 2 is enabled AND optional
+ * `playwright` Chromium runtime is installed on this host, attaches real console errors,
+ * failed network requests, page title, and a viewport PNG screenshot.
+ */
+export async function scanUrlWithOptionalPlaywright(
+  rawUrl: string,
+  level2Enabled: boolean,
+): Promise<BrowserHeaderScanReport> {
+  const base = await scanUrlSecurityHeaders(rawUrl);
+  if (!level2Enabled) return base;
+
+  const target = validatePublicHttpUrl(base.finalUrl);
+  try {
+    const modName = 'playwright';
+    const pw = (await import(modName)) as { chromium?: { launch(opts: { headless: boolean; timeout: number }): Promise<PlaywrightBrowserLike> } };
+    if (!pw.chromium) {
+      return {
+        ...base,
+        engine: 'headers',
+        level2Attempted: true,
+        level2Note: 'Playwright package found without Chromium launcher — returned Level 1 header audit.',
+      };
+    }
+    const browser = await pw.chromium.launch({ headless: true, timeout: 15_000 });
+    try {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+      try {
+        const page = await ctx.newPage();
+        const consoleErrors: string[] = [];
+        const failedRequests: string[] = [];
+        page.on('console', (msg: unknown) => {
+          const m = msg as { type?: () => string; text?: () => string };
+          if (m.type?.() === 'error' && consoleErrors.length < 20) consoleErrors.push(m.text?.() ?? 'console error');
+        });
+        page.on('requestfailed', (req: unknown) => {
+          const r = req as { url?: () => string; failure?: () => { errorText?: string } | null };
+          if (failedRequests.length < 20) {
+            failedRequests.push(`${r.url?.() ?? 'request'} (${r.failure?.()?.errorText ?? 'failed'})`);
+          }
+        });
+        await page.goto(target.toString(), { waitUntil: 'domcontentloaded', timeout: 15_000 });
+        const pageTitle = await page.title().catch(() => '');
+        const png = await page.screenshot({ type: 'png', fullPage: false });
+        return {
+          ...base,
+          engine: 'playwright',
+          level2Attempted: true,
+          pageTitle,
+          consoleErrors,
+          failedRequests,
+          screenshotDataUrl: `data:image/png;base64,${png.toString('base64')}`,
+        };
+      } finally {
+        await ctx.close();
+      }
+    } finally {
+      await browser.close();
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'unavailable';
+    const missing = /cannot find package|cannot find module|ERR_MODULE_NOT_FOUND|executable doesn't exist/i.test(msg);
+    return {
+      ...base,
+      engine: 'headers',
+      level2Attempted: true,
+      level2Note: missing
+        ? 'Playwright Chromium runtime is not installed on this host — showing Level 1 SSRF-safe header audit.'
+        : `Level 2 browser check fell back to Level 1 header audit: ${msg}`,
+    };
+  }
 }

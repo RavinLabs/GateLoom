@@ -341,3 +341,88 @@ export async function fetchGitHubRepoFile(
   const payload = await fetchGitHubRepoFilePayload(owner, repo, filePath, ref, token);
   return payload.content;
 }
+
+export interface PullRequestFileUpdate {
+  path: string;
+  content: string;
+}
+
+export async function createGitHubPullRequestFromPatches(opts: {
+  owner: string;
+  repo: string;
+  branchName: string;
+  title: string;
+  body: string;
+  files: PullRequestFileUpdate[];
+  token: string;
+}): Promise<{ number: number; url: string; branch: string }> {
+  const baseHeaders = {
+    Accept: 'application/vnd.github+json',
+    Authorization: `Bearer ${opts.token}`,
+    'User-Agent': 'GateLoom-Security-App',
+    'Content-Type': 'application/json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  const apiBase = `https://api.github.com/repos/${encodeURIComponent(opts.owner)}/${encodeURIComponent(opts.repo)}`;
+
+  const repoRes = await fetch(apiBase, { headers: baseHeaders });
+  if (!repoRes.ok) throw new Error(`Cannot access repository (HTTP ${repoRes.status}).`);
+  const repoJson = (await repoRes.json()) as { default_branch?: string };
+  const defaultBranch = repoJson.default_branch || 'main';
+
+  const refRes = await fetch(`${apiBase}/git/ref/heads/${encodeURIComponent(defaultBranch)}`, { headers: baseHeaders });
+  if (!refRes.ok) throw new Error(`Cannot read default branch ref (HTTP ${refRes.status}).`);
+  const refJson = (await refRes.json()) as { object?: { sha?: string } };
+  const baseSha = refJson.object?.sha;
+  if (!baseSha) throw new Error('Missing base commit SHA on default branch.');
+
+  const createRefRes = await fetch(`${apiBase}/git/refs`, {
+    method: 'POST',
+    headers: baseHeaders,
+    body: JSON.stringify({ ref: `refs/heads/${opts.branchName}`, sha: baseSha }),
+  });
+  if (!createRefRes.ok && createRefRes.status !== 422) {
+    throw new Error(`Could not create branch ${opts.branchName} (HTTP ${createRefRes.status}).`);
+  }
+
+  for (const file of opts.files) {
+    if (isSecretRepoPath(file.path)) {
+      throw new Error(`Refusing to modify secret file path: ${file.path}`);
+    }
+    const encPath = file.path.split('/').map(encodeURIComponent).join('/');
+    const curRes = await fetch(`${apiBase}/contents/${encPath}?ref=${encodeURIComponent(opts.branchName)}`, {
+      headers: baseHeaders,
+    });
+    const curSha = curRes.ok ? ((await curRes.json()) as { sha?: string }).sha : undefined;
+    const putRes = await fetch(`${apiBase}/contents/${encPath}`, {
+      method: 'PUT',
+      headers: baseHeaders,
+      body: JSON.stringify({
+        message: `fix(security): apply GateLoom verified patch to ${file.path}`,
+        content: Buffer.from(file.content, 'utf8').toString('base64'),
+        branch: opts.branchName,
+        ...(curSha ? { sha: curSha } : {}),
+      }),
+    });
+    if (!putRes.ok) {
+      throw new Error(`Failed updating ${file.path} on branch ${opts.branchName} (HTTP ${putRes.status}).`);
+    }
+  }
+
+  const prRes = await fetch(`${apiBase}/pulls`, {
+    method: 'POST',
+    headers: baseHeaders,
+    body: JSON.stringify({
+      title: opts.title,
+      body: opts.body,
+      head: opts.branchName,
+      base: defaultBranch,
+    }),
+  });
+  if (!prRes.ok) {
+    const errText = await prRes.text().catch(() => '');
+    throw new Error(`Failed creating Pull Request (HTTP ${prRes.status}): ${errText.slice(0, 180)}`);
+  }
+  const prJson = (await prRes.json()) as { number: number; html_url: string };
+  return { number: prJson.number, url: prJson.html_url, branch: opts.branchName };
+}

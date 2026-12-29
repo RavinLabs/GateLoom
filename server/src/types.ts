@@ -49,7 +49,7 @@ export interface CrossFileLink {
 }
 export interface CrossFileChain {
   id: string;
-  chainId: 'CF-001' | 'CF-002' | 'CF-003';
+  chainId: 'CF-001' | 'CF-002' | 'CF-003' | 'CF-004' | 'CF-005' | 'CF-006' | 'CF-007' | 'CF-008';
   severity: Severity;
   title: string;
   whyCrossFileMatters: string;

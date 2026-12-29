@@ -13,6 +13,7 @@ import {
 import type { Finding, ScanRun } from '../api.ts';
 import type { AppView } from './Sidebar.tsx';
 import { CustomSelect, type SelectOption } from './CustomSelect.tsx';
+import { CATEGORY_META, categoryForRuleId, type UiScanCategory } from './scanCategories.ts';
 import { statusClass } from './statusClass.ts';
 import './findingsList.css';
 
@@ -63,6 +64,11 @@ const SORT_OPTIONS: SelectOption[] = [
   { value: 'rule', label: 'Sort: Rule' },
 ];
 
+const CATEGORY_OPTIONS: SelectOption[] = [
+  { value: '', label: 'All categories' },
+  ...(Object.keys(CATEGORY_META) as UiScanCategory[]).map((k) => ({ value: k, label: CATEGORY_META[k].short })),
+];
+
 function formatStatus(status: Finding['status']): string {
   return status.replace(/_/g, ' ');
 }
@@ -70,6 +76,7 @@ function formatStatus(status: Finding['status']): string {
 export function FindingsList({ run, selectedId, onSelect, onPreviewFile, onNavigate }: FindingsListProps) {
   const [severity, setSeverity] = useState('');
   const [status, setStatus] = useState('');
+  const [category, setCategory] = useState('');
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortKey>('severity');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -90,6 +97,7 @@ export function FindingsList({ run, selectedId, onSelect, onPreviewFile, onNavig
       (f) =>
         (!severity || f.severity === severity) &&
         (!status || f.status === status) &&
+        (!category || categoryForRuleId(f.ruleId) === category) &&
         (!q ||
           f.ruleId.toLowerCase().includes(q) ||
           f.title.toLowerCase().includes(q) ||
@@ -102,9 +110,9 @@ export function FindingsList({ run, selectedId, onSelect, onPreviewFile, onNavig
       if (sortBy === 'status') return STATUS_RANK[a.status] - STATUS_RANK[b.status] || SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity];
       return SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || STATUS_RANK[a.status] - STATUS_RANK[b.status] || a.filePath.localeCompare(b.filePath);
     });
-  }, [run.findings, severity, status, query, sortBy]);
+  }, [run.findings, severity, status, category, query, sortBy]);
 
-  const hasFilters = Boolean(severity || status || query.trim());
+  const hasFilters = Boolean(severity || status || category || query.trim());
   const selected = run.findings.find((f) => f.id === selectedId) ?? null;
 
   const relatedChains = useMemo(() => {
@@ -115,6 +123,7 @@ export function FindingsList({ run, selectedId, onSelect, onPreviewFile, onNavig
   const clearFilters = () => {
     setSeverity('');
     setStatus('');
+    setCategory('');
     setQuery('');
   };
 
@@ -250,6 +259,14 @@ export function FindingsList({ run, selectedId, onSelect, onPreviewFile, onNavig
         </div>
         <div className="fl-select-slot-sort">
           <CustomSelect
+            value={category}
+            options={CATEGORY_OPTIONS}
+            onChange={setCategory}
+            ariaLabel="Filter by category"
+          />
+        </div>
+        <div className="fl-select-slot-sort">
+          <CustomSelect
             value={sortBy}
             options={SORT_OPTIONS}
             onChange={(v) => setSortBy(v as SortKey)}
@@ -275,6 +292,12 @@ export function FindingsList({ run, selectedId, onSelect, onPreviewFile, onNavig
               <div className="fl-row-meta">
                 <span className={`badge ${statusClass(f.status)}`}>{formatStatus(f.status)}</span>
                 <span className={`fl-sev-badge fl-sev-badge-${f.severity}`}>{f.severity}</span>
+                <span
+                  className="rule-tag"
+                  style={{ color: CATEGORY_META[categoryForRuleId(f.ruleId)].color, borderColor: `${CATEGORY_META[categoryForRuleId(f.ruleId)].color}44` }}
+                >
+                  {CATEGORY_META[categoryForRuleId(f.ruleId)].short}
+                </span>
                 <span className="rule-tag">{f.ruleId}</span>
                 <code className="fl-row-loc">{f.filePath}:{f.line}</code>
               </div>

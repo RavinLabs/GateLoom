@@ -31,6 +31,7 @@ import { OverviewDonutCard, OverviewSeverityCard, OverviewTrendCard } from './Ov
 import { OverviewActivityRow, OverviewArtifactsCard, OverviewMonthCard } from './OverviewSideCards.tsx';
 import { formatBytes, formatMonthRange, HEAT_COLORS, relativeTime, shortSource } from './overviewUtils.ts';
 import { ChainList } from './ChainList.tsx';
+import { CATEGORY_META, categoryForFileKind, categoryForRuleId, type UiScanCategory } from './scanCategories.ts';
 import type { AppView } from './Sidebar.tsx';
 import './overviewPanel.css';
 interface OverviewPanelProps {
@@ -131,6 +132,52 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
           <div className="ov-kpi-lbl">SHA-256 Audit Chain</div>
         </div>
       </section>
+      {/* Detected 8-category stack breakdown */}
+      {(() => {
+        const byCat = new Map<UiScanCategory, { files: number; findings: number }>();
+        for (const f of run.files) {
+          const cat = categoryForFileKind(f.kind);
+          const cur = byCat.get(cat) ?? { files: 0, findings: 0 };
+          cur.files += 1;
+          byCat.set(cat, cur);
+        }
+        for (const fn of run.findings) {
+          if (fn.status === 'suppressed_context') continue;
+          const cat = categoryForRuleId(fn.ruleId);
+          const cur = byCat.get(cat) ?? { files: 0, findings: 0 };
+          cur.findings += 1;
+          byCat.set(cat, cur);
+        }
+        const entries = Array.from(byCat.entries());
+        if (entries.length === 0) return null;
+        return (
+          <section className="ov-cat-strip" aria-label="Detected configuration categories" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {entries.map(([cat, info]) => {
+              const meta = CATEGORY_META[cat];
+              return (
+                <span
+                  key={cat}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '4px 10px',
+                    borderRadius: 8,
+                    fontSize: 11,
+                    border: `1px solid ${meta.color}44`,
+                    background: `${meta.color}14`,
+                    color: 'var(--text)',
+                  }}
+                >
+                  <span style={{ width: 6, height: 6, borderRadius: 99, background: meta.color }} />
+                  <strong>{meta.short}</strong>
+                  <span className="muted">{info.files}f · {info.findings}</span>
+                </span>
+              );
+            })}
+          </section>
+        );
+      })()}
       {/* Honest scope notice */}
       <div className="ov-notice">
         <AlertTriangle size={15} />

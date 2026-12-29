@@ -111,6 +111,51 @@ export function DiffPanel({ run, onNavigate, onPreviewFile }: DiffPanelProps) {
   const [selectedFile, setSelectedFile] = useState<string>('');
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [expandedAttempt, setExpandedAttempt] = useState<string | null>(null);
+  const [prBusy, setPrBusy] = useState(false);
+  const [prResult, setPrResult] = useState<{ number: number; url: string; branch: string } | null>(null);
+  const [prError, setPrError] = useState<string | null>(null);
+
+  const patchedFiles = useMemo(
+    () => run.files.filter((f) => typeof f.patchedContent === 'string' && f.patchedContent !== f.content),
+    [run.files],
+  );
+  const canCreatePr = run.sourceType === 'github' && patchedFiles.length > 0;
+
+  async function handleCreatePr() {
+    setPrBusy(true);
+    setPrError(null);
+    setPrResult(null);
+    try {
+      const token = (() => {
+        try {
+          return sessionStorage.getItem('gateloom-session-token');
+        } catch {
+          return null;
+        }
+      })();
+      const res = await fetch('/api/github-app/create-pr', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          repoUrl: run.sourceRef,
+          scanId: run.id,
+          files: patchedFiles.map((f) => ({ path: f.path, content: f.patchedContent! })),
+        }),
+      });
+      const json = (await res.json()) as { number?: number; url?: string; branch?: string; error?: string };
+      if (!res.ok || !json.url || !json.number) {
+        throw new Error(json.error ?? `HTTP ${res.status}`);
+      }
+      setPrResult({ number: json.number, url: json.url, branch: json.branch ?? '' });
+    } catch (err) {
+      setPrError(err instanceof Error ? err.message : 'Failed to create Pull Request');
+    } finally {
+      setPrBusy(false);
+    }
+  }
 
   const parsedFiles = useMemo(() => parseCombinedDiff(run.combinedDiff), [run.combinedDiff]);
   const totalAdds = useMemo(() => parsedFiles.reduce((s, f) => s + f.adds, 0), [parsedFiles]);
@@ -222,12 +267,26 @@ export function DiffPanel({ run, onNavigate, onPreviewFile }: DiffPanelProps) {
             <button type="button" className="btn" onClick={() => copyText('all', run.combinedDiff)}>
               {copiedKey === 'all' ? <><Check size={13} /> Copied</> : <><Copy size={13} /> Copy diff</>}
             </button>
-            <a className="btn btn-primary" href={`/api/scans/${run.id}/diff`} download>
+            <a className="btn" href={`/api/scans/${run.id}/diff`} download>
               <Download size={13} /> Download .diff
             </a>
+            {canCreatePr && (
+              <button type="button" className="btn btn-primary" disabled={prBusy} onClick={() => void handleCreatePr()}>
+                <GitBranch size={13} /> {prBusy ? 'Opening PR…' : 'Create Pull Request'}
+              </button>
+            )}
           </div>
         )}
       </section>
+      {prError && <div className="banner banner-error" role="alert">{prError}</div>}
+      {prResult && (
+        <div className="banner banner-ok" role="status">
+          Pull Request #{prResult.number} opened on branch <code>{prResult.branch}</code> —{' '}
+          <a href={prResult.url} target="_blank" rel="noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+            View on GitHub
+          </a>
+        </div>
+      )}
 
       <div className="dp-kpis" role="region" aria-label="Patch verification summary">
         <div className="dp-kpi">

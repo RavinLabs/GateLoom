@@ -131,5 +131,126 @@ export function buildCrossFileChains(files: ScannedFile[], findings: Finding[]):
       status: allFixed ? 'mitigated_verified' : 'active',
     });
   }
+  const chainStatus = (ids: string[]): CrossFileChain['status'] => {
+    const allFixed = ids.every((id) => findings.find((f) => f.id === id)?.status === 'fixed_verified');
+    const anyFixed = ids.some((id) => findings.find((f) => f.id === id)?.status === 'fixed_verified');
+    return allFixed ? 'mitigated_verified' : anyFixed ? 'partial' : 'active';
+  };
+  const firstByRules = (rules: string[]) => activeFindings.find((f) => rules.includes(f.ruleId));
+
+  // CF-004: Public IaC exposure -> Kubernetes privileged/root workload (-> root Dockerfile)
+  const iacPublic = firstByRules(['IAC-001', 'IAC-002']);
+  const k8sPriv = firstByRules(['K8S-001', 'K8S-002', 'K8S-003']);
+  if (iacPublic && k8sPriv) {
+    const links: CrossFileChain['links'] = [
+      { filePath: iacPublic.filePath, line: iacPublic.line, snippet: iacPublic.snippet, role: 'source', label: iacPublic.title },
+      { filePath: k8sPriv.filePath, line: k8sPriv.line, snippet: k8sPriv.snippet, role: dfRoot[0] ? 'bridge' : 'sink', label: k8sPriv.title },
+    ];
+    const relatedIds = [iacPublic.id, k8sPriv.id];
+    if (dfRoot[0]) {
+      links.push({ filePath: dfRoot[0].filePath, line: dfRoot[0].line, snippet: dfRoot[0].snippet, role: 'sink', label: dfRoot[0].title });
+      relatedIds.push(dfRoot[0].id);
+    }
+    chains.push({
+      id: `CF-004:${iacPublic.filePath}:${k8sPriv.filePath}`,
+      chainId: 'CF-004',
+      severity: 'critical',
+      title: 'Public IaC exposure reaches privileged/root Kubernetes workload',
+      whyCrossFileMatters:
+        'An open CIDR/public bucket in Terraform and a root/privileged pod manifest each look moderate alone; joined together, external traffic can reach an over-privileged workload.',
+      explanation: `\`${iacPublic.filePath}:${iacPublic.line}\` (${iacPublic.ruleId}) exposes infrastructure while \`${k8sPriv.filePath}:${k8sPriv.line}\` (${k8sPriv.ruleId}) runs with elevated container privileges${dfRoot[0] ? ` built from \`${dfRoot[0].filePath}\` (${dfRoot[0].ruleId})` : ''}.`,
+      relatedFindingIds: relatedIds,
+      links,
+      status: chainStatus(relatedIds),
+    });
+  }
+
+  // CF-005: Permissive serverless/edge CORS or HTTP + hardcoded secret
+  const srvEdge = firstByRules(['SRV-001', 'SRV-002']);
+  const hardSecret = firstByRules(['SEC-001', 'SRV-003', 'IAC-004', 'CI-002']);
+  if (srvEdge && hardSecret && srvEdge.filePath !== hardSecret.filePath) {
+    const relatedIds = [srvEdge.id, hardSecret.id];
+    chains.push({
+      id: `CF-005:${srvEdge.filePath}:${hardSecret.filePath}`,
+      chainId: 'CF-005',
+      severity: 'critical',
+      title: 'Permissive edge/CORS config paired with hardcoded secret',
+      whyCrossFileMatters:
+        'Wildcard CORS or unencrypted HTTP on an edge config amplifies the blast radius of hardcoded credentials committed in another config file.',
+      explanation: `\`${srvEdge.filePath}:${srvEdge.line}\` (${srvEdge.ruleId}) relaxes edge exposure while \`${hardSecret.filePath}:${hardSecret.line}\` (${hardSecret.ruleId}) contains a hardcoded credential pattern.`,
+      relatedFindingIds: relatedIds,
+      links: [
+        { filePath: srvEdge.filePath, line: srvEdge.line, snippet: srvEdge.snippet, role: 'source', label: srvEdge.title },
+        { filePath: hardSecret.filePath, line: hardSecret.line, snippet: hardSecret.snippet, role: 'sink', label: hardSecret.title },
+      ],
+      status: chainStatus(relatedIds),
+    });
+  }
+
+  // CF-006: CI curl-to-shell + risky package lifecycle script / unpinned dep
+  const ciShell = firstByRules(['CI-001']);
+  const pkgRisk = firstByRules(['PKG-002', 'PKG-001']);
+  if (ciShell && pkgRisk) {
+    const relatedIds = [ciShell.id, pkgRisk.id];
+    chains.push({
+      id: `CF-006:${ciShell.filePath}:${pkgRisk.filePath}`,
+      chainId: 'CF-006',
+      severity: 'high',
+      title: 'CI remote shell execution compounds package supply-chain risk',
+      whyCrossFileMatters:
+        'Unverified remote install scripts in CI combined with unpinned dependencies or install-time shell hooks multiply arbitrary code execution risk during builds.',
+      explanation: `\`${ciShell.filePath}:${ciShell.line}\` (${ciShell.ruleId}) executes remote scripts without integrity checks alongside \`${pkgRisk.filePath}:${pkgRisk.line}\` (${pkgRisk.ruleId}).`,
+      relatedFindingIds: relatedIds,
+      links: [
+        { filePath: ciShell.filePath, line: ciShell.line, snippet: ciShell.snippet, role: 'source', label: ciShell.title },
+        { filePath: pkgRisk.filePath, line: pkgRisk.line, snippet: pkgRisk.snippet, role: 'sink', label: pkgRisk.title },
+      ],
+      status: chainStatus(relatedIds),
+    });
+  }
+
+  // CF-007: Unpinned Kubernetes :latest image + unpinned/root Dockerfile
+  const k8sLatest = firstByRules(['K8S-004']);
+  const dfWeak = firstByRules(['DF-001', 'DF-002']);
+  if (k8sLatest && dfWeak) {
+    const relatedIds = [k8sLatest.id, dfWeak.id];
+    chains.push({
+      id: `CF-007:${k8sLatest.filePath}:${dfWeak.filePath}`,
+      chainId: 'CF-007',
+      severity: 'high',
+      title: 'Unpinned Kubernetes :latest rollout built from weak Dockerfile',
+      whyCrossFileMatters:
+        'Deploying :latest prevents reproducible rollbacks while an unpinned or root Dockerfile increases impact if a mutable image tag is tampered with.',
+      explanation: `\`${k8sLatest.filePath}:${k8sLatest.line}\` (${k8sLatest.ruleId}) references a mutable \`:latest\` tag paired with \`${dfWeak.filePath}:${dfWeak.line}\` (${dfWeak.ruleId}).`,
+      relatedFindingIds: relatedIds,
+      links: [
+        { filePath: k8sLatest.filePath, line: k8sLatest.line, snippet: k8sLatest.snippet, role: 'source', label: k8sLatest.title },
+        { filePath: dfWeak.filePath, line: dfWeak.line, snippet: dfWeak.snippet, role: 'sink', label: dfWeak.title },
+      ],
+      status: chainStatus(relatedIds),
+    });
+  }
+
+  // CF-008: Disabled TLS verification + insecure HTTP endpoint
+  const tlsOff = firstByRules(['SEC-002']);
+  const httpEndpoint = firstByRules(['PKG-003', 'SRV-002']);
+  if (tlsOff && httpEndpoint) {
+    const relatedIds = [tlsOff.id, httpEndpoint.id];
+    chains.push({
+      id: `CF-008:${tlsOff.filePath}:${httpEndpoint.filePath}`,
+      chainId: 'CF-008',
+      severity: 'high',
+      title: 'Disabled TLS verification combined with plain HTTP endpoint',
+      whyCrossFileMatters:
+        'Turning off certificate validation removes transport integrity across the deployment, exposing both internal proxies and upstream HTTP calls to MITM tampering.',
+      explanation: `\`${tlsOff.filePath}:${tlsOff.line}\` (${tlsOff.ruleId}) disables TLS checks alongside \`${httpEndpoint.filePath}:${httpEndpoint.line}\` (${httpEndpoint.ruleId}).`,
+      relatedFindingIds: relatedIds,
+      links: [
+        { filePath: tlsOff.filePath, line: tlsOff.line, snippet: tlsOff.snippet, role: 'source', label: tlsOff.title },
+        { filePath: httpEndpoint.filePath, line: httpEndpoint.line, snippet: httpEndpoint.snippet, role: 'sink', label: httpEndpoint.title },
+      ],
+      status: chainStatus(relatedIds),
+    });
+  }
   return chains;
 }
