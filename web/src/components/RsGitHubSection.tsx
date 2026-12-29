@@ -281,6 +281,11 @@ export function RsGitHubSection({
           </div>
           {busy && <div className="muted" style={{ fontSize: 11 }}>Loading repository tree…</div>}
           {err && <div className="error-box" style={{ fontSize: 11 }}>{err}</div>}
+          {tree && tree.length === 0 && !busy && !err && (
+            <div className="muted" style={{ fontSize: 11.5, padding: '6px 2px' }}>
+              This repository is empty (no commits yet).
+            </div>
+          )}
           {tree && tree.length > 0 && (
             <div className="rs-tree" style={{ maxHeight: 260, overflowY: 'auto' }}>
               <GitHubTreeRows nodes={tree} depth={0} query={query} expanded={expanded} onToggle={toggleDir} onOpenFile={(p) => void openFile(p)} />

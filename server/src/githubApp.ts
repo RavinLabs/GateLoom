@@ -247,6 +247,10 @@ export async function fetchGitHubRepoTree(
     `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
     { headers },
   );
+  // GitHub returns HTTP 409 when a repository is completely empty (no commits yet).
+  if (res.status === 409) {
+    return [];
+  }
   if (!res.ok) {
     throw new Error(`Could not load repository tree (HTTP ${res.status}).`);
   }
