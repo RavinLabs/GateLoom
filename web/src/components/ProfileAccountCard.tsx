@@ -116,44 +116,7 @@ export function ProfileAccountCard() {
                     height={46}
                     style={{ borderRadius: 12, border: '1px solid rgba(148,163,184,0.22)' }}
                   />
-                ) : linkedApp ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  background: 'rgba(56,189,248,0.12)',
-                  border: '1px solid rgba(56,189,248,0.25)',
-                  display: 'grid',
-                  placeItems: 'center',
-                  color: '#38bdf8',
-                }}
-              >
-                <Github size={20} />
-              </div>
-              <div>
-                <div style={{ fontSize: 14.5, fontWeight: 650, color: 'var(--text, #f8fafc)' }}>
-                  @{linkedApp.inst.accountLogin}
-                </div>
-                <div className="muted" style={{ fontSize: 12 }}>
-                  {linkedApp.repoCount} repositor{linkedApp.repoCount === 1 ? 'y' : 'ies'} connected · GitHub App
-                </div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span className="ghs-pill ghs-pill-ok">
-                <CheckCircle2 size={12} /> Connected
-              </span>
-              {linkedApp.manageUrl && (
-                <a href={linkedApp.manageUrl} target="_blank" rel="noopener noreferrer" className="btn" style={{ textDecoration: 'none', height: 32, fontSize: 12 }}>
-                  Manage repos
-                </a>
-              )}
-            </div>
-          </div>
-        ) : (
+                ) : (
                   <div
                     style={{
                       width: 46,
