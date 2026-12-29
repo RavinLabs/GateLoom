@@ -27,17 +27,167 @@
 }
 
 .welcome-split-left {
+  position: relative;
   padding: 44px 56px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 28px;
+  background: linear-gradient(175deg, #070d1e 0%, #0b1630 42%, #0a1f2e 78%, #07131e 100%);
+  border-right: 1px solid rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+}
+
+.welcome-fantasy-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.welcome-aurora {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(68px);
+  opacity: 0.45;
+  will-change: transform, opacity;
+}
+
+.welcome-aurora-1 {
+  width: 520px;
+  height: 300px;
+  top: -80px;
+  left: -60px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.65), rgba(99, 102, 241, 0.25) 60%, transparent 78%);
+  animation: auroraDriftA 16s ease-in-out infinite alternate;
+}
+
+.welcome-aurora-2 {
+  width: 560px;
+  height: 320px;
+  top: 22%;
+  right: -120px;
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.55), rgba(56, 189, 248, 0.2) 55%, transparent 76%);
+  animation: auroraDriftB 20s ease-in-out infinite alternate;
+}
+
+.welcome-aurora-3 {
+  width: 440px;
+  height: 240px;
+  bottom: 18%;
+  left: 24%;
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.42), rgba(56, 189, 248, 0.12) 60%, transparent 78%);
+  animation: auroraDriftC 18s ease-in-out infinite alternate;
+}
+
+@keyframes auroraDriftA {
+  from { transform: translate(0, 0) scale(1); opacity: 0.38; }
+  to { transform: translate(64px, 34px) scale(1.12); opacity: 0.56; }
+}
+
+@keyframes auroraDriftB {
+  from { transform: translate(0, 0) scale(1.04); opacity: 0.34; }
+  to { transform: translate(-72px, 28px) scale(0.96); opacity: 0.52; }
+}
+
+@keyframes auroraDriftC {
+  from { transform: translate(0, 0) scale(0.95); opacity: 0.26; }
+  to { transform: translate(42px, -30px) scale(1.14); opacity: 0.44; }
+}
+
+.welcome-stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 75%;
+  opacity: 0.85;
+}
+
+.welcome-star {
+  animation: starTwinkle 4.5s ease-in-out infinite;
+}
+
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+.welcome-mountains {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 44%;
+  min-height: 220px;
+}
+
+.welcome-firefly {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: #a5f3fc;
+  box-shadow: 0 0 10px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.7);
+  animation: fireflyFloat 10s ease-in-out infinite;
+}
+
+@keyframes fireflyFloat {
+  0%, 100% { transform: translate(0, 0); opacity: 0.2; }
+  50% { transform: translate(18px, -28px); opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-aurora, .welcome-star, .welcome-firefly {
+    animation: none;
+  }
+}
+
+.welcome-split-left > *:not(.welcome-fantasy-bg) {
+  position: relative;
+  z-index: 2;
+}
+
+.welcome-split-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 640px;
+  width: 100%;
+  margin: auto 0;
+}
+
+.welcome-split-features {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  max-width: 640px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.welcome-feat-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 14px 16px;
+  border-radius: 13px;
+  background: rgba(9, 14, 24, 0.56);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+}
+
+.welcome-split-right {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 36px;
   background:
-    radial-gradient(760px 480px at 14% 20%, rgba(56, 189, 248, 0.13), transparent 70%),
-    radial-gradient(640px 420px at 80% 85%, rgba(16, 185, 129, 0.09), transparent 70%),
-    rgba(8, 12, 19, 0.92);
-  border-right: 1px solid rgba(148, 163, 184, 0.14);
-  overflow-y: auto;
+    radial-gradient(520px 380px at 50% 45%, rgba(56, 189, 248, 0.08), transparent 72%),
+    rgba(6, 9, 14, 0.98);
 }
 
 .welcome-split-brand {

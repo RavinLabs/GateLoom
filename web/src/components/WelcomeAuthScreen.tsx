@@ -44,6 +44,36 @@ export function WelcomeAuthScreen({
       <div className="welcome-backdrop welcome-split-backdrop" role="dialog" aria-label="Sign in to GateLoom">
         <div className="welcome-split">
           <aside className="welcome-split-left">
+            <div className="welcome-fantasy-bg" aria-hidden="true">
+              <div className="welcome-aurora welcome-aurora-1" />
+              <div className="welcome-aurora welcome-aurora-2" />
+              <div className="welcome-aurora welcome-aurora-3" />
+              <svg className="welcome-stars" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
+                <circle className="welcome-star" cx="62" cy="48" r="1.4" fill="#e0f2fe" style={{ animationDelay: '0s' }} />
+                <circle className="welcome-star" cx="148" cy="96" r="1.1" fill="#bae6fd" style={{ animationDelay: '1.2s' }} />
+                <circle className="welcome-star" cx="230" cy="40" r="1.6" fill="#f8fafc" style={{ animationDelay: '2.1s' }} />
+                <circle className="welcome-star" cx="310" cy="118" r="1.0" fill="#a7f3d0" style={{ animationDelay: '0.7s' }} />
+                <circle className="welcome-star" cx="420" cy="64" r="1.5" fill="#e0f2fe" style={{ animationDelay: '1.8s' }} />
+                <circle className="welcome-star" cx="510" cy="36" r="1.2" fill="#ddd6fe" style={{ animationDelay: '2.6s' }} />
+                <circle className="welcome-star" cx="605" cy="88" r="1.7" fill="#f8fafc" style={{ animationDelay: '0.4s' }} />
+                <circle className="welcome-star" cx="695" cy="52" r="1.1" fill="#bae6fd" style={{ animationDelay: '1.5s' }} />
+                <circle className="welcome-star" cx="755" cy="128" r="1.4" fill="#e0f2fe" style={{ animationDelay: '2.9s' }} />
+                <circle className="welcome-star" cx="95" cy="175" r="1.0" fill="#ddd6fe" style={{ animationDelay: '2.3s' }} />
+                <circle className="welcome-star" cx="372" cy="182" r="1.2" fill="#a5f3fc" style={{ animationDelay: '1.0s' }} />
+                <circle className="welcome-star" cx="640" cy="166" r="1.3" fill="#e0f2fe" style={{ animationDelay: '3.2s' }} />
+                <circle cx="672" cy="86" r="24" fill="rgba(224,242,254,0.12)" />
+                <circle cx="672" cy="86" r="13" fill="rgba(224,242,254,0.72)" />
+              </svg>
+              <span className="welcome-firefly" style={{ left: '16%', bottom: '28%', animationDelay: '0s' }} />
+              <span className="welcome-firefly" style={{ left: '48%', bottom: '22%', animationDelay: '2.4s' }} />
+              <span className="welcome-firefly" style={{ left: '72%', bottom: '32%', animationDelay: '1.1s' }} />
+              <span className="welcome-firefly" style={{ left: '84%', bottom: '20%', animationDelay: '3.6s' }} />
+              <svg className="welcome-mountains" viewBox="0 0 1200 320" preserveAspectRatio="none">
+                <path d="M0,220 L140,145 L280,195 L440,108 L610,185 L770,96 L940,175 L1080,128 L1200,190 L1200,320 L0,320 Z" fill="rgba(12, 29, 48, 0.72)" />
+                <path d="M0,255 L190,178 L360,232 L540,152 L720,226 L900,162 L1060,218 L1200,182 L1200,320 L0,320 Z" fill="rgba(7, 17, 30, 0.88)" />
+                <path d="M0,285 L240,238 L470,276 L720,228 L980,270 L1200,242 L1200,320 L0,320 Z" fill="rgba(5, 10, 18, 0.96)" />
+              </svg>
+            </div>
             <div className="welcome-split-brand">
               <div className="welcome-logo-wrap">
                 <ShieldCheck size={22} style={{ color: '#38bdf8' }} />
