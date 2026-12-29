@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.32.0](./changelog/v0.32.0.md)** (2026-12-29) — fix(web): fix Blast-Radius Graph hidden-mount fitView, dynamic viewport height, and insp
 - **[v0.31.0](./changelog/v0.31.0.md)** (2026-12-29) — feat(nav): move GitHub/Local mode switch to Sidebar below logo (Electron only, locked to
 - **[v0.30.0](./changelog/v0.30.0.md)** (2026-12-29) — feat(files): persist selected repo/folders across tabs, full-height tree, inline filter,
 - **[v0.29.1](./changelog/v0.29.1.md)** (2026-12-29) — fix(ci): eliminate same-ms timestamp race in tuiOverlays test and run CI with --test-con
