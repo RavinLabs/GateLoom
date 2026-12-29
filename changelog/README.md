@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.26.0`** | 2026-12-29 | feat(github): disable host gh CLI in SaaS mode and replace Settings gh panel with clean  | [v0.26.0.md](./v0.26.0.md) |
 | **`v0.25.0`** | 2026-12-29 | feat(github-app): auto-detect user installations on login and polish Vercel-style repo s | [v0.25.0.md](./v0.25.0.md) |
 | **`v0.24.0`** | 2026-12-29 | feat(auth): press Enter on admin password box to focus TOTP input | [v0.24.0.md](./v0.24.0.md) |
 | **`v0.23.0`** | 2026-12-29 | feat(auth): minimal dark OTP email template with 6 digit tiles and one-click magic link | [v0.23.0.md](./v0.23.0.md) |
