@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.21.6](./changelog/v0.21.6.md)** (2026-12-29) — docs & test: add 401 fetchScans regression test and sync docs/READMEs
 - **[v0.21.5](./changelog/v0.21.5.md)** (2026-12-29) — fix(ui): sync Sidebar version pill live from /api/health instead of hardcoded v0.1
 - **[v0.21.4](./changelog/v0.21.4.md)** (2026-12-29) — fix(auth): remove confusing Server URL input on Electron Welcome screen
 - **[v0.21.3](./changelog/v0.21.3.md)** (2026-12-29) — style(ui): use crisp rounded-square 8px radius on right icon rail
