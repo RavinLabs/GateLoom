@@ -348,7 +348,7 @@ const FindingCard = defineComponent({
 
 const RepoCard = defineComponent({
   name: 'RepoCard',
-  description: 'Repository summary card with visibility, branch, and status badge.',
+  description: 'Repository summary card with visibility badge, branch, and status.',
   props: z.object({
     name: z.string(),
     visibility: z.enum(['public', 'private']).optional(),
@@ -358,9 +358,16 @@ const RepoCard = defineComponent({
   component: ({ props }) => (
     <div className="oui-repo">
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text)', fontFamily: 'var(--font-mono)' }}>{props.name}</div>
-        <div style={{ fontSize: 11, color: 'var(--faint)' }}>
-          {props.visibility ? props.visibility : 'repo'}{props.branch ? ` · ${props.branch}` : ''}
+        <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {props.name}
+        </div>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 11, color: 'var(--faint)' }}>
+          {props.visibility && (
+            <span className={`oui-badge ${props.visibility === 'private' ? 'oui-tone-warn' : 'oui-tone-ok'}`}>
+              {props.visibility}
+            </span>
+          )}
+          {props.branch && <span style={{ fontFamily: 'var(--font-mono)' }}>{props.branch}</span>}
         </div>
       </div>
       {props.status && <span className="oui-badge oui-tone-info">{props.status}</span>}

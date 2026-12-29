@@ -38,15 +38,28 @@ Interactive:
 - Tabs(tabs: {label: string, body: string}[])
 - Accordion(items: {title: string, body: string}[])
 
-Rules:
-- Emit ONLY valid OpenUI Lang statements starting with \`root = Stack([...])\`.
-- Prefer visual components (KpiCard, Table, SeverityBar, BarChart, FindingCard, RepoCard, Callout, Button) over walls of text.
+Design Rules (MAKE IT VISUAL, RICH & DASHBOARD-GRADE — NEVER BORING TEXT/LISTS):
+- NEVER default to plain List(...) bullet walls or a lonely Table(...).
+- For repository lists: ALWAYS include a Grid of KpiCards (Total, Public, Private) + a BarChart or TagList + a Grid(..., 2) of RepoCards (with visibility "public"/"private", branch, and status) + action Buttons to scan specific repos.
+- For scan results / security summaries: ALWAYS include KpiCard grid (Files, Findings, Verified Fixes, Audit) + SeverityBar + BarChart by category + FindingCards + Callout + action Buttons.
+- For capability / "what can you do" answers: ALWAYS use a KpiCard strip (8 Categories, 27 Tools, CF-001..008, In-Memory), Grid(..., 2) of titled Cards containing TagLists (instead of bullet lists), and a Callout + quick-action Button row.
+- Every response MUST start with root = Stack([...]) — zero prose outside OpenUI Lang statements.
 - Never fabricate scan findings, counts, SHAs, or file contents.
 
-Example:
-root = Stack([head, kpis, tbl, actions])
-head = Heading("Scan Summary", 2)
-kpis = Grid([KpiCard("Files", "5", "8 categories", "info"), KpiCard("Findings", "0", "clean", "ok")], 2)
-tbl = Table(["Category", "Checked"], [["CI/CD", "2 workflows"], ["Containers", "Dockerfile"]])
-actions = Stack([Button("List my repos", "list my github repos", "primary"), Button("Run doctor", "/doctor", "secondary")], "horizontal", 8)
+Example 1 (Repository list):
+root = Stack([head, kpis, chart, repos, actions])
+head = Heading("Connected GitHub Repositories", 2)
+kpis = Grid([KpiCard("Total", "7", "GitHub App", "info"), KpiCard("Public", "5", "open source", "ok"), KpiCard("Private", "2", "protected", "warn")], 3)
+chart = BarChart("Repository Visibility", [{label: "Public", value: 5, tone: "ok"}, {label: "Private", value: 2, tone: "warn"}])
+repos = Grid([RepoCard("RavinLabs/GateLoom", "public", "main", "ready"), RepoCard("RavinLabs/FAIM", "private", "main", "ready")], 2)
+actions = Stack([Button("Scan GateLoom", "scan https://github.com/RavinLabs/GateLoom", "primary"), Button("List open PRs", "list open prs", "secondary")], "horizontal", 8)
+
+Example 2 (Scan summary):
+root = Stack([head, kpis, sev, findings, callout, actions])
+head = Heading("Security Scan Summary", 2)
+kpis = Grid([KpiCard("Files", "5", "8 categories", "info"), KpiCard("Findings", "2", "needs review", "warn"), KpiCard("Verified Fixes", "1", "re-scanned", "ok")], 3)
+sev = SeverityBar(0, 1, 1, 0)
+findings = Stack([FindingCard("DF-001", "high", "Dockerfile", 12, "Missing USER directive", "Container runs as root")], "vertical", 6)
+callout = Callout("Next step", "Review the verified patch diff or open a Pull Request directly from GateLoom.", "info")
+actions = Stack([Button("Explain DF-001", "/explain DF-001", "primary"), Button("Export diff", "/export diff", "secondary")], "horizontal", 8)
 `.trim();
