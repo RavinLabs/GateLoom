@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.28.1`** | 2026-12-29 | fix(profile): show linked GitHub App account & repo count even during Super Admin sessio | [v0.28.1.md](./v0.28.1.md) |
 | **`v0.28.0`** | 2026-12-29 | ui(admin): replace native plan select with dark rounded-square CustomSelect | [v0.28.0.md](./v0.28.0.md) |
 | **`v0.27.1`** | 2026-12-29 | chore(settings): remove unused workspace and theme dropdowns from Profile & General | [v0.27.1.md](./v0.27.1.md) |
 | **`v0.27.0`** | 2026-12-29 | feat(profile): add unified GitHub Account card, isolate masked Admin Account card, fix s | [v0.27.0.md](./v0.27.0.md) |
