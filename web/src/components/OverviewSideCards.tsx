@@ -142,7 +142,7 @@ export function OverviewActivityRow({
           ) : showScanChart ? (
             <>
               <div
-                style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 76, padding: '8px 2px 2px' }}
+                style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 76, padding: '8px 2px 2px' }}
                 role="img"
                 aria-label="Real-time GateLoom scan activity chart"
               >
@@ -152,7 +152,7 @@ export function OverviewActivityRow({
                   return (
                     <div
                       key={d.id}
-                      style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'flex-end', cursor: 'pointer' }}
+                      style={{ flex: '1 1 0', maxWidth: 44, height: '100%', display: 'flex', alignItems: 'flex-end', cursor: 'pointer' }}
                       title={`${d.label}: ${d.findings} finding${d.findings === 1 ? '' : 's'} · ${d.fixed} fixed · ${d.chains} chain${d.chains === 1 ? '' : 's'}`}
                       onClick={() => onOpenScan(d.id)}
                     >

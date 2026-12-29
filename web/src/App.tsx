@@ -348,6 +348,22 @@ export default function App() {
                   onOpenScan={(scanId) => {
                     void openHistoryRun(scanId, false);
                   }}
+                  scanningRepo={scanningRepo}
+                  scanError={scanError}
+                  onScanRepo={async (repoUrl) => {
+                    setScanError(null);
+                    setScanningRepo(repoUrl);
+                    try {
+                      const created = await runScan({ repoUrl });
+                      setRun(created);
+                      setSelectedFindingId(null);
+                      refreshHistory();
+                    } catch (err) {
+                      setScanError(err instanceof Error ? err.message : 'Scan failed.');
+                    } finally {
+                      setScanningRepo(null);
+                    }
+                  }}
                 />
               </div>
               <div style={{ display: view === 'findings' ? undefined : 'none' }}>

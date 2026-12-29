@@ -85,7 +85,7 @@ export function OverviewTrendCard({ stats }: { stats: OverviewStats | null }) {
   return (
       <section className="card ov-card">
         <div className="ov-card-head">
-          <h3><TrendingUp size={14} /> Scan Trend (last {trend.length} runs)</h3>
+          <h3><TrendingUp size={14} /> Scan Trend (last {trend.length} run{trend.length === 1 ? '' : 's'})</h3>
           <div className="ov-trend-legend">
             <span><i style={{ background: '#38bdf8' }} /> Findings</span>
             <span><i style={{ background: '#4ade80' }} /> Verified fixes</span>

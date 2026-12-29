@@ -10,10 +10,14 @@ import {
   FileCode2,
   FileDiff,
   GitBranch,
+  Github,
   HardDrive,
   Link2,
+  Lock,
   PieChart,
+  Play,
   Plug,
+  RefreshCw,
   ShieldCheck,
   TrendingUp,
 } from 'lucide-react';
@@ -33,18 +37,29 @@ import { ChainList } from './ChainList.tsx';
 import { CATEGORY_META, categoryForFileKind, categoryForRuleId, type UiScanCategory } from './scanCategories.ts';
 import type { AppView } from './Sidebar.tsx';
 import './overviewPanel.css';
+interface GitHubAppRepoItem {
+  id: number;
+  fullName: string;
+  defaultBranch: string;
+  private: boolean;
+  installationId: string;
+}
 interface OverviewPanelProps {
   run: ScanRun;
   history: ScanListItem[];
   onNavigate: (view: AppView) => void;
   onPreviewFile: (path: string) => void;
   onOpenScan: (id: string) => void;
+  onScanRepo?: (repoUrl: string) => void;
+  scanningRepo?: string | null;
+  scanError?: string | null;
 }
-export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenScan }: OverviewPanelProps) {
+export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenScan, onScanRepo, scanningRepo, scanError }: OverviewPanelProps) {
   const [stats, setStats] = useState<OverviewStats | null>(null);
   const [activity, setActivity] = useState<GitHubActivity | null>(null);
   const [activityError, setActivityError] = useState<string | null>(null);
   const [ghApp, setGhApp] = useState<{ connected: boolean; login?: string; slug?: string } | null>(null);
+  const [appRepos, setAppRepos] = useState<GitHubAppRepoItem[]>([]);
   useEffect(() => {
     const refreshLive = () => {
       const token = (() => {
@@ -58,11 +73,24 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
       fetchOverviewStats().then(setStats).catch(() => {});
       fetch('/api/github-app/status', { headers })
         .then((r) => (r.ok ? r.json() : null))
-        .then((s: { slug?: string; installations?: Array<{ accountLogin: string }> } | null) => {
+        .then((s: { slug?: string; installations?: Array<{ installationId: string; accountLogin: string }> } | null) => {
           const inst = s?.installations?.[0];
           setGhApp({ connected: Boolean(inst), login: inst?.accountLogin, slug: s?.slug });
+          if (inst?.installationId) {
+            fetch(`/api/github-app/repos?installationId=${encodeURIComponent(inst.installationId)}`, { headers })
+              .then((rr) => (rr.ok ? rr.json() : null))
+              .then((data: { repos?: GitHubAppRepoItem[] } | null) => {
+                setAppRepos(Array.isArray(data?.repos) ? data.repos : []);
+              })
+              .catch(() => {});
+          } else {
+            setAppRepos([]);
+          }
         })
-        .catch(() => setGhApp({ connected: false }));
+        .catch(() => {
+          setGhApp({ connected: false });
+          setAppRepos([]);
+        });
       fetchGitHubActivity()
         .then((a) => {
           setActivity(a);
@@ -214,6 +242,94 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
         <AlertTriangle size={15} />
         <span>{s.disclaimer}</span>
       </div>
+      {/* Always-visible Connected GitHub Repositories switcher */}
+      {appRepos.length > 0 && (
+        <section className="card ov-card" aria-label="Connected GitHub Repositories">
+          <div className="ov-card-head">
+            <h3><Github size={14} /> Connected GitHub Repositories ({appRepos.length})</h3>
+            {ghApp?.login && <span className="ov-chip-muted">@{ghApp.login}</span>}
+          </div>
+          {scanError && (
+            <div className="ov-notice" style={{ marginTop: 0 }}>
+              <AlertTriangle size={14} />
+              <span>{scanError}</span>
+            </div>
+          )}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 8 }}>
+            {appRepos.map((repo) => {
+              const repoUrl = `https://github.com/${repo.fullName}`;
+              const match = history.find(
+                (h) => h.sourceRef.replace(/\.git$/i, '').replace(/\/$/, '').toLowerCase() === repoUrl.toLowerCase(),
+              );
+              const isScanning = scanningRepo === repoUrl;
+              const isActive = run.sourceRef.replace(/\.git$/i, '').replace(/\/$/, '').toLowerCase() === repoUrl.toLowerCase();
+              const findings = match?.summary.totalFindings ?? 0;
+              return (
+                <div
+                  key={repo.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    padding: '8px 10px',
+                    borderRadius: 8,
+                    border: `1px solid ${isActive ? 'rgba(56,189,248,0.55)' : 'var(--border)'}`,
+                    background: isActive ? 'rgba(56,189,248,0.08)' : 'rgba(255,255,255,0.02)',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => (match ? onOpenScan(match.id) : onScanRepo?.(repoUrl))}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'flex-start',
+                      gap: 2,
+                      minWidth: 0,
+                      flex: 1,
+                      background: 'transparent',
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      color: 'inherit',
+                    }}
+                    title={match ? `View scan for ${repo.fullName}` : `Scan ${repo.fullName}`}
+                  >
+                    <span style={{ fontSize: 12, fontWeight: 600, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {repo.fullName}
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--muted)' }}>
+                      {repo.private && <Lock size={10} />}
+                      {match ? (
+                        <span className={findings > 0 ? 'amber' : 'green'}>
+                          {findings === 0 ? 'Clean' : `${findings} finding${findings === 1 ? '' : 's'}`}
+                        </span>
+                      ) : (
+                        <span>Not scanned</span>
+                      )}
+                    </span>
+                  </button>
+                  {onScanRepo && (
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ padding: '4px 8px', fontSize: 11, flexShrink: 0 }}
+                      disabled={Boolean(scanningRepo)}
+                      onClick={() => onScanRepo(repoUrl)}
+                      title={match ? `Re-scan ${repo.fullName}` : `Scan ${repo.fullName}`}
+                    >
+                      {isScanning ? <RefreshCw size={11} className="spin" /> : match ? <RefreshCw size={11} /> : <Play size={11} />}
+                      {match ? 'Re-scan' : 'Scan'}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
       <OverviewActivityRow
         activity={activity}
         activityError={activityError}
@@ -245,9 +361,19 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
           {run.files.map((f) => {
             const count = run.findings.filter((x) => x.filePath === f.path).length;
             const fixed = run.findings.filter((x) => x.filePath === f.path && x.status === 'fixed_verified').length;
+            const catMeta = CATEGORY_META[categoryForFileKind(f.kind)];
             return (
               <button key={f.path} className="ov-file-row" onClick={() => onPreviewFile(f.path)}>
-                <span className="ov-file-kind">{f.kind}</span>
+                <span
+                  className="ov-file-kind"
+                  style={{
+                    borderColor: `${catMeta.color}44`,
+                    background: `${catMeta.color}14`,
+                    color: catMeta.color,
+                  }}
+                >
+                  {catMeta.short}
+                </span>
                 <code className="ov-file-path">{f.path}</code>
                 <span className={`ov-file-syntax ${f.syntaxValid ? 'green' : 'red'}`}>
                   {f.syntaxValid ? <><CheckCircle2 size={11} /> parsed</> : 'syntax error'}

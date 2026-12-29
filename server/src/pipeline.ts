@@ -13,7 +13,7 @@ import type {
   ScannedFileInput,
 } from './types.js';
 export const HONEST_DISCLAIMER =
-  'Passing these checks proves only that the YAML/Dockerfile parsed cleanly, the targeted configured rule cleared, and no new configured rule triggered. It does NOT prove the application still runs or that the entire system is secure.';
+  'Passing these checks proves only that the configuration files parsed cleanly across the detected categories, the targeted configured rule cleared, and no new configured rule triggered. It does NOT prove the application still runs or that the entire system is secure.';
 const SUBAGENT_CONCURRENCY = 3;
 /**
  * Supervisor pipeline: a root supervisor agent spawns subagents per file/task.
