@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.30.0`** | 2026-12-29 | feat(files): persist selected repo/folders across tabs, full-height tree, inline filter, | [v0.30.0.md](./v0.30.0.md) |
 | **`v0.29.1`** | 2026-12-29 | fix(ci): eliminate same-ms timestamp race in tuiOverlays test and run CI with --test-con | [v0.29.1.md](./v0.29.1.md) |
 | **`v0.29.0`** | 2026-12-29 | feat(security): share isLocalAllowed() lockdown and wire Composer + /api/scans to GitHub | [v0.29.0.md](./v0.29.0.md) |
 | **`v0.28.2`** | 2026-12-29 | fix(profile): remove accidental duplicate linkedApp block inside avatar ternary | [v0.28.2.md](./v0.28.2.md) |
