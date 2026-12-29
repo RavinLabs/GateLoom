@@ -26,7 +26,7 @@ async function waitForHealth(base: string, timeoutMs = 15_000): Promise<void> {
 test('E2E server process: boot, scan via HTTP, diff contains verified permissions patch', async () => {
   const child: ChildProcess = spawn(process.execPath, [serverJs], {
     cwd: serverDir,
-    env: { ...process.env, PORT: String(PORT) },
+    env: { ...process.env, PORT: String(PORT), GATELOOM_REQUIRE_AUTH: '0' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const base = `http://127.0.0.1:${PORT}`;

@@ -35,19 +35,10 @@ export function hashToken(raw: string): string {
   return crypto.createHash('sha256').update(raw).digest('hex');
 }
 
-function adminLogins(): Set<string> {
-  return new Set(
-    (process.env.GATELOOM_ADMIN_GITHUB_LOGINS ?? '')
-      .split(',')
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean),
-  );
-}
-
 /**
  * Auth & SaaS metadata store sharing `gateloom.db` (built-in `node:sqlite`, WAL mode).
- * Stores ONLY account metadata, hashed session tokens, and audit events — never passwords,
- * raw GitHub OAuth access tokens, or user LLM API keys.
+ * Stores ONLY account metadata, hashed session tokens, hashed short-lived email OTPs,
+ * and audit events — never passwords, raw GitHub OAuth access tokens, or user LLM API keys.
  */
 export class AuthDb {
   private db: DatabaseSync | null = null;
@@ -86,6 +77,13 @@ export class AuthDb {
           ts TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_events (ts DESC);
+        CREATE TABLE IF NOT EXISTS email_otps (
+          email TEXT PRIMARY KEY,
+          code_hash TEXT NOT NULL,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          expires_at TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        );
       `);
       try {
         db.exec('ALTER TABLE users ADD COLUMN suspended INTEGER NOT NULL DEFAULT 0');
@@ -105,24 +103,23 @@ export class AuthDb {
 
   upsertGitHubUser(profile: { id: string; login: string; avatarUrl: string }): AuthUser {
     const now = new Date().toISOString();
-    const admins = adminLogins();
-    const isAdmin = admins.has(profile.login.toLowerCase());
+    // GitHub OAuth accounts are always standard users; Super Admin is strictly decoupled.
+    const role: UserRole = 'user';
     if (!this.db) {
       return {
         id: profile.id,
         login: profile.login,
         avatarUrl: profile.avatarUrl,
-        role: isAdmin ? 'super_admin' : 'user',
+        role,
         plan: 'free',
         suspended: false,
         createdAt: now,
         lastLoginAt: now,
       };
     }
-    const existing = this.db.prepare('SELECT id, role, plan, suspended, created_at FROM users WHERE id = ?').get(profile.id) as
-      | { id: string; role: UserRole; plan: UserPlan; suspended: number; created_at: string }
+    const existing = this.db.prepare('SELECT id, plan, suspended, created_at FROM users WHERE id = ?').get(profile.id) as
+      | { id: string; plan: UserPlan; suspended: number; created_at: string }
       | undefined;
-    const role: UserRole = isAdmin ? 'super_admin' : existing?.role ?? 'user';
     const plan: UserPlan = existing?.plan ?? 'free';
     const suspended = Boolean(existing?.suspended);
     const createdAt = existing?.created_at ?? now;
@@ -133,7 +130,6 @@ export class AuthDb {
          ON CONFLICT(id) DO UPDATE SET
            login = excluded.login,
            avatar_url = excluded.avatar_url,
-           role = excluded.role,
            last_login_at = excluded.last_login_at`,
       )
       .run(profile.id, profile.login, profile.avatarUrl, role, plan, suspended ? 1 : 0, createdAt, now);
@@ -147,6 +143,87 @@ export class AuthDb {
       createdAt,
       lastLoginAt: now,
     };
+  }
+
+  /** Create or update an email-authenticated user (normal OTP user or independent Super Admin). */
+  upsertEmailUser(email: string, role: UserRole = 'user'): AuthUser {
+    const normalized = email.trim().toLowerCase();
+    const prefix = role === 'super_admin' ? 'admin' : 'email';
+    const id = `${prefix}:${crypto.createHash('sha256').update(normalized).digest('hex').slice(0, 16)}`;
+    const now = new Date().toISOString();
+    if (!this.db) {
+      return { id, login: normalized, avatarUrl: '', role, plan: role === 'super_admin' ? 'team' : 'free', suspended: false, createdAt: now, lastLoginAt: now };
+    }
+    const existing = this.db.prepare('SELECT id, plan, suspended, created_at FROM users WHERE id = ?').get(id) as
+      | { id: string; plan: UserPlan; suspended: number; created_at: string }
+      | undefined;
+    const plan: UserPlan = existing?.plan ?? (role === 'super_admin' ? 'team' : 'free');
+    const suspended = role === 'super_admin' ? false : Boolean(existing?.suspended);
+    const createdAt = existing?.created_at ?? now;
+    this.db
+      .prepare(
+        `INSERT INTO users (id, login, avatar_url, role, plan, suspended, created_at, last_login_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           login = excluded.login,
+           role = excluded.role,
+           last_login_at = excluded.last_login_at`,
+      )
+      .run(id, normalized, '', role, plan, suspended ? 1 : 0, createdAt, now);
+    return { id, login: normalized, avatarUrl: '', role, plan, suspended, createdAt, lastLoginAt: now };
+  }
+
+  saveEmailOtp(email: string, codeHash: string, ttlMs = 10 * 60 * 1000): void {
+    if (!this.db) return;
+    const normalized = email.trim().toLowerCase();
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + ttlMs).toISOString();
+    this.db
+      .prepare(
+        `INSERT INTO email_otps (email, code_hash, attempts, expires_at, created_at)
+         VALUES (?, ?, 0, ?, ?)
+         ON CONFLICT(email) DO UPDATE SET
+           code_hash = excluded.code_hash,
+           attempts = 0,
+           expires_at = excluded.expires_at,
+           created_at = excluded.created_at`,
+      )
+      .run(normalized, codeHash, expiresAt, now.toISOString());
+  }
+
+  verifyAndConsumeEmailOtp(
+    email: string,
+    codeHash: string,
+    maxAttempts = 5,
+  ): { ok: boolean; reason?: 'missing' | 'expired' | 'too_many_attempts' | 'mismatch' } {
+    if (!this.db) return { ok: false, reason: 'missing' };
+    const normalized = email.trim().toLowerCase();
+    const row = this.db
+      .prepare('SELECT code_hash, attempts, expires_at FROM email_otps WHERE email = ?')
+      .get(normalized) as { code_hash: string; attempts: number; expires_at: string } | undefined;
+    if (!row) return { ok: false, reason: 'missing' };
+    if (Date.parse(row.expires_at) <= Date.now()) {
+      this.db.prepare('DELETE FROM email_otps WHERE email = ?').run(normalized);
+      return { ok: false, reason: 'expired' };
+    }
+    if (row.attempts >= maxAttempts) {
+      this.db.prepare('DELETE FROM email_otps WHERE email = ?').run(normalized);
+      return { ok: false, reason: 'too_many_attempts' };
+    }
+    const a = Buffer.from(row.code_hash, 'hex');
+    const b = Buffer.from(codeHash, 'hex');
+    const match = a.length === b.length && a.length > 0 && crypto.timingSafeEqual(a, b);
+    if (!match) {
+      const nextAttempts = row.attempts + 1;
+      if (nextAttempts >= maxAttempts) {
+        this.db.prepare('DELETE FROM email_otps WHERE email = ?').run(normalized);
+        return { ok: false, reason: 'too_many_attempts' };
+      }
+      this.db.prepare('UPDATE email_otps SET attempts = ? WHERE email = ?').run(nextAttempts, normalized);
+      return { ok: false, reason: 'mismatch' };
+    }
+    this.db.prepare('DELETE FROM email_otps WHERE email = ?').run(normalized);
+    return { ok: true };
   }
 
   createSession(userId: string, client: ClientKind): { rawToken: string; expiresAt: string } {

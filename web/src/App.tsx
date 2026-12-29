@@ -59,7 +59,7 @@ export default function App() {
   const [settings, setSettings] = useState<GateLoomSettings>(() => loadSettings());
   const [llmKey, setLlmKey] = useState<string>(() => loadApiKey());
   const isDesktop = Boolean((window as { gateloomDesktop?: { isDesktop?: boolean } }).gateloomDesktop?.isDesktop);
-  const [authConfig, setAuthConfig] = useState<{ oauthConfigured: boolean; authRequired: boolean } | null>(null);
+  const [authConfig, setAuthConfig] = useState<{ oauthConfigured: boolean; emailOtpConfigured?: boolean; authRequired: boolean } | null>(null);
   const [authUser, setAuthUser] = useState<{ id: string; login: string; role: string } | null>(null);
   const [launchMode, setLaunchMode] = useState<string | null>(() => {
     try {
@@ -391,8 +391,21 @@ export default function App() {
         <WelcomeAuthScreen
           mode="web-login"
           oauthConfigured={authConfig === null ? true : Boolean(authConfig.oauthConfigured)}
+          emailOtpConfigured={Boolean(authConfig?.emailOtpConfigured)}
           onSignIn={(serverUrl) => {
             window.location.href = `${serverUrl}/api/auth/github/start?client=web`;
+          }}
+          onAuthSuccess={(user, token) => {
+            if (token) {
+              try {
+                sessionStorage.setItem('gateloom-session-token', token);
+              } catch {
+                // ignore storage errors
+              }
+            }
+            setAuthUser(user);
+            setLoginPromptOpen(false);
+            refreshHistory();
           }}
           onClose={authConfig?.authRequired ? undefined : () => setLoginPromptOpen(false)}
         />
