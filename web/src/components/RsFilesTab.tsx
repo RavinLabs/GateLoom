@@ -167,7 +167,7 @@ export function RsFilesTab(props: RsFilesTabProps) {
                     )}
                   </>
                 ) : null}
-                <RsGitHubSection query={fileQuery} onSelectRepoFile={onSelectGitHubFile} />
+                <RsGitHubSection query={fileQuery} activeFile={activePath} onSelectRepoFile={onSelectGitHubFile} />
                 {wsTree && (
                   <div className="rs-search-box">
                     <Search size={12} />
