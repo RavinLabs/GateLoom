@@ -34,6 +34,7 @@ export function RsBrowserTab() {
   const isDesktop = Boolean((window as { gateloomDesktop?: { isDesktop?: boolean } }).gateloomDesktop?.isDesktop);
   const [urlInput, setUrlInput] = useState('https://gateloom.averqel.com');
   const [activeUrl, setActiveUrl] = useState<string | null>(null);
+  const [frameKey, setFrameKey] = useState(0);
   const [tabMode, setTabMode] = useState<'audit' | 'live'>('audit');
   const [status, setStatus] = useState<BrowserStatus | null>(null);
   const [report, setReport] = useState<BrowserHeaderScanReport | null>(null);
@@ -133,15 +134,31 @@ export function RsBrowserTab() {
       )}
 
       {tabMode === 'live' ? (
-        <div className="br-frame-wrap">
+        <div className="br-frame-wrap" style={{ display: 'flex', flexDirection: 'column' }}>
           {activeUrl ? (
-            <iframe
-              className="br-frame"
-              src={activeUrl}
-              title={`Live browser view of ${activeUrl}`}
-              sandbox="allow-scripts allow-forms allow-same-origin"
-              referrerPolicy="no-referrer"
-            />
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, padding: '6px 9px', borderBottom: '1px solid var(--border)', background: 'var(--panel)', flexShrink: 0 }}>
+                <span className="muted" style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {activeUrl}
+                </span>
+                <div style={{ display: 'flex', gap: 5 }}>
+                  <button type="button" className="pv-icon-btn" onClick={() => setFrameKey((k) => k + 1)} title="Reload live view">
+                    <RefreshCw size={11} />
+                  </button>
+                  <a className="pv-icon-btn" href={activeUrl} target="_blank" rel="noreferrer" title="Open externally">
+                    <ExternalLink size={11} />
+                  </a>
+                </div>
+              </div>
+              <iframe
+                key={`${activeUrl}:${frameKey}`}
+                className="br-frame"
+                src={activeUrl}
+                title={`Live browser view of ${activeUrl}`}
+                sandbox="allow-scripts allow-forms allow-same-origin"
+                referrerPolicy="no-referrer"
+              />
+            </>
           ) : (
             <div style={{ padding: 24, textAlign: 'center', color: 'var(--muted)', fontSize: 12 }}>
               Enter a URL and click Scan to open it live.

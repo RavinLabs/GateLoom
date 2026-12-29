@@ -1,6 +1,8 @@
-/* Browser & Live URL Security Header Scanner routes (Level 1 default + Level 2 flag). */
+/* Browser & Live URL Security Header Scanner routes (Level 1 default + Super Admin Level 2 toggle). */
 import type { Express } from 'express';
+import type { AuthDb } from '../authDb.js';
 import { scanUrlSecurityHeaders } from '../browserScanner.js';
+import { extractSessionToken } from './auth.js';
 
 let runtimeLevel2Override: boolean | null = null;
 
@@ -13,7 +15,7 @@ export function setLevel2BrowserOverride(enabled: boolean): void {
   runtimeLevel2Override = enabled;
 }
 
-export function registerBrowserRoutes(app: Express): void {
+export function registerBrowserRoutes(app: Express, authDb?: AuthDb): void {
   app.get('/api/browser/status', (_req, res) => {
     const level2Enabled = isLevel2BrowserEnabled();
     res.json({
@@ -21,6 +23,22 @@ export function registerBrowserRoutes(app: Express): void {
       level2Enabled,
       mode: level2Enabled ? 'playwright' : 'headers',
     });
+  });
+
+  app.post('/api/admin/browser-mode', (req, res) => {
+    if (!authDb) {
+      res.status(503).json({ error: 'Auth DB unavailable.' });
+      return;
+    }
+    const user = authDb.verifySession(extractSessionToken(req));
+    if (!user || user.role !== 'super_admin') {
+      res.status(403).json({ error: 'Super Admin access required.' });
+      return;
+    }
+    const enabled = Boolean(req.body?.enabled);
+    setLevel2BrowserOverride(enabled);
+    authDb.logEvent(enabled ? 'admin_browser_l2_enabled' : 'admin_browser_l2_disabled', user.id, String(res.locals.requestId ?? ''));
+    res.json({ level1: true, level2Enabled: enabled, mode: enabled ? 'playwright' : 'headers' });
   });
 
   app.post('/api/browser/scan', async (req, res) => {

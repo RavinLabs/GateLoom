@@ -1,22 +1,13 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { ScannedFileInput } from '../types.js';
-const MAX_FILES = 6;
+import { classifyFileKind, isScannableConfigPath } from '../scanner/categories.js';
+
+const MAX_FILES = 20;
 const MAX_FILE_BYTES = 80_000;
 const MAX_DEPTH = 4;
-const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'vendor']);
-function isWorkflowPath(rel: string): boolean {
-  const lower = rel.toLowerCase().replace(/\\/g, '/');
-  return lower.startsWith('.github/workflows/') && (lower.endsWith('.yml') || lower.endsWith('.yaml'));
-}
-function isDockerfileName(name: string): boolean {
-  const lower = name.toLowerCase();
-  return lower === 'dockerfile' || lower.endsWith('.dockerfile');
-}
-function isComposeName(name: string): boolean {
-  const lower = name.toLowerCase();
-  return lower.includes('compose') && (lower.endsWith('.yml') || lower.endsWith('.yaml'));
-}
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'vendor', 'coverage']);
+
 async function walk(dir: string, root: string, depth: number, out: string[]): Promise<void> {
   if (depth > MAX_DEPTH || out.length >= MAX_FILES) return;
   const entries = await fs.readdir(dir, { withFileTypes: true });
@@ -27,17 +18,18 @@ async function walk(dir: string, root: string, depth: number, out: string[]): Pr
     if (entry.isDirectory()) {
       if (!SKIP_DIRS.has(entry.name)) await walk(full, root, depth + 1, out);
     } else if (entry.isFile()) {
-      const rel = path.relative(root, full);
-      if (isWorkflowPath(rel) || isDockerfileName(entry.name) || isComposeName(entry.name)) {
+      const rel = path.relative(root, full).split(path.sep).join('/');
+      if (isScannableConfigPath(rel)) {
         out.push(full);
       }
     }
   }
 }
+
 /**
- * Collects scannable config files (Dockerfile, compose, GitHub workflows) from a local
- * directory (or a single file) with the same caps as the GitHub fetcher.
- * Paths in the output are POSIX-style relative paths on every platform.
+ * Collects scannable configuration files across all 8 GateLoom categories
+ * (CI/CD, Docker/Compose, Kubernetes/Helm, IaC/Terraform, Serverless, Supply Chain,
+ * Secrets & Headers, Governance) from a local directory or single file.
  */
 export async function collectConfigFiles(target: string): Promise<ScannedFileInput[]> {
   const abs = path.resolve(target);
@@ -45,23 +37,24 @@ export async function collectConfigFiles(target: string): Promise<ScannedFileInp
   if (!stat) {
     throw new Error(`Path not found: ${target}`);
   }
-  const files: ScannedFileInput[] = [];
   if (stat.isFile()) {
     const content = await fs.readFile(abs, 'utf8');
     if (content.length > MAX_FILE_BYTES) throw new Error(`File exceeds ${MAX_FILE_BYTES} bytes: ${target}`);
-    return [{ path: path.basename(abs), content }];
+    const base = path.basename(abs);
+    return [{ path: base, content, kind: classifyFileKind(base) ?? undefined }];
   }
   const found: string[] = [];
   await walk(abs, abs, 0, found);
+  const files: ScannedFileInput[] = [];
   for (const full of found) {
     const content = await fs.readFile(full, 'utf8');
     if (content.length > MAX_FILE_BYTES) continue;
     const rel = path.relative(abs, full).split(path.sep).join('/');
-    files.push({ path: rel, content });
+    files.push({ path: rel, content, kind: classifyFileKind(rel) ?? undefined });
   }
   if (files.length === 0) {
     throw new Error(
-      'No Dockerfile, docker-compose*.yml, or .github/workflows/*.yml found under: ' + target
+      'No scannable configuration files found (CI/CD, Docker, Kubernetes, Terraform/IaC, Serverless, package manifests, or security configs) under: ' + target
     );
   }
   return files;

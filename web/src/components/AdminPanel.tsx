@@ -46,6 +46,8 @@ export function AdminPanel({ currentUserId }: { currentUserId?: string }) {
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<'users' | 'logs'>('users');
   const [query, setQuery] = useState('');
+  const [browserL2, setBrowserL2] = useState(false);
+  const [browserBusy, setBrowserBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -64,7 +66,32 @@ export function AdminPanel({ currentUserId }: { currentUserId?: string }) {
 
   useEffect(() => {
     void load();
+    fetch('/api/browser/status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s: { level2Enabled?: boolean } | null) => {
+        if (s && typeof s.level2Enabled === 'boolean') setBrowserL2(s.level2Enabled);
+      })
+      .catch(() => {});
   }, [load]);
+
+  async function toggleBrowserL2() {
+    setBrowserBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/browser-mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...bearerHeaders() },
+        body: JSON.stringify({ enabled: !browserL2 }),
+      });
+      const json = (await res.json()) as { level2Enabled?: boolean; error?: string };
+      if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+      setBrowserL2(Boolean(json.level2Enabled));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to toggle browser mode');
+    } finally {
+      setBrowserBusy(false);
+    }
+  }
 
   async function toggleSuspend(u: AdminUserRow) {
     try {
@@ -166,6 +193,23 @@ export function AdminPanel({ currentUserId }: { currentUserId?: string }) {
           <span className="admin-kpi-val">{data?.recentEvents.length ?? '—'}</span>
           <span className="admin-kpi-lbl">Recent Audit Events</span>
         </div>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 14px', borderRadius: 10, border: '1px solid var(--border-strong)', background: 'var(--panel)', marginBottom: 12, flexWrap: 'wrap' }}>
+        <div>
+          <div style={{ fontSize: 12.5, fontWeight: 600 }}>Live Browser Mode (Level 2)</div>
+          <div className="muted" style={{ fontSize: 11 }}>
+            Level 1 SSRF-safe HTTP/Header scanner is always enabled. Toggle Level 2 headless browser mode for SaaS users.
+          </div>
+        </div>
+        <button
+          type="button"
+          className={`btn ${browserL2 ? 'btn-primary' : ''}`}
+          disabled={browserBusy}
+          onClick={() => void toggleBrowserL2()}
+        >
+          {browserBusy ? 'Saving…' : browserL2 ? 'Level 2: Enabled' : 'Level 2: Disabled'}
+        </button>
       </div>
 
       <div className="admin-toolbar">

@@ -180,7 +180,7 @@ registerAuthRoutes(app, authDb, store);
 registerGitHubAppRoutes(app, authDb);
 registerIntegrationRoutes(app);
 registerWorkspaceRoutes(app);
-registerBrowserRoutes(app);
+registerBrowserRoutes(app, authDb);
 app.post('/api/composer/permission', (req, res) => {
   const body = (req.body ?? {}) as { id?: unknown; decision?: unknown };
   const id = typeof body.id === 'string' ? body.id.trim() : '';
