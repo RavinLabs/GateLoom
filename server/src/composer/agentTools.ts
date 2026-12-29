@@ -5,6 +5,16 @@ import { promisify } from 'node:util';
 import { collectConfigFiles } from '../cli/collect.js';
 import type { ProviderConfig } from '../config.js';
 import { getGhToken } from '../ghCli.js';
+import { scanUrlWithOptionalPlaywright, validatePublicHttpUrl } from '../browserScanner.js';
+import {
+  capturePublicPageScreenshot,
+  extractPublicPageText,
+  inspectPublicPageDom,
+  runPlaywrightInteractions,
+  type BrowserActionStep,
+} from '../browserActions.js';
+import { broadcastEvent } from '../events.js';
+import { isLevel2BrowserEnabled } from '../routes/browser.js';
 import {
   createGitHubPullRequestFromPatches,
   fetchGitHubRepoFilePayload,
@@ -38,6 +48,7 @@ export interface AgentToolDeps {
   sessionId?: string;
   githubToken?: string;
   githubInstallationId?: string;
+  tenantId?: string;
   localPathsAllowed?: boolean;
   workspaceContext?: WorkspaceContext;
   signal?: AbortSignal;
@@ -187,6 +198,111 @@ export const AGENT_TOOL_SCHEMAS = [
               properties: { path: { type: 'string' }, content: { type: 'string' } },
             },
           },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_browser_status',
+      description: 'Check GateLoom Secure Browser capabilities (Level 1 SSRF-safe header auditor and optional Level 2 Playwright Chromium mode).',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_browser_scan_url',
+      description: 'Run an SSRF-safe security header audit on a public URL (plus live Playwright console/network/screenshot capture when Level 2 is enabled and installed).',
+      parameters: {
+        type: 'object',
+        required: ['url'],
+        properties: { url: { type: 'string', description: 'https://example.com' } },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_browser_open',
+      description: 'Open a public URL directly inside the user\'s GateLoom Secure Browser panel in real time (audit or live view).',
+      parameters: {
+        type: 'object',
+        required: ['url'],
+        properties: {
+          url: { type: 'string', description: 'https://example.com' },
+          mode: { type: 'string', enum: ['audit', 'live'], description: 'audit (header check) or live (embedded view)' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_browser_screenshot',
+      description: 'Capture a PNG viewport (or fullPage) screenshot of a public URL via Level 2 Playwright Chromium.',
+      parameters: {
+        type: 'object',
+        required: ['url'],
+        properties: {
+          url: { type: 'string', description: 'https://example.com' },
+          fullPage: { type: 'boolean' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_browser_inspect_dom',
+      description: 'Inspect a public web page title, meta description, headings, links, forms, and script count (SSRF-safe, works on Level 1 & Level 2).',
+      parameters: {
+        type: 'object',
+        required: ['url'],
+        properties: { url: { type: 'string', description: 'https://example.com' } },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_browser_extract_text',
+      description: 'Extract clean readable text from a public URL with bounded token length (SSRF-safe, works on Level 1 & Level 2).',
+      parameters: {
+        type: 'object',
+        required: ['url'],
+        properties: {
+          url: { type: 'string', description: 'https://example.com' },
+          maxChars: { type: 'number' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_browser_interact',
+      description: 'Run a safe sequence of click/fill/press/wait interactions on a public URL via Level 2 Playwright Chromium and return resulting state.',
+      parameters: {
+        type: 'object',
+        required: ['url', 'steps'],
+        properties: {
+          url: { type: 'string' },
+          steps: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['action'],
+              properties: {
+                action: { type: 'string', enum: ['click', 'fill', 'press', 'wait'] },
+                selector: { type: 'string' },
+                value: { type: 'string' },
+                ms: { type: 'number' },
+              },
+            },
+          },
+          screenshot: { type: 'boolean' },
         },
       },
     },
@@ -352,6 +468,79 @@ export async function execAgentTool(
         token,
       });
       return { output: pr, summary: `Opened PR #${pr.number} on ${slug}` };
+    }
+    case 'gateloom_browser_status': {
+      const level2Enabled = isLevel2BrowserEnabled();
+      return {
+        output: { level1: true, level2Enabled, mode: level2Enabled ? 'playwright' : 'headers' },
+        summary: `Browser: Level 1 headers active · Level 2 ${level2Enabled ? 'enabled' : 'disabled'}`,
+      };
+    }
+    case 'gateloom_browser_scan_url': {
+      const url = String(args.url ?? '').trim();
+      if (!url) throw new Error('Missing url parameter.');
+      const report = await scanUrlWithOptionalPlaywright(url, isLevel2BrowserEnabled());
+      return {
+        output: {
+          url: report.finalUrl,
+          statusCode: report.statusCode,
+          grade: report.grade,
+          score: report.score,
+          engine: report.engine ?? 'headers',
+          level2Note: report.level2Note,
+          pageTitle: report.pageTitle,
+          consoleErrors: report.consoleErrors,
+          failedRequests: report.failedRequests,
+          hasScreenshot: Boolean(report.screenshotDataUrl),
+          checks: report.checks.map((c) => ({ id: c.id, label: c.label, status: c.status, value: c.value })),
+        },
+        summary: `Audited ${report.finalUrl}: Grade ${report.grade} (${report.score}/100, engine=${report.engine ?? 'headers'})`,
+      };
+    }
+    case 'gateloom_browser_open': {
+      const rawUrl = String(args.url ?? '').trim();
+      const target = validatePublicHttpUrl(rawUrl);
+      const mode: 'audit' | 'live' = args.mode === 'live' ? 'live' : 'audit';
+      broadcastEvent('browser:open', { url: target.toString(), mode, ts: Date.now() }, deps.tenantId);
+      return {
+        output: { ok: true, url: target.toString(), mode },
+        summary: `Opened ${target.toString()} in Secure Browser (${mode})`,
+      };
+    }
+    case 'gateloom_browser_screenshot': {
+      const url = String(args.url ?? '').trim();
+      const fullPage = Boolean(args.fullPage);
+      const shot = await capturePublicPageScreenshot(url, fullPage);
+      return {
+        output: shot,
+        summary: `Captured ${fullPage ? 'full-page ' : ''}screenshot of ${shot.url} (${shot.bytes} B)`,
+      };
+    }
+    case 'gateloom_browser_inspect_dom': {
+      const url = String(args.url ?? '').trim();
+      const dom = await inspectPublicPageDom(url);
+      return {
+        output: dom,
+        summary: `Inspected DOM of ${dom.url} (${dom.headings.length} headings, ${dom.links.length} links, ${dom.formCount} forms)`,
+      };
+    }
+    case 'gateloom_browser_extract_text': {
+      const url = String(args.url ?? '').trim();
+      const maxChars = typeof args.maxChars === 'number' ? args.maxChars : 6000;
+      const extracted = await extractPublicPageText(url, maxChars);
+      return {
+        output: extracted,
+        summary: `Extracted ${extracted.text.length} chars from ${extracted.url}${extracted.truncated ? ' (truncated)' : ''}`,
+      };
+    }
+    case 'gateloom_browser_interact': {
+      const url = String(args.url ?? '').trim();
+      const steps = Array.isArray(args.steps) ? (args.steps as BrowserActionStep[]) : [];
+      const res = await runPlaywrightInteractions(url, steps, Boolean(args.screenshot));
+      return {
+        output: res,
+        summary: `Executed ${res.executed.length} browser action(s) on ${res.url}`,
+      };
     }
     case 'gateloom_scan_repo': {
       const repoUrl = String(args.repoUrl ?? '').trim();

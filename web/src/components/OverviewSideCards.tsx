@@ -70,21 +70,45 @@ export function OverviewMonthCard({ stats, ghConnected, ghLogin, hasToken }: { s
         </section>
   );
 }
-export function OverviewActivityRow({ activity, activityError, recentScans, historyCount, runId, onNavigate, onOpenScan }: {
+export function OverviewActivityRow({
+  activity,
+  activityError,
+  stats,
+  ghConnected,
+  ghLogin,
+  recentScans,
+  historyCount,
+  runId,
+  onNavigate,
+  onOpenScan,
+}: {
   activity: GitHubActivity | null;
   activityError: string | null;
+  stats?: OverviewStats | null;
+  ghConnected?: boolean;
+  ghLogin?: string;
   recentScans: ScanListItem[];
   historyCount: number;
   runId: string;
   onNavigate: (view: 'settings') => void;
   onOpenScan: (id: string) => void;
 }) {
+  const trendPoints = stats?.trend ?? [];
+  const maxTrend = Math.max(1, ...trendPoints.map((d) => d.findings));
+  const showScanChart = !activity && Boolean(ghConnected) && trendPoints.length > 0;
   return (
       <div className="ov-grid-dash-2">
         <section className="card ov-card">
           <div className="ov-card-head">
-            <h3><Activity size={14} /> GitHub Activity {activity ? `(@${activity.login})` : ''}</h3>
-            {activity && <span className="ov-chip-muted">{formatMonthRange(activity.from, activity.to)}</span>}
+            <h3>
+              <Activity size={14} />{' '}
+              {activity ? `GitHub Activity (@${activity.login})` : ghConnected ? `Live Scan Activity${ghLogin ? ` (@${ghLogin})` : ''}` : 'GitHub Activity'}
+            </h3>
+            {activity ? (
+              <span className="ov-chip-muted">{formatMonthRange(activity.from, activity.to)}</span>
+            ) : ghConnected ? (
+              <span className="ov-chip-muted">GitHub App connected</span>
+            ) : null}
           </div>
           {activity ? (
             <>
@@ -112,6 +136,49 @@ export function OverviewActivityRow({ activity, activityError, recentScans, hist
                     <i key={c} style={{ background: c }} />
                   ))}
                   More
+                </span>
+              </div>
+            </>
+          ) : showScanChart ? (
+            <>
+              <div
+                style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 76, padding: '8px 2px 2px' }}
+                role="img"
+                aria-label="Real-time GateLoom scan activity chart"
+              >
+                {trendPoints.map((d) => {
+                  const pct = d.findings === 0 ? 18 : Math.max(24, Math.round((d.findings / maxTrend) * 100));
+                  const level = d.findings === 0 ? 1 : d.findings >= 6 ? 4 : d.findings >= 3 ? 3 : 2;
+                  return (
+                    <div
+                      key={d.id}
+                      style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'flex-end', cursor: 'pointer' }}
+                      title={`${d.label}: ${d.findings} finding${d.findings === 1 ? '' : 's'} · ${d.fixed} fixed · ${d.chains} chain${d.chains === 1 ? '' : 's'}`}
+                      onClick={() => onOpenScan(d.id)}
+                    >
+                      <span
+                        style={{
+                          width: '100%',
+                          height: `${pct}%`,
+                          borderRadius: 4,
+                          background: HEAT_COLORS[level],
+                          transition: 'height 0.25s ease',
+                        }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="ov-card-foot">
+                <span>
+                  <b>{stats?.totalScans ?? trendPoints.length}</b> real scan{(stats?.totalScans ?? trendPoints.length) === 1 ? '' : 's'} tracked · live via SSE
+                </span>
+                <span className="ov-heat-scale">
+                  Clean
+                  {HEAT_COLORS.map((c) => (
+                    <i key={c} style={{ background: c }} />
+                  ))}
+                  Active
                 </span>
               </div>
             </>

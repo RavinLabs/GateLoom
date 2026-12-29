@@ -76,7 +76,19 @@ function normalizeUrl(raw: string): string {
   return `https://${trimmed}`;
 }
 
-export function RsBrowserTab({ userId }: { userId?: string }) {
+export interface BrowserOpenRequest {
+  url: string;
+  mode: 'audit' | 'live';
+  seq: number;
+}
+
+export function RsBrowserTab({
+  userId,
+  requestedUrl,
+}: {
+  userId?: string;
+  requestedUrl?: BrowserOpenRequest | null;
+}) {
   const isDesktop = Boolean((window as { gateloomDesktop?: { isDesktop?: boolean } }).gateloomDesktop?.isDesktop);
   const historyKey = getHistoryKey(userId);
   const [navStack, setNavStack] = useState<string[]>([]);
@@ -109,6 +121,12 @@ export function RsBrowserTab({ userId }: { userId?: string }) {
       .then((d: BrowserStatus | null) => d && setStatus(d))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!requestedUrl?.url) return;
+    navigateTo(requestedUrl.url, requestedUrl.mode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedUrl?.seq]);
 
   useEffect(() => {
     if (!menuOpen) return;

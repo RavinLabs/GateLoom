@@ -17,7 +17,8 @@ const references = [
   { title: 'System architecture', description: 'Pipeline, agent roles, rule families, API and security boundaries.', path: 'docs/ARCHITECTURE.md', icon: Braces },
   { title: 'Detailed comparison', description: 'Scope and known limits alongside existing security tools.', path: 'docs/COMPARISON.md', icon: Code2 },
   { title: 'Universal scanners', description: '8 configuration categories, rule IDs, and up to 20 prioritized files per scan.', path: 'docs/UNIVERSAL_SCANNERS.md', icon: BookOpen },
-  { title: 'Browser & preview', description: 'Secure Browser (Level 1/2), SSRF-safe header audit, and multi-format previews.', path: 'docs/BROWSER_AND_PREVIEW.md', icon: Code2 },
+  { title: 'Browser & preview', description: 'Secure Browser (Level 1/2), 7 browser agent tools, and multi-format previews.', path: 'docs/BROWSER_AND_PREVIEW.md', icon: Code2 },
+  { title: 'GitHub App & SaaS', description: 'GitHub App OAuth, Super Admin scrypt + TOTP, tenant-scoped SSE, AES-256-GCM, and quotas.', path: 'docs/AUTH_AND_SAAS.md', icon: Braces },
   { title: 'Rule catalog', description: 'All 8 config categories (GH-*, CI-*, DF-*, DC-*, K8S-*, IAC-*, SRV-*, PKG-*, SEC-*, GOV-*).', path: 'server/src/scanner/README.md', icon: BookOpen },
   { title: 'CLI and terminal UI', description: 'Commands, flags, modes, output and exit codes.', path: 'server/src/cli/README.md', icon: Terminal },
   { title: 'MCP server', description: 'Available scan tools and client connection options.', path: 'server/src/mcp/README.md', icon: Braces },
@@ -144,9 +145,9 @@ export function DocsPage() {
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
             {[
               ['CLI / TUI', 'Run scans, review history, export diffs and interact from a terminal.'],
-              ['Web dashboard', 'Review scans, findings, graph, diff, audit, history and settings.'],
-              ['Desktop', 'Electron shell around the web UI and local server.'],
-              ['MCP', 'Expose scan and history tools to compatible AI clients.'],
+              ['Web dashboard', 'Review scans, findings, graph, diff, audit, GET /api/usage quotas, and POST /api/github-app/create-pr.'],
+              ['Desktop', 'Electron shell with GitHub | Local switch, built-in Chromium browser, and local server.'],
+              ['MCP & Composer tools', '25 live tools including gateloom_github_list_repos, gateloom_github_read_file, gateloom_github_create_pr, and 7 browser tools.'],
             ].map(([title, body]) => (
               <article key={title} className="reveal card">
                 <h3 className="font-semibold text-text">{title}</h3>

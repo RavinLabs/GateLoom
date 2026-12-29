@@ -20,7 +20,7 @@ const PLANS = [
     ctaDisabled: false,
     features: [
       'Local CLI, TUI, and Electron desktop app (GitHub | Local switch)',
-      '8-category universal rules (GH-*, CI-*, DF-*, DC-*, K8S-*, IAC-*, SRV-*, PKG-*, SEC-*, GOV-*)',
+      '8-category universal rules (CF-001–CF-008) & 60 scans / 200k tokens monthly quota (GET /api/usage)',
       'GateLoom Secure Browser (SSRF-safe header audit A–F) & multi-format preview',
       'In-memory patch re-check, unified/split diff & SHA-256 receipts',
       'Bring your own AI key (BYOK) or local LLM',
@@ -43,7 +43,7 @@ const PLANS = [
       'Multi-device scan sync and Live Overview Dashboard',
       'Automated 24/7 GitHub PR webhooks',
       'Backed-up SHA-256 audit receipts in the cloud',
-      'Included monthly AI usage quota (once active)',
+      '500 scans / 2M tokens monthly quota (GET /api/usage)',
     ],
   },
   {
@@ -63,7 +63,7 @@ const PLANS = [
       'Shared scans, findings, PR-style diffs & full-viewport Blast-Radius Graph',
       'Central org audit exports (audit.json / CSV) & Verify chain',
       'Super Admin Console (roles, plans, Level 2 browser toggle)',
-      'Higher shared monthly AI usage quota (once active)',
+      '5,000 scans / 20M tokens monthly quota (GET /api/usage)',
     ],
   },
 ] as const;

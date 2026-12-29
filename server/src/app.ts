@@ -283,6 +283,7 @@ app.post('/api/composer/stream', async (req, res) => {
         sessionId,
         githubToken,
         githubInstallationId,
+        tenantId: verifiedForTools?.id ?? resolveTenantId(req.header('x-gateloom-tenant')),
         localPathsAllowed,
         workspaceContext,
         history,

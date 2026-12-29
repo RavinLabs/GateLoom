@@ -6,7 +6,8 @@ export type LiveEventName =
   | 'scan:saved'
   | 'scan:deleted'
   | 'scans:cleared'
-  | 'workspace:changed';
+  | 'workspace:changed'
+  | 'browser:open';
 
 const clients = new Map<Response, string>();
 let heartbeatTimer: NodeJS.Timeout | null = null;

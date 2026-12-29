@@ -217,6 +217,9 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
       <OverviewActivityRow
         activity={activity}
         activityError={activityError}
+        stats={stats}
+        ghConnected={ghConnected}
+        ghLogin={ghApp?.login}
         recentScans={recentScans}
         historyCount={history.length}
         runId={run.id}

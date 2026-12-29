@@ -116,7 +116,7 @@ export function ArchitectureInfographic() {
               <circle cx="902" cy="112" r="14" fill="rgba(248,113,113,0.14)" stroke="rgba(248,113,113,0.4)" />
               <text x="902" y="116" textAnchor="middle" fill="#fca5a5" fontFamily="JetBrains Mono, monospace" fontSize="10" fontWeight="700">CF</text>
               <text x="928" y="108" fill="#eef2f7" fontSize="14" fontWeight="600">Risk Chains</text>
-              <text x="928" y="128" fill="#9aa6b8" fontFamily="JetBrains Mono, monospace" fontSize="11">CF-001 · CF-002 · CF-003</text>
+              <text x="928" y="128" fill="#9aa6b8" fontFamily="JetBrains Mono, monospace" fontSize="11">CF-001–CF-008</text>
 
               <rect x="872" y="176" width="220" height="72" rx="16" fill="rgba(16,22,34,0.85)" stroke="rgba(52,211,153,0.35)" strokeWidth="1.2" />
               <circle cx="902" cy="212" r="14" fill="rgba(52,211,153,0.14)" stroke="rgba(52,211,153,0.4)" />

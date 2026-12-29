@@ -69,7 +69,7 @@ const RAIL: Array<{ tab: RsTab; label: string; icon: typeof FolderTree }> = [
 import { useWorkspaceFiles } from '../useWorkspaceFiles.ts';
 import { usePanelResize } from '../usePanelResize.ts';
 import { RsFilesTab } from './RsFilesTab.tsx';
-import { RsBrowserTab } from './RsBrowserTab.tsx';
+import { RsBrowserTab, type BrowserOpenRequest } from './RsBrowserTab.tsx';
 import { RsPreviewTab } from './RsPreviewTab.tsx';
 import { RsRunsTab } from './RsRunsTab.tsx';
 import { RsDetailsTab } from './RsDetailsTab.tsx';
@@ -95,6 +95,33 @@ export function RightSidebar({
 }: RightSidebarProps) {
   const [openTabs, setOpenTabs] = useState<RsTab[]>(['start']);
   const [activeTab, setActiveTab] = useState<RsTab>('start');
+  const [browserReq, setBrowserReq] = useState<BrowserOpenRequest | null>(null);
+
+  useEffect(() => {
+    let es: EventSource | null = null;
+    try {
+      const token = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('gateloom-session-token') : null;
+      es = new EventSource(token ? `/api/events?token=${encodeURIComponent(token)}` : '/api/events');
+      es.addEventListener('browser:open', (ev) => {
+        try {
+          const data = JSON.parse((ev as MessageEvent).data) as { url?: string; mode?: string };
+          if (!data.url) return;
+          setBrowserReq({ url: data.url, mode: data.mode === 'live' ? 'live' : 'audit', seq: Date.now() });
+          setOpenTabs((tabs) => (tabs.includes('browser') ? tabs : [...tabs, 'browser']));
+          setActiveTab('browser');
+          onOpenPanel();
+        } catch {
+          // ignore malformed event
+        }
+      });
+    } catch {
+      // EventSource unavailable in non-browser envs
+    }
+    return () => {
+      es?.close();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const {
     localEnabled, savedProjects, wsRoot, setWsRoot, wsTree, setWsTree, wsError, wsBusy,
     fileQuery, setFileQuery, expandedDirs, diskPreview, setDiskPreview,
@@ -257,7 +284,7 @@ export function RightSidebar({
                 }}
               />
             )}
-            {activeTab === 'browser' && <RsBrowserTab userId={userId} />}
+            {activeTab === 'browser' && <RsBrowserTab userId={userId} requestedUrl={browserReq} />}
             {activeTab === 'preview' && (
               <RsPreviewTab
                 activePath={activePath}

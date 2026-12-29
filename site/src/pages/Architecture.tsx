@@ -47,7 +47,7 @@ export function ArchitecturePage() {
               </li>
               <li className="flex gap-3">
                 <ShieldCheck size={17} className="mt-1 shrink-0 text-green" />
-                <span>Context exceptions are explicit and deterministic. An LLM cannot silently suppress a finding.</span>
+                <span>Tenant-scoped SSE, Grade-A security headers (nosniff, DENY, HSTS), fast <code>summary_json</code> SQLite reads, and optional <code>AES-256-GCM</code> payload encryption (<code>GATELOOM_DATA_KEY</code>).</span>
               </li>
               <li className="flex gap-3">
                 <CheckCheck size={17} className="mt-1 shrink-0 text-amber" />

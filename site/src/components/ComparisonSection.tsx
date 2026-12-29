@@ -2,7 +2,7 @@ import { repoUrl } from '../lib/github';
 
 const ROWS = [
   ['Scan one file at a time', 'A common design', 'Scans up to 20 prioritized files across 8 config categories together'],
-  ['Join configuration across files', 'Varies by tool', 'Models configured cross-file risk chains (CF-001–CF-003)'],
+  ['Join configuration across files', 'Varies by tool', 'Models configured cross-file risk chains (CF-001–CF-008)'],
   ['Re-check candidate patches', 'Tool-dependent', 'Re-parse and re-scan against configured rules'],
   ['Use existing scanners', 'Core workflow', 'Complements them; does not replace CVE or runtime monitoring'],
 ];

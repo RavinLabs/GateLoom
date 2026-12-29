@@ -51,7 +51,22 @@ const questions = [
   {
     question: 'What is the GateLoom Secure Browser (Level 1 vs. Level 2)?',
     answer:
-      'Every workspace includes a built-in right-sidebar browser with Back/Forward/Reload/Home, Omnibox, Zoom (50%–200%), bookmarks, and per-user isolated history. Level 1 runs an SSRF-safe HTTP/TLS security header audit graded A–F (zero headless RAM cost). Super Admins can toggle Level 2 headless browser mode on VPS hosts with sufficient capacity.',
+      'Every workspace includes a built-in right-sidebar browser with Back/Forward/Reload/Home, Omnibox, Zoom (50%–200%), bookmarks, and per-user isolated history. Level 1 runs an SSRF-safe HTTP/TLS security header audit graded A–F (zero headless RAM cost). Super Admins can toggle Level 2 headless browser mode on VPS hosts with sufficient capacity, exposing 7 live browser tools to Composer.',
+  },
+  {
+    question: 'Can GateLoom open a Pull Request automatically?',
+    answer:
+      'Yes. From Verified Patch Diff on any GitHub scan, click Create Pull Request (or let Composer invoke gateloom_github_create_pr). GateLoom creates a gateloom/fix-* branch using short-lived 1-hour GitHub App installation tokens, commits only verified patched files (strictly blocking secret paths like .env, *.pem, and *.key), and opens a real Pull Request on GitHub.',
+  },
+  {
+    question: 'How is multi-tenant data encrypted and isolated?',
+    answer:
+      'Every SQLite query and every real-time SSE stream (/api/events) is strictly scoped by tenant_id. Raw GitHub OAuth tokens are never persisted, sessions store SHA-256 hashes only, and optional AES-256-GCM payload encryption (GATELOOM_DATA_KEY) protects stored scan payloads at rest. All API responses include Grade-A security headers (X-Content-Type-Options: nosniff, X-Frame-Options: DENY, Referrer-Policy, and HTTPS HSTS).',
+  },
+  {
+    question: 'What cross-file risk chains does GateLoom detect?',
+    answer:
+      'GateLoom correlates CF-001 through CF-008 across all 8 categories: CI secrets/permissions/injection reaching Dockerfiles (CF-001–CF-003), public IaC exposure reaching privileged/root Kubernetes pods and root Dockerfiles (CF-004), permissive Serverless/Edge CORS or HTTP paired with hardcoded secrets (CF-005), CI remote shell execution compounding package supply-chain risk (CF-006), unpinned K8s :latest tags built from weak Dockerfiles (CF-007), and disabled TLS verification paired with plain HTTP endpoints (CF-008).',
   },
   {
     question: 'How do I report a bug or suggest something?',

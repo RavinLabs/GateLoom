@@ -47,6 +47,7 @@ export interface AgentLoopDeps {
   sessionId?: string;
   githubToken?: string;
   githubInstallationId?: string;
+  tenantId?: string;
   localPathsAllowed?: boolean;
   history?: Array<{ role: 'user' | 'assistant'; content: string }>;
   workspaceContext?: WorkspaceContext;

@@ -58,14 +58,14 @@ const capabilities = [
   {
     icon: ShieldCheck,
     label: 'GitHub App',
-    title: 'GitHub App integration',
-    text: 'One-click GitHub OAuth sign-in powered by RS256 JWT + short-lived 1-hour installation tokens. Browse and scan private or public repos without PATs under strict tenant isolation.',
+    title: 'GitHub App integration & direct PRs',
+    text: 'One-click OAuth sign-in (RS256 JWT + 1-hour tokens, zero PATs), direct Composer tools (gateloom_github_list_repos, gateloom_github_read_file, gateloom_github_create_pr), and one-click Create Pull Request on gateloom/fix-* branches straight from Verified Patch Diff.',
   },
   {
     icon: Globe,
     label: 'Level 1 / 2',
     title: 'GateLoom Secure Browser',
-    text: 'Built-in right-sidebar browser (← → ↻ ⌂, Omnibox, Zoom 50%–200%, bookmarks, per-user isolated history) with an SSRF-safe HTTP/TLS security header auditor graded A–F and Super Admin Level 2 toggle.',
+    text: 'Built-in right-sidebar browser (← → ↻ ⌂, Omnibox, Zoom 50%–200%, bookmarks, per-user isolated history) with 7 live Composer browser tools, SSRF-safe A–F header audit, and Super Admin Level 2 toggle.',
   },
   {
     icon: FileText,
@@ -75,9 +75,9 @@ const capabilities = [
   },
   {
     icon: LayoutDashboard,
-    label: 'Live',
-    title: 'Live Overview Dashboard',
-    text: 'Shows connected GitHub App repositories with live status, workspace KPIs, and one-click Scan buttons right away — even before your first scan.',
+    label: 'Live SSE',
+    title: 'Live Overview & security hardening',
+    text: 'Tenant-scoped SSE auto-refreshes Overview & File Explorer on workspace:changed and scan:saved. Backed by optional AES-256-GCM encryption (GATELOOM_DATA_KEY), Grade-A headers (nosniff, DENY, HSTS), and fast summary_json SQLite reads.',
   },
 ];
 
@@ -110,7 +110,7 @@ const surfaces = [
 
 const comparison = [
   ['Inspect 8 universal config categories (up to 20 files/scan)', 'Per tool or file type', 'Yes · in memory, zero cloning'],
-  ['Correlate cross-file risks across 8 config categories', 'Usually separate checks', 'Yes · CF-001–CF-003 + universal rules'],
+  ['Correlate cross-file risks across 8 config categories', 'Usually separate checks', 'Yes · CF-001–CF-008 + universal rules'],
   ['Re-check a proposed configuration patch', 'Tool-dependent', 'Yes · configured rules'],
   ['Scan image and dependency CVEs', 'Common image-scanner focus', 'No'],
   ['Monitor running workloads or CI network activity', 'Some runtime tools', 'No'],

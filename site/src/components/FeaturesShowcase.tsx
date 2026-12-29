@@ -148,7 +148,7 @@ function PatchGraphic() {
         </div>
       </div>
       <div className="flex flex-wrap gap-2.5 pt-1">
-        {['Unified / Split diff', 'Collapsible cards', 'Syntax valid', 'Target rule cleared', '0 new regressions'].map((check) => (
+        {['Unified / Split diff', 'One-click Create PR', 'gateloom/fix-* branch', 'Target rule cleared', '0 new regressions'].map((check) => (
           <span key={check} className="inline-flex items-center gap-1.5 rounded-lg border border-accent/25 bg-accent/[0.08] px-3 py-1.5 font-mono text-[11px] text-accent">
             <Check size={13} /> {check}
           </span>

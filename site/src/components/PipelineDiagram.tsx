@@ -23,7 +23,7 @@ const STAGES = [
     step: '03',
     phase: 'CORRELATE',
     title: 'Cross-File Risk Chains',
-    detail: 'CF-001 · CF-002 · CF-003 · blast-radius graph',
+    detail: 'CF-001–CF-008 · blast-radius graph across 8 categories',
     icon: GitBranch,
     tone: 'text-red border-red/25 bg-red/10',
     dot: 'bg-red',

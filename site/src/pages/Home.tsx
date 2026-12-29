@@ -34,8 +34,8 @@ const capabilities = [
   },
   {
     icon: ShieldCheck,
-    title: 'GitHub App integration',
-    body: 'One-click OAuth sign-in with RS256 JWT + short-lived 1-hour installation tokens, private & public repos without PATs, and strict tenant isolation.',
+    title: 'GitHub App & live SSE sync',
+    body: 'One-click OAuth (RS256 JWT + 1-hour tokens, zero PATs), tenant-scoped SSE auto-refreshing Overview & File Explorer on workspace:changed and scan:saved.',
   },
   {
     icon: Layers3,
