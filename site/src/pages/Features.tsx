@@ -77,7 +77,13 @@ const capabilities = [
     icon: LayoutDashboard,
     label: 'Live SSE',
     title: 'Live Overview & security hardening',
-    text: 'Tenant-scoped SSE auto-refreshes Overview & File Explorer on workspace:changed and scan:saved. Backed by optional enc:v2: per-tenant AAD AES-256-GCM encryption (GATELOOM_DATA_KEY), Grade-A headers (nosniff, DENY, HSTS), and fast summary_json SQLite reads.',
+    text: 'Tenant-scoped SSE auto-refreshes Overview, File Explorer & Composer sessions (workspace:changed, scan:saved, composer:sessions:changed). Backed by optional enc:v2: per-tenant AAD AES-256-GCM encryption (GATELOOM_DATA_KEY), Grade-A headers (nosniff, DENY, HSTS), and fast summary_json SQLite reads.',
+  },
+  {
+    icon: Workflow,
+    label: 'Composer v2',
+    title: 'Parallel tabs, Steer & Queue & Context map',
+    text: 'Run multiple isolated chats simultaneously (even on the same LLM model) with encrypted composer_sessions SQLite persistence, sliding Session History drawer, 4×4 Loom-Orbit status indicators, per-session Steer & Queue (Enter queues, Ctrl+Enter steers, drag-and-drop reorder, undo/edit), and an exact 2D squarified Context Panel with dynamic model budgets (32k–1M) and live provider usage.',
   },
 ];
 
@@ -209,7 +215,7 @@ export function FeaturesPage() {
             <span className="kicker">Where GateLoom fits</span>
             <h2>Connect existing checks instead of replacing them.</h2>
             <p>
-              Keep single-file scanners, image vulnerability tools and runtime monitoring for their strengths. GateLoom adds a joined view of CI and container configuration.
+              Keep single-file scanners, image vulnerability tools and runtime monitoring for their strengths. GateLoom adds a joined cross-file view across all 8 universal cloud-native configuration categories.
             </p>
           </div>
           <div className="glass-surface overflow-x-auto rounded-2xl">

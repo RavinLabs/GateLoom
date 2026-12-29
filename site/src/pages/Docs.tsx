@@ -18,6 +18,7 @@ const references = [
   { title: 'Detailed comparison', description: 'Scope and known limits alongside existing security tools.', path: 'docs/COMPARISON.md', icon: Code2 },
   { title: 'Universal scanners', description: '8 configuration categories, rule IDs, and up to 20 prioritized files per scan.', path: 'docs/UNIVERSAL_SCANNERS.md', icon: BookOpen },
   { title: 'Browser & preview', description: 'Secure Browser (Level 1/2), 7 browser agent tools, and multi-format previews.', path: 'docs/BROWSER_AND_PREVIEW.md', icon: Code2 },
+  { title: 'Composer & workspace', description: 'Parallel multi-session tabs, Steer & Queue, 4×4 Loom-Orbit status, encrypted composer_sessions SSE, and exact Context Panel.', path: 'docs/COMPOSER_AND_WORKSPACE.md', icon: Terminal },
   { title: 'GitHub App & SaaS', description: 'GitHub App OAuth, Super Admin scrypt2 + replay-safe TOTP, tenant-scoped SSE, enc:v2: AES-256-GCM, and persistent quotas.', path: 'docs/AUTH_AND_SAAS.md', icon: Braces },
   { title: 'Rule catalog', description: 'All 8 config categories (GH-*, CI-*, DF-*, DC-*, K8S-*, IAC-*, SRV-*, PKG-*, SEC-*, GOV-*).', path: 'server/src/scanner/README.md', icon: BookOpen },
   { title: 'CLI and terminal UI', description: 'Commands, flags, modes, output and exit codes.', path: 'server/src/cli/README.md', icon: Terminal },
@@ -147,7 +148,7 @@ export function DocsPage() {
               ['CLI / TUI', 'Run scans, review history, export diffs and interact from a terminal.'],
               ['Web dashboard', 'Review scans, findings, graph, diff, audit, GET /api/usage quotas, and POST /api/github-app/create-pr.'],
               ['Desktop', 'Electron shell with GitHub | Local switch, built-in Chromium browser, and local server.'],
-              ['MCP & Composer tools', '25 live tools including gateloom_github_list_repos, gateloom_github_read_file, gateloom_github_create_pr, and 7 browser tools.'],
+              ['MCP & Composer tools', '27 live tools including gateloom_github_list_repos, gateloom_github_read_file, gateloom_github_create_pr, 2 session tools, and 7 browser tools.'],
             ].map(([title, body]) => (
               <article key={title} className="reveal card">
                 <h3 className="font-semibold text-text">{title}</h3>
