@@ -368,7 +368,14 @@ export default function App() {
                 </section>
               </div>
               <div style={{ display: view === 'diff' ? undefined : 'none' }}>
-                <DiffPanel run={run} />
+                <DiffPanel
+                  run={run}
+                  onNavigate={setView}
+                  onPreviewFile={(filePath) => {
+                    setPreviewPath(filePath);
+                    setRightOpen(true);
+                  }}
+                />
               </div>
               <div style={{ display: view === 'audit' ? undefined : 'none' }}>
                 <AuditPanel run={run} />
