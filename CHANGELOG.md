@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.86.0](./changelog/v0.86.0.md)** (2026-12-30) — feat(github): add gateloom_github_commit_file (works on empty repos) and fix App token r
 - **[v0.85.3](./changelog/v0.85.3.md)** (2026-12-30) — fix(composer): remove fake greeting fallback and surface real upstream LLM errors
 - **[v0.85.2](./changelog/v0.85.2.md)** (2026-12-30) — fix(composer): never misparse owner/repo slugs as local POSIX paths
 - **[v0.85.1](./changelog/v0.85.1.md)** (2026-12-30) — docs(site): sync 49 tools, nested parallel subagents, and auto-updater on Features and D
