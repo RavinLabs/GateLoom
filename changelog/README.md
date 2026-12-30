@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.85.0`** | 2026-12-30 | feat(updater,site): add gateloom update CLI cmd, Markdown release notes, and Download pa | [v0.85.0.md](./v0.85.0.md) |
 | **`v0.84.0`** | 2026-12-30 | feat(updater): add SHA-256 desktop auto-updater, TitleBar icon, Settings Updates tab, an | [v0.84.0.md](./v0.84.0.md) |
 | **`v0.83.0`** | 2026-12-30 | fix(openui): accept optional 4th tone argument on Card | [v0.83.0.md](./v0.83.0.md) |
 | **`v0.82.2`** | 2026-12-30 | docs,site: sync v0.82.0 metrics (49 tools, 251 server / 91 web tests, 2.8x nested parall | [v0.82.2.md](./v0.82.2.md) |

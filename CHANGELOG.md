@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.85.0](./changelog/v0.85.0.md)** (2026-12-30) — feat(updater,site): add gateloom update CLI cmd, Markdown release notes, and Download pa
 - **[v0.84.0](./changelog/v0.84.0.md)** (2026-12-30) — feat(updater): add SHA-256 desktop auto-updater, TitleBar icon, Settings Updates tab, an
 - **[v0.83.0](./changelog/v0.83.0.md)** (2026-12-30) — fix(openui): accept optional 4th tone argument on Card
 - **[v0.82.2](./changelog/v0.82.2.md)** (2026-12-30) — docs,site: sync v0.82.0 metrics (49 tools, 251 server / 91 web tests, 2.8x nested parall
