@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.68.0](./changelog/v0.68.0.md)** (2026-12-30) — feat(site): add interactive 60fps Framer Motion product walkthrough under Hero with Comp
 - **[v0.67.1](./changelog/v0.67.1.md)** (2026-12-30) — docs,site: sync README (90/90 web tests), AUTH_AND_SAAS.md (v0.66.0 session hardening + 
 - **[v0.67.0](./changelog/v0.67.0.md)** (2026-12-30) — feat(auth,desktop): sliding 90d session renewal, Active Devices manager, Electron safeSt
 - **[v0.66.0](./changelog/v0.66.0.md)** (2026-12-30) — test(web): sync McpPanel heading regex and useLiveEvents scan:saved summary fixture
