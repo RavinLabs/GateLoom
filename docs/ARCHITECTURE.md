@@ -44,8 +44,9 @@ into the hash-chained audit log. Provider config is resolved explicitly in
 - **CLI + TUI** (`server/src/cli/`): `gateloom scan/history/show/export/apply/undo/doctor/serve`
   plus a full-screen chat TUI (`--tui`) — same pipeline, local or `--server` mode,
   `--json` for scripting, exit codes 0/1/2. Works in VS Code terminal, Windows Terminal/cmd, bash.
-- **MCP server** (`server/src/mcp/`): stdio + Streamable HTTP (`POST /mcp`, optional
-  `GATELOOM_MCP_TOKEN` bearer fence) exposing scan tools to AI clients.
+- **MCP server** (`server/src/mcp/`): stdio + Streamable HTTP (`POST /mcp`, **`26` tools**,
+  per-user SHA-256 hashed `gl_mcp_...` bearer auth with `tenant_id` isolation when
+  `GATELOOM_REQUIRE_AUTH=1`, `60/min` rate limiting, and metadata-only `mcp_tool_called` audit logs).
 - **Desktop** (`desktop/`): Electron shell spawning the bundled server + web build.
 
 ## 4. Rules (catalog lives in code)
@@ -72,7 +73,7 @@ Details, IDs and severities: `server/src/scanner/README.md`.
 | `POST /api/llm/models`, `POST /api/llm/test` | Provider model discovery + connection test |
 | `POST /api/github/validate`, `GET /api/github/repos` | Token validation + repo list (per-request token) |
 | `GET /api/github/gh-status`, `POST /api/github/gh-login/start`, `GET /api/github/gh-repos` | Native `gh` CLI status/device-login/repos |
-| `ALL /mcp` | Remote MCP (stateless JSON-RPC; optional bearer fence) |
+| `ALL /mcp` | Remote MCP (`26` tools; per-user `gl_mcp_...` bearer auth, `tenant_id` isolation, `60/min` rate limit, metadata-only audit log) |
 | `GET /api/workspace/status`, tree/file endpoints | Local workspace browsing (opt-in env flag) |
 
 ## 6. Persistence & security boundaries

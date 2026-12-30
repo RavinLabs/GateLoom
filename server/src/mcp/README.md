@@ -46,10 +46,15 @@ Then point your MCP client at: `node /absolute/path/to/Gateloom/server/dist/src/
 | `tools.ts` | Tool definitions + handlers; reuses the same pipeline/store as web and CLI |
 
 ## Remote MCP (Streamable HTTP)
-The same tools are served over HTTP at `POST /mcp` on any running GateLoom server
-(stateless JSON-RPC; `GET /mcp` returns transport info). Set `GATELOOM_MCP_TOKEN`
-on the server to require `Authorization: Bearer <token>` from remote clients.
+The same **`26` tools** are served over HTTP at `POST /mcp` on any running GateLoom server
+(stateless JSON-RPC; `GET /mcp` returns transport, auth, and rate-limit metadata).
+In SaaS mode (`GATELOOM_REQUIRE_AUTH=1`), `/mcp` requires a valid **per-user personal MCP token**
+(`Authorization: Bearer gl_mcp_...`, SHA-256 hashed, 90-day expiry, generated in **Settings → Integrations**
+via `/api/auth/mcp-token`) so every call is isolated to the user's own `tenant_id` with
+**`60/min` per-tenant rate limiting** and metadata-only `mcp_tool_called` audit logging.
+An optional shared `GATELOOM_MCP_TOKEN` fallback is also supported for single-operator self-hosting.
 Stdio (`server.ts`) and HTTP (`../routes/integrations.ts`) share one handler in `protocol.ts`.
+See [docs/MCP_SERVER.md](../../../docs/MCP_SERVER.md) for setup guides, full 26-tool reference, and live E2E evidence.
 
 ## Native GitHub via `gh` CLI
 When the `gh` CLI is installed and authenticated on the server machine, the app uses it natively:

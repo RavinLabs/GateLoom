@@ -70,8 +70,8 @@ const surfaces = [
   },
   {
     icon: Layers3,
-    title: 'Desktop + MCP',
-    body: 'Run the same pipeline in the Electron shell or expose scan tools to an MCP client.',
+    title: 'Desktop + MCP (26 tools)',
+    body: 'Run the same pipeline in Electron or connect any MCP client via per-user gl_mcp_… tokens with strict tenant isolation.',
   },
 ];
 

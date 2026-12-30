@@ -11,9 +11,9 @@ GateLoom goes beyond single-file YAML linting by combining **adaptive full-tree 
 ```mermaid
 flowchart LR
   subgraph Entry["Interfaces (Shared Backend & CLI Core)"]
-    WEB["Web / Electron UI<br/>(OpenUI Lang · 40 tools)"]
+    WEB["Web / Electron UI<br/>(OpenUI Lang · 47 tools)"]
     CLI["gateloom CLI / TUI<br/>(login · scan · sast · probe)"]
-    MCP["MCP Server<br/>(19 tools · stdio & /mcp)"]
+    MCP["MCP Server<br/>(26 tools · stdio & /mcp)"]
   end
 
   subgraph Engine["Verification & Security Suite (In-Memory)"]

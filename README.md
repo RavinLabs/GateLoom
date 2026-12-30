@@ -108,7 +108,7 @@ Modern pipelines split truth across **independent configuration systems** that n
 
 | Check | Command | Result |
 | :--- | :--- | :--- |
-| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **220 / 220 passed** (`0` failures, deterministic `--test-concurrency=1` — includes `authDb.test.ts`, SQLite multi-tenant `RunStore`, `middleware.ts`, `workspaceGuardrail`, SSE streaming agent loop, `40` Composer tools, `19` MCP tools, interactive permissions, auto-compaction, `osvAudit`, `appSecurityCode`, `sarif`, `githubPowerOps`, `runtimeCspm`, `containerImageScan`, `astSast`, OS keychain, TUI & E2E CLI/server) |
+| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **240 / 240 passed** (`0` failures, deterministic `--test-concurrency=1` — includes `authDb.test.ts`, `mcpAuth.test.ts`, `browserLogin.test.ts`, SQLite multi-tenant `RunStore`, `middleware.ts`, `workspaceGuardrail`, SSE streaming agent loop, `47` Composer tools, `26` MCP tools, interactive permissions, auto-compaction, `osvAudit`, `appSecurityCode`, `sarif`, `githubPowerOps`, `prGate`, `reachability`, `supplyChainBehavior`, `polyglotSast`, `customRules`, `ciHardening`, `runtimeCspm`, `containerImageScan`, `astSast`, OS keychain, TUI & E2E CLI/server) |
 | **Playwright Headless Chromium E2E** | `python3 scripts/e2e-playwright.py <url>` | **All checks passed** (`X-Request-Id`, foreign-origin `403`, Composer `GitHub ↔ Local` toggle, lazy-loaded Settings, Overview navigation, split `AuroraCanvas` login screen, `0` console/page errors) |
 | **Web Unit & Component Tests** | `cd web && npx vitest run --coverage` | **69 / 69 passed** across `14` test files (`2.73s`, `0` failures; includes `401` `fetchScans()` regression guard, Markdown streaming renderer, interleaved parts timeline, React Testing Library + jsdom + V8 coverage) |
 | **Desktop Packaging & IPC Smoke Tests** | `cd desktop && npm test` | **4 / 4 passed** (`package.json`, assets, BMPs, `installer.nsh`, IPC channels & Electron isolation) |
@@ -201,7 +201,8 @@ See [server/src/cli/README.md](./server/src/cli/README.md).
 | `GET /api/scans/:id` | Full run payload (chains, findings, graph, patch attempts, audit trail) |
 | `GET /api/scans/:id/diff` | Download combined unified **`git diff`** |
 | `GET /api/scans/:id/audit` | Download SHA-256 hash-chained **`audit.json`** receipt |
-| `GET/POST /mcp` | Stateless Streamable HTTP MCP endpoint (optional `GATELOOM_MCP_TOKEN` bearer auth) |
+| `GET/POST /mcp` | Stateless Streamable HTTP MCP (`26` tools; per-user SHA-256 hashed `gl_mcp_...` bearer auth when `GATELOOM_REQUIRE_AUTH=1`, `tenant_id` isolation, `60/min` rate limit, metadata-only `mcp_tool_called` audit log; optional shared `GATELOOM_MCP_TOKEN` fallback) |
+| `GET/POST/DELETE /api/auth/mcp-token` | Issue, rotate, inspect, or revoke the signed-in user's personal `gl_mcp_...` token (90-day expiry) |
 
 ---
 
