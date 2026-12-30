@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.77.0](./changelog/v0.77.0.md)** (2026-12-30) — feat(web): sync browser URL with active view (/app/<view>) and support deep links
 - **[v0.76.0](./changelog/v0.76.0.md)** (2026-12-30) — feat(tui): show live parallel subagent progress events in terminal TUI
 - **[v0.75.2](./changelog/v0.75.2.md)** (2026-12-30) — docs: save verified parallel-subagent smoke test results and v6 demo video plan
 - **[v0.75.1](./changelog/v0.75.1.md)** (2026-12-30) — docs,site: sync to v0.74.0 (48 Composer tools, 6 parallel subagents, agentId Trace/Traje
