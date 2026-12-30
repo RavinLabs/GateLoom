@@ -17,6 +17,12 @@ import {
   type CompactionSettings,
   type SubagentSnapshot,
 } from './compact.js';
+import {
+  buildAnthropicMessagesUrl,
+  buildAnthropicPayload,
+  isAnthropicEndpoint,
+  parseAnthropicResponse,
+} from './anthropicAdapter.js';
 import { truncateToolOutput } from './toolOutput.js';
 import { requestPermission, shouldRequestPermission, type ApprovalMode, type PermissionRequestEvent } from './permissions.js';
 import { requestUserQuestion, type QuestionRequestEvent } from './userQuestions.js';
@@ -291,9 +297,20 @@ export async function runComposerAgentLoop(
   const cfg = deps.providerConfig;
   if (cfg.mode !== 'live_llm' || !cfg.baseUrl || !cfg.model) return null;
 
-  const endpoint = `${cfg.baseUrl.replace(/\/$/, '')}/chat/completions`;
-  const headers: Record<string, string> = { 'content-type': 'application/json' };
-  if (cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
+  const useAnthropic = isAnthropicEndpoint(cfg.baseUrl);
+  const endpoint = useAnthropic
+    ? buildAnthropicMessagesUrl(cfg.baseUrl)
+    : `${cfg.baseUrl.replace(/\/$/, '')}/chat/completions`;
+  const headers: Record<string, string> = useAnthropic
+    ? {
+        'content-type': 'application/json',
+        'anthropic-version': '2023-06-01',
+        ...(cfg.apiKey ? { 'x-api-key': cfg.apiKey } : {}),
+      }
+    : {
+        'content-type': 'application/json',
+        ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}),
+      };
   const emit = deps.onEvent ?? (() => {});
 
   const compacted = compactHistory(deps.history ?? []);
@@ -414,16 +431,18 @@ export async function runComposerAgentLoop(
     if (compactionCfg.auto && round > 0 && estimateMessagesTokens(messages) + toolSchemasTokens >= compactionThreshold) {
       await runCompaction('auto');
     }
-    const useStream = Boolean(deps.onEvent);
-    const body: Record<string, unknown> = {
-      model: cfg.model,
-      messages,
-      tools: availableTools,
-      tool_choice: 'auto',
-      temperature: 0.2,
-      ...(useStream ? { stream: true, stream_options: { include_usage: true } } : {}),
-    };
-    if (cfg.reasoningEffort) body.reasoning_effort = cfg.reasoningEffort;
+    const useStream = Boolean(deps.onEvent) && !useAnthropic;
+    const body: Record<string, unknown> = useAnthropic
+      ? buildAnthropicPayload(cfg.model, messages, availableTools)
+      : {
+          model: cfg.model,
+          messages,
+          tools: availableTools,
+          tool_choice: 'auto',
+          temperature: 0.2,
+          ...(useStream ? { stream: true, stream_options: { include_usage: true } } : {}),
+        };
+    if (!useAnthropic && cfg.reasoningEffort) body.reasoning_effort = cfg.reasoningEffort;
 
     let res: Response;
     try {
@@ -504,6 +523,20 @@ export async function runComposerAgentLoop(
         }
         return null;
       }
+    } else if (useAnthropic) {
+      let data: Parameters<typeof parseAnthropicResponse>[0];
+      try {
+        data = (await res.json()) as typeof data;
+      } catch {
+        return null;
+      }
+      const parsed = parseAnthropicResponse(data);
+      stepContent = parsed.content;
+      stepReasoning = parsed.reasoning;
+      stepToolCalls = parsed.toolCalls;
+      stepUsage = parsed.usage;
+      if (stepReasoning) emit({ type: 'reasoning', delta: stepReasoning });
+      if (stepContent) emit({ type: 'text', delta: stepContent });
     } else {
       let data: {
         usage?: RawUsage;
