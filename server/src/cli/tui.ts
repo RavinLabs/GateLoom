@@ -490,6 +490,12 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
               activeTool = `[Permission: ${ev.tool}] press y allow · a always · n deny`;
             } else if (ev.type === 'scan') {
               lastRun = ev.scan;
+            } else if (ev.type === 'compaction_started') {
+              activeTool = `(compacting context… ${Math.round(ev.beforeTokens / 1000)}k tok)`;
+            } else if (ev.type === 'compaction_ended') {
+              activeTool = `(compacted ${ev.count} msg(s): ${Math.round(ev.beforeTokens / 1000)}k → ${Math.round(ev.afterTokens / 1000)}k tok · ${ev.mode})`;
+            } else if (ev.type === 'compaction_failed') {
+              activeTool = `(compaction failed: ${ev.error})`;
             } else if (ev.type === 'compacted') {
               activeTool = `(compacted ${ev.count} earlier turn(s))`;
             }

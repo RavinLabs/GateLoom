@@ -476,6 +476,19 @@ export const AGENT_TOOL_SCHEMAS = [
   {
     type: 'function',
     function: {
+      name: 'gateloom_compact_context',
+      description: 'Compact older conversation messages and large tool outputs into a structured OpenCode-style checkpoint (<conversation-checkpoint> + <subagents>) while preserving recent context verbatim. Call this whenever you decide the context window is getting full.',
+      parameters: {
+        type: 'object',
+        properties: {
+          reason: { type: 'string', description: 'Brief reason for compacting now.' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'gateloom_ask_user',
       description:
         'Pause and ask the user an interactive multiple-choice question (with optional custom text answer) when requirements are ambiguous or before choosing between options. Auto-picks recommended option in full access mode.',

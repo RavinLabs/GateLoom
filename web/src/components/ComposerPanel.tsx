@@ -552,6 +552,45 @@ export function ComposerPanel({ initialWorkspace,
         ({ event, data }) => {
           if (event === 'compacted' && typeof data.count === 'number') {
             setTargetMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, compactedCount: data.count as number } : m)));
+          } else if (event === 'compaction_started') {
+            const reason = (data.reason as 'auto' | 'overflow' | 'manual') || 'auto';
+            setTargetMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamId
+                  ? { ...m, compaction: { status: 'running', reason, beforeTokens: typeof data.beforeTokens === 'number' ? data.beforeTokens : undefined } }
+                  : m,
+              ),
+            );
+          } else if (event === 'compaction_ended') {
+            const reason = (data.reason as 'auto' | 'overflow' | 'manual') || 'auto';
+            setTargetMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamId
+                  ? {
+                      ...m,
+                      compactedCount: typeof data.count === 'number' ? data.count : m.compactedCount,
+                      compaction: {
+                        status: 'completed',
+                        reason,
+                        count: typeof data.count === 'number' ? data.count : undefined,
+                        beforeTokens: typeof data.beforeTokens === 'number' ? data.beforeTokens : undefined,
+                        afterTokens: typeof data.afterTokens === 'number' ? data.afterTokens : undefined,
+                        summary: typeof data.summary === 'string' ? data.summary : undefined,
+                        mode: data.mode === 'llm' ? 'llm' : 'deterministic',
+                      },
+                    }
+                  : m,
+              ),
+            );
+          } else if (event === 'compaction_failed') {
+            const reason = (data.reason as 'auto' | 'overflow' | 'manual') || 'auto';
+            setTargetMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamId
+                  ? { ...m, compaction: { status: 'failed', reason, error: typeof data.error === 'string' ? data.error : 'Compaction failed' } }
+                  : m,
+              ),
+            );
           } else if (event === 'reasoning' && typeof data.delta === 'string') {
             const delta = data.delta;
             finalReasoning += delta;

@@ -16,6 +16,17 @@ import type {
 } from '../apiTypes.ts';
 import './composerActivity.css';
 
+export interface ComposerCompaction {
+  status: 'running' | 'completed' | 'failed';
+  reason: 'auto' | 'overflow' | 'manual';
+  count?: number;
+  beforeTokens?: number;
+  afterTokens?: number;
+  summary?: string;
+  mode?: 'llm' | 'deterministic';
+  error?: string;
+}
+
 export interface ComposerMsg {
   id?: string;
   sessionId?: string;
@@ -35,6 +46,7 @@ export interface ComposerMsg {
   pendingPermission?: PendingPermission | null;
   pendingQuestion?: PendingQuestion | null;
   compactedCount?: number;
+  compaction?: ComposerCompaction;
   usage?: AgentUsage;
   streaming?: boolean;
 }
@@ -618,6 +630,50 @@ function groupTimelineParts(parts: ComposerPart[]): TimelineRenderItem[] {
   return items;
 }
 
+function formatCompactTok(n?: number): string {
+  if (!n || n <= 0) return '0';
+  return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+}
+
+function CompactionDivider({ compaction, fallbackCount }: { compaction?: ComposerCompaction; fallbackCount?: number }) {
+  const [open, setOpen] = useState(false);
+  if (!compaction && !fallbackCount) return null;
+  const status = compaction?.status ?? 'completed';
+  const isRunning = status === 'running';
+  const isFailed = status === 'failed';
+  const canExpand = Boolean(compaction?.summary && !isRunning);
+  const label = isRunning
+    ? 'Compacting context…'
+    : isFailed
+      ? `Compaction failed${compaction?.error ? ` · ${compaction.error}` : ''}`
+      : compaction?.beforeTokens && compaction?.afterTokens
+        ? `Compacted · ${formatCompactTok(compaction.beforeTokens)} → ${formatCompactTok(compaction.afterTokens)} tok${compaction.count ? ` · ${compaction.count} msg(s)` : ''}`
+        : `Compacted ${compaction?.count ?? fallbackCount} earlier turn(s)`;
+  return (
+    <div className={`cm-compaction cm-compaction-${status}`}>
+      <button
+        type="button"
+        className="cm-compaction-bar"
+        onClick={() => canExpand && setOpen((v) => !v)}
+        disabled={!canExpand}
+        title={canExpand ? 'Toggle compaction checkpoint summary' : undefined}
+      >
+        <span className="cm-compaction-rule" aria-hidden="true" />
+        <span className="cm-compaction-label">
+          {label}
+          {canExpand && <span className="cm-compaction-caret">{open ? ' ▾' : ' ▸'}</span>}
+        </span>
+        <span className="cm-compaction-rule" aria-hidden="true" />
+      </button>
+      {canExpand && open && (
+        <div className="cm-compaction-body">
+          <pre className="cm-compaction-summary">{compaction!.summary}</pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQuestion, onActionPrompt }: ComposerMessageProps) {
   const hasOrderedParts = Array.isArray(msg.parts) && msg.parts.length > 0;
   // Keep ONLY the trailing text part (final answer / OpenUI Lang dashboard) outside the activity timeline.
@@ -671,10 +727,8 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
   return (
     <div className={`composer-msg composer-msg-${msg.role}`}>
       {msg.intent && msg.intent !== 'unknown' && <span className="composer-intent">{msg.intent}</span>}
-      {msg.compactedCount ? (
-        <div className="muted" style={{ fontSize: 10.5, marginBottom: 6 }}>
-          Auto-compacted {msg.compactedCount} earlier turn(s) to fit context window.
-        </div>
+      {(msg.compaction || msg.compactedCount) ? (
+        <CompactionDivider compaction={msg.compaction} fallbackCount={msg.compactedCount} />
       ) : null}
 
       {msg.role === 'assistant' && resolvedSteps.length > 0 && (

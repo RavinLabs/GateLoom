@@ -3,7 +3,19 @@ import type { RunStore } from '../store.js';
 import type { ScanRun } from '../types.js';
 import { AGENT_TOOL_SCHEMAS, execAgentTool, type WorkspaceContext } from './agentTools.js';
 import type { ComposerFileChange } from './fileDiff.js';
-import { compactHistory } from './compact.js';
+import {
+  COMPACTION_DEFAULTS,
+  SHRINK_STEPS,
+  clipToolOutputString,
+  compactHistory,
+  compactInLoopMessages,
+  computeCompactionThreshold,
+  estimateMessagesTokens,
+  isContextOverflowError,
+  type CompactionReason,
+  type CompactionSettings,
+  type SubagentSnapshot,
+} from './compact.js';
 import { requestPermission, shouldRequestPermission, type ApprovalMode, type PermissionRequestEvent } from './permissions.js';
 import { requestUserQuestion, type QuestionRequestEvent } from './userQuestions.js';
 
@@ -44,6 +56,17 @@ export type AgentStreamEvent =
   | PermissionRequestEvent
   | QuestionRequestEvent
   | { type: 'compacted'; count: number }
+  | { type: 'compaction_started'; reason: CompactionReason; beforeTokens: number; thresholdTokens: number }
+  | {
+      type: 'compaction_ended';
+      reason: CompactionReason;
+      count: number;
+      beforeTokens: number;
+      afterTokens: number;
+      summary: string;
+      mode: 'llm' | 'deterministic';
+    }
+  | { type: 'compaction_failed'; reason: CompactionReason; error: string }
   | { type: 'steps'; steps: ComposerStepItem[] }
   | { type: 'scan'; scan: ScanRun }
   | { type: 'usage'; usage: AgentUsage }
@@ -91,6 +114,7 @@ export interface AgentLoopDeps {
   depth?: number;
   agentId?: string;
   parentAgentId?: string;
+  compaction?: Partial<CompactionSettings>;
   signal?: AbortSignal;
   onEvent?: (ev: AgentStreamEvent) => void;
   /** Optional child runner override for testing parallel subagent delegation cleanly. */
@@ -309,11 +333,48 @@ export async function runComposerAgentLoop(
     ctxLines.length > 0
       ? `${baseSystemPrompt}\n\nActive Workspace Context:\n${ctxLines.join('\n')}`
       : baseSystemPrompt;
-  const messages: ChatMessage[] = [
+  let messages: ChatMessage[] = [
     { role: 'system', content: systemPrompt },
     ...compacted.messages,
     { role: 'user', content: userMessage },
   ];
+
+  const compactionCfg: CompactionSettings = { ...COMPACTION_DEFAULTS, ...(deps.compaction ?? {}) };
+  const compactionThreshold = computeCompactionThreshold(compactionCfg.contextWindowTokens, compactionCfg.triggerRatio);
+  const subagentSnapshots = new Map<string, SubagentSnapshot>();
+  let overflowRetries = 0;
+
+  const runCompaction = async (reason: CompactionReason, targetBudgetTokens?: number) => {
+    const beforeTokens = estimateMessagesTokens(messages);
+    emit({ type: 'compaction_started', reason, beforeTokens, thresholdTokens: compactionThreshold });
+    try {
+      const result = await compactInLoopMessages(messages, {
+        reason,
+        settings: compactionCfg,
+        targetBudgetTokens,
+        subagents: [...subagentSnapshots.values()],
+        llm: { endpoint, headers, model: cfg.model, signal: deps.signal },
+      });
+      if (result.compacted) {
+        messages = result.messages as ChatMessage[];
+        emit({
+          type: 'compaction_ended',
+          reason,
+          count: result.count,
+          beforeTokens: result.beforeTokens,
+          afterTokens: result.afterTokens,
+          summary: result.summary,
+          mode: result.mode,
+        });
+        emit({ type: 'compacted', count: result.count });
+      }
+      return result;
+    } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+      emit({ type: 'compaction_failed', reason, error });
+      return null;
+    }
+  };
 
   const toolCalls: ComposerToolCallRecord[] = [];
   const usage: AgentUsage = { promptTokens: 0, completionTokens: 0, reasoningTokens: 0, totalTokens: 0, steps: 0 };
@@ -327,6 +388,9 @@ export async function runComposerAgentLoop(
   for (let round = 0; maxRounds === undefined || round < maxRounds; round++) {
     if (deps.signal?.aborted) {
       return buildResult(lastText || 'Stopped by user.');
+    }
+    if (compactionCfg.auto && round > 0 && estimateMessagesTokens(messages) >= compactionThreshold) {
+      await runCompaction('auto');
     }
     const useStream = Boolean(deps.onEvent);
     const body: Record<string, unknown> = {
@@ -374,6 +438,15 @@ export async function runComposerAgentLoop(
         }
       } catch {
         // ignore body read error
+      }
+      if (isContextOverflowError(res.status, detail) && compactionCfg.auto && overflowRetries < SHRINK_STEPS.length) {
+        const beforeTokens = estimateMessagesTokens(messages);
+        const step = SHRINK_STEPS[overflowRetries];
+        overflowRetries += 1;
+        const shrunk = await runCompaction('overflow', Math.floor(beforeTokens * step));
+        if (shrunk?.compacted) {
+          continue;
+        }
       }
       if (toolCalls.length > 0) {
         const msg = lastText || summarizeCompletedTools(toolCalls, `provider returned HTTP ${res.status}: ${detail.slice(0, 180)}`);
@@ -477,7 +550,12 @@ export async function runComposerAgentLoop(
     const serialIndices: number[] = [];
 
     const isSerialTool = (name: string, args: Record<string, unknown>): boolean => {
-      if (name === 'gateloom_ask_user' || name === 'gateloom_update_steps' || name === 'workspace_write_file') {
+      if (
+        name === 'gateloom_ask_user' ||
+        name === 'gateloom_update_steps' ||
+        name === 'gateloom_compact_context' ||
+        name === 'workspace_write_file'
+      ) {
         return true;
       }
       return Boolean(deps.requirePermissions && shouldRequestPermission(name, args, mode));
@@ -555,6 +633,7 @@ export async function runComposerAgentLoop(
           tasks.map(async (item, sIdx) => {
             const subagentId = `${agentId}:sub-${sIdx + 1}`;
             const subStart = Date.now();
+            subagentSnapshots.set(subagentId, { subagentId, role: item.role, status: 'running', summary: item.task.slice(0, 120) });
             emit({ type: 'subagent_start', subagentId, parentAgentId: agentId, role: item.role, task: item.task });
             try {
               const childRes = await runChild(item.task, {
@@ -622,6 +701,7 @@ export async function runComposerAgentLoop(
               usage.totalTokens += childUsage.totalTokens;
               usage.steps += childUsage.steps;
               emit({ type: 'usage', usage: { ...usage } });
+              subagentSnapshots.set(subagentId, { subagentId, role: item.role, status: ok ? 'completed' : 'failed', summary });
               emit({
                 type: 'subagent_done',
                 subagentId,
@@ -639,6 +719,7 @@ export async function runComposerAgentLoop(
               const durationMs = Date.now() - subStart;
               const errMsg = err instanceof Error ? err.message : String(err);
               const emptyUsage: AgentUsage = { promptTokens: 0, completionTokens: 0, reasoningTokens: 0, totalTokens: 0, steps: 0 };
+              subagentSnapshots.set(subagentId, { subagentId, role: item.role, status: 'failed', summary: errMsg.slice(0, 120) });
               emit({
                 type: 'subagent_done',
                 subagentId,
@@ -666,6 +747,35 @@ export async function runComposerAgentLoop(
           summary: `${okCount}/${tasks.length} subagent(s) completed in parallel`,
         };
         slotResults[idx] = { record, content: JSON.stringify({ subagents: reports }) };
+        emit({ type: 'tool_done', call: record });
+        return;
+      }
+
+      if (tc.function.name === 'gateloom_compact_context') {
+        const res = await runCompaction('manual');
+        const compactedOk = Boolean(res?.compacted);
+        const summary = compactedOk
+          ? `Compacted ${res!.count} msg(s) (${res!.beforeTokens} → ${res!.afterTokens} tok, ${res!.mode})`
+          : 'Context already compact enough — nothing to summarize.';
+        const record: ComposerToolCallRecord = {
+          id: tc.id,
+          name: tc.function.name,
+          args,
+          ok: true,
+          durationMs: Date.now() - started,
+          summary,
+        };
+        slotResults[idx] = {
+          record,
+          content: JSON.stringify({
+            ok: true,
+            compacted: compactedOk,
+            count: res?.count ?? 0,
+            beforeTokens: res?.beforeTokens ?? 0,
+            afterTokens: res?.afterTokens ?? 0,
+            mode: res?.mode ?? 'deterministic',
+          }),
+        };
         emit({ type: 'tool_done', call: record });
         return;
       }
@@ -771,7 +881,10 @@ export async function runComposerAgentLoop(
           ...(result.cwd ? { cwd: result.cwd } : {}),
           ...(typeof result.exitCode === 'number' ? { exitCode: result.exitCode } : {}),
         };
-        slotResults[idx] = { record, content: JSON.stringify(sanitizeToolOutputForLlm(result.output)) };
+        slotResults[idx] = {
+          record,
+          content: clipToolOutputString(JSON.stringify(sanitizeToolOutputForLlm(result.output)), compactionCfg.maxToolOutputChars),
+        };
         emit({ type: 'tool_done', call: record });
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : String(err);
