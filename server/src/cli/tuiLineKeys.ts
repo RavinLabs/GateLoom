@@ -88,3 +88,29 @@ export function applyMenuInsert(input: string, cursor: number, text: string): { 
   }
   return insertAtCursor(input, cursor, text);
 }
+
+/** Pure helper stepping through user prompt history with up/down arrows. */
+export function stepPromptHistory(
+  entries: string[],
+  histIdx: number,
+  histStash: string,
+  input: string,
+  direction: 'up' | 'down',
+): { histIdx: number; histStash: string; input: string; cursor: number } {
+  if (entries.length === 0) {
+    return { histIdx, histStash, input, cursor: [...input].length };
+  }
+  let nextStash = histStash;
+  let nextIdx = histIdx;
+  let nextInput = input;
+  if (nextIdx < 0) nextStash = input;
+  if (direction === 'up') {
+    nextIdx = nextIdx < 0 ? entries.length - 1 : Math.max(0, nextIdx - 1);
+    nextInput = entries[nextIdx];
+  } else if (nextIdx >= 0) {
+    nextIdx += 1;
+    nextInput = nextIdx >= entries.length ? nextStash : entries[nextIdx];
+    if (nextIdx >= entries.length) nextIdx = -1;
+  }
+  return { histIdx: nextIdx, histStash: nextStash, input: nextInput, cursor: [...nextInput].length };
+}

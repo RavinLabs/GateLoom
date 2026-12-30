@@ -6,14 +6,16 @@ Windows Terminal) and Linux/macOS (`bash` / `zsh`) — zero shell-specific scrip
 ## Commands
 ```
 gateloom scan <path|https://github.com/o/r> [--server <url>] [--json] [--tui]
+gateloom header-scan <url> [--json]      SSRF-safe HTTP/TLS security header audit (Grade A–F)
 gateloom [--tui]                         Interactive multi-tab terminal TUI
 gateloom history [--limit <n>] [--server <url>] [--json]
 gateloom show <scan-id> [--server <url>] [--json]
-gateloom export <diff|audit> <scan-id> -o <file> [--server <url>]
+gateloom export <diff|audit|sarif> <scan-id> -o <file> [--server <url>]
 gateloom apply <scan-id> [--path <dir>]  Hash-checked patch apply (keeps backups)
 gateloom undo <scan-id> [--path <dir>]   Restore originals from apply backups
 gateloom doctor [--json]
 gateloom serve [--port <n>]
+gateloom --version
 ```
 Local mode (default) runs the full pipeline in-process and persists runs via the shared
 `RunStore`. `--server` (or `GATELOOM_URL`) connects to a running GateLoom server instead.
@@ -23,7 +25,7 @@ Exit codes: `0` ok · `1` high/critical open findings or runtime error · `2` us
 ## Files
 | File | Responsibility |
 | :--- | :--- |
-| `index.ts` | Entry point + command dispatch (shebang, exit codes) |
+| `index.ts` | Entry point + command dispatch (`--version`, `.env` auto-load, `gh auth token` fallback, SQLite warning silence, exit codes) |
 | `args.ts` | Argument parsing, usage text, server URL resolution |
 | `collect.ts` | Local directory/file discovery with the same caps as the GitHub fetcher |
 | `apply.ts` | Hash-guarded patch apply/undo with automatic backups |
@@ -37,7 +39,8 @@ Exit codes: `0` ok · `1` high/critical open findings or runtime error · `2` us
 | `tuiRender.ts` | Centered `GATELOOM` wordmark home screen, seamless dark-slate card composer (78-col max), tab bar, rounded overlays |
 | `tuiMenus.ts` | Slash command catalog, `@file` context autocomplete, provider/model/settings menu builders |
 | `tuiMouse.ts` | Pure SGR mouse event parser & hit-testers (tab bar, `+`, status bar, prompt meta) |
-| `tuiLineKeys.ts` | Pure readline line-editing, cursor movement, and bracketed paste key handler (keeps `tui.ts` ≤ 1,000 lines) |
+| `tuiLineKeys.ts` | Pure readline line-editing, cursor movement, bracketed paste, menu-insert & prompt-history helpers (keeps `tui.ts` ≤ 1,000 lines) |
+| `silenceSqliteWarning.ts` | Pre-import filter suppressing Node v22's noisy `ExperimentalWarning: SQLite` while preserving all other warnings |
 | `tuiSettingsKeys.ts` | Keyboard handler for the `Ctrl+,` Settings overlay |
 | `tuiActions.ts` | Connects TUI chat prompts to the shared `executeComposerMessage` engine |
 

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, Download, PanelLeft, PanelLeftClose, Plus, X } from 'lucide-react';
 import {
   discoverLlmModels,
   fetchWorkspaceGitRemote,
@@ -35,6 +34,7 @@ import {
   renameRemoteSession,
   saveRemoteSession,
 } from '../composerSessionsApi.ts';
+import { ComposerTabBar } from './ComposerTabBar.tsx';
 import { ComposerSessionHistory } from './ComposerSessionHistory.tsx';
 import { ComposerQueueBar } from './ComposerQueueBar.tsx';
 import { useComposerQueue } from '../useComposerQueue.ts';
@@ -704,129 +704,23 @@ export function ComposerPanel({ initialWorkspace,
   return (
     <div className="composer-layout">
       <div className="composer-topbar">
-        <div className="composer-tab-row" style={{ overflowX: 'auto', minWidth: 0, flexWrap: 'nowrap' }}>
-          <button
-            type="button"
-            className="composer-new-btn"
-            title={historyOpen ? 'Hide session history' : 'Show session history'}
-            aria-label={historyOpen ? 'Hide session history' : 'Show session history'}
-            aria-pressed={historyOpen}
-            onClick={() => setHistoryOpen((v) => !v)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: 28,
-              height: 28,
-              borderRadius: 8,
-              flexShrink: 0,
-              border: `1px solid ${historyOpen ? 'rgba(56,189,248,0.45)' : 'var(--border)'}`,
-              background: historyOpen ? 'rgba(56,189,248,0.12)' : 'rgba(255,255,255,0.03)',
-              color: historyOpen ? '#e0f2fe' : 'var(--muted)',
-              transition: 'background 0.16s ease, border-color 0.16s ease, color 0.16s ease',
-            }}
-          >
-            {historyOpen ? <PanelLeftClose size={14} /> : <PanelLeft size={14} />}
-          </button>
-          {openTabIds.map((tabId) => {
-            const tabSession = sessions.find((s) => s.id === tabId);
-            const isActive = tabId === currentSessionId;
-            const label = tabSession?.title || (isActive ? sessionTitle : 'New session');
-            const tabStatus = busyMap[tabId] ? 'running' : (statusMap[tabId] ?? 'idle');
-            const tabBorder =
-              tabStatus === 'running'
-                ? 'rgba(56,189,248,0.65)'
-                : tabStatus === 'error'
-                  ? 'rgba(248,113,113,0.55)'
-                  : tabStatus === 'stopped'
-                    ? 'rgba(251,191,36,0.5)'
-                    : tabStatus === 'done'
-                      ? 'rgba(74,222,128,0.5)'
-                      : isActive
-                        ? 'rgba(56,189,248,0.45)'
-                        : undefined;
-            return (
-              <div
-                key={tabId}
-                className="composer-session-tab"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  opacity: isActive || tabStatus === 'running' ? 1 : 0.72,
-                  borderColor: tabBorder,
-                  background: isActive ? undefined : 'transparent',
-                }}
-                onClick={() => {
-                  if (tabId !== currentSessionId) void selectSession(tabId);
-                }}
-                title={`${label} (${tabId}) · ${tabStatus}`}
-              >
-                <img src="/logo.svg" alt="" width={14} height={14} className="composer-tab-logo" />
-                <SessionStatusGrid status={tabStatus} size={11} />
-                <span style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
-                {openTabIds.length > 1 && (
-                  <button
-                    type="button"
-                    aria-label={`Close tab ${label}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      closeTab(tabId);
-                    }}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: 16,
-                      height: 16,
-                      padding: 0,
-                      border: 'none',
-                      borderRadius: 4,
-                      background: 'transparent',
-                      color: 'var(--muted)',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <X size={11} />
-                  </button>
-                )}
-              </div>
-            );
-          })}
-          <button
-            type="button"
-            className="composer-new-btn"
-            title="New session tab"
-            aria-label="New session"
-            onClick={startNewSession}
-          >
-            <Plus size={14} />
-          </button>
-          <button
-            type="button"
-            className="composer-new-btn"
-            title={`Copy session ID: ${currentSessionId}`}
-            aria-label="Copy session ID"
-            onClick={copySessionId}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, width: 'auto', padding: '0 7px', borderRadius: 7, fontFamily: 'var(--font-mono)', fontSize: 10 }}
-          >
-            {sessionIdCopied ? <Check size={11} style={{ color: '#4ade80' }} /> : <Copy size={11} />}
-            <span>{sessionIdCopied ? 'Copied' : currentSessionId.slice(0, 10)}</span>
-          </button>
-          <button
-            type="button"
-            className="composer-new-btn"
-            title="Export transcript (.md)"
-            aria-label="Export transcript"
-            onClick={exportCurrentSession}
-            disabled={messages.length === 0}
-            style={{ opacity: messages.length === 0 ? 0.45 : 1 }}
-          >
-            <Download size={13} />
-          </button>
-        </div>
+        <ComposerTabBar
+          historyOpen={historyOpen}
+          onToggleHistory={() => setHistoryOpen((v) => !v)}
+          openTabIds={openTabIds}
+          sessions={sessions}
+          currentSessionId={currentSessionId}
+          sessionTitle={sessionTitle}
+          busyMap={busyMap}
+          statusMap={statusMap}
+          sessionIdCopied={sessionIdCopied}
+          hasMessages={messages.length > 0}
+          onSelectSession={(id) => void selectSession(id)}
+          onCloseTab={closeTab}
+          onNewSession={startNewSession}
+          onCopySessionId={copySessionId}
+          onExportSession={exportCurrentSession}
+        />
         <button
           type="button"
           className="composer-ctx-trigger"

@@ -26,7 +26,7 @@ import {
   type TuiSessionSummary,
 } from './sessionStore.js';
 import { renderTui, type TuiMenuState, type TuiSessionsOverlay, type TuiSettingsOverlay } from './tuiRender.js';
-import { applyMenuInsert, handleLineEditKey } from './tuiLineKeys.js';
+import { applyMenuInsert, handleLineEditKey, stepPromptHistory } from './tuiLineKeys.js';
 import {
   buildContextLines,
   buildSessionsOverlay,
@@ -888,18 +888,11 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
         }
         if ((key.name === 'up' || key.name === 'down') && !(menu && !menuDismissed)) {
           const entries = messages.filter((m) => m.role === 'user').map((m) => m.text);
-          if (entries.length > 0) {
-            if (histIdx < 0) histStash = input;
-            if (key.name === 'up') {
-              histIdx = histIdx < 0 ? entries.length - 1 : Math.max(0, histIdx - 1);
-              input = entries[histIdx];
-            } else if (histIdx >= 0) {
-              histIdx += 1;
-              input = histIdx >= entries.length ? histStash : entries[histIdx];
-              if (histIdx >= entries.length) histIdx = -1;
-            }
-            cursor = [...input].length;
-          }
+          const step = stepPromptHistory(entries, histIdx, histStash, input, key.name);
+          histIdx = step.histIdx;
+          histStash = step.histStash;
+          input = step.input;
+          cursor = step.cursor;
           draw();
           return;
         }

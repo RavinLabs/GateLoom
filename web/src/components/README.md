@@ -28,6 +28,7 @@ One component per file, props in, JSX out. No fetching inside components.
 | `RsBrowserTab.tsx` | Right-sidebar GateLoom Secure Browser: Back/Forward/Reload/Home/Omnibox, sliding `Audit \| Live` toggle (native hardened `<webview>` on Electron, SSRF-safe `<iframe>` + Header Audit on Web), `⋯` menu (Zoom, Copy link, Hard reload, Open external, Clear history), per-user isolated history |
 | `preview/` | Modular lazy-loaded previewers (`previewUtils.ts`, `MarkdownMermaidView.tsx`, `MediaPreview.tsx`, `SpreadsheetView.tsx`, `DocxView.tsx`, `PptxView.tsx`, `preview.css`) |
 | `ComposerWelcome.tsx` | Informative Composer empty state: 3-step pipeline strip, 2×2 starter workflow cards, and quick slash-command hints |
+| `ComposerTabBar.tsx` | Top multi-session tab bar (history drawer toggle, 4×4 Loom-Orbit status tiles, new tab, copy Session ID, export transcript) extracted from `ComposerPanel.tsx` |
 | `OverviewEmptyDashboard.tsx` | Live zero-scan Overview dashboard showing connected GitHub App repos, KPIs, and one-click `Scan` buttons with inline progress & error banner |
 | `RsRunsTab.tsx` | Right-sidebar Scan Runs tab: stored scan list |
 | `RsDetailsTab.tsx` | Right-sidebar Details tab: scan metadata + summary JSON |
