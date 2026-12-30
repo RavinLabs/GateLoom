@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.75.2`** | 2026-12-30 | docs: save verified parallel-subagent smoke test results and v6 demo video plan | [v0.75.2.md](./v0.75.2.md) |
 | **`v0.75.1`** | 2026-12-30 | docs,site: sync to v0.74.0 (48 Composer tools, 6 parallel subagents, agentId Trace/Traje | [v0.75.1.md](./v0.75.1.md) |
 | **`v0.75.0`** | 2026-12-30 | feat(trace): wire unique agentId/parentAgentId across Composer, subagents, DB persistenc | [v0.75.0.md](./v0.75.0.md) |
 | **`v0.74.0`** | 2026-12-30 | feat(composer): cap parallel subagents at 6 per call with full 47-tool access and autono | [v0.74.0.md](./v0.74.0.md) |
