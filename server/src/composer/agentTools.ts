@@ -36,6 +36,7 @@ import {
 import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
 import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/repoPosture.js';
 import { buildSarifReport } from '../scanner/sarif.js';
+import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
 import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun } from '../githubOpsApi.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { ComposerSessionsDb } from '../composerSessionsDb.js';
@@ -540,6 +541,18 @@ export const AGENT_TOOL_SCHEMAS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_runtime_probe',
+      description: 'Run an agentless SSRF-safe live runtime surface probe (HTTP/TLS headers + accidental public exposure check for /.env, /.git/HEAD, /actuator/env, /metrics, /debug/vars, /swagger.json).',
+      parameters: {
+        type: 'object',
+        required: ['url'],
+        properties: { url: { type: 'string', description: 'Public https:// or http:// URL to probe.' } },
+      },
+    },
+  },
 ];
 
 function assertLocalAllowed(deps: AgentToolDeps) {
@@ -848,6 +861,15 @@ export async function execAgentTool(
       if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
       const pr = await createOsvBumpPullRequest(owner, repo, packageName, fixedVersion, token, manifestPath);
       return { output: pr, summary: `Opened bump PR #${pr.number} (${packageName} → ${fixedVersion})` };
+    }
+    case 'gateloom_runtime_probe': {
+      const targetUrl = String(args.url ?? '').trim();
+      const report = await runRuntimeSurfaceProbe(targetUrl);
+      const exposed = report.exposedEndpoints.filter((e) => e.exposed).length;
+      return {
+        output: report,
+        summary: `Runtime probe ${report.targetUrl}: Grade ${report.grade} (${report.score}/100), ${exposed} exposed endpoint(s)`,
+      };
     }
     case 'gateloom_scan_local': {
       assertLocalAllowed(deps);

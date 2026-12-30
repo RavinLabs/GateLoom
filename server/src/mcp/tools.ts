@@ -16,6 +16,7 @@ import { executeScanPipeline } from '../pipeline.js';
 import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
 import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/repoPosture.js';
 import { buildSarifReport } from '../scanner/sarif.js';
+import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
 import { RunStore } from '../store.js';
 import type { ScanRun, ScannedFileInput } from '../types.js';
 const store = new RunStore();
@@ -149,6 +150,11 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     name: 'gateloom_github_bump_cve_pr',
     description: 'Open a Dependabot-style single-package bump PR in package.json for an OSV-CVE fix.',
     inputSchema: { type: 'object', required: ['repoUrl', 'packageName', 'fixedVersion'], properties: { repoUrl: { type: 'string' }, packageName: { type: 'string' }, fixedVersion: { type: 'string' }, manifestPath: { type: 'string' }, githubToken: { type: 'string' } } },
+  },
+  {
+    name: 'gateloom_runtime_probe',
+    description: 'Run an agentless SSRF-safe live runtime surface probe (HTTP/TLS headers + accidental public exposure checks for /.env, /.git/HEAD, /actuator/env, /metrics, /debug/vars, /swagger.json).',
+    inputSchema: { type: 'object', required: ['url'], properties: { url: { type: 'string' } } },
   },
 ];
 function summarizeRun(run: ScanRun): Record<string, unknown> {
@@ -300,6 +306,9 @@ export async function callTool(name: string, rawArgs: unknown): Promise<unknown>
       if (!token) throw new Error('GitHub token required (GITHUB_TOKEN env or `gh auth login`).');
       const manifestPath = typeof args.manifestPath === 'string' && args.manifestPath.trim() ? args.manifestPath.trim() : 'package.json';
       return createOsvBumpPullRequest(owner, repo, argString(args, 'packageName'), argString(args, 'fixedVersion'), token, manifestPath);
+    }
+    case 'gateloom_runtime_probe': {
+      return runRuntimeSurfaceProbe(argString(args, 'url'));
     }
     default:
       throw new Error(`Unknown tool "${name}".`);

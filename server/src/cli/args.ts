@@ -1,4 +1,4 @@
-export type CliCommand = 'scan' | 'header-scan' | 'tui' | 'history' | 'show' | 'export' | 'apply' | 'undo' | 'doctor' | 'login' | 'logout' | 'serve' | 'version' | 'help';
+export type CliCommand = 'scan' | 'header-scan' | 'runtime-probe' | 'tui' | 'history' | 'show' | 'export' | 'apply' | 'undo' | 'doctor' | 'login' | 'logout' | 'serve' | 'version' | 'help';
 export interface CliArgs {
   command: CliCommand;
   /** Positional arguments after the command (target path/url, scan id, ...). */
@@ -19,11 +19,12 @@ export class CliUsageError extends Error {
     this.name = 'CliUsageError';
   }
 }
-const COMMANDS: CliCommand[] = ['scan', 'header-scan', 'tui', 'history', 'show', 'export', 'apply', 'undo', 'doctor', 'login', 'logout', 'serve', 'version', 'help'];
+const COMMANDS: CliCommand[] = ['scan', 'header-scan', 'runtime-probe', 'tui', 'history', 'show', 'export', 'apply', 'undo', 'doctor', 'login', 'logout', 'serve', 'version', 'help'];
 export const USAGE = `GateLoom CLI — Universal 8-category DevSecOps & cloud-native security verifier
 Usage:
   gateloom scan <path|github-url> [--server <url>] [--json] [--tui]
   gateloom header-scan <url> [--json]      SSRF-safe HTTP/TLS security header audit (Grade A–F)
+  gateloom runtime-probe <url> [--json]    Agentless runtime probe (headers + exposed paths)
   gateloom [--tui]                         Interactive terminal chat (works in VS Code terminal, Windows Terminal, bash)
   gateloom history [--limit <n>] [--server <url>] [--json]
   gateloom show <scan-id> [--server <url>] [--json]

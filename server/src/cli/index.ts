@@ -9,6 +9,7 @@ import { resolveProviderConfig } from '../config.js';
 import { fetchGitHubRepoSnapshot } from '../github.js';
 import type { RepoCoverageSummary } from '../scanner/appSecurityCode.js';
 import { buildSarifReport } from '../scanner/sarif.js';
+import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
 import { getGhStatus, getGhToken } from '../ghCli.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { RunStore } from '../store.js';
@@ -216,6 +217,22 @@ async function main(): Promise<number> {
           }
         }
         return report.checks.some((c) => c.status === 'fail') ? 1 : 0;
+      }
+      case 'runtime-probe': {
+        const targetUrl = args.positional[0];
+        if (!targetUrl) throw new CliUsageError('runtime-probe requires a URL (e.g. `gateloom runtime-probe https://example.com`).');
+        const report = await runRuntimeSurfaceProbe(targetUrl);
+        if (args.json) {
+          printJson(report);
+        } else {
+          process.stdout.write(`GateLoom Runtime Surface Probe: ${report.targetUrl}\n`);
+          process.stdout.write(`Grade: ${report.grade} (${report.score}/100) · HTTPS: ${report.https ? 'yes' : 'no'} · ${report.durationMs}ms\n`);
+          process.stdout.write(`Scope: ${report.honestScope}\n\n`);
+          for (const ep of report.exposedEndpoints) {
+            process.stdout.write(`  [${ep.exposed ? 'EXPOSED' : 'OK     '}] ${ep.path} (HTTP ${ep.status ?? 'err'}) — ${ep.label}\n`);
+          }
+        }
+        return report.exposedEndpoints.some((e) => e.exposed) ? 1 : 0;
       }
       case 'history':
         return await doHistory(args);
