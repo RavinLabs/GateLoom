@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.82.1](./changelog/v0.82.1.md)** (2026-12-30) — fix(composer): pin Agents working bar in fixed-height slot above input with GPU transiti
 - **[v0.82.0](./changelog/v0.82.0.md)** (2026-12-30) — feat(composer): group parallel subagents under collapsible gateloom_spawn_subagents tile
 - **[v0.81.0](./changelog/v0.81.0.md)** (2026-12-30) — feat(composer): clean Markdown subagent reports, interleaved timeline parts, and collaps
 - **[v0.80.2](./changelog/v0.80.2.md)** (2026-12-30) — fix(composer): auto-complete leftover in_progress steps and replace aria-hidden with ine
