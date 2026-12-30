@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.58.0`** | 2026-12-30 | fix(cli,mcp,test): recursive AST SAST walker, dynamic MCP version, clean stderr, approva | [v0.58.0.md](./v0.58.0.md) |
 | **`v0.57.2`** | 2026-12-29 | docs+site: add OpenUI Lang guide with samples, update READMEs, and feature on landing si | [v0.57.2.md](./v0.57.2.md) |
 | **`v0.57.1`** | 2026-12-29 | ui(composer): remove duplicate sessions chip row and move Export icon to top bar | [v0.57.1.md](./v0.57.1.md) |
 | **`v0.57.0`** | 2026-12-29 | feat(openui): add HeroBanner, StatRing, DonutChart, StepsTimeline, CompareCard, and Metr | [v0.57.0.md](./v0.57.0.md) |

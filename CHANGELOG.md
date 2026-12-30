@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.58.0](./changelog/v0.58.0.md)** (2026-12-30) — fix(cli,mcp,test): recursive AST SAST walker, dynamic MCP version, clean stderr, approva
 - **[v0.57.2](./changelog/v0.57.2.md)** (2026-12-29) — docs+site: add OpenUI Lang guide with samples, update READMEs, and feature on landing si
 - **[v0.57.1](./changelog/v0.57.1.md)** (2026-12-29) — ui(composer): remove duplicate sessions chip row and move Export icon to top bar
 - **[v0.57.0](./changelog/v0.57.0.md)** (2026-12-29) — feat(openui): add HeroBanner, StatRing, DonutChart, StepsTimeline, CompareCard, and Metr
