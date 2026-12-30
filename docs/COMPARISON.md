@@ -15,7 +15,7 @@ GateLoom does **not** try to replace every linter or CVE database. Each existing
 | **Trivy** | Open Source (Go) | CVEs in images/OS/deps, secrets & IaC misconfigs | No (per-artifact/file) | No | N/A | No | CLI |
 | **StepSecurity** | SaaS / OSS | GitHub Actions hardening & runtime egress monitoring | No (CI workflow/runtime) | Partial (PR hardening) | — | No | Web + GitHub App + CLI |
 | **GitHub Code Scanning Autofix** | SaaS (GitHub) | AI-drafted fixes for CodeQL security alerts | CodeQL dataflow in source code | Partial (PR review) | — | No | GitHub UI |
-| **GateLoom** | Open Source (MIT) | **Cross-file CI/CD ↔ container risk chains + verified patches** | **Yes (`CF-001`–`CF-003`)** | **Yes (parse + rule cleared + 0 regressions)** | **Yes (`DF-002`, `GH-005`, etc.)** | **Yes (`audit.json`)** | **Desktop + Web + TUI + CLI + MCP** |
+| **GateLoom** | Open Source (Apache-2.0) | **Cross-file CI/CD ↔ container risk chains + verified patches** | **Yes (`CF-001`–`CF-003`)** | **Yes (parse + rule cleared + 0 regressions)** | **Yes (`DF-002`, `GH-005`, etc.)** | **Yes (`audit.json`)** | **Desktop + Web + TUI + CLI + MCP** |
 
 ---
 

@@ -151,7 +151,7 @@ export function WelcomeAuthScreen({
                 <img src="/logo.svg" alt="GateLoom logo" style={{ width: 28, height: 28, display: 'block', borderRadius: 6 }} />
               </div>
               <span className="welcome-split-brand-name">GateLoom</span>
-              <span className="welcome-split-pill">OSS · MIT</span>
+              <span className="welcome-split-pill">OSS · Apache-2.0</span>
             </div>
 
             <div className="welcome-split-hero">

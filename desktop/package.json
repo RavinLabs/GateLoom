@@ -4,7 +4,7 @@
   "description": "GateLoom desktop app — cross-file CI/CD and container risk verification",
   "author": "RavinLabs",
   "homepage": "https://github.com/RavinLabs/GateLoom",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "desktopName": "gateloom.desktop",
   "main": "main.cjs",
   "scripts": {

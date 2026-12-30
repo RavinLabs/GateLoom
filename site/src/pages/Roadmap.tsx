@@ -85,7 +85,7 @@ const ITEMS: RoadmapItem[] = [
     category: 'Platform',
     title: '48 Composer (6 Subagents) · 26 MCP · CLI · TUI',
     summary: 'Uncapped agent loop with up to 6 parallel subagents, agentId/parentAgentId tracing, OpenUI Lang (28 components), multi-tab TUI, Electron shell, and SHA-256 receipts.',
-    tag: 'MIT',
+    tag: 'Apache-2.0',
     icon: TerminalSquare,
   },
 

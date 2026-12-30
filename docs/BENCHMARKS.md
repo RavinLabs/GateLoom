@@ -123,8 +123,8 @@ tests 20 · pass 20 · fail 0 · duration_ms 645.87
 
 | Capability | Snyk | GHAS (CodeQL + Dependabot) | Aikido | Semgrep | Socket.dev | StepSecurity | **GateLoom (`v0.62.0`)** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Open Source / Self-Hosted (MIT)** | No | No | No | Partial | No | Partial | **Yes (1 container)** |
-| **Seat Price (Entry Paid)** | `\$25`/dev/mo | Paid GHAS | Paid | Paid | Paid | Paid | **\$0 (MIT)** |
+| **Open Source / Self-Hosted (Apache-2.0)** | No | No | No | Partial | No | Partial | **Yes (1 container)** |
+| **Seat Price (Entry Paid)** | `\$25`/dev/mo | Paid GHAS | Paid | Paid | Paid | Paid | **\$0 (Apache-2.0)** |
 | **Cross-File Risk Chains (`CF-001`–`CF-008`)** | No | No | Partial | No | No | No | **Yes + Blast-Radius Graph** |
 | **Unified One-Pass PR Gate Check Run** | Multi-bot | Multi-check | Yes | Yes | Yes | Partial | **Yes (1 Check Run)** |
 | **AST CVE Reachability** | Paid | No | Yes | Paid | No | No | **Yes (TS/JS/Py/Go)** |

@@ -112,7 +112,7 @@ export function DownloadPage() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                MIT license <Check size={14} />
+                Apache-2.0 license <Check size={14} />
               </a>
             </div>
           </div>

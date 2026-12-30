@@ -203,7 +203,7 @@ export function Home() {
               Inspect the rules. Run the tests. Make it yours.
             </h2>
             <p className="mt-3 text-sm leading-7 text-muted">
-              GateLoom is published under the MIT license. The server, web app, desktop wrapper, CLI and MCP tools are in the repository.
+              GateLoom is published under the Apache-2.0 license. The server, web app, desktop wrapper, CLI and MCP tools are in the repository.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <a className="btn btn-outline" href={repoUrl} target="_blank" rel="noopener noreferrer">

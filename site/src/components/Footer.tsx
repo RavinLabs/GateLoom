@@ -47,14 +47,14 @@ export function Footer() {
           </FooterColumn>
 
           <FooterColumn title="Trust & license">
-            <li><a className="footer-link" href={`${repoUrl}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">MIT license <ArrowUpRight size={13} /></a></li>
+            <li><a className="footer-link" href={`${repoUrl}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">Apache-2.0 license <ArrowUpRight size={13} /></a></li>
             <li><a className="footer-link" href={`${repoUrl}/blob/main/SECURITY.md`} target="_blank" rel="noopener noreferrer">Security policy <Shield size={13} /></a></li>
             <li><a className="footer-link" href={`${repoUrl}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noopener noreferrer">Contributing <ArrowUpRight size={13} /></a></li>
           </FooterColumn>
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/[0.07] pt-6 text-xs text-faint sm:flex-row sm:items-center sm:justify-between">
-          <span>© {new Date().getFullYear()} RavinLabs · GateLoom is open source under MIT.</span>
+          <span>© {new Date().getFullYear()} RavinLabs · GateLoom is open source under Apache-2.0.</span>
           <span className="font-mono">Deterministic findings · advisory AI · inspectable source</span>
         </div>
       </div>

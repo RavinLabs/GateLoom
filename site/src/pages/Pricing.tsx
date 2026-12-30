@@ -71,7 +71,7 @@ const PLANS = [
 const NOTES = [
   {
     title: 'Self-hosting is always free',
-    body: 'Deploy GateLoom on your own VPS under the MIT license with zero subscription fees.',
+    body: 'Deploy GateLoom on your own VPS under the Apache-2.0 license with zero subscription fees.',
   },
   {
     title: 'No lock-in or surprise bills',

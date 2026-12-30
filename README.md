@@ -218,7 +218,7 @@ See [server/src/cli/README.md](./server/src/cli/README.md).
 | **Trivy** | OSS | Image/dep CVEs, secrets & IaC | No (per-artifact) | No | No |
 | **StepSecurity** | SaaS/OSS | CI hardening & runtime egress monitoring | No (CI/runtime) | Partial | No |
 | **GitHub Autofix** | SaaS | AI fixes for CodeQL alerts | Source CodeQL | Partial | No |
-| **GateLoom** | OSS (MIT) | **Cross-file CI/CD ↔ container verification** | **Yes (`CF-001`–`CF-003`)** | **Yes (in-memory)** | **Yes** |
+| **GateLoom** | OSS (Apache-2.0) | **Cross-file CI/CD ↔ container verification** | **Yes (`CF-001`–`CF-003`)** | **Yes (in-memory)** | **Yes** |
 
 ---
 
@@ -298,7 +298,7 @@ file/folder, build+test gate before commit): [docs/ENGINEERING.md](./docs/ENGINE
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Local dev, test, build & contribution guidelines |
 | [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) | Conduct & integrity standards |
 | [CHANGELOG.md](./CHANGELOG.md) | Release index & per-version notes (`changelog/v0.1.0.md`–`v0.4.0.md` + automated `release.yml`) |
-| [LICENSE](./LICENSE) | MIT License |
+| [LICENSE](./LICENSE) | Apache License 2.0 |
 | [HACKATHON_RULES.md](./HACKATHON_RULES.md) | Official rules, deadlines, judging weights & compliance checklist |
 | [docs/IDEA_AND_VISION.md](./docs/IDEA_AND_VISION.md) | Problem framing, prior-art positioning & v0.1 honest limits |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | System architecture, Mermaid diagram, rules, schema & API |

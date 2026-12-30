@@ -67,7 +67,7 @@ export function Hero() {
             <div className="mt-6 flex flex-wrap items-center gap-3 text-xs text-faint">
               <span className="inline-flex items-center gap-2 text-muted">
                 <span className="h-1.5 w-1.5 rounded-full bg-green shadow-[0_0_8px_rgba(74,222,128,0.65)]" />
-                MIT licensed
+                Apache-2.0 licensed
               </span>
               <span className="h-3 w-px bg-white/15" aria-hidden="true" />
               <span>Core scans need no model key</span>

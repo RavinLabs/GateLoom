@@ -36,7 +36,7 @@ const PRINCIPLES = [
     icon: Code2,
     tone: 'text-text border-white/15 bg-white/[0.06]',
     title: 'Open by default',
-    text: 'MIT-licensed source, public issue history, and inspectable rules with zero hidden scanning service.',
+    text: 'Apache-2.0 licensed source, public issue history, and inspectable rules with zero hidden scanning service.',
   },
 ];
 
