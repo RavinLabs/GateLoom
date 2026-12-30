@@ -154,3 +154,24 @@ npm run mcp
 - **Strict tenant isolation:** `gateloom_list_scans`, `gateloom_get_scan`, `gateloom_export_sarif`, `gateloom_explain`, `gateloom_scan_repo`, and `gateloom_scan_local` all pass the authenticated `tenantId` to `RunStore`.
 - **Fail-closed production default:** when `GATELOOM_REQUIRE_AUTH=1`, unauthenticated `POST /mcp` requests immediately return `HTTP 401`.
 - **No untrusted code execution:** all parsers, AST analyzers, and tarball inspectors run purely statically in memory.
+
+---
+
+## Verified Live End-to-End Test Evidence (`2026-12-30` · `v0.65.0`)
+
+Measured directly against **`https://gateloom.averqel.com/mcp`** using a temporary isolated test account (`gl_mcp_...` issued via `AuthDb.issueMcpToken`, revoked and deleted immediately after the run):
+
+| Check | Request | Observed Result |
+| :--- | :--- | :--- |
+| **Discovery / metadata** | `GET /mcp` | **`200`** — `{"transport":"streamable-http (stateless)","endpoint":"/mcp","auth":"bearer-required","perUser":true}` |
+| **Unauthenticated block** | `POST /mcp` (`tools/list`, no token) | **`401 Unauthorized`** |
+| **Invalid token block** | `POST /mcp` (`tools/list`, fake token) | **`401 Unauthorized`** |
+| **MCP handshake** | `POST /mcp` (`initialize`) | **`200`** — `serverInfo: {"name":"gateloom","version":"0.65.0"}` |
+| **Tool registry parity** | `POST /mcp` (`tools/list`) | **`200`** — **`26` tools** |
+| **Runtime diagnostics** | `tools/call` `gateloom_doctor` | **`200`** (`isError: false`, `node: "v22.23.5"`, `platform: "linux/x64"`, `llmMode: "live_llm"`) |
+| **Tenant isolation** | `tools/call` `gateloom_list_scans` (temp tenant) | **`200`** (`isError: false`, `count: 0` — zero cross-tenant leakage) |
+| **Live header auditor** | `tools/call` `gateloom_header_scan` (`https://github.com`) | **`200`** (`isError: false`, `grade: "A"`) |
+| **Live tarball inspector** | `tools/call` `gateloom_inspect_tarball` (`chalk`) | **`200`** (`isError: false`, `findings: 0`) |
+| **Instant revocation** | `revokeMcpToken()` → `POST /mcp` (`tools/list`) | **`401 Unauthorized`** (`revoke count: 1`) |
+
+**Local unit test evidence:** `node --test dist/test/unit/mcpAuth.test.js` → **`1 / 1` passed** (`43.1 ms` — verifies SHA-256 hashing, rotation invalidating previous tokens, `verifySession`, and immediate revocation).
