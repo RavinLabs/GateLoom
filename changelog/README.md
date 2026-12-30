@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.78.2`** | 2026-12-30 | chore(license): relicense GateLoom from MIT to Apache-2.0 with NOTICE | [v0.78.2.md](./v0.78.2.md) |
 | **`v0.78.1`** | 2026-12-30 | docs: sync README version badge and POWER_USER_SECURITY_SUITE.md to v0.77.0 and 48 Compo | [v0.78.1.md](./v0.78.1.md) |
 | **`v0.77.0`** | 2026-12-30 | feat(web): sync browser URL with active view (/app/<view>) and support deep links | [v0.77.0.md](./v0.77.0.md) |
 | **`v0.76.0`** | 2026-12-30 | feat(tui): show live parallel subagent progress events in terminal TUI | [v0.76.0.md](./v0.76.0.md) |
