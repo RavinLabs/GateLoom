@@ -4,6 +4,7 @@ import {
   buildAnthropicMessagesUrl,
   buildAnthropicPayload,
   parseAnthropicResponse,
+  readAnthropicSseStep,
 } from '../../src/composer/anthropicAdapter.js';
 
 test('buildAnthropicMessagesUrl normalizes Anthropic base URLs cleanly', () => {
@@ -55,4 +56,29 @@ test('parseAnthropicResponse extracts thinking, text, tool_use, and usage', () =
   assert.equal(parsed.toolCalls.length, 1);
   assert.equal(parsed.toolCalls[0].function.name, 'gateloom_doctor');
   assert.deepEqual(parsed.usage, { prompt_tokens: 120, completion_tokens: 45, total_tokens: 165 });
+});
+
+test('readAnthropicSseStep streams thinking, text, tool_use input_json_delta, and usage', async () => {
+  const sse = [
+    'data: {"type":"message_start","message":{"usage":{"input_tokens":80,"output_tokens":0}}}',
+    'data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":""}}',
+    'data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Plan step."}}',
+    'data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}}',
+    'data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Hello "}}',
+    'data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"world"}}',
+    'data: {"type":"content_block_start","index":2,"content_block":{"type":"tool_use","id":"tu-1","name":"gateloom_doctor"}}',
+    'data: {"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"{\\"v\\":1}"}}',
+    'data: {"type":"message_delta","usage":{"output_tokens":22}}',
+    '',
+  ].join('\n');
+  const res = new Response(sse, { headers: { 'content-type': 'text/event-stream' } });
+  const events: Array<{ type: string; delta: string }> = [];
+  const turn = await readAnthropicSseStep(res, (ev) => events.push(ev));
+  assert.equal(turn.reasoning, 'Plan step.');
+  assert.equal(turn.content, 'Hello world');
+  assert.equal(turn.toolCalls.length, 1);
+  assert.equal(turn.toolCalls[0].function.name, 'gateloom_doctor');
+  assert.equal(turn.toolCalls[0].function.arguments, '{"v":1}');
+  assert.deepEqual(turn.usage, { prompt_tokens: 80, completion_tokens: 22, total_tokens: 102 });
+  assert.equal(events.length, 3);
 });

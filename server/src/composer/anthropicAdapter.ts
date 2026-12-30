@@ -32,6 +32,7 @@ export function buildAnthropicPayload(
   messages: OpenAiMessageLike[],
   tools: OpenAiToolSchema[],
   maxTokens = 4096,
+  stream = false,
 ): Record<string, unknown> {
   const systemParts: string[] = [];
   const rawTurns: Array<{ role: 'user' | 'assistant'; content: Array<Record<string, unknown>> }> = [];
@@ -85,9 +86,110 @@ export function buildAnthropicPayload(
   return {
     model,
     max_tokens: maxTokens,
+    ...(stream ? { stream: true } : {}),
     ...(systemParts.length > 0 ? { system: systemParts.join('\n\n') } : {}),
     messages: merged,
     ...(anthropicTools.length > 0 ? { tools: anthropicTools } : {}),
+  };
+}
+
+/**
+ * Reads an Anthropic `/v1/messages` SSE stream into a single assistant turn while emitting live deltas
+ * for thinking (`thinking_delta`), text (`text_delta`), tool_use (`input_json_delta`), and token usage.
+ */
+export async function readAnthropicSseStep(
+  res: Response,
+  emit: (ev: { type: 'reasoning'; delta: string } | { type: 'text'; delta: string }) => void,
+): Promise<AnthropicTurnResult> {
+  const reader = res.body?.getReader();
+  if (!reader) return { content: '', reasoning: '', toolCalls: [] };
+  const decoder = new TextDecoder();
+  let buf = '';
+  let content = '';
+  let reasoning = '';
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let hasUsage = false;
+  const toolBlocks = new Map<number, { id: string; name: string; inputJson: string }>();
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    const lines = buf.split('\n');
+    buf = lines.pop() ?? '';
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line.startsWith('data:')) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === '[DONE]') continue;
+      let ev: {
+        type?: string;
+        index?: number;
+        content_block?: { type?: string; id?: string; name?: string; text?: string; thinking?: string };
+        delta?: { type?: string; text?: string; thinking?: string; partial_json?: string };
+        message?: { usage?: { input_tokens?: number; output_tokens?: number } };
+        usage?: { input_tokens?: number; output_tokens?: number };
+      };
+      try {
+        ev = JSON.parse(payload) as typeof ev;
+      } catch {
+        continue;
+      }
+      if (ev.type === 'message_start' && ev.message?.usage) {
+        hasUsage = true;
+        inputTokens += ev.message.usage.input_tokens ?? 0;
+        outputTokens += ev.message.usage.output_tokens ?? 0;
+      } else if (ev.type === 'message_delta' && ev.usage) {
+        hasUsage = true;
+        if (typeof ev.usage.input_tokens === 'number') inputTokens = ev.usage.input_tokens;
+        if (typeof ev.usage.output_tokens === 'number') outputTokens = ev.usage.output_tokens;
+      } else if (ev.type === 'content_block_start' && ev.content_block) {
+        const idx = ev.index ?? 0;
+        if (ev.content_block.type === 'tool_use' && ev.content_block.name) {
+          toolBlocks.set(idx, {
+            id: ev.content_block.id ?? `tu-${idx}`,
+            name: ev.content_block.name,
+            inputJson: '',
+          });
+        } else if (ev.content_block.type === 'text' && ev.content_block.text) {
+          content += ev.content_block.text;
+          emit({ type: 'text', delta: ev.content_block.text });
+        } else if (ev.content_block.type === 'thinking' && ev.content_block.thinking) {
+          reasoning += ev.content_block.thinking;
+          emit({ type: 'reasoning', delta: ev.content_block.thinking });
+        }
+      } else if (ev.type === 'content_block_delta' && ev.delta) {
+        const idx = ev.index ?? 0;
+        if (ev.delta.type === 'text_delta' && ev.delta.text) {
+          content += ev.delta.text;
+          emit({ type: 'text', delta: ev.delta.text });
+        } else if (ev.delta.type === 'thinking_delta' && ev.delta.thinking) {
+          reasoning += ev.delta.thinking;
+          emit({ type: 'reasoning', delta: ev.delta.thinking });
+        } else if (ev.delta.type === 'input_json_delta' && ev.delta.partial_json) {
+          const cur = toolBlocks.get(idx);
+          if (cur) cur.inputJson += ev.delta.partial_json;
+        }
+      }
+    }
+  }
+
+  const toolCalls = [...toolBlocks.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, b]) => ({
+      id: b.id,
+      type: 'function' as const,
+      function: { name: b.name, arguments: b.inputJson.trim() || '{}' },
+    }));
+
+  return {
+    content,
+    reasoning,
+    toolCalls,
+    usage: hasUsage
+      ? { prompt_tokens: inputTokens, completion_tokens: outputTokens, total_tokens: inputTokens + outputTokens }
+      : undefined,
   };
 }
 

@@ -22,6 +22,7 @@ import {
   buildAnthropicPayload,
   isAnthropicEndpoint,
   parseAnthropicResponse,
+  readAnthropicSseStep,
 } from './anthropicAdapter.js';
 import { truncateToolOutput } from './toolOutput.js';
 import { requestPermission, shouldRequestPermission, type ApprovalMode, type PermissionRequestEvent } from './permissions.js';
@@ -431,9 +432,9 @@ export async function runComposerAgentLoop(
     if (compactionCfg.auto && round > 0 && estimateMessagesTokens(messages) + toolSchemasTokens >= compactionThreshold) {
       await runCompaction('auto');
     }
-    const useStream = Boolean(deps.onEvent) && !useAnthropic;
+    const useStream = Boolean(deps.onEvent);
     const body: Record<string, unknown> = useAnthropic
-      ? buildAnthropicPayload(cfg.model, messages, availableTools)
+      ? buildAnthropicPayload(cfg.model, messages, availableTools, 4096, useStream)
       : {
           model: cfg.model,
           messages,
@@ -506,7 +507,7 @@ export async function runComposerAgentLoop(
 
     if (ctype.includes('text/event-stream')) {
       try {
-        const parsed = await readSseStep(res, emit);
+        const parsed = useAnthropic ? await readAnthropicSseStep(res, emit) : await readSseStep(res, emit);
         stepContent = parsed.content;
         stepReasoning = parsed.reasoning;
         stepToolCalls = parsed.toolCalls;
