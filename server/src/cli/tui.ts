@@ -1,6 +1,7 @@
 import readline from 'node:readline';
 import { PassThrough } from 'node:stream';
 import { sendChatMessage } from './tuiActions.js';
+import { runTuiSecuritySlashCommand } from './tuiSecurityCommands.js';
 import { runComposerAgentLoop } from '../composer/agentLoop.js';
 import { resolvePermission } from '../composer/permissions.js';
 import type { RunStore } from '../store.js';
@@ -403,6 +404,22 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
     }
     if (lower === '/exit' || lower === '/quit') {
       onExit?.();
+      return;
+    }
+    if (/^\/(?:pr-gate|reachability|supply-chain|polyglot-sast|rules|ci-harden)\b/.test(lower)) {
+      messages = [...messages, { role: 'user', text, ts: Date.now() }];
+      busy = true;
+      draw();
+      try {
+        const out = await runTuiSecuritySlashCommand(text);
+        if (out !== null) messages = [...messages, { role: 'assistant', text: out, ts: Date.now() }];
+      } catch (err) {
+        messages = [...messages, { role: 'assistant', text: `Error: ${err instanceof Error ? err.message : String(err)}`, ts: Date.now() }];
+      } finally {
+        busy = false;
+        persist();
+        draw();
+      }
       return;
     }
 

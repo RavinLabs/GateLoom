@@ -53,10 +53,11 @@ Exit codes: `0` ok · `1` high/critical open findings or runtime error · `2` us
 | `tuiLineKeys.ts` | Pure readline line-editing, cursor movement, bracketed paste, menu-insert & prompt-history helpers (keeps `tui.ts` ≤ 1,000 lines) |
 | `silenceSqliteWarning.ts` | Pre-import filter suppressing Node v22's noisy `ExperimentalWarning: SQLite` while preserving all other warnings |
 | `tuiSettingsKeys.ts` | Keyboard handler for the `Ctrl+,` Settings overlay |
+| `tuiSecurityCommands.ts` | Handles `/pr-gate`, `/reachability`, `/supply-chain`, `/polyglot-sast`, `/rules`, and `/ci-harden` slash commands in the TUI (keeps `tui.ts` ≤ 1,000 lines) |
 | `tuiActions.ts` | Connects TUI chat prompts to the shared `executeComposerMessage` engine |
 
 ## Interactive TUI Slash Commands
-- **Scanning & Results:** `/scan <url|path>`, `/findings`, `/chains`, `/audit`, `/explain <rule>`, `/export diff`, `/export audit`, `/history`
+- **Scanning & Results:** `/scan <url|path>`, `/pr-gate <repo> <pr#> [--dry-run]`, `/reachability [target]`, `/supply-chain [target]`, `/polyglot-sast [target]`, `/rules [target]`, `/ci-harden [target]`, `/findings`, `/chains`, `/audit`, `/explain <rule>`, `/export diff`, `/export audit`, `/history`
 - **Providers, Models & Settings:** `/provider` (31 providers), `/models` (live `/models` discovery), `/thinking <minimal|low|medium|high|xhigh|max>`, `/settings` (`Ctrl+,`)
 - **Sessions & System:** `/sessions` (browse, search, resume, `Ctrl+D` delete saved sessions), `/new` (`Ctrl+N` new tab), `/close` (`Ctrl+W` close tab or click **`×`**), `/clear`, `/connect github`, `/doctor`, `/help`, `/exit`
 - **Live Autonomous Agent Streaming:** When a live LLM provider is configured, non-slash prompts stream live tool calls, reasoning, and text deltas right inside the TUI with interactive permission prompts (`y` allow · `a` always · `n` deny).

@@ -7,6 +7,12 @@ import type { TuiMenuState, TuiSessionsOverlay, TuiSettingsOverlay } from './tui
 
 export const SLASH_COMMANDS = [
   { cmd: '/scan ', hint: 'scan a repo URL or local path' },
+  { cmd: '/pr-gate ', hint: 'native PR Gate Check Run (--dry-run supported)' },
+  { cmd: '/reachability ', hint: 'AST dependency reachability for OSV-CVE' },
+  { cmd: '/supply-chain ', hint: 'typosquats, install scripts & obfuscation' },
+  { cmd: '/polyglot-sast ', hint: 'multi-language SAST (TS/JS, Py, Go, Java, Rust, C/C++)' },
+  { cmd: '/rules ', hint: 'evaluate .gateloom/rules.yml org policy DSL' },
+  { cmd: '/ci-harden ', hint: 'CI runner egress/tampering audit & snippet' },
   { cmd: '/findings', hint: 'list findings for the active scan' },
   { cmd: '/chains', hint: 'list cross-file risk chains' },
   { cmd: '/audit', hint: 'SHA-256 audit chain status & head hash' },
