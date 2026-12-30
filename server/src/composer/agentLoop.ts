@@ -10,6 +10,7 @@ import {
   compactHistory,
   compactInLoopMessages,
   computeCompactionThreshold,
+  detectModelContextWindow,
   estimateMessagesTokens,
   isContextOverflowError,
   type CompactionReason,
@@ -345,7 +346,11 @@ export async function runComposerAgentLoop(
     { role: 'user', content: userMessage },
   ];
 
-  const compactionCfg: CompactionSettings = { ...COMPACTION_DEFAULTS, ...(deps.compaction ?? {}) };
+  const compactionCfg: CompactionSettings = {
+    ...COMPACTION_DEFAULTS,
+    contextWindowTokens: detectModelContextWindow(cfg.model),
+    ...(deps.compaction ?? {}),
+  };
   const compactionThreshold = computeCompactionThreshold(compactionCfg.contextWindowTokens, compactionCfg.triggerRatio);
   const subagentSnapshots = new Map<string, SubagentSnapshot>();
   let overflowRetries = 0;
@@ -389,6 +394,16 @@ export async function runComposerAgentLoop(
   let lastScan: ScanRun | undefined;
   const maxRounds = deps.maxRounds;
   const seenRoundSigs = new Map<string, number>();
+
+  // Manual user `/compact` command works identically across Web UI, Electron Desktop, and TUI.
+  if (/^\/compact\b/i.test(userMessage.trim())) {
+    const manualRes = await runCompaction('manual');
+    const summaryText = manualRes?.compacted
+      ? `Compacted ${manualRes.count} message(s): ${manualRes.beforeTokens} → ${manualRes.afterTokens} tokens (${manualRes.mode}, window=${compactionCfg.contextWindowTokens}).`
+      : `Context is already compact (${manualRes?.beforeTokens ?? estimateMessagesTokens(messages)} / ${compactionCfg.contextWindowTokens} tokens) — nothing to compact yet.`;
+    emit({ type: 'text', delta: summaryText });
+    return buildResult(summaryText);
+  }
 
   for (let round = 0; maxRounds === undefined || round < maxRounds; round++) {
     if (deps.signal?.aborted) {

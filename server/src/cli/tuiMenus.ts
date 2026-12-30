@@ -30,6 +30,7 @@ export const SLASH_COMMANDS = [
   { cmd: '/ci-harden ', hint: 'CI runner egress/tampering audit & snippet' },
   { cmd: '/login ', hint: 'sign in via browser (GitHub OAuth) to link CLI & TUI' },
   { cmd: '/logout', hint: 'clear saved CLI/TUI server session token' },
+  { cmd: '/compact', hint: 'compact conversation context into a structured checkpoint' },
   { cmd: '/connect github', hint: 'native gh CLI login/status' },
   { cmd: '/doctor', hint: 'runtime, provider and gh status' },
   { cmd: '/update', hint: 'check, download & install latest GateLoom release' },

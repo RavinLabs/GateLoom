@@ -106,6 +106,36 @@ export function estimateMessagesTokens(messages: CompactableMessage[]): number {
   return messages.reduce((sum, m) => sum + estimateMessageTokens(m), 0);
 }
 
+/**
+ * Auto-detects the approximate context window size (in tokens) for major LLM providers/models
+ * so automatic 75%-98% compaction fires at the right point instead of hardcoding 128k for everything.
+ */
+export function detectModelContextWindow(model: string | undefined): number {
+  const m = (model ?? '').trim().toLowerCase();
+  if (!m) return COMPACTION_DEFAULTS.contextWindowTokens;
+  if (/1m|1000k/i.test(m)) return 1_000_000;
+  if (/gemini[-_]?1\.5[-_]?pro/.test(m)) return 2_000_000;
+  if (/gemini/.test(m)) return 1_000_000;
+  if (/gpt[-_]?4\.1/.test(m)) return 1_000_000;
+  if (/gpt[-_]?5/.test(m)) return 400_000;
+  if (/(^|\/)(o1|o3|o4)/.test(m)) return 200_000;
+  if (/claude/.test(m)) return 200_000;
+  if (/llama[-_]?4/.test(m)) return 1_000_000;
+  if (/grok[-_]?4/.test(m)) return 256_000;
+  if (/grok/.test(m)) return 131_072;
+  if (/kimi[-_]?k2/.test(m)) return 256_000;
+  if (/kimi|moonshot|deepseek|nemotron|qwen|gpt[-_]?4o|llama[-_]?3/.test(m)) return 128_000;
+  return COMPACTION_DEFAULTS.contextWindowTokens;
+}
+
+export function isAnthropicEndpoint(endpointOrBaseUrl: string): boolean {
+  return /api\.anthropic\.com/i.test(endpointOrBaseUrl);
+}
+
+export function isOpenAIEndpoint(endpointOrBaseUrl: string): boolean {
+  return /api\.openai\.com/i.test(endpointOrBaseUrl);
+}
+
 /** Auto-compaction threshold clamped between 75% and 98% of the context window. */
 export function computeCompactionThreshold(windowTokens: number, triggerRatio = COMPACTION_DEFAULTS.triggerRatio): number {
   const safeWindow = Math.max(8_000, Math.floor(windowTokens));
@@ -333,33 +363,125 @@ export interface InLoopCompactionResult {
   messages: CompactableMessage[];
 }
 
+async function callAnthropicSummary(
+  shrunk: CompactableMessage[],
+  prompt: string,
+  llm: NonNullable<InLoopCompactionOptions['llm']>,
+): Promise<string | null> {
+  const base = llm.endpoint.replace(/\/chat\/completions\/?$/i, '').replace(/\/v1\/messages\/?$/i, '').replace(/\/$/, '');
+  const url = base.endsWith('/v1') ? `${base}/messages` : `${base}/v1/messages`;
+  const auth = llm.headers.authorization ?? '';
+  const apiKey = auth.replace(/^Bearer\s+/i, '').trim();
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+    'anthropic-version': '2023-06-01',
+    ...(apiKey ? { 'x-api-key': apiKey } : {}),
+  };
+  const turns: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+  for (const m of shrunk) {
+    const text = (m.content ?? '').trim();
+    if (!text) continue;
+    const role: 'user' | 'assistant' = m.role === 'assistant' ? 'assistant' : 'user';
+    if (turns.length > 0 && turns[turns.length - 1].role === role) {
+      turns[turns.length - 1].content += `\n\n${text}`;
+    } else {
+      turns.push({ role, content: text });
+    }
+  }
+  if (turns.length > 0 && turns[turns.length - 1].role === 'user') {
+    turns[turns.length - 1].content += `\n\n${prompt}`;
+  } else {
+    turns.push({ role: 'user', content: prompt });
+  }
+  const res = await fetch(url, {
+    method: 'POST',
+    headers,
+    signal: llm.signal ?? AbortSignal.timeout(25_000),
+    body: JSON.stringify({
+      model: llm.model,
+      max_tokens: 2048,
+      system: 'You are a concise technical session-checkpoint summarizer.',
+      messages: turns,
+    }),
+  });
+  if (!res.ok) return null;
+  const data = (await res.json()) as { content?: Array<{ type?: string; text?: string }> };
+  return (data.content ?? []).filter((b) => b.type === 'text' && b.text).map((b) => b.text).join('\n').trim() || null;
+}
+
+/**
+ * Attempts OpenAI Responses API native encrypted compaction (`POST /v1/responses/compact`).
+ * Returns the opaque encrypted item summary when supported; returns null cleanly otherwise
+ * so the caller falls back to structured summary compaction without erroring.
+ */
+export async function callOpenAIResponsesCompact(
+  transcript: CompactableMessage[],
+  llm: NonNullable<InLoopCompactionOptions['llm']>,
+): Promise<string | null> {
+  if (!isOpenAIEndpoint(llm.endpoint)) return null;
+  const url = llm.endpoint.replace(/\/chat\/completions\/?$/i, '/responses/compact');
+  if (url === llm.endpoint) return null;
+  try {
+    const input = transcript
+      .filter((m) => typeof m.content === 'string' && m.content.trim().length > 0)
+      .map((m) => ({
+        role: m.role === 'tool' ? 'user' : m.role,
+        content: m.content ?? '',
+      }));
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: llm.headers,
+      signal: llm.signal ?? AbortSignal.timeout(25_000),
+      body: JSON.stringify({ model: llm.model, input }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      output?: Array<{ type?: string; encrypted_content?: string; summary?: unknown }>;
+    };
+    const compactionItem = (data.output ?? []).find((item) => item.type === 'compaction' && item.encrypted_content);
+    if (!compactionItem?.encrypted_content) return null;
+    return `## Objective\n- Native OpenAI Responses encrypted compaction checkpoint stored (${compactionItem.encrypted_content.length} chars).\n\n## Important Context\n- encrypted_checkpoint_sha_prefix: ${compactionItem.encrypted_content.slice(0, 24)}…`;
+  } catch {
+    return null;
+  }
+}
+
 async function callSummaryLlm(
   transcript: CompactableMessage[],
   hasPreviousCheckpoint: boolean,
   llm: NonNullable<InLoopCompactionOptions['llm']>,
 ): Promise<string | null> {
+  if (isOpenAIEndpoint(llm.endpoint)) {
+    const native = await callOpenAIResponsesCompact(transcript, llm);
+    if (native) return native;
+  }
   const prompt = buildStructuredSummaryPrompt(hasPreviousCheckpoint);
   for (const level of [1, 2, 3] as const) {
     const shrunk = shrinkTranscriptMessages(transcript, level);
     if (shrunk.length === 0) return null;
     try {
-      const res = await fetch(llm.endpoint, {
-        method: 'POST',
-        headers: llm.headers,
-        signal: llm.signal ?? AbortSignal.timeout(25_000),
-        body: JSON.stringify({
-          model: llm.model,
-          temperature: 0.1,
-          messages: [
-            { role: 'system', content: 'You are a concise technical session-checkpoint summarizer.' },
-            ...shrunk,
-            { role: 'user', content: prompt },
-          ],
-        }),
-      });
-      if (!res.ok) continue;
-      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string | null } }> };
-      const text = data.choices?.[0]?.message?.content?.trim() ?? '';
+      let text = '';
+      if (isAnthropicEndpoint(llm.endpoint)) {
+        text = (await callAnthropicSummary(shrunk, prompt, llm)) ?? '';
+      } else {
+        const res = await fetch(llm.endpoint, {
+          method: 'POST',
+          headers: llm.headers,
+          signal: llm.signal ?? AbortSignal.timeout(25_000),
+          body: JSON.stringify({
+            model: llm.model,
+            temperature: 0.1,
+            messages: [
+              { role: 'system', content: 'You are a concise technical session-checkpoint summarizer.' },
+              ...shrunk,
+              { role: 'user', content: prompt },
+            ],
+          }),
+        });
+        if (!res.ok) continue;
+        const data = (await res.json()) as { choices?: Array<{ message?: { content?: string | null } }> };
+        text = data.choices?.[0]?.message?.content?.trim() ?? '';
+      }
       if (text && /##\s+(Objective|Work State|Next Move|Important Context)/i.test(text)) {
         return text;
       }
