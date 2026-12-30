@@ -80,9 +80,11 @@ describe('OpenUI Lang rendering in GateLoom Composer', () => {
       render(<OpenUiOutput text={programWithTone} />);
       expect(screen.getByText('All checks green')).toBeTruthy();
       expect(screen.getByText('Nested')).toBeTruthy();
+      render(<OpenUiOutput text={'root = Stack([Card("Toned", "Sub", [Text("OK", "ok")], "ok")])'} />);
+      expect(screen.getByText('Toned')).toBeTruthy();
       const openuiErrs = [...warnSpy.mock.calls, ...errSpy.mock.calls]
         .map((c) => c.join(' '))
-        .filter((s) => s.includes('type-mismatch'));
+        .filter((s) => s.includes('type-mismatch') || s.includes('excess-args'));
       expect(openuiErrs).toEqual([]);
     } finally {
       warnSpy.mockRestore();

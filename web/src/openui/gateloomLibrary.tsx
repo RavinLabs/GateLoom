@@ -72,16 +72,19 @@ const Grid = defineComponent({
 
 const Card = defineComponent({
   name: 'Card',
-  description: 'Bordered rounded-square container with optional title, subtitle, and children.',
+  description: 'Bordered rounded-square container with optional title, subtitle, children, and tone.',
   props: z.object({
     title: z.string().optional(),
     subtitle: z.string().optional(),
     children: FlexChildren,
+    tone: Tone,
   }),
   component: ({ props, renderNode }) => {
     const kids = toChildrenArray(props.children);
+    const borderAccent =
+      props.tone && props.tone !== 'neutral' ? { borderColor: `${toneHex(props.tone)}55` } : undefined;
     return (
-      <div className="oui-card">
+      <div className={`oui-card ${toneClass(props.tone)}`} style={borderAccent}>
         {props.title && <div className="oui-card-title">{props.title}</div>}
         {props.subtitle && <div className="oui-card-sub">{props.subtitle}</div>}
         {kids.length > 0 && (

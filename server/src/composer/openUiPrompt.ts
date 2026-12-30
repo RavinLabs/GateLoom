@@ -12,7 +12,7 @@ Layout:
 - HeroBanner(title: string, subtitle?: string, badge?: string, tone?: "neutral"|"info"|"ok"|"warn"|"critical")
 - Stack(children: Component[], direction?: "vertical"|"horizontal", gap?: number)
 - Grid(children: Component[], columns?: number)   // 1..4
-- Card(title?: string, subtitle?: string, children?: Component[])
+- Card(title?: string, subtitle?: string, children?: Component[], tone?: "neutral"|"info"|"ok"|"warn"|"critical")
 - Section(title: string, children: Component[])
 - Divider()
 
