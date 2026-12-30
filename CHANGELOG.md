@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.80.0](./changelog/v0.80.0.md)** (2026-12-30) — test(composer): add mixed parallel/serial and nested subagent parallel tool tests
 - **[v0.79.0](./changelog/v0.79.0.md)** (2026-12-30) — feat(composer): add live steps checklist, unified file diffs, rich terminal, and Review 
 - **[v0.78.5](./changelog/v0.78.5.md)** (2026-12-30) — fix(composer,server): guarantee agentId/fallback reply on exit and prevent stale asset M
 - **[v0.78.4](./changelog/v0.78.4.md)** (2026-12-30) — fix(composer): alias github_list_prs/actions, inline narration, show tool args/terminal 
