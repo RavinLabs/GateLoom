@@ -47,6 +47,7 @@ test('permissions: mutating tools require prompt, allow/always/deny resolve clea
     sessionId: sid,
     tool: 'workspace_run_command',
     toolArgs: { command: 'echo hi' },
+    approvalMode: 'ask',
     onRequest: (ev) => {
       seenId = ev.id;
     },
@@ -61,6 +62,7 @@ test('permissions: mutating tools require prompt, allow/always/deny resolve clea
     sessionId: sid,
     tool: 'workspace_write_file',
     toolArgs: { filePath: '/tmp/a' },
+    approvalMode: 'ask',
     onRequest: (ev) => {
       alwaysId = ev.id;
     },
@@ -90,6 +92,7 @@ test('permissions: mutating tools require prompt, allow/always/deny resolve clea
     sessionId: sid,
     tool: 'workspace_run_command',
     toolArgs: {},
+    approvalMode: 'ask',
     signal: ac.signal,
     onRequest: () => {},
   });
