@@ -121,6 +121,69 @@
   color: var(--text);
 }
 
+@keyframes cmThinkingShimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@keyframes cmThinkingLineIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cmThinkingPulse {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+
+.cm-thinking-icon-active {
+  animation: cmThinkingPulse 1.4s ease-in-out infinite;
+}
+
+.cm-thinking-label-active {
+  background: linear-gradient(
+    90deg,
+    var(--muted) 0%,
+    var(--accent, #38bdf8) 50%,
+    var(--muted) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cmThinkingShimmer 2.2s linear infinite;
+}
+
+.cm-thinking-preview {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--faint);
+  margin-left: 4px;
+  animation: cmThinkingLineIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-thinking-icon-active,
+  .cm-thinking-label-active,
+  .cm-thinking-preview {
+    animation: none;
+  }
+  .cm-thinking-label-active {
+    color: var(--accent, #38bdf8);
+    background: none;
+  }
+}
+
 .cm-tile-head-mono {
   font-family: var(--font-mono);
 }

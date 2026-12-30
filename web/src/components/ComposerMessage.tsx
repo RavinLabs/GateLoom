@@ -125,14 +125,34 @@ function ToolTile({
   );
 }
 
+function latestReasoningLine(text: string): string {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  return lines.length > 0 ? lines[lines.length - 1] : '';
+}
+
 function ThinkingTile({ text, active }: { text: string; active: boolean }) {
+  const preview = latestReasoningLine(text);
   return (
     <AnimatedTile
-      defaultOpen={active}
+      defaultOpen={false}
       header={
         <>
-          <Brain size={12} style={{ color: 'var(--accent)', flexShrink: 0 }} />
-          <span>{active ? 'Thinking…' : 'Thinking'}</span>
+          <Brain
+            size={12}
+            className={active ? 'cm-thinking-icon-active' : undefined}
+            style={{ color: 'var(--accent)', flexShrink: 0 }}
+          />
+          <span className={active ? 'cm-thinking-label-active' : undefined} style={{ flexShrink: 0 }}>
+            Thinking
+          </span>
+          {active && preview && (
+            <span key={preview.slice(0, 48)} className="cm-thinking-preview">
+              {preview}
+            </span>
+          )}
         </>
       }
     >
