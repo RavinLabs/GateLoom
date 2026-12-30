@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.67.0](./changelog/v0.67.0.md)** (2026-12-30) — feat(auth,desktop): sliding 90d session renewal, Active Devices manager, Electron safeSt
 - **[v0.66.0](./changelog/v0.66.0.md)** (2026-12-30) — test(web): sync McpPanel heading regex and useLiveEvents scan:saved summary fixture
 - **[v0.65.0](./changelog/v0.65.0.md)** (2026-12-30) — feat(deploy): serve marketing site at / and web app at /app when GATELOOM_SERVE_SITE=1
 - **[v0.64.0](./changelog/v0.64.0.md)** (2026-12-30) — feat(cli,tui,auth): gh-style browser OAuth login with loopback callback + one-time hando

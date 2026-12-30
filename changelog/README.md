@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.67.0`** | 2026-12-30 | feat(auth,desktop): sliding 90d session renewal, Active Devices manager, Electron safeSt | [v0.67.0.md](./v0.67.0.md) |
 | **`v0.66.0`** | 2026-12-30 | test(web): sync McpPanel heading regex and useLiveEvents scan:saved summary fixture | [v0.66.0.md](./v0.66.0.md) |
 | **`v0.65.0`** | 2026-12-30 | feat(deploy): serve marketing site at / and web app at /app when GATELOOM_SERVE_SITE=1 | [v0.65.0.md](./v0.65.0.md) |
 | **`v0.64.0`** | 2026-12-30 | feat(cli,tui,auth): gh-style browser OAuth login with loopback callback + one-time hando | [v0.64.0.md](./v0.64.0.md) |
