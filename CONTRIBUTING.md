@@ -19,7 +19,7 @@ npm run build     # Runs tsc --noEmit && vite build
 
 ## Updating Third-Party Notices
 
-Whenever you add, remove, or upgrade any dependency in `server/package.json` or `web/package.json`, regenerate `THIRD_PARTY_NOTICES.md` from actual installed packages:
+Whenever you add, remove, or upgrade any dependency in `server/package.json`, `web/package.json`, `desktop/package.json`, or `site/package.json`, regenerate `THIRD_PARTY_NOTICES.md` from actual installed packages:
 
 ```bash
 node scripts/generate-third-party-notices.mjs

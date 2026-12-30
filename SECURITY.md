@@ -4,7 +4,7 @@
 
 | Version | Status |
 | :--- | :--- |
-| `0.4.x` | Active hackathon release line (desktop + TUI + server) |
+| `0.57.x` | Active release line (desktop + TUI + server + site) |
 
 ## Implemented Security Boundaries
 
@@ -16,7 +16,7 @@
 - **Electron renderer isolation:** Desktop shell runs with `contextIsolation: true` and `nodeIntegration: false` via `desktop/preload.cjs`.
 - **Owner-only local data permissions & OS keychain:** `~/.gateloom/settings.json`, `~/.gateloom/tui-sessions/`, and `runs.json` are written with POSIX `0700` dir / `0600` file permissions. CLI/TUI `settings.ts` stores API keys in macOS Keychain / Linux `secret-tool` via `server/src/cli/keychain.ts` (zero native addons) when available, writing `apiKey: ""` to disk and falling back to `0600` JSON otherwise.
 - **Strict GitHub URL allowlist:** `server/src/github.ts` accepts only `https://github.com/<owner>/<repo>` URLs and rejects arbitrary hosts, loopback addresses, and non-GitHub paths to reduce SSRF risk.
-- **Bounded remote fetches:** Public GitHub fetches enforce file count limits (`MAX_FILES = 6`), file size limits (`MAX_FILE_BYTES = 80000`), and request timeouts (`10s`).
+- **Bounded remote fetches:** Public GitHub fetches enforce adaptive full-tree discovery with file count limits (`MAX_FILES = 60`), text size limits, lockfile size limits (`2 MB`), and request timeouts.
 - **No fabricated secrets, digests, or SHAs:** Rules requiring external immutable digests or commit SHAs (`DF-002`, `GH-005`) are flagged `manual_review` instead of inventing values.
 - **No silent LLM suppression:** Deterministic context rules (e.g., `CTX-LOCAL-DEV`) govern exceptions; optional LLM output is advisory only.
 - **Secret hygiene:** `.env`, credentials, and tokens are excluded via `.gitignore` and `.dockerignore`. Never commit API keys.

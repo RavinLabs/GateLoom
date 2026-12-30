@@ -3,6 +3,8 @@
 | Document | Purpose |
 |---|---|
 | `UPGRADE_PLAN.md` | Full build plan: agentic backend, LLM providers, frontend shell, milestones M0–M7 |
+| `POWER_USER_SECURITY_SUITE.md` | Full-tree adaptive scanner (`MAX_FILES = 60`), 6-lockfile paginated OSV.dev CVE audit, TypeScript AST taint SAST, container image scan, runtime/CSPM probe, SARIF 2.1.0 export, GitHub power ops, and real `RavinLabs/Corridor-Audit` benchmark |
+| `OPENUI_LANG.md` | Real-time OpenUI Lang streaming dashboard renderer (`28` components), Composer integration & interactive prompts |
 | `UNIVERSAL_SCANNERS.md` | 8-category universal scanner engine, file matchers, rule catalog (`K8S-*`, `IAC-*`, `SRV-*`, `PKG-*`, `SEC-*`, `GOV-*`, `CI-*`), and Blast-Radius Graph integration |
 | `BROWSER_AND_PREVIEW.md` | GateLoom Secure Browser (Level 1 SSRF-safe header auditor + Level 2 Admin toggle) and Universal Right-Sidebar Preview (Markdown+Mermaid, PDF, Excel, DOCX, PPTX, Images/SVG) |
 | `COMPOSER_AND_WORKSPACE.md` | `GitHub ↔ Local` toggle, structured `workspaceContext`, `linkedRepo` guardrail, streaming agent loop & TUI parity |
