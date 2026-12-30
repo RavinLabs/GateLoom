@@ -1011,15 +1011,20 @@ export function ComposerPanel({ initialWorkspace,
                 }}
               />
             ))}
-            {busy && (
-              <div className="composer-msg composer-msg-system cm-working-row" role="status" aria-label="Agents working">
-                <span className="cm-wave" aria-hidden="true">
-                  <i /><i /><i /><i /><i />
-                </span>
-                <span className="cm-working-text">Agents working…</span>
-              </div>
-            )}
             <div ref={endRef} />
+          </div>
+        </div>
+        <div
+          className={`cm-working-dock ${busy ? 'cm-working-dock-active' : ''}`}
+          role="status"
+          aria-live="polite"
+          aria-label={busy ? 'Agents working' : undefined}
+        >
+          <div className="cm-working-row">
+            <span className="cm-wave" aria-hidden="true">
+              <i /><i /><i /><i /><i />
+            </span>
+            <span className="cm-working-text">Agents working…</span>
           </div>
         </div>
         <ComposerQueueBar

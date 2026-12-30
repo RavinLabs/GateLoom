@@ -81,9 +81,10 @@
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
+  will-change: grid-template-rows, opacity;
   transition:
-    grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s ease;
+    grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s ease;
 }
 
 .cm-collapse-open {
@@ -588,6 +589,25 @@
   word-break: break-word;
 }
 
+/* Fixed-height docked status slot right above Composer input — zero jumping or layout shift */
+.cm-working-dock {
+  flex-shrink: 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  opacity: 0;
+  transform: translateY(3px);
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cm-working-dock-active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 /* Distinct "Agents working…" inline shimmer + minimal 5-bar waveform */
 .cm-working-row {
   display: inline-flex;
@@ -609,6 +629,7 @@
   border-radius: 999px;
   background: linear-gradient(180deg, #e0f2fe 0%, #38bdf8 60%, #0284c7 100%);
   transform-origin: center;
+  will-change: transform, opacity;
   animation: cmWaveBar 0.96s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
