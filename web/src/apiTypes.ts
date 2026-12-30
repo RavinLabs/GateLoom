@@ -154,10 +154,23 @@ export interface PendingPermission {
   tool: string;
   args: Record<string, unknown>;
 }
+export interface SubagentRecord {
+  subagentId: string;
+  role: string;
+  task: string;
+  status: 'running' | 'completed' | 'failed';
+  reasoning: string;
+  toolCalls: Array<{ call: ComposerToolCallRecord; output?: string }>;
+  durationMs?: number;
+  summary?: string;
+  report?: string;
+  usage?: AgentUsage;
+}
 export type ComposerPart =
   | { type: 'reasoning'; text: string }
   | { type: 'text'; text: string }
-  | { type: 'tool'; call: ComposerToolCallRecord; output?: string };
+  | { type: 'tool'; call: ComposerToolCallRecord; output?: string }
+  | { type: 'subagent'; subagent: SubagentRecord };
 export interface AgentUsage {
   promptTokens: number;
   completionTokens: number;

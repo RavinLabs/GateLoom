@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Brain, Check, ChevronRight, Copy, Loader2, ShieldAlert, Wrench } from 'lucide-react';
+import { Bot, Brain, Check, ChevronRight, Copy, Loader2, ShieldAlert, Wrench } from 'lucide-react';
 import { OpenUiOutput } from '../openui/OpenUiOutput.tsx';
 import { ComposerQuestionCard } from './ComposerQuestionCard.tsx';
 import type {
@@ -9,6 +9,7 @@ import type {
   PendingPermission,
   PendingQuestion,
   PermissionDecision,
+  SubagentRecord,
   UserQuestionAnswer,
 } from '../apiTypes.ts';
 import './composerActivity.css';
@@ -161,10 +162,60 @@ function ThinkingTile({ text, active }: { text: string; active: boolean }) {
   );
 }
 
+function SubagentTile({ subagent }: { subagent: SubagentRecord }) {
+  const running = subagent.status === 'running';
+  const ok = subagent.status === 'completed';
+  const preview = running ? latestReasoningLine(subagent.reasoning) : '';
+  const statusColor = running ? 'var(--accent)' : ok ? '#4ade80' : '#f87171';
+  const statusLabel = running
+    ? 'running'
+    : subagent.summary || (ok ? 'completed' : 'failed');
+
+  return (
+    <div className="cm-subagent">
+      <AnimatedTile
+        defaultOpen={false}
+        header={
+          <>
+            {running ? (
+              <Loader2 size={11} className="spin" style={{ color: 'var(--accent)', flexShrink: 0 }} />
+            ) : (
+              <Bot size={12} style={{ color: statusColor, flexShrink: 0 }} />
+            )}
+            <span style={{ color: 'var(--text)', fontWeight: 600, flexShrink: 0 }}>{subagent.role}</span>
+            <span style={{ color: statusColor, fontSize: 10.5, fontFamily: 'var(--font-mono)', flexShrink: 0 }}>
+              · {statusLabel}
+            </span>
+            {running && preview && (
+              <span key={preview.slice(0, 48)} className="cm-thinking-preview">
+                {preview}
+              </span>
+            )}
+          </>
+        }
+      >
+        <div className="cm-subagent-body">
+          {subagent.task && <div className="cm-subagent-task">{subagent.task}</div>}
+          {subagent.reasoning && <ThinkingTile text={subagent.reasoning} active={running} />}
+          {subagent.toolCalls.map((t, idx) => (
+            <ToolTile key={t.call.id ?? `${subagent.subagentId}-t-${idx}`} tc={t.call} output={t.output} />
+          ))}
+          {subagent.report && (
+            <div className="cm-subagent-report">
+              <div className="cm-subagent-report-label">Report to main agent</div>
+              <div>{subagent.report}</div>
+            </div>
+          )}
+        </div>
+      </AnimatedTile>
+    </div>
+  );
+}
+
 export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQuestion, onActionPrompt }: ComposerMessageProps) {
   const hasOrderedParts = Array.isArray(msg.parts) && msg.parts.length > 0;
   const activityParts = hasOrderedParts
-    ? msg.parts!.filter((p) => p.type === 'reasoning' || p.type === 'tool')
+    ? msg.parts!.filter((p) => p.type === 'reasoning' || p.type === 'tool' || p.type === 'subagent')
     : [];
   const textParts = hasOrderedParts
     ? msg.parts!.filter((p): p is Extract<ComposerPart, { type: 'text' }> => p.type === 'text')
@@ -223,6 +274,8 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
                         text={p.text}
                         active={Boolean(msg.streaming && i === activityParts.length - 1)}
                       />
+                    ) : p.type === 'subagent' ? (
+                      <SubagentTile key={p.subagent.subagentId} subagent={p.subagent} />
                     ) : (
                       <ToolTile key={p.call.id ?? `t-${i}`} tc={p.call} output={p.output} />
                     ),

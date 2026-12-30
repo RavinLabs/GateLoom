@@ -620,6 +620,145 @@ export function ComposerPanel({ initialWorkspace,
             };
             appendLog(`$ question requested [${sid.slice(0, 8)}]: ${q.question.slice(0, 36)}`, 'cmd');
             setTargetMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, pendingQuestion: q } : m)));
+          } else if (event === 'subagent_start' && typeof data.subagentId === 'string') {
+            const subagentId = data.subagentId;
+            const role = String(data.role ?? 'Subagent');
+            const task = String(data.task ?? '');
+            appendLog(`$ subagent [${sid.slice(0, 8)}] spawned: ${role}`, 'cmd');
+            setTargetMessages((prev) =>
+              prev.map((m) => {
+                if (m.id !== streamId) return m;
+                const parts = m.parts ?? [];
+                if (parts.some((p) => p.type === 'subagent' && p.subagent.subagentId === subagentId)) return m;
+                return {
+                  ...m,
+                  parts: [
+                    ...parts,
+                    {
+                      type: 'subagent' as const,
+                      subagent: { subagentId, role, task, status: 'running', reasoning: '', toolCalls: [] },
+                    },
+                  ],
+                };
+              })
+            );
+          } else if (event === 'subagent_reasoning' && typeof data.subagentId === 'string' && typeof data.delta === 'string') {
+            const subagentId = data.subagentId;
+            const delta = data.delta;
+            setTargetMessages((prev) =>
+              prev.map((m) => {
+                if (m.id !== streamId) return m;
+                return {
+                  ...m,
+                  parts: (m.parts ?? []).map((p) =>
+                    p.type === 'subagent' && p.subagent.subagentId === subagentId
+                      ? { ...p, subagent: { ...p.subagent, reasoning: p.subagent.reasoning + delta } }
+                      : p
+                  ),
+                };
+              })
+            );
+          } else if (event === 'subagent_tool_start' && typeof data.subagentId === 'string') {
+            const subagentId = data.subagentId;
+            const tid = String(data.id ?? `${subagentId}-${Date.now()}`);
+            const call: ComposerToolCallRecord = {
+              id: tid,
+              name: String(data.name ?? 'tool'),
+              args: (data.args as Record<string, unknown>) ?? {},
+              ok: true,
+              durationMs: 0,
+              summary: '',
+              running: true,
+            };
+            setTargetMessages((prev) =>
+              prev.map((m) => {
+                if (m.id !== streamId) return m;
+                return {
+                  ...m,
+                  parts: (m.parts ?? []).map((p) =>
+                    p.type === 'subagent' && p.subagent.subagentId === subagentId
+                      ? { ...p, subagent: { ...p.subagent, toolCalls: [...p.subagent.toolCalls, { call }] } }
+                      : p
+                  ),
+                };
+              })
+            );
+          } else if (event === 'subagent_tool_output' && typeof data.subagentId === 'string' && typeof data.chunk === 'string') {
+            const subagentId = data.subagentId;
+            const tid = String(data.id ?? '');
+            const chunk = data.chunk;
+            setTargetMessages((prev) =>
+              prev.map((m) => {
+                if (m.id !== streamId) return m;
+                return {
+                  ...m,
+                  parts: (m.parts ?? []).map((p) =>
+                    p.type === 'subagent' && p.subagent.subagentId === subagentId
+                      ? {
+                          ...p,
+                          subagent: {
+                            ...p.subagent,
+                            toolCalls: p.subagent.toolCalls.map((t) =>
+                              t.call.id === tid ? { ...t, output: (t.output ?? '') + chunk } : t
+                            ),
+                          },
+                        }
+                      : p
+                  ),
+                };
+              })
+            );
+          } else if (event === 'subagent_tool_done' && typeof data.subagentId === 'string' && data.call) {
+            const subagentId = data.subagentId;
+            const done = data.call as ComposerToolCallRecord;
+            setTargetMessages((prev) =>
+              prev.map((m) => {
+                if (m.id !== streamId) return m;
+                return {
+                  ...m,
+                  parts: (m.parts ?? []).map((p) => {
+                    if (p.type !== 'subagent' || p.subagent.subagentId !== subagentId) return p;
+                    const idx = done.id ? p.subagent.toolCalls.findIndex((t) => t.call.id === done.id) : -1;
+                    const nextCalls =
+                      idx >= 0
+                        ? p.subagent.toolCalls.map((t, i) => (i === idx ? { ...t, call: { ...done, running: false } } : t))
+                        : [...p.subagent.toolCalls, { call: { ...done, running: false } }];
+                    return { ...p, subagent: { ...p.subagent, toolCalls: nextCalls } };
+                  }),
+                };
+              })
+            );
+          } else if (event === 'subagent_done' && typeof data.subagentId === 'string') {
+            const subagentId = data.subagentId;
+            const ok = Boolean(data.ok);
+            const durationMs = typeof data.durationMs === 'number' ? data.durationMs : undefined;
+            const summary = typeof data.summary === 'string' ? data.summary : undefined;
+            const report = typeof data.report === 'string' ? data.report : undefined;
+            const subUsage = data.usage as AgentUsage | undefined;
+            appendLog(`$ subagent [${sid.slice(0, 8)}] ${ok ? '✓' : '✗'} ${String(data.role ?? 'Subagent')}${summary ? ` (${summary})` : ''}`, ok ? 'ok' : 'err');
+            setTargetMessages((prev) =>
+              prev.map((m) => {
+                if (m.id !== streamId) return m;
+                return {
+                  ...m,
+                  parts: (m.parts ?? []).map((p) =>
+                    p.type === 'subagent' && p.subagent.subagentId === subagentId
+                      ? {
+                          ...p,
+                          subagent: {
+                            ...p.subagent,
+                            status: ok ? 'completed' : 'failed',
+                            durationMs,
+                            summary,
+                            report,
+                            usage: subUsage,
+                          },
+                        }
+                      : p
+                  ),
+                };
+              })
+            );
           } else if (event === 'tool_done' && data.call) {
             const done = data.call as ComposerToolCallRecord;
             appendLog(`$ tool [${sid.slice(0, 8)}] ${done.ok ? '✓' : '✗'} ${done.name} (${done.durationMs}ms)`, done.ok ? 'ok' : 'err');

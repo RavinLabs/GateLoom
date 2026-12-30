@@ -33,7 +33,23 @@ export type AgentStreamEvent =
   | QuestionRequestEvent
   | { type: 'compacted'; count: number }
   | { type: 'scan'; scan: ScanRun }
-  | { type: 'usage'; usage: AgentUsage };
+  | { type: 'usage'; usage: AgentUsage }
+  | { type: 'subagent_start'; subagentId: string; role: string; task: string }
+  | { type: 'subagent_reasoning'; subagentId: string; role: string; delta: string }
+  | { type: 'subagent_tool_start'; subagentId: string; role: string; id: string; name: string; args: Record<string, unknown> }
+  | { type: 'subagent_tool_output'; subagentId: string; role: string; id: string; chunk: string }
+  | { type: 'subagent_tool_done'; subagentId: string; role: string; call: ComposerToolCallRecord }
+  | {
+      type: 'subagent_done';
+      subagentId: string;
+      role: string;
+      ok: boolean;
+      durationMs: number;
+      summary: string;
+      report: string;
+      toolCalls: ComposerToolCallRecord[];
+      usage: AgentUsage;
+    };
 
 export interface AgentLoopResult {
   reply: string;
@@ -56,8 +72,11 @@ export interface AgentLoopDeps {
   requirePermissions?: boolean;
   approvalMode?: ApprovalMode;
   maxRounds?: number;
+  depth?: number;
   signal?: AbortSignal;
   onEvent?: (ev: AgentStreamEvent) => void;
+  /** Optional child runner override for testing parallel subagent delegation cleanly. */
+  subagentRunner?: (task: string, childDeps: AgentLoopDeps) => Promise<AgentLoopResult | null>;
 }
 
 import { OPENUI_LANG_SYSTEM_PROMPT } from './openUiPrompt.js';
@@ -211,10 +230,20 @@ export async function runComposerAgentLoop(
     if (wc.linkedRepo) ctxLines.push(`Linked GitHub repo: ${wc.linkedRepo}`);
     if (wc.branch) ctxLines.push(`Git branch: ${wc.branch}${wc.dirty === true ? ' (dirty)' : wc.dirty === false ? ' (clean)' : ''}`);
   }
+  const depth = deps.depth ?? 0;
+  const isSubagent = depth > 0;
+  const availableTools = isSubagent
+    ? AGENT_TOOL_SCHEMAS.filter((t) => t.function.name !== 'gateloom_spawn_subagents')
+    : AGENT_TOOL_SCHEMAS;
+
+  const baseSystemPrompt = isSubagent
+    ? `${SYSTEM_PROMPT}\n\nYou are an autonomous delegated subagent (depth=${depth}). Focus strictly on your assigned task, call whatever tools you need, and return a concise, factual Markdown report grounded in actual tool output so the main agent can synthesize the final dashboard. Do not use OpenUI Lang unless explicitly requested.`
+    : `${SYSTEM_PROMPT}\n\nCRITICAL: Ignore any Markdown style from earlier messages. Start your final reply with \`root = Stack([...])\` using ONLY OpenUI Lang statements.`;
+
   const systemPrompt =
     ctxLines.length > 0
-      ? `${SYSTEM_PROMPT}\n\nActive Workspace Context:\n${ctxLines.join('\n')}\n\nCRITICAL: Ignore any Markdown style from earlier messages. Start your final reply with \`root = Stack([...])\` using ONLY OpenUI Lang statements.`
-      : `${SYSTEM_PROMPT}\n\nCRITICAL: Ignore any Markdown style from earlier messages. Start your final reply with \`root = Stack([...])\` using ONLY OpenUI Lang statements.`;
+      ? `${baseSystemPrompt}\n\nActive Workspace Context:\n${ctxLines.join('\n')}`
+      : baseSystemPrompt;
   const messages: ChatMessage[] = [
     { role: 'system', content: systemPrompt },
     ...compacted.messages,
@@ -238,7 +267,7 @@ export async function runComposerAgentLoop(
     const body: Record<string, unknown> = {
       model: cfg.model,
       messages,
-      tools: AGENT_TOOL_SCHEMAS,
+      tools: availableTools,
       tool_choice: 'auto',
       temperature: 0.2,
       ...(useStream ? { stream: true, stream_options: { include_usage: true } } : {}),
@@ -364,6 +393,162 @@ export async function runComposerAgentLoop(
         toolCalls.push(record);
         emit({ type: 'tool_done', call: record });
         messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify({ error: parseErr }) });
+        continue;
+      }
+
+      if (tc.function.name === 'gateloom_spawn_subagents') {
+        if (depth >= 1) {
+          const guardMsg = 'Subagent recursion denied (depth >= 1). Complete your assigned task directly using available tools.';
+          const record: ComposerToolCallRecord = {
+            id: tc.id,
+            name: tc.function.name,
+            args,
+            ok: false,
+            durationMs: Date.now() - started,
+            summary: guardMsg,
+          };
+          toolCalls.push(record);
+          emit({ type: 'tool_done', call: record });
+          messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify({ error: guardMsg }) });
+          continue;
+        }
+        const rawTasks = Array.isArray(args.tasks) ? args.tasks : [];
+        const tasks = rawTasks
+          .filter((item): item is { role?: unknown; task?: unknown } => Boolean(item && typeof item === 'object'))
+          .map((item, idx) => ({
+            role: typeof item.role === 'string' && item.role.trim() ? item.role.trim() : `Subagent ${idx + 1}`,
+            task: typeof item.task === 'string' ? item.task.trim() : '',
+          }))
+          .filter((item) => item.task.length > 0);
+        if (tasks.length === 0) {
+          const errMsg = 'gateloom_spawn_subagents requires a non-empty tasks array with { role, task }.';
+          const record: ComposerToolCallRecord = {
+            id: tc.id,
+            name: tc.function.name,
+            args,
+            ok: false,
+            durationMs: Date.now() - started,
+            summary: errMsg,
+          };
+          toolCalls.push(record);
+          emit({ type: 'tool_done', call: record });
+          messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify({ error: errMsg }) });
+          continue;
+        }
+        const runChild = deps.subagentRunner ?? runComposerAgentLoop;
+        const settled = await Promise.allSettled(
+          tasks.map(async (item, idx) => {
+            const subagentId = `${tc.id}-sub-${idx + 1}`;
+            const subStart = Date.now();
+            emit({ type: 'subagent_start', subagentId, role: item.role, task: item.task });
+            try {
+              const childRes = await runChild(item.task, {
+                ...deps,
+                depth: depth + 1,
+                history: [],
+                onEvent: (childEv) => {
+                  if (childEv.type === 'reasoning') {
+                    emit({ type: 'subagent_reasoning', subagentId, role: item.role, delta: childEv.delta });
+                  } else if (childEv.type === 'tool_start') {
+                    emit({
+                      type: 'subagent_tool_start',
+                      subagentId,
+                      role: item.role,
+                      id: childEv.id,
+                      name: childEv.name,
+                      args: childEv.args,
+                    });
+                  } else if (childEv.type === 'tool_output') {
+                    emit({
+                      type: 'subagent_tool_output',
+                      subagentId,
+                      role: item.role,
+                      id: childEv.id,
+                      chunk: childEv.chunk,
+                    });
+                  } else if (childEv.type === 'tool_done') {
+                    emit({
+                      type: 'subagent_tool_done',
+                      subagentId,
+                      role: item.role,
+                      call: childEv.call,
+                    });
+                  } else if (childEv.type === 'scan') {
+                    lastScan = childEv.scan;
+                    emit({ type: 'scan', scan: childEv.scan });
+                  }
+                },
+              });
+              const durationMs = Date.now() - subStart;
+              const childUsage: AgentUsage = childRes?.usage ?? {
+                promptTokens: 0,
+                completionTokens: 0,
+                reasoningTokens: 0,
+                totalTokens: 0,
+                steps: 0,
+              };
+              const childTools = childRes?.toolCalls ?? [];
+              const aborted = Boolean(deps.signal?.aborted);
+              const ok = Boolean(childRes) && !aborted;
+              const report = childRes?.reply ?? (aborted ? 'Stopped by user.' : 'Subagent returned no response.');
+              const summary = aborted
+                ? 'Stopped by user'
+                : ok
+                  ? `${childTools.length} tool(s) · ${(durationMs / 1000).toFixed(1)}s`
+                  : 'No response returned';
+              if (childRes?.scan) {
+                lastScan = childRes.scan;
+              }
+              usage.promptTokens += childUsage.promptTokens;
+              usage.completionTokens += childUsage.completionTokens;
+              usage.reasoningTokens += childUsage.reasoningTokens;
+              usage.totalTokens += childUsage.totalTokens;
+              usage.steps += childUsage.steps;
+              emit({ type: 'usage', usage: { ...usage } });
+              emit({
+                type: 'subagent_done',
+                subagentId,
+                role: item.role,
+                ok,
+                durationMs,
+                summary,
+                report,
+                toolCalls: childTools,
+                usage: childUsage,
+              });
+              return { subagentId, role: item.role, task: item.task, ok, durationMs, toolCalls: childTools.length, report };
+            } catch (err) {
+              const durationMs = Date.now() - subStart;
+              const errMsg = err instanceof Error ? err.message : String(err);
+              const emptyUsage: AgentUsage = { promptTokens: 0, completionTokens: 0, reasoningTokens: 0, totalTokens: 0, steps: 0 };
+              emit({
+                type: 'subagent_done',
+                subagentId,
+                role: item.role,
+                ok: false,
+                durationMs,
+                summary: errMsg.slice(0, 120),
+                report: `ERROR: ${errMsg}`,
+                toolCalls: [],
+                usage: emptyUsage,
+              });
+              return { subagentId, role: item.role, task: item.task, ok: false, durationMs, toolCalls: 0, error: errMsg, report: '' };
+            }
+          }),
+        );
+        const reports = settled.map((s) => (s.status === 'fulfilled' ? s.value : { ok: false, error: String(s.reason) }));
+        const okCount = reports.filter((r) => r.ok).length;
+        const record: ComposerToolCallRecord = {
+          id: tc.id,
+          name: tc.function.name,
+          args: { count: tasks.length, roles: tasks.map((t) => t.role) },
+          ok: okCount > 0,
+          durationMs: Date.now() - started,
+          summary: `${okCount}/${tasks.length} subagent(s) completed in parallel`,
+        };
+        toolCalls.push(record);
+        emit({ type: 'tool_done', call: record });
+        messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify({ subagents: reports }) });
         continue;
       }
 

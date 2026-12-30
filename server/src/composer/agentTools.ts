@@ -691,6 +691,31 @@ export const AGENT_TOOL_SCHEMAS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_spawn_subagents',
+      description: 'Spawn multiple independent child subagents in parallel to investigate separate angles of a large security or engineering task (e.g., CI/CD audit, supply-chain tarball check, runtime header probe). Each subagent runs its own tool-calling loop with its own thinking trace and reports back to you so you can synthesize one unified OpenUI Lang dashboard.',
+      parameters: {
+        type: 'object',
+        properties: {
+          tasks: {
+            type: 'array',
+            description: 'Independent parallel tasks to delegate.',
+            items: {
+              type: 'object',
+              properties: {
+                role: { type: 'string', description: 'Short 2-4 word role title, e.g. "CI/CD Auditor" or "Supply-Chain Scout".' },
+                task: { type: 'string', description: 'Clear, self-contained task description including exact repo/URL/package names.' },
+              },
+              required: ['role', 'task'],
+            },
+          },
+        },
+        required: ['tasks'],
+      },
+    },
+  },
 ];
 
 function assertLocalAllowed(deps: AgentToolDeps) {
