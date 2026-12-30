@@ -4,8 +4,8 @@ const STAGES = [
   {
     step: '01',
     phase: 'INGEST',
-    title: 'GitHub REST / Paste / Local',
-    detail: '8 categories · up to 20 files/scan · in-memory',
+    title: 'GitHub Full-Tree / Paste / Local',
+    detail: '8 categories · up to 60 files/scan · 8× parallel · in-memory',
     icon: FileCode2,
     tone: 'text-text border-white/15 bg-white/[0.06]',
     dot: 'bg-white/60',
@@ -13,8 +13,8 @@ const STAGES = [
   {
     step: '02',
     phase: 'PARSE & SCAN',
-    title: 'YAML AST + Deterministic Rules',
-    detail: 'Exact line spans · CTX-LOCAL-DEV exception',
+    title: 'AST + Rules + OSV.dev CVEs',
+    detail: 'Exact lines · app-security code · posture checks',
     icon: Network,
     tone: 'text-violet-300 border-violet-400/25 bg-violet-400/10',
     dot: 'bg-violet-400',

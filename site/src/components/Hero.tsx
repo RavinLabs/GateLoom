@@ -80,7 +80,7 @@ export function Hero() {
 
         <div className="mt-14 flex flex-wrap items-center gap-3 border-t border-white/[0.07] pt-6 text-xs text-muted sm:gap-4">
           <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-faint">
-            8 categories · up to 20 files/scan
+            8 categories · up to 60 files/scan · OSV.dev CVEs
           </span>
           <span className="inline-flex items-center gap-1.5 text-text">
             <Workflow size={14} className="text-accent" /> CI/CD

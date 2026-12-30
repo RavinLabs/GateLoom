@@ -127,10 +127,10 @@ const surfaces = [
 ];
 
 const comparison = [
-  ['Inspect 8 universal config categories (up to 20 files/scan)', 'Per tool or file type', 'Yes · in memory, zero cloning'],
-  ['Correlate cross-file risks across 8 config categories', 'Usually separate checks', 'Yes · CF-001–CF-008 + universal rules'],
+  ['Inspect 8 universal config categories (up to 60 files/scan)', 'Per tool or file type', 'Yes · adaptive full-tree, parallel, zero clone'],
+  ['Correlate cross-file risks across 8 config categories', 'Usually separate checks', 'Yes · CF-001–CF-008 + posture checks'],
   ['Re-check a proposed configuration patch', 'Tool-dependent', 'Yes · configured rules'],
-  ['Scan image and dependency CVEs', 'Common image-scanner focus', 'No'],
+  ['Scan dependency CVEs (npm lockfiles)', 'Common image-scanner focus', 'Yes · live OSV.dev batch audit (package-lock.json)'],
   ['Monitor running workloads or CI network activity', 'Some runtime tools', 'No'],
   ['Export a SHA-256 hash-chained scan receipt', 'Tool-dependent', 'Yes'],
 ];
