@@ -148,7 +148,7 @@ export function WelcomeAuthScreen({
             <div className="welcome-scrim" aria-hidden="true" />
             <div className="welcome-split-brand">
               <div className="welcome-logo-wrap">
-                <ShieldCheck size={22} style={{ color: '#38bdf8' }} />
+                <img src="/logo.svg" alt="GateLoom logo" style={{ width: 28, height: 28, display: 'block', borderRadius: 6 }} />
               </div>
               <span className="welcome-split-brand-name">GateLoom</span>
               <span className="welcome-split-pill">OSS · MIT</span>
@@ -371,7 +371,7 @@ export function WelcomeAuthScreen({
       <div className="welcome-shell">
         <div className="welcome-brand">
           <div className="welcome-logo-wrap">
-            <ShieldCheck size={24} style={{ color: '#38bdf8' }} />
+            <img src="/logo.svg" alt="GateLoom logo" style={{ width: 30, height: 30, display: 'block', borderRadius: 6 }} />
           </div>
           <h1 className="welcome-title">Welcome to GateLoom</h1>
           <p className="welcome-sub">
