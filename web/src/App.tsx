@@ -39,6 +39,18 @@ import {
   DEFAULT_SETTINGS,
   type GateLoomSettings,
 } from './settings.ts';
+function clearAuthQueryParam() {
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('auth')) {
+      url.searchParams.delete('auth');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  } catch {
+    // ignore history errors
+  }
+}
+
 export default function App() {
   const [health, setHealth] = useState<{ ok: boolean; llmMode: string; version?: string } | null>(null);
   const [history, setHistory] = useState<ScanListItem[]>([]);
@@ -130,10 +142,14 @@ export default function App() {
     fetchHealth().then(setHealth).catch(() => { });
     Promise.all([
       fetch('/api/auth/config').then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ oauthConfigured: boolean; emailOtpConfigured?: boolean; authRequired: boolean } | null>,
-      fetch('/api/auth/me').then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ authenticated?: boolean; user?: { id: string; login: string; role: string } | null } | null>,
+      fetch('/api/auth/me', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ authenticated?: boolean; user?: { id: string; login: string; role: string } | null } | null>,
     ]).then(([cfg, me]) => {
       if (cfg) setAuthConfig(cfg);
-      if (me?.authenticated && me.user) setAuthUser(me.user);
+      if (me?.authenticated && me.user) {
+        setAuthUser(me.user);
+        setLoginPromptOpen(false);
+        clearAuthQueryParam();
+      }
       setAuthChecked(true);
     });
     const desktopApi = (window as { gateloomDesktop?: { onAuthCallback?: (cb: (code: string) => void) => () => void } }).gateloomDesktop;
@@ -266,6 +282,7 @@ export default function App() {
             }
             setAuthUser(user);
             setLoginPromptOpen(false);
+            clearAuthQueryParam();
           }}
         />
       </>
@@ -528,7 +545,7 @@ export default function App() {
           }}
         />
       )}
-      {!isDesktop && (loginPromptOpen || (authConfig?.authRequired && !authUser)) && (
+      {!isDesktop && authChecked && (authConfig?.authRequired ? !authUser : loginPromptOpen) && (
         <WelcomeAuthScreen
           mode="web-login"
           oauthConfigured={authConfig === null ? true : Boolean(authConfig.oauthConfigured)}
@@ -546,6 +563,7 @@ export default function App() {
             }
             setAuthUser(user);
             setLoginPromptOpen(false);
+            clearAuthQueryParam();
             refreshHistory();
           }}
           onClose={authConfig?.authRequired ? undefined : () => setLoginPromptOpen(false)}
