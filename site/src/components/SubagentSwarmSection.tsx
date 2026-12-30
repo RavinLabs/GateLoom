@@ -136,8 +136,8 @@ export function SubagentSwarmSection() {
           {/* Top KPI strip (real observed smoke-test evidence) */}
           <div className="relative mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: 'Parallel speedup', value: '2.3×', sub: '25.0s vs 57.4s', accent: '#34d399' },
-              { label: 'Composer tools', value: '48', sub: '47 worker + spawn', accent: '#38bdf8' },
+              { label: 'Parallel speedup', value: '2.8×', sub: '22.4s vs 62.4s', accent: '#34d399' },
+              { label: 'Composer tools', value: '49', sub: '48 worker + spawn', accent: '#38bdf8' },
               { label: 'Max swarm size', value: '6', sub: 'LLM picks 1–6', accent: '#c084fc' },
               { label: 'Loop guardrail', value: '3×', sub: 'Smart repeat stop', accent: '#fbbf24' },
             ].map((stat) => (
