@@ -10,6 +10,7 @@ import { fetchGitHubRepoSnapshot } from '../github.js';
 import type { RepoCoverageSummary } from '../scanner/appSecurityCode.js';
 import { buildSarifReport } from '../scanner/sarif.js';
 import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
+import { scanContainerImage } from '../scanner/containerImageScan.js';
 import { getGhStatus, getGhToken } from '../ghCli.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { RunStore } from '../store.js';
@@ -233,6 +234,25 @@ async function main(): Promise<number> {
           }
         }
         return report.exposedEndpoints.some((e) => e.exposed) ? 1 : 0;
+      }
+      case 'image-scan': {
+        const image = args.positional[0];
+        if (!image) throw new CliUsageError('image-scan requires a container image (e.g. `gateloom image-scan node:22-alpine`).');
+        const report = scanContainerImage(image);
+        if (args.json) {
+          printJson(report);
+        } else {
+          process.stdout.write(`GateLoom Image Scan: ${report.image} (engine: ${report.engine})\n`);
+          process.stdout.write(`Scope: ${report.honestScope}\n\n`);
+          if (report.findings.length === 0) {
+            process.stdout.write('  No findings reported.\n');
+          } else {
+            for (const f of report.findings) {
+              process.stdout.write(`  [${f.severity.toUpperCase()}] ${f.ruleId}: ${f.title}\n`);
+            }
+          }
+        }
+        return report.findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
       }
       case 'history':
         return await doHistory(args);

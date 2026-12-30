@@ -37,6 +37,7 @@ import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
 import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/repoPosture.js';
 import { buildSarifReport } from '../scanner/sarif.js';
 import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
+import { scanContainerImage } from '../scanner/containerImageScan.js';
 import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun } from '../githubOpsApi.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { ComposerSessionsDb } from '../composerSessionsDb.js';
@@ -553,6 +554,18 @@ export const AGENT_TOOL_SCHEMAS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_scan_image',
+      description: 'Scan a container image for OS & layer CVEs using local Trivy CLI when installed, or run honest static tag/digest/EOL checks when Trivy is absent.',
+      parameters: {
+        type: 'object',
+        required: ['image'],
+        properties: { image: { type: 'string', description: 'Container image reference (e.g. node:22-alpine or ghcr.io/org/app:1.0).' } },
+      },
+    },
+  },
 ];
 
 function assertLocalAllowed(deps: AgentToolDeps) {
@@ -869,6 +882,14 @@ export async function execAgentTool(
       return {
         output: report,
         summary: `Runtime probe ${report.targetUrl}: Grade ${report.grade} (${report.score}/100), ${exposed} exposed endpoint(s)`,
+      };
+    }
+    case 'gateloom_scan_image': {
+      const image = String(args.image ?? '').trim();
+      const report = scanContainerImage(image);
+      return {
+        output: report,
+        summary: `Image scan ${report.image} (${report.engine}): ${report.findings.length} finding(s)`,
       };
     }
     case 'gateloom_scan_local': {

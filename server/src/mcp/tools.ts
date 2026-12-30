@@ -17,6 +17,7 @@ import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
 import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/repoPosture.js';
 import { buildSarifReport } from '../scanner/sarif.js';
 import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
+import { scanContainerImage } from '../scanner/containerImageScan.js';
 import { RunStore } from '../store.js';
 import type { ScanRun, ScannedFileInput } from '../types.js';
 const store = new RunStore();
@@ -155,6 +156,11 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     name: 'gateloom_runtime_probe',
     description: 'Run an agentless SSRF-safe live runtime surface probe (HTTP/TLS headers + accidental public exposure checks for /.env, /.git/HEAD, /actuator/env, /metrics, /debug/vars, /swagger.json).',
     inputSchema: { type: 'object', required: ['url'], properties: { url: { type: 'string' } } },
+  },
+  {
+    name: 'gateloom_scan_image',
+    description: 'Scan a container image for OS & layer CVEs via local Trivy CLI when installed, or static tag/digest/EOL checks otherwise.',
+    inputSchema: { type: 'object', required: ['image'], properties: { image: { type: 'string' } } },
   },
 ];
 function summarizeRun(run: ScanRun): Record<string, unknown> {
@@ -309,6 +315,9 @@ export async function callTool(name: string, rawArgs: unknown): Promise<unknown>
     }
     case 'gateloom_runtime_probe': {
       return runRuntimeSurfaceProbe(argString(args, 'url'));
+    }
+    case 'gateloom_scan_image': {
+      return scanContainerImage(argString(args, 'image'));
     }
     default:
       throw new Error(`Unknown tool "${name}".`);
