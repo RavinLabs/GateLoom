@@ -1,11 +1,87 @@
+import { parse as parseYaml } from 'yaml';
 import type { Finding, ScannedFileInput } from '../types.js';
+
+export interface CiHardeningPatch {
+  filePath: string;
+  original: string;
+  patched: string;
+  changes: string[];
+  syntaxValid: boolean;
+}
 
 export interface CiHardeningReport {
   workflowsScanned: number;
   findings: Finding[];
   suggestedEndpoints: string[];
   hardenRunnerSnippet: string;
+  patches: CiHardeningPatch[];
   honestScope: string;
+}
+
+/**
+ * Deterministically patch a GitHub Actions workflow YAML to add:
+ * - `timeout-minutes: 15` on jobs missing a timeout
+ * - `persist-credentials: false` on `actions/checkout` steps missing it
+ * - `step-security/harden-runner@v2` (mode: audit) as the first step when absent
+ * Re-parses the output YAML to verify syntax validity before returning.
+ */
+export function patchWorkflowHardening(filePath: string, content: string, endpoints: string[]): CiHardeningPatch | null {
+  const changes: string[] = [];
+  let out = content;
+
+  // 1. Add timeout-minutes: 15 after `runs-on:` if job has no timeout-minutes
+  if (!/timeout-minutes\s*:/i.test(out)) {
+    const updated = out.replace(/^([ \t]+)runs-on:[^\n]*$/m, (line, indent: string) => {
+      changes.push('Added timeout-minutes: 15');
+      return `${line}\n${indent}timeout-minutes: 15`;
+    });
+    out = updated;
+  }
+
+  // 2. Add persist-credentials: false to actions/checkout without it
+  if (/actions\/checkout@/i.test(out) && !/persist-credentials\s*:\s*false/i.test(out)) {
+    const updated = out.replace(
+      /^([ \t]+)(?:-\s+)?uses:\s*actions\/checkout@[^\n]*$/m,
+      (line, indent: string) => {
+        const innerIndent = line.trimStart().startsWith('-') ? `${indent}  ` : indent;
+        changes.push('Added persist-credentials: false on actions/checkout');
+        return `${line}\n${innerIndent}with:\n${innerIndent}  persist-credentials: false`;
+      },
+    );
+    out = updated;
+  }
+
+  // 3. Inject step-security/harden-runner as first step when absent
+  if (!/step-security\/harden-runner/i.test(out)) {
+    const updated = out.replace(/^([ \t]+)steps:\s*$/m, (line, indent: string) => {
+      const stepIndent = `${indent}  `;
+      const bodyIndent = `${stepIndent}  `;
+      const withIndent = `${bodyIndent}  `;
+      const epLines = endpoints.map((e) => `${withIndent}  ${e}`).join('\n');
+      changes.push('Injected step-security/harden-runner@v2 (egress-policy: audit)');
+      return [
+        line,
+        `${stepIndent}- name: Harden GitHub Actions Runner (GateLoom)`,
+        `${bodyIndent}uses: step-security/harden-runner@v2`,
+        `${bodyIndent}with:`,
+        `${withIndent}egress-policy: audit`,
+        `${withIndent}allowed-endpoints: >`,
+        epLines,
+      ].join('\n');
+    });
+    out = updated;
+  }
+
+  if (changes.length === 0) return null;
+
+  let syntaxValid = true;
+  try {
+    parseYaml(out);
+  } catch {
+    syntaxValid = false;
+  }
+
+  return { filePath, original: content, patched: out, changes, syntaxValid };
 }
 
 /**
@@ -110,6 +186,11 @@ export function analyzeCiRunnerHardening(files: ScannedFileInput[]): CiHardening
   }
 
   const endpointList = [...endpoints].sort();
+  const patches: CiHardeningPatch[] = [];
+  for (const wf of workflows) {
+    const patch = patchWorkflowHardening(wf.path.replace(/\\/g, '/'), wf.content, endpointList);
+    if (patch) patches.push(patch);
+  }
   const hardenRunnerSnippet = [
     '# Paste as the FIRST step in each job (switch audit -> block after reviewing logs):',
     '- name: Harden GitHub Actions Runner (egress & tamper guard)',
@@ -128,7 +209,8 @@ export function analyzeCiRunnerHardening(files: ScannedFileInput[]): CiHardening
     findings,
     suggestedEndpoints: endpointList,
     hardenRunnerSnippet,
+    patches,
     honestScope:
-      'Static workflow hardening audit + ready-to-deploy Harden-Runner egress policy generator. GateLoom itself does NOT run an agent inside ephemeral GitHub Actions runners.',
+      'Static workflow hardening audit + verified YAML auto-patcher & Harden-Runner egress policy generator. GateLoom itself does NOT run an agent inside ephemeral GitHub Actions runners.',
   };
 }

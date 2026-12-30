@@ -24,7 +24,7 @@ const references = [
   { title: 'GitHub App & SaaS', description: 'GitHub App OAuth, Super Admin scrypt2 + replay-safe TOTP, tenant-scoped SSE, enc:v2: AES-256-GCM, and persistent quotas.', path: 'docs/AUTH_AND_SAAS.md', icon: Braces },
   { title: 'Rule catalog', description: 'All 8 config categories (GH-*, CI-*, DF-*, DC-*, K8S-*, IAC-*, SRV-*, PKG-*, SEC-*, GOV-*).', path: 'server/src/scanner/README.md', icon: BookOpen },
   { title: 'CLI and terminal UI', description: 'Commands, flags, modes, output and exit codes.', path: 'server/src/cli/README.md', icon: Terminal },
-  { title: 'MCP server', description: 'All 25 MCP tools (scanning, PR Gate, AST reachability, supply-chain behavior, polyglot SAST, custom rules DSL, CI hardening, OSV.dev, posture, SARIF, PR ops, image & runtime probes) over stdio or HTTP /mcp.', path: 'server/src/mcp/README.md', icon: Braces },
+  { title: 'MCP server', description: 'All 26 MCP tools (Unified PR Gate, AST reachability, npm tarball inspection, supply-chain behavior, polyglot SAST, custom rules DSL, CI auto-harden, OSV.dev, posture, SARIF, PR ops, image & runtime probes) over stdio or HTTP /mcp.', path: 'server/src/mcp/README.md', icon: Braces },
   { title: 'Deployment', description: 'Build and run the server and web application.', path: 'site/docs/DEPLOYMENT.md', icon: Download },
   { title: 'Contributing', description: 'Repository workflow and development standards.', path: 'CONTRIBUTING.md', icon: Code2 },
   { title: 'Security policy', description: 'Security boundaries and responsible reporting.', path: 'SECURITY.md', icon: BookOpen },
@@ -150,7 +150,7 @@ export function DocsPage() {
               ['CLI / TUI', 'Commands: scan, header-scan, runtime-probe, image-scan, sast, export <diff|audit|sarif>, history, show, apply, undo, login, logout, doctor, serve, tui, and --version.'],
               ['Web dashboard', 'Review scans, findings, graph, diff, audit, GET /api/usage quotas, and POST /api/github-app/create-pr.'],
               ['Desktop', 'Electron shell with GitHub | Local switch, built-in Chromium browser, and local server.'],
-              ['MCP & Composer tools', '46 live Composer tools (25 via MCP) including native GitHub PR Gate Check Runs, AST dependency reachability, pre-advisory supply-chain behavior, polyglot SAST (TS/JS, Python, Go, Java, Rust, C/C++), custom .gateloom/rules.yml DSL, CI runner hardening, Trivy-backed image scan, SSRF-safe runtime probe, 6-lockfile OSV.dev CVEs, SARIF 2.1.0, PR/branch/code-search/bump PRs, gateloom_ask_user, Ask/Auto/Full approvals, and 7 browser tools.'],
+              ['MCP & Composer tools', '47 live Composer tools (26 via MCP) including Unified One-Pass PR Gate Check Runs, AST dependency reachability, in-memory npm tarball inspection, pre-advisory supply-chain behavior, polyglot SAST (TS/JS, Python, Go, Java, Rust, C/C++), Web Rule Editor (.gateloom/rules.yml), CI hardening auto-patcher, Trivy-backed image scan, SSRF-safe runtime probe, 6-lockfile OSV.dev CVEs, SARIF 2.1.0, and 7 browser tools.'],
             ].map(([title, body]) => (
               <article key={title} className="reveal card">
                 <h3 className="font-semibold text-text">{title}</h3>

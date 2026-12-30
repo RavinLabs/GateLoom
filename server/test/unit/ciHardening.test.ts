@@ -28,4 +28,9 @@ test('analyzeCiRunnerHardening flags missing egress policy, persist-credentials,
   assert.ok(ids.includes('CI-HARDEN-ENV-INJECTION'));
   assert.ok(report.suggestedEndpoints.includes('registry.npmjs.org:443'));
   assert.ok(report.hardenRunnerSnippet.includes('step-security/harden-runner'));
+  assert.equal(report.patches.length, 1);
+  assert.equal(report.patches[0].syntaxValid, true);
+  assert.ok(report.patches[0].patched.includes('timeout-minutes: 15'));
+  assert.ok(report.patches[0].patched.includes('persist-credentials: false'));
+  assert.ok(report.patches[0].patched.includes('step-security/harden-runner@v2'));
 });
