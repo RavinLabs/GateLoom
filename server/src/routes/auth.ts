@@ -52,8 +52,19 @@ export function isOAuthConfigured(): boolean {
  * Registers GitHub OAuth, session inspection, account deletion, and Super Admin overview routes.
  * Raw GitHub OAuth access tokens are discarded immediately after fetching user profile metadata.
  */
+function isValidCliCallback(raw: unknown): raw is string {
+  if (typeof raw !== 'string') return false;
+  try {
+    const u = new URL(raw);
+    const port = Number(u.port);
+    return u.protocol === 'http:' && u.hostname === '127.0.0.1' && Number.isInteger(port) && port >= 1 && port <= 65535 && u.pathname === '/callback';
+  } catch {
+    return false;
+  }
+}
+
 export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore) {
-  const pendingStates = new Map<string, { client: ClientKind; expiresAt: number }>();
+  const pendingStates = new Map<string, { client: ClientKind; cliCallback?: string; expiresAt: number }>();
   const adminFailures = new Map<string, { count: number; lockedUntil: number }>();
   let lastAdminTotpStep: number | undefined;
   let globalAdminFailCount = 0;
@@ -185,9 +196,15 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
       return;
     }
     pruneMap(pendingStates);
+    const isCli = req.query.client === 'cli';
+    const cliCallback = isCli && isValidCliCallback(req.query.cli_callback) ? req.query.cli_callback : undefined;
+    if (isCli && !cliCallback) {
+      res.status(400).json({ error: 'Invalid cli_callback URL (must be http://127.0.0.1:<port>/callback).' });
+      return;
+    }
     const client: ClientKind = req.query.client === 'electron' ? 'electron' : 'web';
     const state = crypto.randomBytes(20).toString('base64url');
-    pendingStates.set(state, { client, expiresAt: Date.now() + STATE_TTL_MS });
+    pendingStates.set(state, { client, cliCallback, expiresAt: Date.now() + STATE_TTL_MS });
     const redirectUri =
       process.env.GITHUB_OAUTH_CALLBACK_URL ||
       `${req.protocol}://${req.get('host')}/api/auth/github/callback`;
@@ -286,6 +303,11 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
         .catch(() => {});
       const { rawToken } = authDb.createSession(user.id, entry.client);
       authDb.logEvent('login', user.id, String(res.locals.requestId ?? ''));
+      if (entry.cliCallback) {
+        const handoff = authDb.createHandoffCode(rawToken, user);
+        res.redirect(302, `${entry.cliCallback}?code=${encodeURIComponent(handoff)}&state=${encodeURIComponent(state)}`);
+        return;
+      }
       if (entry.client === 'electron') {
         const handoff = authDb.createHandoffCode(rawToken, user);
         res.redirect(302, `gateloom://auth?code=${encodeURIComponent(handoff)}`);

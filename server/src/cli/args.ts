@@ -43,7 +43,7 @@ Usage:
   gateloom apply <scan-id> [--path <workspace>]   Apply verified patches (hash-checked, backups kept)
   gateloom undo <scan-id> [--path <workspace>]    Restore originals from apply backups
   gateloom doctor [--json]
-  gateloom login [--server <url>] --token <tok>   Sync CLI scans with your signed-in web account
+  gateloom login [--server <url>] [--token <tok>]  Browser GitHub OAuth login (or pass --token for CI/headless)
   gateloom logout                                 Clear saved CLI server session token
   gateloom serve [--port <n>]
   gateloom --version

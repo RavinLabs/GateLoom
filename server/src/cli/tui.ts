@@ -406,7 +406,7 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       onExit?.();
       return;
     }
-    if (/^\/(?:pr-gate|reachability|supply-chain|polyglot-sast|rules|ci-harden)\b/.test(lower)) {
+    if (/^\/(?:pr-gate|reachability|supply-chain|polyglot-sast|rules|ci-harden|login|logout)\b/.test(lower)) {
       messages = [...messages, { role: 'user', text, ts: Date.now() }];
       busy = true;
       draw();

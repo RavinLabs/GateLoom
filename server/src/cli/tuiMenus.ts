@@ -28,6 +28,8 @@ export const SLASH_COMMANDS = [
   { cmd: '/polyglot-sast ', hint: 'multi-language SAST (TS/JS, Py, Go, Java, Rust, C/C++)' },
   { cmd: '/rules ', hint: 'evaluate .gateloom/rules.yml org policy DSL' },
   { cmd: '/ci-harden ', hint: 'CI runner egress/tampering audit & snippet' },
+  { cmd: '/login ', hint: 'sign in via browser (GitHub OAuth) to link CLI & TUI' },
+  { cmd: '/logout', hint: 'clear saved CLI/TUI server session token' },
   { cmd: '/connect github', hint: 'native gh CLI login/status' },
   { cmd: '/doctor', hint: 'runtime, provider and gh status' },
   { cmd: '/help', hint: 'show GateLoom commands & shortcuts' },

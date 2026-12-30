@@ -30,6 +30,7 @@ import { CliUsageError, defaultServerUrl, parseArgs, USAGE, type CliArgs } from 
 import { collectConfigFiles, collectSastSourceFiles } from './collect.js';
 import { applyPatchesToWorkspace, formatApplyResults, undoAppliedPatches } from './apply.js';
 import { clearCliAuth, saveCliAuth } from './auth.js';
+import { performBrowserLogin } from './browserLogin.js';
 import {
   CliClientError,
   fetchHealth,
@@ -523,11 +524,22 @@ async function main(): Promise<number> {
       case 'doctor':
         return await doDoctor(args);
       case 'login': {
+        const serverUrl = defaultServerUrl(args);
         const token = args.token ?? process.env.GATELOOM_TOKEN ?? '';
         if (!token.trim()) {
-          throw new CliUsageError('login requires --token <session-token> (or GATELOOM_TOKEN env var).');
+          process.stdout.write(`Opening browser to sign in at ${serverUrl}…\n`);
+          const res = await performBrowserLogin(serverUrl, {
+            onUrl: (url) => {
+              process.stdout.write(`If your browser does not open automatically, visit:\n  ${url}\n\nWaiting for login…\n`);
+            },
+          });
+          process.stdout.write(
+            `✓ Logged in to ${res.serverUrl} as ${res.user.login ?? res.user.email ?? 'user'} (${res.user.role ?? 'user'}).\n` +
+            `  Saved credentials (0600): ${res.savedPath}\n` +
+            `  CLI, TUI, and AI agents on this machine now share this account.\n`,
+          );
+          return 0;
         }
-        const serverUrl = defaultServerUrl(args);
         const meRes = await fetch(new URL('/api/auth/me', serverUrl.replace(/\/$/, '') + '/'), {
           headers: { Authorization: `Bearer ${token.trim()}` },
           signal: AbortSignal.timeout(10_000),

@@ -24,7 +24,7 @@ gateloom export <diff|audit|sarif> <scan-id> -o <file> [--server <url>]
 gateloom apply <scan-id> [--path <dir>]  Hash-checked patch apply (keeps backups)
 gateloom undo <scan-id> [--path <dir>]   Restore originals from apply backups
 gateloom doctor [--json]
-gateloom login [--server <url>] --token <tok>  Sync CLI scans with signed-in web account
+gateloom login [--server <url>] [--token <tok>]  Browser GitHub OAuth login (or --token for CI/headless)
 gateloom logout                          Clear saved CLI server session token
 gateloom serve [--port <n>]
 gateloom --version
@@ -54,7 +54,8 @@ Exit codes: `0` ok · `1` high/critical open findings or runtime error · `2` us
 | `tuiLineKeys.ts` | Pure readline line-editing, cursor movement, bracketed paste, menu-insert & prompt-history helpers (keeps `tui.ts` ≤ 1,000 lines) |
 | `silenceSqliteWarning.ts` | Pre-import filter suppressing Node v22's noisy `ExperimentalWarning: SQLite` while preserving all other warnings |
 | `tuiSettingsKeys.ts` | Keyboard handler for the `Ctrl+,` Settings overlay |
-| `tuiSecurityCommands.ts` | Handles `/pr-gate`, `/reachability`, `/supply-chain`, `/polyglot-sast`, `/rules`, and `/ci-harden` slash commands in the TUI (keeps `tui.ts` ≤ 1,000 lines) |
+| `browserLogin.ts` | Loopback `127.0.0.1:0/callback` browser OAuth flow with strict callback validation and one-time handoff code exchange (`POST /api/auth/exchange`) |
+| `tuiSecurityCommands.ts` | Handles `/pr-gate`, `/reachability`, `/supply-chain`, `/polyglot-sast`, `/rules`, `/ci-harden`, `/login`, and `/logout` slash commands in the TUI (keeps `tui.ts` ≤ 1,000 lines) |
 | `tuiActions.ts` | Connects TUI chat prompts to the shared `executeComposerMessage` engine |
 
 ## Interactive TUI Slash Commands

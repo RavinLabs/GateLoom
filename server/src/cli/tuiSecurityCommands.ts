@@ -8,6 +8,8 @@ import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
 import { runPolyglotSastScan } from '../scanner/polyglotSast.js';
 import { analyzeDependencyReachability } from '../scanner/reachability.js';
 import { analyzeSupplyChainBehavior } from '../scanner/supplyChainBehavior.js';
+import { clearCliAuth, loadCliAuth } from './auth.js';
+import { performBrowserLogin } from './browserLogin.js';
 import { collectConfigFiles, collectSastSourceFiles } from './collect.js';
 
 /**
@@ -98,6 +100,20 @@ export async function runTuiSecuritySlashCommand(text: string): Promise<string |
     const report = analyzeCiRunnerHardening(files);
     const lines = report.findings.slice(0, 12).map((f) => `  [${f.severity.toUpperCase()}] ${f.ruleId} ${f.filePath}:${f.line} — ${f.title}`);
     return [`CI Runner Hardening (${report.workflowsScanned} workflows): ${report.findings.length} finding(s)`, ...lines, '', report.hardenRunnerSnippet].join('\n');
+  }
+
+  if (cmd === '/login') {
+    const serverUrl = (rest[0] || process.env.GATELOOM_URL || 'http://localhost:8787').replace(/\/$/, '');
+    const existing = loadCliAuth();
+    if (existing && rest.length === 0) {
+      return `Already signed in to ${existing.serverUrl} (saved ${existing.savedAt}).\nRun \`/login ${serverUrl}\` to re-authenticate or \`/logout\` to sign out.`;
+    }
+    const res = await performBrowserLogin(serverUrl);
+    return `✓ Signed in to ${res.serverUrl} as ${res.user.login ?? res.user.email ?? 'user'} (${res.user.role ?? 'user'}).\nSaved credentials (0600): ${res.savedPath}\nCLI, TUI, and AI agents on this machine now share this account.`;
+  }
+
+  if (cmd === '/logout') {
+    return clearCliAuth() ? 'Cleared saved CLI/TUI session token.' : 'No saved CLI/TUI session token found.';
   }
 
   return null;
