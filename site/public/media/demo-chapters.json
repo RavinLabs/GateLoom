@@ -1,0 +1,43 @@
+{
+  "duration": 44.7,
+  "width": 1280,
+  "height": 720,
+  "chapters": [
+    {
+      "id": "overview",
+      "label": "Overview",
+      "caption": "Real zero-clone scan of RavinLabs/GateLoom — 36 files, 25 findings",
+      "time": 2.6
+    },
+    {
+      "id": "findings",
+      "label": "Findings",
+      "caption": "Deterministic rules & cross-file risk chains across CI/CD, Docker & IaC",
+      "time": 9.1
+    },
+    {
+      "id": "graph",
+      "label": "Blast-Radius Graph",
+      "caption": "Interactive cross-file blast-radius graph connecting workflows to runtime",
+      "time": 14.6
+    },
+    {
+      "id": "composer",
+      "label": "Composer",
+      "caption": "47-tool security Composer — run prompts, inspect findings & stream answers",
+      "time": 19.8
+    },
+    {
+      "id": "audit",
+      "label": "Audit Trail",
+      "caption": "SHA-256 hash-chained verification receipts for tamper-evident audits",
+      "time": 27.8
+    },
+    {
+      "id": "mcp",
+      "label": "MCP & Rules",
+      "caption": "26 tenant-scoped MCP tools + live Custom Org Rules (.gateloom/rules.yml)",
+      "time": 32.1
+    }
+  ]
+}

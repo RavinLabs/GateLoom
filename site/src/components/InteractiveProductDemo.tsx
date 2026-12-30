@@ -1,451 +1,372 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity,
-  Blocks,
-  CheckCircle2,
-  GitPullRequest,
-  KeyRound,
-  Layers3,
+  Maximize2,
   Pause,
   Play,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
-  TerminalSquare,
+  RotateCcw,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 
-interface Chapter {
+interface DemoChapter {
   id: string;
-  num: string;
   label: string;
-  url: string;
   caption: string;
-  icon: typeof Activity;
+  time: number;
 }
 
-const CHAPTERS: Chapter[] = [
+const CHAPTERS: DemoChapter[] = [
   {
     id: 'overview',
-    num: '01',
     label: 'Overview',
-    url: 'gateloom.averqel.com/app',
-    caption: 'Adaptive full-tree scan, coverage micro-pills & blast-radius graph',
-    icon: Activity,
+    caption: 'Real zero-clone scan of RavinLabs/GateLoom — 36 files, 25 findings',
+    time: 2.6,
+  },
+  {
+    id: 'findings',
+    label: 'Findings',
+    caption: 'Deterministic rules & cross-file risk chains across CI/CD, Docker & IaC',
+    time: 9.1,
+  },
+  {
+    id: 'graph',
+    label: 'Blast-Radius Graph',
+    caption: 'Interactive cross-file blast-radius graph connecting workflows to runtime',
+    time: 14.6,
   },
   {
     id: 'composer',
-    num: '02',
     label: 'Composer',
-    url: 'gateloom.averqel.com/app#composer',
-    caption: '47 callable tools with live streaming OpenUI cards & approvals',
-    icon: Sparkles,
+    caption: '47-tool security Composer — run prompts, inspect findings & stream answers',
+    time: 19.8,
   },
   {
-    id: 'pr-gate',
-    num: '03',
-    label: 'PR Gate',
-    url: 'github.com/org/repo/pull/42',
-    caption: 'Automatic Check Run pill + sticky summary comment in ~4 seconds',
-    icon: GitPullRequest,
+    id: 'audit',
+    label: 'Audit Trail',
+    caption: 'SHA-256 hash-chained verification receipts for tamper-evident audits',
+    time: 27.8,
   },
   {
     id: 'mcp',
-    num: '04',
-    label: 'MCP Server',
-    url: 'gateloom.averqel.com/mcp',
-    caption: 'Per-user gl_mcp_… tokens with SHA-256 hashing & 26 isolated tools',
-    icon: Blocks,
-  },
-  {
-    id: 'devices',
-    num: '05',
-    label: 'Devices & Auth',
-    url: 'gateloom.averqel.com/app#profile',
-    caption: '__Host- cookies, 90d sliding renewal, safeStorage & split sign-out',
-    icon: Smartphone,
+    label: 'MCP & Rules',
+    caption: '26 tenant-scoped MCP tools + live Custom Org Rules (.gateloom/rules.yml)',
+    time: 32.1,
   },
 ];
 
-const CHAPTER_DURATION_MS = 5600;
+const FALLBACK_DURATION = 44.7;
+const SPEEDS = [1, 1.25, 1.5, 2] as const;
+
+function formatTime(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${r.toString().padStart(2, '0')}`;
+}
 
 export function InteractiveProductDemo() {
-  const reduceMotion = useReducedMotion();
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const [promptIdx, setPromptIdx] = useState(0);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const chapter = CHAPTERS[index];
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(FALLBACK_DURATION);
+  const [speedIndex, setSpeedIndex] = useState(0);
 
-  useEffect(() => {
-    if (!playing || reduceMotion) return;
-    const timer = window.setInterval(() => {
-      setIndex((prev) => (prev + 1) % CHAPTERS.length);
-    }, CHAPTER_DURATION_MS);
-    return () => window.clearInterval(timer);
-  }, [playing, reduceMotion]);
-
-  const COMPOSER_SAMPLES = [
-    {
-      prompt: 'Run dependency reachability on this repo and inspect the chalk tarball',
-      tools: ['gateloom_reachability_audit', 'gateloom_inspect_tarball'],
-      resultTitle: 'Noise filtered — 75% fewer blocking alerts',
-      lines: [
-        ['OSV.dev CVEs found', '4 packages'],
-        ['AST reachable', '1 critical (imported & called)'],
-        ['Direct-unreachable', '3 noise (filtered out)'],
-        ['inspect_tarball("chalk")', '0 findings · in-memory'],
-      ],
-    },
-    {
-      prompt: 'Check repo posture and open a CVE version-bump PR if a fix exists',
-      tools: ['gateloom_repo_posture', 'gateloom_github_bump_cve_pr'],
-      resultTitle: 'Posture verified · approval-gated PR ready',
-      lines: [
-        ['Branch protection', 'enabled (1 review required)'],
-        ['Secret scanning', 'active'],
-        ['CI / CODEOWNERS', 'present'],
-        ['Bump PR mode', 'Ask approval before write'],
-      ],
-    },
-  ];
-
-  const activeSample = COMPOSER_SAMPLES[promptIdx];
-
-  return (
-    <section id="demo" className="section-band pt-6">
-      <div className="container-site">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="kicker">Interactive walkthrough · 60fps</span>
-            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-text sm:text-3xl">
-              See GateLoom in action — zero signup required.
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => setPlaying((p) => !p)}
-            className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/[0.14] bg-white/[0.04] px-3.5 text-xs font-medium text-text transition hover:border-accent/40 hover:bg-accent/10"
-            aria-label={playing ? 'Pause walkthrough' : 'Play walkthrough'}
-          >
-            {playing ? <Pause size={13} /> : <Play size={13} />}
-            <span>{playing ? 'Auto-playing' : 'Paused'}</span>
-          </button>
-        </div>
-
-        {/* Sleek Dark Browser Frame */}
-        <div className="overflow-hidden rounded-2xl border border-white/[0.12] bg-[#070b12] shadow-[0_32px_90px_-30px_rgba(56,189,248,0.28)]">
-          {/* Top Chrome Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-white/[0.025] px-4 py-2.5">
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#f87171]/80" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#fbbf24]/80" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#34d399]/80" />
-              <div className="ml-2 hidden items-center gap-2 rounded-lg border border-white/[0.08] bg-black/40 px-3 py-1 font-mono text-[11px] text-muted sm:flex">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                <span>https://{chapter.url}</span>
-              </div>
-            </div>
-            <span className="rounded-full border border-white/[0.1] bg-white/[0.03] px-2.5 py-0.5 font-mono text-[10px] text-muted">
-              Illustrative product preview
-            </span>
-          </div>
-
-          {/* Animated Stage */}
-          <div className="relative min-h-[340px] overflow-hidden bg-[radial-gradient(circle_at_top_right,rgba(56,189,248,0.12),transparent_42%),radial-gradient(circle_at_bottom_left,rgba(16,185,129,0.08),transparent_45%)] p-5 sm:p-7">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={chapter.id}
-                initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={reduceMotion ? undefined : { opacity: 0, y: -10, scale: 0.99 }}
-                transition={{ duration: reduceMotion ? 0 : 0.32, ease: [0.16, 1, 0.3, 1] }}
-                className="mx-auto max-w-4xl"
-              >
-                {chapter.id === 'overview' && (
-                  <div className="grid gap-4 md:grid-cols-[1.2fr_0.8fr]">
-                    <div className="rounded-xl border border-white/[0.1] bg-[#0b111c]/90 p-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-text">Adaptive Full-Tree Scan</span>
-                        <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
-                          Audit chain VALID
-                        </span>
-                      </div>
-                      <div className="mt-4 grid grid-cols-3 gap-2.5">
-                        {[
-                          ['Files Scanned', '57 / 417', 'text-accent'],
-                          ['CVEs Audited', '500 pkgs', 'text-emerald-300'],
-                          ['Active Chains', 'CF-001–008', 'text-amber-300'],
-                        ].map(([k, v, cls]) => (
-                          <div key={k} className="rounded-lg border border-white/[0.08] bg-black/35 p-3">
-                            <div className="text-[10.5px] text-muted">{k}</div>
-                            <div className={`mt-1 font-mono text-sm font-semibold ${cls}`}>{v}</div>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {['Node.js', 'TypeScript', 'Docker', 'GitHub Actions', 'OSV.dev (6 lockfiles)', 'CI=yes'].map((pill) => (
-                          <span key={pill} className="rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] text-slate-300">
-                            {pill}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex flex-col justify-between rounded-xl border border-white/[0.1] bg-[#0b111c]/90 p-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-text">
-                        <Layers3 size={14} className="text-accent" />
-                        <span>Blast-Radius Chain</span>
-                      </div>
-                      <div className="my-4 space-y-2 font-mono text-[11px]">
-                        <div className="rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-rose-200">
-                          .github/workflows/ci.yml → write-all
-                        </div>
-                        <div className="pl-4 text-muted">↓ feeds untrusted artifact</div>
-                        <div className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-amber-200">
-                          Dockerfile → unpinned base image
-                        </div>
-                      </div>
-                      <div className="text-[11px] text-emerald-300">
-                        Verified patch re-parsed in memory · zero repo clone
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {chapter.id === 'composer' && (
-                  <div className="rounded-xl border border-white/[0.1] bg-[#0b111c]/95 p-4 sm:p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-text">
-                        <Sparkles size={14} className="text-accent" />
-                        <span>Composer · 47 Callable Tools</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        {COMPOSER_SAMPLES.map((s, idx) => (
-                          <button
-                            key={s.prompt}
-                            type="button"
-                            onClick={() => {
-                              setPromptIdx(idx);
-                              setPlaying(false);
-                            }}
-                            className={`rounded-md px-2.5 py-1 text-[10.5px] font-medium transition ${
-                              promptIdx === idx
-                                ? 'bg-accent/20 text-accent border border-accent/35'
-                                : 'border border-white/[0.08] text-muted hover:text-text'
-                            }`}
-                          >
-                            Prompt {idx + 1}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* User Prompt Bubble */}
-                    <div className="mt-4 flex justify-end">
-                      <div className="max-w-xl rounded-2xl rounded-tr-sm border border-accent/30 bg-accent/[0.12] px-4 py-2.5 text-xs sm:text-sm text-text">
-                        “{activeSample.prompt}”
-                      </div>
-                    </div>
-
-                    {/* Tool Calls Strip */}
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      {activeSample.tools.map((t) => (
-                        <span key={t} className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 font-mono text-[10.5px] text-emerald-200">
-                          <TerminalSquare size={11} />
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-
-                    {/* Streaming Result Card */}
-                    <div className="mt-3 rounded-xl border border-white/[0.1] bg-black/40 p-3.5">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
-                        <CheckCircle2 size={14} />
-                        <span>{activeSample.resultTitle}</span>
-                      </div>
-                      <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
-                        {activeSample.lines.map(([label, val]) => (
-                          <div key={label} className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[11px]">
-                            <span className="text-muted">{label}</span>
-                            <span className="font-mono font-medium text-text">{val}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {chapter.id === 'pr-gate' && (
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div className="rounded-xl border border-emerald-400/30 bg-[#0b111c]/95 p-4">
-                      <div className="flex items-center gap-2.5">
-                        <CheckCircle2 size={20} className="text-emerald-400" />
-                        <div>
-                          <div className="text-sm font-semibold text-text">GateLoom Security Gate</div>
-                          <div className="text-[11px] text-emerald-300">Passed: 0 blocking PR-introduced findings</div>
-                        </div>
-                      </div>
-                      <div className="mt-4 space-y-2 text-[11.5px]">
-                        <div className="flex justify-between rounded-lg bg-black/35 px-3 py-2">
-                          <span className="text-muted">GitHub App Check Run</span>
-                          <span className="font-mono text-emerald-300">completed · success</span>
-                        </div>
-                        <div className="flex justify-between rounded-lg bg-black/35 px-3 py-2">
-                          <span className="text-muted">Webhook turnaround</span>
-                          <span className="font-mono text-accent">~4 seconds</span>
-                        </div>
-                        <div className="flex justify-between rounded-lg bg-black/35 px-3 py-2">
-                          <span className="text-muted">Pre-existing backlog</span>
-                          <span className="font-mono text-slate-300">non-blocking</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl border border-white/[0.1] bg-[#0b111c]/95 p-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-text">
-                        <GitPullRequest size={14} className="text-accent" />
-                        <span>gateloom-security[bot] · Sticky PR Comment</span>
-                      </div>
-                      <div className="mt-3 rounded-lg border border-white/[0.08] bg-black/40 p-3 font-mono text-[11px] leading-6 text-slate-300">
-                        <div>Decision: <span className="text-emerald-300">SUCCESS</span> (fail on high+)</div>
-                        <div>PR-Introduced: <span className="text-text">0 blocking</span></div>
-                        <div>Reachability: <span className="text-accent">0 reachable · 6 filtered</span></div>
-                        <div>Receipt: <span className="text-emerald-300">SHA-256 chain valid</span></div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {chapter.id === 'mcp' && (
-                  <div className="grid gap-4 md:grid-cols-[0.95fr_1.05fr]">
-                    <div className="rounded-xl border border-accent/25 bg-[#0b111c]/95 p-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-2 text-xs font-semibold text-text">
-                          <KeyRound size={14} className="text-accent" />
-                          Personal MCP Token
-                        </span>
-                        <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
-                          Active · 90d
-                        </span>
-                      </div>
-                      <div className="mt-3 rounded-lg border border-white/[0.1] bg-black/45 px-3 py-2 font-mono text-[11.5px] text-accent">
-                        gl_mcp_9xK2p...•••••••••
-                      </div>
-                      <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[10px] text-emerald-200">
-                        <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-0.5">SHA-256 hashed</span>
-                        <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-0.5">401 auth required</span>
-                        <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-0.5">60/min limit</span>
-                      </div>
-                    </div>
-
-                    <div className="overflow-hidden rounded-xl border border-white/[0.1] bg-black/55">
-                      <div className="border-b border-white/[0.08] bg-white/[0.03] px-3.5 py-2 font-mono text-[10.5px] text-muted">
-                        VS Code · Cursor · Claude · Antigravity
-                      </div>
-                      <pre className="p-3.5 font-mono text-[11px] leading-5 text-slate-200">
-{`{
-  "mcpServers": {
-    "gateloom-remote": {
-      "url": "https://gateloom.averqel.com/mcp",
-      "headers": {
-        "Authorization": "Bearer gl_mcp_..."
+  const activeChapterIndex = useMemo(() => {
+    let idx = 0;
+    for (let i = 0; i < CHAPTERS.length; i += 1) {
+      if (currentTime + 0.25 >= CHAPTERS[i].time) {
+        idx = i;
       }
     }
-  }
-}`}
-                      </pre>
-                    </div>
-                  </div>
-                )}
+    return idx;
+  }, [currentTime]);
 
-                {chapter.id === 'devices' && (
-                  <div className="rounded-xl border border-white/[0.1] bg-[#0b111c]/95 p-4 sm:p-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 text-xs font-semibold text-text">
-                        <ShieldCheck size={14} className="text-emerald-300" />
-                        Active Devices &amp; Sessions
-                      </span>
-                      <span className="font-mono text-[10.5px] text-accent">__Host-gl_session · 90d sliding</span>
-                    </div>
-                    <div className="mt-3 space-y-2">
-                      {[
-                        ['Chrome on Linux', 'web', 'This device', true],
-                        ['GateLoom Desktop', 'electron', 'OS Keychain (safeStorage)', false],
-                        ['Cursor MCP Client', 'mcp', 'gl_mcp_… (isolated)', false],
-                      ].map(([name, kind, note, current]) => (
-                        <div key={String(name)} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-black/40 px-3.5 py-2.5 text-xs">
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-text">{name}</span>
-                            <span className="rounded border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9.5px] uppercase text-muted">
-                              {kind}
-                            </span>
-                            {current && (
-                              <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] text-emerald-300">
-                                {note}
-                              </span>
-                            )}
-                            {!current && <span className="text-[11px] text-muted">{note}</span>}
-                          </div>
-                          {!current && (
-                            <span className="rounded-md border border-rose-400/30 bg-rose-400/10 px-2 py-0.5 text-[10.5px] text-rose-200">
-                              Revoke
-                            </span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
-                      <span className="rounded-lg border border-white/[0.12] bg-white/[0.04] px-3 py-1.5 text-slate-200">
-                        Sign out browsers/apps (keep MCP)
-                      </span>
-                      <span className="rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-1.5 text-rose-200">
-                        Sign out everywhere (incl. MCP)
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </motion.div>
-            </AnimatePresence>
+  const activeChapter = CHAPTERS[activeChapterIndex];
+  const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const handleLoaded = () => {
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        setDuration(video.duration);
+      }
+    };
+    const handleTime = () => setCurrentTime(video.currentTime);
+    const handlePlay = () => setIsPlaying(true);
+    const handlePause = () => setIsPlaying(false);
+
+    video.addEventListener('loadedmetadata', handleLoaded);
+    video.addEventListener('timeupdate', handleTime);
+    video.addEventListener('play', handlePlay);
+    video.addEventListener('pause', handlePause);
+
+    return () => {
+      video.removeEventListener('loadedmetadata', handleLoaded);
+      video.removeEventListener('timeupdate', handleTime);
+      video.removeEventListener('play', handlePlay);
+      video.removeEventListener('pause', handlePause);
+    };
+  }, []);
+
+  // Auto-play silently when visible (respects reduced motion)
+  useEffect(() => {
+    const video = videoRef.current;
+    const el = containerRef.current;
+    if (!video || !el) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            video.play().catch(() => {});
+          } else {
+            video.pause();
+          }
+        }
+      },
+      { threshold: 0.35 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const togglePlay = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  };
+
+  const seekTo = (time: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.currentTime = Math.max(0, Math.min(duration, time));
+    setCurrentTime(video.currentTime);
+    if (video.paused) {
+      video.play().catch(() => {});
+    }
+  };
+
+  const toggleMute = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    const next = !isMuted;
+    video.muted = next;
+    setIsMuted(next);
+  };
+
+  const cycleSpeed = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    const nextIndex = (speedIndex + 1) % SPEEDS.length;
+    setSpeedIndex(nextIndex);
+    video.playbackRate = SPEEDS[nextIndex];
+  };
+
+  const handleRestart = () => {
+    seekTo(0);
+  };
+
+  const handleFullscreen = () => {
+    const el = containerRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (el.requestFullscreen) {
+      el.requestFullscreen().catch(() => {});
+    }
+  };
+
+  const handleScrub = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    seekTo(ratio * duration);
+  };
+
+  return (
+    <section id="demo" className="section-band pt-6 sm:pt-10">
+      <div className="container-site">
+        <div className="section-header">
+          <span className="kicker">Real recorded walkthrough</span>
+          <h2>Watch GateLoom scan a real repository, live.</h2>
+          <p>
+            Captured directly from the running app scanning{' '}
+            <span className="font-mono text-text">RavinLabs/GateLoom</span>{' '}
+            (36 files, 25 findings) — jump to any chapter below.
+          </p>
+        </div>
+
+        <div
+          ref={containerRef}
+          className="overflow-hidden rounded-2xl border border-border/80 bg-[#070b14] shadow-2xl shadow-black/50"
+        >
+          {/* Window chrome */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0b1020] px-4 py-2.5">
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+              <span className="ml-2 font-mono text-xs text-slate-400">
+                gateloom.averqel.com/app · RavinLabs/GateLoom
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                Real app recording · {formatTime(duration)}
+              </span>
+            </div>
           </div>
 
-          {/* Interactive Chapter Bar with Progress Indicator */}
-          <div className="grid grid-cols-2 border-t border-white/[0.08] bg-white/[0.02] sm:grid-cols-5">
-            {CHAPTERS.map((c, i) => {
-              const Icon = c.icon;
-              const active = i === index;
-              return (
+          {/* Video surface */}
+          <div className="relative aspect-video w-full bg-black">
+            <video
+              ref={videoRef}
+              src="/media/demo.webm"
+              poster="/media/demo-poster.jpg"
+              muted={isMuted}
+              loop
+              playsInline
+              preload="metadata"
+              onClick={togglePlay}
+              className="h-full w-full cursor-pointer object-cover"
+            >
+              Your browser does not support HTML5 WebM video playback.
+            </video>
+
+            {/* Center play button when paused */}
+            {!isPlaying && (
+              <button
+                type="button"
+                onClick={togglePlay}
+                aria-label="Play product demo video"
+                className="group absolute inset-0 flex items-center justify-center bg-black/35 transition hover:bg-black/25"
+              >
+                <span className="grid h-16 w-16 place-items-center rounded-full border border-sky-300/50 bg-sky-500/90 text-slate-950 shadow-xl shadow-sky-500/30 transition group-hover:scale-105">
+                  <Play size={26} className="ml-1 fill-slate-950" />
+                </span>
+              </button>
+            )}
+          </div>
+
+          {/* Scrubber + chapter ticks */}
+          <div className="border-t border-white/10 bg-[#0b1020] px-4 pt-3 pb-3.5">
+            <div
+              role="slider"
+              aria-label="Video timeline"
+              aria-valuemin={0}
+              aria-valuemax={Math.round(duration)}
+              aria-valuenow={Math.round(currentTime)}
+              tabIndex={0}
+              onClick={handleScrub}
+              className="group relative h-2 w-full cursor-pointer rounded-full bg-white/10"
+            >
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-[width] duration-150"
+                style={{ width: `${progressPct}%` }}
+              />
+              {CHAPTERS.map((ch) => {
+                const left = duration > 0 ? (ch.time / duration) * 100 : 0;
+                return (
+                  <span
+                    key={ch.id}
+                    title={`${ch.label} (${formatTime(ch.time)})`}
+                    className="pointer-events-none absolute top-1/2 h-2.5 w-0.5 -translate-y-1/2 bg-white/50"
+                    style={{ left: `${left}%` }}
+                  />
+                );
+              })}
+            </div>
+
+            {/* Transport bar */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
                 <button
-                  key={c.id}
                   type="button"
-                  onClick={() => {
-                    setIndex(i);
-                    setPlaying(false);
-                  }}
-                  className={`relative flex flex-col items-start gap-1 px-3.5 py-3 text-left transition ${
-                    active ? 'bg-white/[0.04] text-text' : 'text-muted hover:bg-white/[0.02] hover:text-text'
-                  }`}
+                  onClick={togglePlay}
+                  aria-label={isPlaying ? 'Pause video' : 'Play video'}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-100 transition hover:bg-white/10"
                 >
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px]">
-                    <Icon size={12} className={active ? 'text-accent' : 'text-muted'} />
-                    {c.num} · {c.label}
-                  </span>
-                  <span className="line-clamp-1 text-[10.5px] text-muted">{c.caption}</span>
-                  {active && playing && !reduceMotion && (
-                    <motion.span
-                      key={`${c.id}-${index}`}
-                      initial={{ scaleX: 0 }}
-                      animate={{ scaleX: 1 }}
-                      transition={{ duration: CHAPTER_DURATION_MS / 1000, ease: 'linear' }}
-                      style={{ transformOrigin: 'left' }}
-                      className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent"
-                    />
-                  )}
-                  {active && (!playing || reduceMotion) && (
-                    <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent/70" />
-                  )}
+                  {isPlaying ? <Pause size={15} /> : <Play size={15} className="ml-0.5" />}
                 </button>
-              );
-            })}
+                <button
+                  type="button"
+                  onClick={handleRestart}
+                  aria-label="Restart video"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                >
+                  <RotateCcw size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleMute}
+                  aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                >
+                  {isMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                </button>
+                <span className="ml-1 font-mono text-xs text-slate-400">
+                  {formatTime(currentTime)} / {formatTime(duration)}
+                </span>
+              </div>
+
+              <div className="hidden min-w-0 flex-1 truncate px-2 text-center text-xs text-slate-300 md:block">
+                <span className="font-semibold text-sky-300">{activeChapter.label}:</span>{' '}
+                {activeChapter.caption}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={cycleSpeed}
+                  className="inline-flex h-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 px-2.5 font-mono text-xs text-slate-200 transition hover:bg-white/10"
+                >
+                  {SPEEDS[speedIndex]}×
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFullscreen}
+                  aria-label="Toggle fullscreen"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                >
+                  <Maximize2 size={14} />
+                </button>
+              </div>
+            </div>
+
+            {/* Clickable chapter pills */}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {CHAPTERS.map((ch, idx) => {
+                const active = idx === activeChapterIndex;
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => seekTo(ch.time)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                      active
+                        ? 'border-sky-400/50 bg-sky-500/15 text-sky-200'
+                        : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/20 hover:text-slate-200'
+                    }`}
+                  >
+                    <span className="font-mono text-[10px] opacity-75">
+                      {formatTime(ch.time)}
+                    </span>
+                    <span>{ch.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
