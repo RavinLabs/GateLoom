@@ -139,6 +139,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Audit server production dependencies (0 vulns required)
+        run: npm --prefix server audit --omit=dev --audit-level=low
+
       - name: Verify notices generator script syntax
         run: node --check scripts/generate-third-party-notices.mjs
 
