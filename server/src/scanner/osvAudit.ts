@@ -3,6 +3,7 @@ import type { Finding, ScannedFileInput } from '../types.js';
 export interface OsvAuditResult {
   findings: Finding[];
   packagesChecked: number;
+  totalPackagesFound: number;
   online: boolean;
   note?: string;
 }
@@ -159,7 +160,7 @@ export function extractCargoLockPackages(content: string, filePath = 'Cargo.lock
   return out;
 }
 
-export function collectPackagesFromInputs(inputs: ScannedFileInput[]): PackageRef[] {
+export function collectAllPackagesFromInputs(inputs: ScannedFileInput[]): { checked: PackageRef[]; totalFound: number } {
   const all: PackageRef[] = [];
   for (const f of inputs) {
     const base = f.path.toLowerCase().split('/').pop() ?? '';
@@ -169,9 +170,12 @@ export function collectPackagesFromInputs(inputs: ScannedFileInput[]): PackageRe
     else if (base === 'requirements.txt') all.push(...extractPythonRequirements(f.content, f.path));
     else if (base === 'go.sum') all.push(...extractGoSumPackages(f.content, f.path));
     else if (base === 'cargo.lock') all.push(...extractCargoLockPackages(f.content, f.path));
-    if (all.length >= MAX_TOTAL_PACKAGES) break;
   }
-  return all.slice(0, MAX_TOTAL_PACKAGES);
+  return { checked: all.slice(0, MAX_TOTAL_PACKAGES), totalFound: all.length };
+}
+
+export function collectPackagesFromInputs(inputs: ScannedFileInput[]): PackageRef[] {
+  return collectAllPackagesFromInputs(inputs).checked;
 }
 
 /**
@@ -179,9 +183,9 @@ export function collectPackagesFromInputs(inputs: ScannedFileInput[]): PackageRe
  * Go, and crates.io lockfiles (paginated up to 500 packages). Gracefully offline-safe.
  */
 export async function runOsvLockfileAudit(inputs: ScannedFileInput[]): Promise<OsvAuditResult> {
-  const packages = collectPackagesFromInputs(inputs);
+  const { checked: packages, totalFound } = collectAllPackagesFromInputs(inputs);
   if (packages.length === 0) {
-    return { findings: [], packagesChecked: 0, online: true, note: 'No supported lockfile packages found' };
+    return { findings: [], packagesChecked: 0, totalPackagesFound: 0, online: true, note: 'No supported lockfile packages found' };
   }
   try {
     const findings: Finding[] = [];
@@ -202,6 +206,7 @@ export async function runOsvLockfileAudit(inputs: ScannedFileInput[]): Promise<O
         return {
           findings,
           packagesChecked: offset,
+          totalPackagesFound: totalFound,
           online: false,
           note: `OSV API HTTP ${res.status}`,
         };
@@ -229,11 +234,12 @@ export async function runOsvLockfileAudit(inputs: ScannedFileInput[]): Promise<O
         });
       }
     }
-    return { findings, packagesChecked: packages.length, online: true };
+    return { findings, packagesChecked: packages.length, totalPackagesFound: totalFound, online: true };
   } catch (err) {
     return {
       findings: [],
       packagesChecked: 0,
+      totalPackagesFound: totalFound,
       online: false,
       note: err instanceof Error ? err.message : 'OSV lookup failed',
     };

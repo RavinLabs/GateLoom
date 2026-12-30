@@ -94,7 +94,7 @@ export async function executeScanPipeline(
     'scan',
     'osv-audit',
     osvResult.packagesChecked > 0
-      ? `Checked ${osvResult.packagesChecked} locked npm package(s) via OSV.dev (${osvResult.findings.length} advisory group(s))`
+      ? `Checked ${osvResult.packagesChecked}${osvResult.totalPackagesFound > osvResult.packagesChecked ? `/${osvResult.totalPackagesFound}` : ''} locked package(s) via OSV.dev (${osvResult.findings.length} advisory group(s))`
       : `OSV.dev lockfile audit skipped (${osvResult.note ?? 'no lockfile'})`,
   );
   for (const file of files) {
@@ -213,7 +213,7 @@ export async function executeScanPipeline(
       'Deterministic cross-file correlation (CF-001 – CF-008 across CI/CD, containers, Kubernetes, IaC, serverless, supply chain, secrets, and governance)',
       'Application security checks on framework configs & auth/middleware/crypto/webhook code',
       osvResult.packagesChecked > 0
-        ? `Real OSV.dev CVE lookup (${osvResult.packagesChecked} locked npm package(s), ${osvResult.findings.length} vulnerable)`
+        ? `Real OSV.dev CVE lookup (${osvResult.packagesChecked}${osvResult.totalPackagesFound > osvResult.packagesChecked ? `/${osvResult.totalPackagesFound}` : ''} locked package(s), ${osvResult.findings.length} vulnerable)`
         : `OSV.dev CVE lookup (${osvResult.note ?? 'no lockfile present'})`,
       meta?.coverage
         ? `Repository coverage: ${meta.coverage.scannedFiles}/${meta.coverage.totalTreeFiles} tree files · stacks=[${meta.coverage.detectedStacks.join(', ') || 'generic'}] · CI=${meta.coverage.hasCiWorkflows ? 'yes' : 'no'} · CODEOWNERS=${meta.coverage.hasCodeowners ? 'yes' : 'no'}`

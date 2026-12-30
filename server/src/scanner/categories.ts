@@ -150,6 +150,8 @@ export function classifyFileKind(filePath: string): FileKind | null {
       base.startsWith('middleware.') ||
       lower.includes('/security/') ||
       lower.includes('/auth/') ||
+      lower.includes('/routes/') ||
+      (lower.includes('/api/') && /^route\.(ts|tsx|js|jsx|mjs|cjs)$/i.test(base)) ||
       /^auth\.(ts|js|mjs|cjs)$/i.test(base) ||
       base.includes('crypto') ||
       base.includes('vault') ||
