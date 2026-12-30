@@ -295,9 +295,9 @@ function summarizeRun(run: ScanRun): Record<string, unknown> {
     diff: run.combinedDiff || null,
   };
 }
-async function runAndStore(sourceRef: string, inputs: ScannedFileInput[], sessionId?: string): Promise<Record<string, unknown>> {
+async function runAndStore(sourceRef: string, inputs: ScannedFileInput[], sessionId?: string, tenantId = 'default'): Promise<Record<string, unknown>> {
   const run = await executeScanPipeline('paste', sourceRef, inputs, resolveProviderConfig(), { sessionId });
-  store.save(run);
+  store.save(run, tenantId);
   return summarizeRun(run);
 }
 function sessionArg(args: Record<string, unknown>): string | undefined {
@@ -310,7 +310,7 @@ function argString(args: Record<string, unknown>, key: string): string {
   }
   return value;
 }
-export async function callTool(name: string, rawArgs: unknown): Promise<unknown> {
+export async function callTool(name: string, rawArgs: unknown, tenantId = 'default'): Promise<unknown> {
   const args = (rawArgs ?? {}) as Record<string, unknown>;
   switch (name) {
     case 'gateloom_scan_repo': {
@@ -321,19 +321,19 @@ export async function callTool(name: string, rawArgs: unknown): Promise<unknown>
         sessionId: sessionArg(args),
         coverage: snapshot.coverage,
       });
-      store.save(run);
+      store.save(run, tenantId);
       return summarizeRun(run);
     }
     case 'gateloom_scan_local': {
       const target = argString(args, 'path');
       const inputs = await collectConfigFiles(target);
-      return runAndStore(`local:${target}`, inputs, sessionArg(args));
+      return runAndStore(`local:${target}`, inputs, sessionArg(args), tenantId);
     }
     case 'gateloom_list_scans':
-      return store.list();
+      return store.list(tenantId);
     case 'gateloom_get_scan': {
       const scanId = argString(args, 'scanId');
-      const run = store.get(scanId);
+      const run = store.get(scanId, tenantId);
       if (!run) throw new Error(`Scan not found: ${scanId}`);
       return summarizeRun(run);
     }
@@ -369,7 +369,7 @@ export async function callTool(name: string, rawArgs: unknown): Promise<unknown>
     }
     case 'gateloom_export_sarif': {
       const scanId = argString(args, 'scanId');
-      const run = store.get(scanId);
+      const run = store.get(scanId, tenantId);
       if (!run) throw new Error(`Scan not found: ${scanId}`);
       return buildSarifReport(run);
     }
@@ -379,8 +379,8 @@ export async function callTool(name: string, rawArgs: unknown): Promise<unknown>
         throw new Error('Tool argument "id" (or alias "ruleId" / "rule" / "code") must be a non-empty string.');
       }
       const targetId = rawId.trim().toUpperCase();
-      const latest = store.list()[0];
-      const run = latest ? store.get(latest.id) : null;
+      const latest = store.list(tenantId)[0];
+      const run = latest ? store.get(latest.id, tenantId) : null;
       if (!run) throw new Error('No scans stored yet.');
       const chain = run.chains.find((c) => c.chainId.toUpperCase() === targetId);
       if (chain) return chain;

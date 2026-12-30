@@ -235,7 +235,7 @@ app.delete('/api/scans/:id', (req, res) => {
 });
 registerAuthRoutes(app, authDb, store);
 registerGitHubAppRoutes(app, authDb);
-registerIntegrationRoutes(app);
+registerIntegrationRoutes(app, authDb);
 registerWorkspaceRoutes(app);
 registerBrowserRoutes(app, authDb);
 registerComposerSessionRoutes(app, requestTenantId);

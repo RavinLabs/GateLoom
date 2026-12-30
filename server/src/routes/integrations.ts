@@ -1,4 +1,5 @@
 import type { Express, Request } from 'express';
+import type { AuthDb } from '../authDb.js';
 import { getGhStatus, getGhToken, listGhRepos, startGhLogin } from '../ghCli.js';
 import { GitHubApiError } from '../githubApi.js';
 import {
@@ -24,7 +25,7 @@ function resolveGithubToken(req: Request): string | null {
  * Integration routes: LLM model discovery/test, remote MCP (Streamable HTTP, stateless),
  * and GitHub operations (host `gh` CLI strictly disabled when `GATELOOM_REQUIRE_AUTH=1`).
  */
-export function registerIntegrationRoutes(app: Express): void {
+export function registerIntegrationRoutes(app: Express, authDb?: AuthDb): void {
   app.get('/api/github/gh-status', (_req, res) => {
     if (!isHostGhAllowed()) {
       res.json({
@@ -169,28 +170,50 @@ export function registerIntegrationRoutes(app: Express): void {
     }
   });
   /**
-   * Remote MCP (Streamable HTTP, stateless).
-   * Optional bearer auth: set GATELOOM_MCP_TOKEN on the server to require
-   * `Authorization: Bearer <token>` from remote MCP clients.
+   * Remote MCP (Streamable HTTP, stateless, multi-tenant).
+   * In SaaS mode (`GATELOOM_REQUIRE_AUTH=1`), requires a valid per-user MCP/session
+   * token (`Authorization: Bearer gl_mcp_...`) so every user is isolated to their own `tenant_id`.
+   * Optional shared `GATELOOM_MCP_TOKEN` fallback is also supported when configured.
    */
   app.all('/mcp', async (req, res) => {
-    const expected = process.env.GATELOOM_MCP_TOKEN;
-    if (expected && req.header('authorization') !== `Bearer ${expected}`) {
-      res.status(401).json({ error: 'Unauthorized: valid MCP bearer token required.' });
+    const requireAuth = process.env.GATELOOM_REQUIRE_AUTH === '1';
+    const expectedShared = process.env.GATELOOM_MCP_TOKEN?.trim() || '';
+    if (req.method === 'GET') {
+      res.json({
+        transport: 'streamable-http (stateless)',
+        endpoint: '/mcp',
+        auth: requireAuth || expectedShared ? 'bearer-required' : 'open',
+        perUser: Boolean(authDb),
+      });
       return;
     }
-    if (req.method === 'GET') {
-      res.json({ transport: 'streamable-http (stateless)', endpoint: '/mcp', auth: expected ? 'bearer-required' : 'open' });
+    const authHeader = req.header('authorization') ?? '';
+    const bearer = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+    let tenantId = 'default';
+    if (bearer && authDb) {
+      const user = authDb.verifySession(bearer);
+      if (user) {
+        tenantId = user.id;
+      } else if (expectedShared && bearer === expectedShared) {
+        tenantId = 'default';
+      } else if (requireAuth || expectedShared) {
+        res.status(401).json({ error: 'Unauthorized: valid GateLoom personal MCP token required.' });
+        return;
+      }
+    } else if (expectedShared && bearer === expectedShared) {
+      tenantId = 'default';
+    } else if (requireAuth || expectedShared) {
+      res.status(401).json({ error: 'Unauthorized: sign in to GateLoom and generate a personal MCP token in Settings → Integrations.' });
       return;
     }
     const body = req.body as RpcRequest | RpcRequest[];
     try {
       if (Array.isArray(body)) {
-        const responses = (await Promise.all(body.map((r) => handleMcpRpc(r)))).filter(Boolean);
+        const responses = (await Promise.all(body.map((r) => handleMcpRpc(r, tenantId)))).filter(Boolean);
         res.json(responses);
         return;
       }
-      const response = await handleMcpRpc(body);
+      const response = await handleMcpRpc(body, tenantId);
       if (!response) {
         res.status(202).end();
         return;

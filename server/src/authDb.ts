@@ -10,7 +10,7 @@ const HANDOFF_TTL_MS = 1000 * 60 * 2; // 2 minutes
 
 export type UserRole = 'user' | 'super_admin';
 export type UserPlan = 'free' | 'pro' | 'team';
-export type ClientKind = 'web' | 'electron';
+export type ClientKind = 'web' | 'electron' | 'mcp';
 
 export interface AuthUser {
   id: string;
@@ -277,6 +277,40 @@ export class AuthDb {
         .run(tokenHash, userId, client, expiresAt, now.toISOString());
     }
     return { rawToken, expiresAt };
+  }
+
+  getMcpTokenStatus(userId: string): { active: boolean; expiresAt: string | null; lastSeenAt: string | null } {
+    if (!this.db) return { active: false, expiresAt: null, lastSeenAt: null };
+    const row = this.db
+      .prepare(
+        `SELECT expires_at, last_seen_at FROM sessions
+         WHERE user_id = ? AND client = 'mcp' ORDER BY expires_at DESC LIMIT 1`,
+      )
+      .get(userId) as { expires_at: string; last_seen_at: string } | undefined;
+    if (!row || Date.parse(row.expires_at) <= Date.now()) {
+      return { active: false, expiresAt: null, lastSeenAt: null };
+    }
+    return { active: true, expiresAt: row.expires_at, lastSeenAt: row.last_seen_at };
+  }
+
+  issueMcpToken(userId: string): { rawToken: string; expiresAt: string } {
+    const rawToken = `gl_mcp_${crypto.randomBytes(24).toString('base64url')}`;
+    const tokenHash = hashToken(rawToken);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString();
+    if (this.db) {
+      this.db.prepare("DELETE FROM sessions WHERE user_id = ? AND client = 'mcp'").run(userId);
+      this.db
+        .prepare('INSERT INTO sessions (token_hash, user_id, client, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)')
+        .run(tokenHash, userId, 'mcp', expiresAt, now.toISOString());
+    }
+    return { rawToken, expiresAt };
+  }
+
+  revokeMcpToken(userId: string): number {
+    if (!this.db) return 0;
+    const res = this.db.prepare("DELETE FROM sessions WHERE user_id = ? AND client = 'mcp'").run(userId);
+    return Number(res.changes ?? 0);
   }
 
   verifySession(rawToken: string | undefined): AuthUser | null {

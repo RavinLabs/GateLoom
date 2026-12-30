@@ -515,4 +515,35 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
     authDb.logEvent('admin_deleted_user', targetId, String(res.locals.requestId ?? ''));
     res.json({ ok: true, id: targetId, removedScans });
   });
+
+  app.get('/api/auth/mcp-token', (req, res) => {
+    const user = authDb.verifySession(extractSessionToken(req));
+    if (!user) {
+      res.status(401).json({ error: 'Sign in required.' });
+      return;
+    }
+    res.json(authDb.getMcpTokenStatus(user.id));
+  });
+
+  app.post('/api/auth/mcp-token', (req, res) => {
+    const user = authDb.verifySession(extractSessionToken(req));
+    if (!user) {
+      res.status(401).json({ error: 'Sign in required.' });
+      return;
+    }
+    const issued = authDb.issueMcpToken(user.id);
+    authDb.logEvent('mcp_token_issued', user.id, String(res.locals.requestId ?? ''));
+    res.json({ ok: true, token: issued.rawToken, expiresAt: issued.expiresAt });
+  });
+
+  app.delete('/api/auth/mcp-token', (req, res) => {
+    const user = authDb.verifySession(extractSessionToken(req));
+    if (!user) {
+      res.status(401).json({ error: 'Sign in required.' });
+      return;
+    }
+    const removed = authDb.revokeMcpToken(user.id);
+    authDb.logEvent('mcp_token_revoked', user.id, String(res.locals.requestId ?? ''));
+    res.json({ ok: true, removed });
+  });
 }

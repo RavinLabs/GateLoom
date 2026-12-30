@@ -29,7 +29,7 @@ const INSTRUCTIONS =
  * stdio (server.ts) and Streamable HTTP (app.ts POST /mcp).
  * Returns null for notifications (no response should be sent).
  */
-export async function handleMcpRpc(req: RpcRequest): Promise<RpcResponse | null> {
+export async function handleMcpRpc(req: RpcRequest, tenantId = 'default'): Promise<RpcResponse | null> {
   const id = req.id;
   if (id === undefined || id === null) return null;
   const method = req.method ?? '';
@@ -54,7 +54,7 @@ export async function handleMcpRpc(req: RpcRequest): Promise<RpcResponse | null>
     case 'tools/call': {
       const params = (req.params ?? {}) as { name?: string; arguments?: Record<string, unknown> };
       try {
-        const output = await callTool(params.name ?? '', params.arguments ?? {});
+        const output = await callTool(params.name ?? '', params.arguments ?? {}, tenantId);
         return {
           jsonrpc: '2.0',
           id,
