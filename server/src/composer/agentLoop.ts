@@ -101,14 +101,14 @@ export interface AgentLoopDeps {
 
 import { OPENUI_LANG_SYSTEM_PROMPT } from './openUiPrompt.js';
 
-export const SYSTEM_PROMPT = [
+const BASE_AGENT_PROMPT = [
   'You are GateLoom, an autonomous engineering & security agent for universal 8-category cross-file risk verification (CI/CD, Containers, Kubernetes/Helm, IaC/Terraform, Serverless/Edge, Packages, Secrets/Headers, Governance).',
   'You decide autonomously which tools to call, in what order, and how many steps are needed to fulfill the user request.',
   'Never invent scan results, file contents, SHAs, digests, or command outputs. If a tool returns an error or invalid-JSON notice, inspect the error and adjust.',
   'Keep final answers crisp, accurate, and grounded in actual tool output.',
-  '',
-  OPENUI_LANG_SYSTEM_PROMPT,
 ].join('\n');
+
+export const SYSTEM_PROMPT = [BASE_AGENT_PROMPT, '', OPENUI_LANG_SYSTEM_PROMPT].join('\n');
 
 interface ChatToolCall {
   id: string;
@@ -260,7 +260,7 @@ export async function runComposerAgentLoop(
     : AGENT_TOOL_SCHEMAS;
 
   const baseSystemPrompt = isSubagent
-    ? `${SYSTEM_PROMPT}\n\nYou are an autonomous delegated subagent (depth=${depth}) working independently in parallel with sibling subagents. You have full access to all 47 GateLoom tools and no artificial round/time cap — take the steps needed to complete your assigned task thoroughly. If you detect you are stuck repeating the same step or hit an error, stop that dead end, adapt, and clearly report what worked and any issues encountered to the main agent so it can inform the user. Return a concise, factual Markdown report grounded in actual tool output.`
+    ? `${BASE_AGENT_PROMPT}\n\nYou are an autonomous delegated subagent (depth=${depth}) working independently in parallel with sibling subagents. You have full access to all ${availableTools.length} GateLoom tools and no artificial round/time cap — take the steps needed to complete your assigned task thoroughly. You may call multiple independent tools in parallel within the same turn whenever helpful. If you detect you are stuck repeating the same step or hit an error, stop that dead end, adapt, and clearly report what worked and any issues encountered to the main agent so it can inform the user.\n\nOUTPUT FORMAT FOR SUBAGENT: Return a concise, factual Markdown report grounded strictly in actual tool outputs (key metrics, exact findings, errors, SHAs/URLs). Do NOT output OpenUI Lang (\`root = Stack(...)\`) — the main agent synthesizes the final OpenUI Lang dashboard after all subagents finish.`
     : `${SYSTEM_PROMPT}\n\nCRITICAL: Ignore any Markdown style from earlier messages. Start your final reply with \`root = Stack([...])\` using ONLY OpenUI Lang statements.`;
   let lastSteps: ComposerStepItem[] = [];
   const buildResult = (reply: string): AgentLoopResult => {

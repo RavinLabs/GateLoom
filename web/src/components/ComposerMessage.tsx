@@ -485,15 +485,45 @@ function SubagentTile({ subagent }: { subagent: SubagentRecord }) {
       >
         <div className="cm-subagent-body">
           {subagent.task && <div className="cm-subagent-task">{subagent.task}</div>}
-          {subagent.reasoning && <ThinkingTile text={subagent.reasoning} active={running} />}
-          {subagent.toolCalls.map((t, idx) => (
-            <ToolTile key={t.call.id ?? `${subagent.subagentId}-t-${idx}`} tc={t.call} output={t.output} />
-          ))}
+          {Array.isArray(subagent.parts) && subagent.parts.length > 0 ? (
+            subagent.parts.map((sp, idx) =>
+              sp.type === 'reasoning' ? (
+                <ThinkingTile
+                  key={`${subagent.subagentId}-r-${idx}`}
+                  text={sp.text}
+                  active={running && idx === subagent.parts!.length - 1}
+                />
+              ) : sp.type === 'tool' ? (
+                <ToolTile
+                  key={sp.call.id ?? `${subagent.subagentId}-t-${idx}`}
+                  tc={sp.call}
+                  output={sp.output}
+                />
+              ) : null,
+            )
+          ) : (
+            <>
+              {subagent.reasoning && <ThinkingTile text={subagent.reasoning} active={running} />}
+              {subagent.toolCalls.map((t, idx) => (
+                <ToolTile key={t.call.id ?? `${subagent.subagentId}-t-${idx}`} tc={t.call} output={t.output} />
+              ))}
+            </>
+          )}
           {subagent.report && (
-            <div className="cm-subagent-report">
-              <div className="cm-subagent-report-label">Report to main agent</div>
-              <div>{subagent.report}</div>
-            </div>
+            <AnimatedTile
+              defaultOpen={false}
+              header={
+                <>
+                  <CheckCircle2 size={11} style={{ color: ok ? '#4ade80' : '#f87171', flexShrink: 0 }} />
+                  <span style={{ color: 'var(--text)', fontWeight: 500 }}>Report to main agent</span>
+                  <span className="muted" style={{ marginLeft: 'auto', fontSize: 10.5 }}>
+                    {subagent.report.length} chars
+                  </span>
+                </>
+              }
+            >
+              <OpenUiOutput text={subagent.report} />
+            </AnimatedTile>
           )}
         </div>
       </AnimatedTile>

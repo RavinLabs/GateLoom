@@ -177,6 +177,7 @@ export interface SubagentRecord {
   status: 'running' | 'completed' | 'failed';
   reasoning: string;
   toolCalls: Array<{ call: ComposerToolCallRecord; output?: string }>;
+  parts?: ComposerPart[];
   durationMs?: number;
   summary?: string;
   report?: string;

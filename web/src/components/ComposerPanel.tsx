@@ -650,7 +650,7 @@ export function ComposerPanel({ initialWorkspace,
                     ...parts,
                     {
                       type: 'subagent' as const,
-                      subagent: { subagentId, ...(parentAgentId ? { parentAgentId } : {}), role, task, status: 'running', reasoning: '', toolCalls: [] },
+                      subagent: { subagentId, ...(parentAgentId ? { parentAgentId } : {}), role, task, status: 'running', reasoning: '', toolCalls: [], parts: [] },
                     },
                   ],
                 };
@@ -666,7 +666,14 @@ export function ComposerPanel({ initialWorkspace,
                   ...m,
                   parts: (m.parts ?? []).map((p) =>
                     p.type === 'subagent' && p.subagent.subagentId === subagentId
-                      ? { ...p, subagent: { ...p.subagent, reasoning: p.subagent.reasoning + delta } }
+                      ? {
+                          ...p,
+                          subagent: {
+                            ...p.subagent,
+                            reasoning: p.subagent.reasoning + delta,
+                            parts: appendTextPart(p.subagent.parts, 'reasoning', delta),
+                          },
+                        }
                       : p
                   ),
                 };
@@ -691,7 +698,14 @@ export function ComposerPanel({ initialWorkspace,
                   ...m,
                   parts: (m.parts ?? []).map((p) =>
                     p.type === 'subagent' && p.subagent.subagentId === subagentId
-                      ? { ...p, subagent: { ...p.subagent, toolCalls: [...p.subagent.toolCalls, { call }] } }
+                      ? {
+                          ...p,
+                          subagent: {
+                            ...p.subagent,
+                            toolCalls: [...p.subagent.toolCalls, { call }],
+                            parts: [...(p.subagent.parts ?? []), { type: 'tool', call, output: '' }],
+                          },
+                        }
                       : p
                   ),
                 };
@@ -714,6 +728,9 @@ export function ComposerPanel({ initialWorkspace,
                             ...p.subagent,
                             toolCalls: p.subagent.toolCalls.map((t) =>
                               t.call.id === tid ? { ...t, output: (t.output ?? '') + chunk } : t
+                            ),
+                            parts: (p.subagent.parts ?? []).map((sp) =>
+                              sp.type === 'tool' && sp.call.id === tid ? { ...sp, output: (sp.output ?? '') + chunk } : sp
                             ),
                           },
                         }
@@ -741,7 +758,13 @@ export function ComposerPanel({ initialWorkspace,
                       idx >= 0
                         ? p.subagent.toolCalls.map((t, i) => (i === idx ? { ...t, call: { ...done, running: false } } : t))
                         : [...p.subagent.toolCalls, { call: { ...done, running: false } }];
-                    return { ...p, subagent: { ...p.subagent, toolCalls: nextCalls } };
+                    const spList = p.subagent.parts ?? [];
+                    const spIdx = done.id ? spList.findIndex((sp) => sp.type === 'tool' && sp.call.id === done.id) : -1;
+                    const nextSubParts =
+                      spIdx >= 0
+                        ? spList.map((sp, i) => (i === spIdx && sp.type === 'tool' ? { ...sp, call: { ...done, running: false } } : sp))
+                        : [...spList, { type: 'tool' as const, call: { ...done, running: false } }];
+                    return { ...p, subagent: { ...p.subagent, toolCalls: nextCalls, parts: nextSubParts } };
                   }),
                 };
               })
