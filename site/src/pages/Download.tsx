@@ -27,6 +27,20 @@ export function DownloadPage() {
           <p className="mt-5 text-xs leading-6 text-faint">
             Release files are hosted by GitHub. Verify downloads against the SHA-256 checksum file included with the release where available.
           </p>
+          <div className="surface-panel mt-8 grid gap-4 p-6 sm:grid-cols-2 sm:p-7">
+            <div>
+              <h3 className="text-sm font-semibold text-text">Built-in Desktop Auto-Updater</h3>
+              <p className="mt-1.5 text-xs leading-6 text-muted">
+                Every packaged release (<code>.exe</code>, <code>.deb</code>, <code>.rpm</code>, <code>.AppImage</code>, <code>.dmg</code>) checks GitHub Releases automatically, verifies <code>SHA256SUMS-desktop.txt</code>, reuses cached temp downloads, and updates via the TitleBar icon or <strong className="text-text">Settings → Updates</strong> with native OS permission prompts.
+              </p>
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-text">Terminal &amp; TUI Updates</h3>
+              <p className="mt-1.5 text-xs leading-6 text-muted">
+                Run <code>/update</code> inside the interactive TUI or <code>gateloom update</code> from your shell to download with a live progress bar, verify SHA-256, and launch the native installer.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 

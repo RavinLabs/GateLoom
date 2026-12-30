@@ -521,6 +521,14 @@ async function main(): Promise<number> {
         await runChatTui({ store });
         return 0;
       }
+      case 'update': {
+        const { runTerminalUpdate } = await import('./update.js');
+        const summary = await runTerminalUpdate((line) => {
+          process.stdout.write(`${line}\n`);
+        });
+        process.stdout.write(`\n${summary}\n`);
+        return 0;
+      }
       case 'doctor':
         return await doDoctor(args);
       case 'login': {

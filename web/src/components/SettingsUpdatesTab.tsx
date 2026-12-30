@@ -1,5 +1,77 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { CheckCircle2, ChevronRight, Download, ExternalLink, Loader2, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
+
+function renderInlineMd(text: string): ReactNode[] {
+  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*|https?:\/\/[^\s)]+)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('`') && part.endsWith('`')) {
+      return <code key={i} style={{ padding: '0 4px', borderRadius: 4, background: 'rgba(148,163,184,0.14)', fontSize: '0.92em' }}>{part.slice(1, -1)}</code>;
+    }
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={i} style={{ color: 'var(--text)' }}>{part.slice(2, -2)}</strong>;
+    }
+    if (/^https?:\/\//.test(part)) {
+      return (
+        <a
+          key={i}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: '#38bdf8', textDecoration: 'underline' }}
+        >
+          {part}
+        </a>
+      );
+    }
+    return part;
+  });
+}
+
+function renderReleaseNotes(md: string): ReactNode {
+  const lines = md.split(/\r?\n/);
+  const out: ReactNode[] = [];
+  let listItems: string[] = [];
+  const flushList = (key: number) => {
+    if (listItems.length === 0) return;
+    out.push(
+      <ul key={`ul-${key}`} style={{ margin: '4px 0 8px', paddingLeft: 18, color: 'var(--muted)' }}>
+        {listItems.map((item, idx) => (
+          <li key={idx} style={{ marginBottom: 3 }}>{renderInlineMd(item)}</li>
+        ))}
+      </ul>,
+    );
+    listItems = [];
+  };
+  lines.forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line) {
+      flushList(i);
+      return;
+    }
+    if (/^[-*]\s+/.test(line)) {
+      listItems.push(line.replace(/^[-*]\s+/, ''));
+      return;
+    }
+    flushList(i);
+    const h = line.match(/^(#{1,4})\s+(.*)$/);
+    if (h) {
+      const size = h[1].length === 1 ? 14 : h[1].length === 2 ? 13 : 12;
+      out.push(
+        <div key={`h-${i}`} style={{ fontSize: size, fontWeight: 700, color: 'var(--text)', margin: '8px 0 4px' }}>
+          {renderInlineMd(h[2])}
+        </div>,
+      );
+      return;
+    }
+    out.push(
+      <p key={`p-${i}`} style={{ margin: '4px 0', color: 'var(--muted)' }}>
+        {renderInlineMd(line)}
+      </p>,
+    );
+  });
+  flushList(lines.length);
+  return out;
+}
 
 function fmtBytes(n: number): string {
   if (!n || n <= 0) return '0 B';
@@ -162,23 +234,21 @@ export function SettingsUpdatesTab() {
             <ChevronRight size={14} style={{ transform: notesOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.18s ease' }} />
           </button>
           {notesOpen && (
-            <pre
+            <div
               style={{
                 marginTop: 10,
-                padding: 12,
+                padding: '10px 14px',
                 borderRadius: 8,
                 background: 'rgba(2,6,23,0.7)',
                 border: '1px solid rgba(148,163,184,0.16)',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11.5,
-                lineHeight: 1.5,
-                whiteSpace: 'pre-wrap',
+                fontSize: 12,
+                lineHeight: 1.55,
                 maxHeight: 280,
                 overflow: 'auto',
               }}
             >
-              {s.releaseNotes}
-            </pre>
+              {renderReleaseNotes(s.releaseNotes)}
+            </div>
           )}
         </div>
       )}
