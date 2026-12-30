@@ -46,9 +46,9 @@
     <!-- Top isometric face -->
     <polygon points="112,0 224,48 112,96 0,48" fill="url(#topBlue)" stroke="#60a5fa" stroke-width="1.8" />
     <text x="112" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#93c5fd" text-anchor="middle">01 · INGEST</text>
-    <text x="112" y="56" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc" text-anchor="middle">GitHub REST / Paste</text>
-    <text x="112" y="158" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#cbd5e1" text-anchor="middle">Workflow · Dockerfile</text>
-    <text x="112" y="175" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#64748b" text-anchor="middle">optional docker-compose</text>
+    <text x="112" y="56" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc" text-anchor="middle">Full-Tree / Local / Paste</text>
+    <text x="112" y="158" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#cbd5e1" text-anchor="middle">8 Categories · up to 60 files</text>
+    <text x="112" y="175" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#64748b" text-anchor="middle">6 lockfiles · 8× parallel</text>
   </g>
 
   <!-- Arrow 1 -> 2 -->
@@ -61,9 +61,9 @@
     <polygon points="112,96 224,48 224,82 112,130" fill="#0c4a6e" stroke="#22d3ee" stroke-width="1.2" />
     <polygon points="112,0 224,48 112,96 0,48" fill="url(#topCyan)" stroke="#22d3ee" stroke-width="1.8" />
     <text x="112" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#a5f3fc" text-anchor="middle">02 · PARSE &amp; SCAN</text>
-    <text x="112" y="56" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc" text-anchor="middle">YAML AST + Rules</text>
-    <text x="112" y="158" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#cbd5e1" text-anchor="middle">Exact LineCounter spans</text>
-    <text x="112" y="175" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#64748b" text-anchor="middle">CTX-LOCAL-DEV exception</text>
+    <text x="112" y="56" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc" text-anchor="middle">AST + SAST + OSV.dev</text>
+    <text x="112" y="158" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#cbd5e1" text-anchor="middle">Rules · Reachability · Tarballs</text>
+    <text x="112" y="175" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#64748b" text-anchor="middle">.gateloom/rules.yml · Trivy</text>
   </g>
 
   <!-- Arrow 2 -> 3 -->
@@ -77,8 +77,8 @@
     <polygon points="112,0 224,48 112,96 0,48" fill="url(#topRed)" stroke="#f87171" stroke-width="1.8" />
     <text x="112" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#fecaca" text-anchor="middle">03 · CORRELATE</text>
     <text x="112" y="56" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc" text-anchor="middle">Cross-File Chains</text>
-    <text x="112" y="158" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#cbd5e1" text-anchor="middle">CF-001 · CF-002 · CF-003</text>
-    <text x="112" y="175" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#64748b" text-anchor="middle">React Flow Blast Radius</text>
+    <text x="112" y="158" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#cbd5e1" text-anchor="middle">CF-001 – CF-008 Chains</text>
+    <text x="112" y="175" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#64748b" text-anchor="middle">Blast Radius · Posture</text>
   </g>
 
   <!-- Arrow 3 -> 4 -->
@@ -92,8 +92,8 @@
     <polygon points="112,0 224,48 112,96 0,48" fill="url(#topEmerald)" stroke="#34d399" stroke-width="1.8" />
     <text x="112" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#a7f3d0" text-anchor="middle">04 · VERIFY &amp; SEAL</text>
     <text x="112" y="56" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc" text-anchor="middle">Re-Scan + SHA-256</text>
-    <text x="112" y="158" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#cbd5e1" text-anchor="middle">git diff · audit.json</text>
-    <text x="112" y="175" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#fbbf24" text-anchor="middle">manual_review guardrails</text>
+    <text x="112" y="158" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#cbd5e1" text-anchor="middle">git diff · audit.json · SARIF</text>
+    <text x="112" y="175" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#fbbf24" text-anchor="middle">PR Gate Check Run + receipt</text>
   </g>
 
   <!-- Bottom honesty bar -->
