@@ -262,15 +262,22 @@ export async function runComposerAgentLoop(
   const baseSystemPrompt = isSubagent
     ? `${SYSTEM_PROMPT}\n\nYou are an autonomous delegated subagent (depth=${depth}) working independently in parallel with sibling subagents. You have full access to all 47 GateLoom tools and no artificial round/time cap — take the steps needed to complete your assigned task thoroughly. If you detect you are stuck repeating the same step or hit an error, stop that dead end, adapt, and clearly report what worked and any issues encountered to the main agent so it can inform the user. Return a concise, factual Markdown report grounded in actual tool output.`
     : `${SYSTEM_PROMPT}\n\nCRITICAL: Ignore any Markdown style from earlier messages. Start your final reply with \`root = Stack([...])\` using ONLY OpenUI Lang statements.`;
-  const buildResult = (reply: string): AgentLoopResult => ({
-    agentId,
-    ...(parentAgentId ? { parentAgentId } : {}),
-    reply,
-    reasoning: totalReasoning,
-    toolCalls,
-    usage,
-    scan: lastScan,
-  });
+  let lastSteps: ComposerStepItem[] = [];
+  const buildResult = (reply: string): AgentLoopResult => {
+    if (lastSteps.some((s) => s.status === 'in_progress')) {
+      lastSteps = lastSteps.map((s) => (s.status === 'in_progress' ? { ...s, status: 'done' } : s));
+      emit({ type: 'steps', steps: lastSteps });
+    }
+    return {
+      agentId,
+      ...(parentAgentId ? { parentAgentId } : {}),
+      reply,
+      reasoning: totalReasoning,
+      toolCalls,
+      usage,
+      scan: lastScan,
+    };
+  };
 
   const systemPrompt =
     ctxLines.length > 0
@@ -626,6 +633,7 @@ export async function runComposerAgentLoop(
           }))
           .filter((item) => item.title.length > 0)
           .slice(0, 12);
+        lastSteps = steps;
         emit({ type: 'steps', steps });
         const doneCount = steps.filter((s) => s.status === 'done').length;
         const record: ComposerToolCallRecord = {

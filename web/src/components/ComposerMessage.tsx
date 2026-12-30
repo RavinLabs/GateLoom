@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Bot, Brain, Check, CheckCircle2, ChevronRight, Circle, Copy, FileDiff, Loader2, Minus, ShieldAlert, Wrench, XCircle } from 'lucide-react';
 import { OpenUiOutput } from '../openui/OpenUiOutput.tsx';
 import { ComposerQuestionCard } from './ComposerQuestionCard.tsx';
@@ -61,6 +61,27 @@ function formatWorkedLabel(msg: ComposerMsg, stepCount: number): string {
   return stepCount === 1 ? 'Worked · 1 step' : `Worked · ${stepCount} steps`;
 }
 
+function CollapseRegion({ open, children }: { open: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (!open) {
+      if (el.contains(document.activeElement) && document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+      el.setAttribute('inert', '');
+    } else {
+      el.removeAttribute('inert');
+    }
+  }, [open]);
+  return (
+    <div ref={ref} className={`cm-collapse ${open ? 'cm-collapse-open' : ''}`}>
+      <div className="cm-collapse-inner">{children}</div>
+    </div>
+  );
+}
+
 function AnimatedTile({
   header,
   mono,
@@ -90,11 +111,9 @@ function AnimatedTile({
         </span>
         {header}
       </button>
-      <div className={`cm-collapse ${open ? 'cm-collapse-open' : ''}`} aria-hidden={!open}>
-        <div className="cm-collapse-inner">
-          <div className="cm-tile-body">{children}</div>
-        </div>
-      </div>
+      <CollapseRegion open={open}>
+        <div className="cm-tile-body">{children}</div>
+      </CollapseRegion>
     </div>
   );
 }
@@ -526,7 +545,10 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
     ? timelineParts.filter((p): p is Extract<ComposerPart, { type: 'tool' }> => p.type === 'tool').map((p) => p.call)
     : msg.toolCalls ?? [];
   const phaseSummary = summarizePhases(allCalls);
-  const doneSteps = (msg.steps ?? []).filter((s) => s.status === 'done').length;
+  const resolvedSteps = (msg.steps ?? []).map((s) =>
+    !msg.streaming && s.status === 'in_progress' ? { ...s, status: 'done' as const } : s
+  );
+  const doneSteps = resolvedSteps.filter((s) => s.status === 'done').length;
   const fileChanges = msg.role === 'assistant' ? collectFileChanges(msg) : [];
 
   return (
@@ -538,8 +560,8 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
         </div>
       ) : null}
 
-      {msg.role === 'assistant' && msg.steps && msg.steps.length > 0 && (
-        <StepsCard steps={msg.steps} />
+      {msg.role === 'assistant' && resolvedSteps.length > 0 && (
+        <StepsCard steps={resolvedSteps} />
       )}
 
       {showActivityGroup && (
@@ -554,8 +576,8 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
               <Loader2 size={11} className="spin" style={{ color: 'var(--accent)', flexShrink: 0 }} />
             )}
             <span>{formatWorkedLabel(msg, activityCount)}</span>
-            {msg.steps && msg.steps.length > 0 ? (
-              <span className="cm-activity-count">· {doneSteps}/{msg.steps.length} steps</span>
+            {resolvedSteps.length > 0 ? (
+              <span className="cm-activity-count">· {doneSteps}/{resolvedSteps.length} steps</span>
             ) : !msg.streaming && activityCount > 1 ? (
               <span className="cm-activity-count">· {activityCount} steps</span>
             ) : null}
@@ -564,9 +586,8 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
               <ChevronRight size={13} />
             </span>
           </button>
-          <div className={`cm-collapse ${groupOpen ? 'cm-collapse-open' : ''}`} aria-hidden={!groupOpen}>
-            <div className="cm-collapse-inner">
-              <div className="cm-activity-list">
+          <CollapseRegion open={groupOpen}>
+            <div className="cm-activity-list">
                 {hasOrderedParts ? (
                   timelineParts.map((p, i) =>
                     p.type === 'reasoning' ? (
@@ -598,9 +619,8 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
                       ))}
                   </>
                 )}
-              </div>
             </div>
-          </div>
+          </CollapseRegion>
         </div>
       )}
 
