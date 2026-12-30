@@ -176,9 +176,25 @@ const ITEMS: RoadmapItem[] = [
     column: 'future',
     category: 'Platform',
     title: 'Signed Receipts & Org Drift Alerts',
-    summary: 'Optional Sigstore/cosign signing for audit.json, org-wide posture trends, Slack/Discord alerts, and optional Redis/Postgres.',
+    summary: 'Optional Sigstore/cosign signing for audit.json, org-wide posture trends, and Slack/Discord drift alerts.',
     tag: 'Horizon',
     icon: ShieldCheck,
+  },
+  {
+    column: 'future',
+    category: 'Scanner',
+    title: 'Optional Runtime Alert Correlation',
+    summary: 'Ingest JSON alert streams from host Falco / Cilium Tetragon DaemonSets and map them onto the static Blast-Radius Graph.',
+    tag: 'Horizon',
+    icon: Radar,
+  },
+  {
+    column: 'future',
+    category: 'Platform',
+    title: 'Multi-Container Scale Adapter',
+    summary: 'Optional Redis + Postgres backend for teams scaling beyond a single Node 22 + SQLite WAL container.',
+    tag: 'Horizon',
+    icon: Layers3,
   },
 ];
 
