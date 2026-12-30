@@ -36,8 +36,15 @@ test('parseTrivyJson extracts normalized OS and library CVEs', () => {
 });
 
 test('scanContainerImage runs honestly and flags unpinned/latest/EOL base images when Trivy absent', () => {
-  const report = scanContainerImage('node:18-alpine');
-  assert.ok(report.findings.some((f) => f.ruleId === 'IMG-UNPINNED-DIGEST'));
-  assert.ok(report.findings.some((f) => f.ruleId === 'IMG-OLD-BASE'));
-  assert.ok(report.honestScope.length > 0);
+  const prevPath = process.env.PATH;
+  process.env.PATH = '';
+  try {
+    const report = scanContainerImage('node:18-alpine');
+    assert.equal(report.engine, 'base-image-static-fallback');
+    assert.ok(report.findings.some((f) => f.ruleId === 'IMG-UNPINNED-DIGEST'));
+    assert.ok(report.findings.some((f) => f.ruleId === 'IMG-OLD-BASE'));
+    assert.ok(report.honestScope.length > 0);
+  } finally {
+    process.env.PATH = prevPath;
+  }
 });
