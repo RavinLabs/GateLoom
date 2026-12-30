@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.73.0](./changelog/v0.73.0.md)** (2026-12-30) — feat(composer): add parallel subagents (gateloom_spawn_subagents) with inline collapsibl
 - **[v0.72.0](./changelog/v0.72.0.md)** (2026-12-30) — feat(composer): keep Thinking collapsed with animated single-line live preview
 - **[v0.71.2](./changelog/v0.71.2.md)** (2026-12-30) — fix(composer): anchor Callable Agent Tools popover left to stop sidebar clipping; feat(s
 - **[v0.71.1](./changelog/v0.71.1.md)** (2026-12-30) — docs,site: sync README/Composer docs/Docs/Roadmap to v0.70.3, 240 tests, 47 tools, uncap
