@@ -98,6 +98,72 @@ export async function createRepoBranch(
   return { ref: created.ref ?? `refs/heads/${cleanBranch}`, sha };
 }
 
+/**
+ * Create or update a single file via GitHub Contents API.
+ * Works on BOTH existing repositories AND completely empty repositories (initializes first commit + branch).
+ */
+export async function commitRepoFile(
+  owner: string,
+  repo: string,
+  filePath: string,
+  content: string,
+  message: string,
+  branch: string,
+  token: string,
+): Promise<{ path: string; branch: string; commitSha: string; htmlUrl: string; created: boolean }> {
+  const cleanPath = filePath.trim().replace(/^\/+/, '');
+  if (!cleanPath || cleanPath.includes('..')) {
+    throw new Error(`Invalid repository file path: ${filePath}`);
+  }
+  const encodedPath = cleanPath.split('/').map(encodeURIComponent).join('/');
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${encodedPath}`;
+  const cleanBranch = branch.trim() || 'main';
+
+  // Fetch existing file SHA if updating (404 / 409 means creating new file or empty repo).
+  let existingSha: string | undefined;
+  try {
+    const getRes = await fetch(`${url}?ref=${encodeURIComponent(cleanBranch)}`, {
+      headers: ghHeaders(token),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (getRes.ok) {
+      const data = (await getRes.json()) as { sha?: string };
+      existingSha = data.sha;
+    }
+  } catch {
+    // proceed as create
+  }
+
+  const body: Record<string, unknown> = {
+    message: message.trim() || `chore: ${existingSha ? 'update' : 'add'} ${cleanPath}`,
+    content: Buffer.from(content, 'utf8').toString('base64'),
+    branch: cleanBranch,
+  };
+  if (existingSha) body.sha = existingSha;
+
+  const putRes = await fetch(url, {
+    method: 'PUT',
+    headers: { ...ghHeaders(token), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const putData = (await putRes.json().catch(() => ({}))) as {
+    content?: { path?: string; html_url?: string };
+    commit?: { sha?: string; html_url?: string };
+    message?: string;
+  };
+  if (!putRes.ok) {
+    throw new Error(putData.message || `Failed to commit ${cleanPath} (HTTP ${putRes.status}).`);
+  }
+  return {
+    path: putData.content?.path ?? cleanPath,
+    branch: cleanBranch,
+    commitSha: putData.commit?.sha ?? '',
+    htmlUrl: putData.commit?.html_url ?? putData.content?.html_url ?? '',
+    created: !existingSha,
+  };
+}
+
 export async function searchRepoCode(
   owner: string,
   repo: string,

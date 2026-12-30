@@ -33,6 +33,7 @@ import {
 import { fetchGitHubRepoSnapshot } from '../github.js';
 import {
   commentOnPullRequest,
+  commitRepoFile,
   createOsvBumpPullRequest,
   createRepoBranch,
   getPullRequestDiff,
@@ -633,6 +634,25 @@ export const AGENT_TOOL_SCHEMAS = [
   {
     type: 'function',
     function: {
+      name: 'gateloom_github_commit_file',
+      description:
+        'Create or update a file directly in a connected GitHub repository (works even on empty repositories with zero commits/branches!). Blocks secret files like .env and private keys.',
+      parameters: {
+        type: 'object',
+        required: ['repoUrl', 'filePath', 'content'],
+        properties: {
+          repoUrl: { type: 'string' },
+          filePath: { type: 'string' },
+          content: { type: 'string' },
+          message: { type: 'string' },
+          branch: { type: 'string' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'gateloom_github_create_branch',
       description: 'Create a new branch from a base branch in a connected GitHub repository.',
       parameters: {
@@ -1185,11 +1205,32 @@ export async function execAgentTool(
       const branches = await listRepoBranches(owner, repo, token);
       return { output: { owner, repo, branches }, summary: `Listed ${branches.length} branch(es) in ${owner}/${repo}` };
     }
+    case 'gateloom_github_commit_file': {
+      const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
+      const filePath = String(args.filePath ?? '').trim();
+      if (isSecretRepoPath(filePath)) {
+        throw new Error(`Refusing to commit secret-sensitive file: ${filePath}`);
+      }
+      const content = String(args.content ?? '');
+      const message = String(args.message ?? '').trim() || `chore: add ${filePath}`;
+      const branch = String(args.branch ?? 'main').trim() || 'main';
+      const token = deps.githubInstallationId
+        ? await getInstallationAccessToken(deps.githubInstallationId)
+        : (deps.githubToken || getGhToken());
+      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const committed = await commitRepoFile(owner, repo, filePath, content, message, branch, token);
+      return {
+        output: committed,
+        summary: `${committed.created ? 'Created' : 'Updated'} ${committed.path} on ${owner}/${repo}@${committed.branch} (${committed.commitSha.slice(0, 7)})`,
+      };
+    }
     case 'gateloom_github_create_branch': {
       const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
       const branchName = String(args.branchName ?? '').trim();
       const fromBranch = String(args.fromBranch ?? 'main').trim() || 'main';
-      const token = deps.githubToken || getGhToken();
+      const token = deps.githubInstallationId
+        ? await getInstallationAccessToken(deps.githubInstallationId)
+        : (deps.githubToken || getGhToken());
       if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
       const created = await createRepoBranch(owner, repo, branchName, fromBranch, token);
       return { output: created, summary: `Created branch ${branchName} in ${owner}/${repo}` };
