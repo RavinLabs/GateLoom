@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.70.1`** | 2026-12-30 | fix(composer): stop repeating 400 session PUT & align card prompt; feat(site): 1600x900  | [v0.70.1.md](./v0.70.1.md) |
 | **`v0.70.0`** | 2026-12-30 | feat(site): expand real demo video to 90s with 3 live Composer prompts and 47-tool drawe | [v0.70.0.md](./v0.70.0.md) |
 | **`v0.69.0`** | 2026-12-30 | feat(site): replace mockup with real recorded 45s GateLoom app demo video and chaptered  | [v0.69.0.md](./v0.69.0.md) |
 | **`v0.68.0`** | 2026-12-30 | feat(site): add interactive 60fps Framer Motion product walkthrough under Hero with Comp | [v0.68.0.md](./v0.68.0.md) |
