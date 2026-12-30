@@ -215,7 +215,7 @@ export function OverviewActivityRow({
                     {shortSource(item.sourceRef)}
                   </span>
                   <span className="ov-recent-meta">
-                    {item.summary.totalFindings}f/{item.summary.fixedVerified}✓
+                    {item.summary?.totalFindings ?? 0}f/{item.summary?.fixedVerified ?? 0}✓
                   </span>
                   <span className="ov-recent-time">{relativeTime(item.createdAt)}</span>
                 </button>

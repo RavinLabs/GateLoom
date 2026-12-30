@@ -28,9 +28,9 @@ export function HistoryPanel({ scans, loading, onSelect, onRefresh }: HistoryPan
                 </span>
               </span>
               <span className="history-stats">
-                <span className="sev-tag">{s.summary.totalFindings} findings</span>
-                <span className="badge badge-green">{s.summary.fixedVerified} verified</span>
-                <span className="badge badge-amber">{s.summary.manualReview} manual</span>
+                <span className="sev-tag">{s.summary?.totalFindings ?? 0} findings</span>
+                <span className="badge badge-green">{s.summary?.fixedVerified ?? 0} verified</span>
+                <span className="badge badge-amber">{s.summary?.manualReview ?? 0} manual</span>
               </span>
             </button>
           ))}

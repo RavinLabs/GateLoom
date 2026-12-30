@@ -40,7 +40,13 @@ export function useLiveEvents(handlers: LiveHandlers): LiveStatus {
     es.addEventListener('scan:saved', (ev) => {
       try {
         const item = JSON.parse((ev as MessageEvent).data) as ScanListItem;
-        if (item && typeof item === 'object' && 'id' in item) handlers.onScanSaved?.(item);
+        if (item && typeof item === 'object' && 'id' in item) {
+          if (item.summary && typeof item.summary.totalFindings === 'number') {
+            handlers.onScanSaved?.(item);
+          } else {
+            handlers.onWorkspaceChanged?.();
+          }
+        }
       } catch {
         // ignore malformed event
       }

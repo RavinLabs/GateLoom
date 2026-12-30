@@ -299,7 +299,7 @@ export function registerGitHubAppRoutes(app: Express, authDb: AuthDb): void {
             const { runPullRequestGate } = await import('../githubPrGate.js');
             const token = await getInstallationAccessToken(installationId);
             const result = await runPullRequestGate({ owner, repo, prNumber, headSha, token });
-            broadcastEvent('scan:saved', { id: result.scanId, sourceRef: `https://github.com/${repoSlug}`, sourceType: 'github' });
+            broadcastEvent('workspace:changed', { reason: 'pr_gate', repo: repoSlug, prNumber, scanId: result.scanId });
             broadcastEvent('pr_gate:completed', {
               repo: repoSlug,
               prNumber,
@@ -330,7 +330,6 @@ export function registerGitHubAppRoutes(app: Express, authDb: AuthDb): void {
             coverage: snapshot.coverage,
           });
           new RunStore().save(run, 'default');
-          broadcastEvent('scan:saved', { id: run.id, sourceRef: repoUrl, sourceType: 'github' });
         } catch {
           // Webhook background scan is best-effort and never breaks webhook 200 ack
         }

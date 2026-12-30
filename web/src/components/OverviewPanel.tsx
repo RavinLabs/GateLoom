@@ -63,6 +63,7 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
   const [appRepos, setAppRepos] = useState<GitHubAppRepoItem[]>([]);
   const [repoFilter, setRepoFilter] = useState<'all' | 'private' | 'public'>('all');
   useEffect(() => {
+    let activityBlocked = false;
     const refreshLive = () => {
       const token = (() => {
         try {
@@ -91,15 +92,21 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
           }
         })
         .catch(() => {});
-      fetchGitHubActivity()
-        .then((a) => {
-          setActivity(a);
-          setActivityError(null);
-        })
-        .catch(() => {
-          setActivity(null);
-          setActivityError(null);
-        });
+      if (!activityBlocked) {
+        fetchGitHubActivity()
+          .then((a) => {
+            setActivity(a);
+            setActivityError(null);
+          })
+          .catch((err: unknown) => {
+            const msg = err instanceof Error ? err.message : '';
+            if (msg.includes('401') || msg.toLowerCase().includes('connect github')) {
+              activityBlocked = true;
+            }
+            setActivity(null);
+            setActivityError(null);
+          });
+      }
     };
     refreshLive();
     let es: EventSource | null = null;

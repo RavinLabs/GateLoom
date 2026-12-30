@@ -35,10 +35,10 @@ export function RsRunsTab({ history, run, onOpenScan, onRefreshHistory }: RsRuns
                           </span>
                         </span>
                         <span className="history-stats" style={{ flexWrap: 'wrap', gap: 4 }}>
-                          <span className="sev-tag" style={{ fontSize: 10 }}>{s.summary.totalFindings}f</span>
-                          <span className="badge badge-green" style={{ fontSize: 9.5 }}>{s.summary.fixedVerified}✓</span>
-                          {s.summary.manualReview > 0 && (
-                            <span className="badge badge-amber" style={{ fontSize: 9.5 }}>{s.summary.manualReview}m</span>
+                          <span className="sev-tag" style={{ fontSize: 10 }}>{s.summary?.totalFindings ?? 0}f</span>
+                          <span className="badge badge-green" style={{ fontSize: 9.5 }}>{s.summary?.fixedVerified ?? 0}✓</span>
+                          {(s.summary?.manualReview ?? 0) > 0 && (
+                            <span className="badge badge-amber" style={{ fontSize: 9.5 }}>{s.summary?.manualReview ?? 0}m</span>
                           )}
                         </span>
                       </button>

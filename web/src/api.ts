@@ -311,7 +311,10 @@ export async function dispatchGitHubWorkflow(repo: string, workflowId: string | 
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
 }
 export async function fetchGitHubActivity(): Promise<GitHubActivity> {
-  const res = await fetch('/api/github/activity', { headers: ghHeaders() });
+  const res = await fetch('/api/github/activity', {
+    credentials: 'include',
+    headers: { ...authHeaders(), ...ghHeaders() },
+  });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
   return data as GitHubActivity;

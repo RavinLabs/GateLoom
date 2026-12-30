@@ -1090,7 +1090,7 @@ export async function execAgentTool(
       const failOn: PrGateFailSeverity = (['critical', 'high', 'medium', 'low'].includes(failOnRaw) ? failOnRaw : 'high') as PrGateFailSeverity;
       const dryRun = Boolean(args.dryRun);
       const res = await runPullRequestGate({ owner, repo, prNumber, token, failOn, dryRun });
-      broadcastEvent('scan:saved', { id: res.scanId, sourceRef: `https://github.com/${owner}/${repo}`, sourceType: 'github' });
+      broadcastEvent('workspace:changed', { reason: 'pr_gate', repo: `${owner}/${repo}`, prNumber, scanId: res.scanId });
       broadcastEvent('pr_gate:completed', {
         repo: `${owner}/${repo}`,
         prNumber,
