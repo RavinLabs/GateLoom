@@ -40,12 +40,14 @@ rules:
 
 ---
 
-## 3. CLI, Composer (`46` tools) & MCP (`25` tools)
+## 3. CLI, Web UI, Composer (`47` tools) & MCP (`26` tools)
 
 ```bash
 gateloom rules <path|github-url> [--json]
 gateloom ci-harden <path|github-url> [--json]
 ```
 
+- **Web Rule Editor:** `Settings` → **Custom Org Rules Editor** (`RulesEditorSection.tsx` + `POST /api/rules/test`) with live matching and one-click **Commit PR**.
+- **Verified CI Auto-Patcher:** `patchWorkflowHardening()` deterministically adds `timeout-minutes: 15`, `persist-credentials: false`, and `step-security/harden-runner@v2` (`egress-policy: audit`), re-parsing YAML to confirm `syntaxValid: true`.
 - **Composer & MCP tools:** `gateloom_custom_rules`, `gateloom_ci_harden`
 - **Source & tests:** [`server/src/scanner/customRules.ts`](../server/src/scanner/customRules.ts), [`server/src/scanner/ciHardening.ts`](../server/src/scanner/ciHardening.ts), [`server/test/unit/customRules.test.ts`](../server/test/unit/customRules.test.ts), [`server/test/unit/ciHardening.test.ts`](../server/test/unit/ciHardening.test.ts)

@@ -1,6 +1,6 @@
 # Power-User Security Suite (`v0.57.2`)
 
-GateLoom goes beyond single-file YAML linting by combining **adaptive full-tree repository discovery**, **multi-ecosystem live CVE auditing**, **real TypeScript Compiler AST taint analysis**, **Trivy-backed container image scanning**, **agentless runtime surface probing**, **SARIF 2.1.0 reporting**, and **40 Composer / 19 MCP agent tools** inside a single non-root container (`Node 22 + SQLite WAL + SSE`).
+GateLoom goes beyond single-file YAML linting by combining **adaptive full-tree repository discovery**, **multi-ecosystem live CVE auditing**, **real TypeScript Compiler AST taint analysis**, **Trivy-backed container image scanning**, **agentless runtime surface probing**, **SARIF 2.1.0 reporting**, **Unified One-Pass PR Gate**, **AST dependency reachability**, **supply-chain behavioral & npm tarball inspection**, **polyglot SAST**, **custom `.gateloom/rules.yml` DSL + Web Rule Editor**, **CI hardening auto-patcher**, and **47 Composer / 26 MCP agent tools** inside a single non-root container (`Node 22 + SQLite WAL + SSE`).
 
 > **Scope & Honesty Principle:** Every analyzer states its exact scope on every run. GateLoom never fabricates CVEs, never executes untrusted repository code, and never stores raw user source code or raw OAuth tokens in SQLite.
 

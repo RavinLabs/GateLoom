@@ -36,13 +36,15 @@ GateLoom extends beyond static config rules and known CVEs with two zero-executi
 
 ---
 
-## 3. CLI, Composer (`44` tools) & MCP (`23` tools)
+## 3. CLI, Composer (`47` tools) & MCP (`26` tools)
 
 ```bash
 # CLI
 gateloom supply-chain <path|github-url> [--json]
+gateloom inspect-tarball <pkg> [version] [--json]   # in-memory registry.npmjs.org tarball scan (zero execution)
 gateloom polyglot-sast <path|github-url> [--json]
 ```
 
-- **Composer & MCP tools:** `gateloom_supply_chain_behavior`, `gateloom_polyglot_sast`
+- **Live npm tarball inspector:** [`server/src/scanner/tarballInspector.ts`](../server/src/scanner/tarballInspector.ts) (strict `registry.npmjs.org` allowlist, `3 MB` cap, `120` text entries, zero disk writes/execution).
+- **Composer & MCP tools:** `gateloom_supply_chain_behavior`, `gateloom_inspect_tarball`, `gateloom_polyglot_sast`
 - **Source & tests:** [`server/src/scanner/supplyChainBehavior.ts`](../server/src/scanner/supplyChainBehavior.ts), [`server/src/scanner/polyglotSast.ts`](../server/src/scanner/polyglotSast.ts), [`server/test/unit/supplyChainBehavior.test.ts`](../server/test/unit/supplyChainBehavior.test.ts), [`server/test/unit/polyglotSast.test.ts`](../server/test/unit/polyglotSast.test.ts)
