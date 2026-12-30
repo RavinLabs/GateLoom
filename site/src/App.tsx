@@ -9,6 +9,7 @@ const FAQPage = lazy(() => import('./pages/FAQ').then((m) => ({ default: m.FAQPa
 const DocsPage = lazy(() => import('./pages/Docs').then((m) => ({ default: m.DocsPage })));
 const DownloadPage = lazy(() => import('./pages/Download').then((m) => ({ default: m.DownloadPage })));
 const AboutPage = lazy(() => import('./pages/About').then((m) => ({ default: m.AboutPage })));
+const RoadmapPage = lazy(() => import('./pages/Roadmap').then((m) => ({ default: m.RoadmapPage })));
 const PricingPage = lazy(() => import('./pages/Pricing').then((m) => ({ default: m.PricingPage })));
 
 function PageLoading() {
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="docs" element={<DocsPage />} />
           <Route path="pricing" element={<PricingPage />} />
           <Route path="download" element={<DownloadPage />} />
+          <Route path="roadmap" element={<RoadmapPage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>

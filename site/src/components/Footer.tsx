@@ -11,6 +11,7 @@ const productLinks = [
   { label: 'Documentation', href: '/docs' },
   { label: 'Download', href: '/download' },
   { label: 'FAQ', href: '/faq' },
+  { label: 'Roadmap', href: '/roadmap' },
 ];
 
 export function Footer() {
