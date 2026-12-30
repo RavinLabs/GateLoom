@@ -279,7 +279,7 @@ export async function runComposerAgentLoop(
 
   for (let round = 0; maxRounds === undefined || round < maxRounds; round++) {
     if (deps.signal?.aborted) {
-      return { reply: lastText || 'Stopped by user.', reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
+      return buildResult(lastText || 'Stopped by user.');
     }
     const useStream = Boolean(deps.onEvent);
     const body: Record<string, unknown> = {
@@ -297,12 +297,12 @@ export async function runComposerAgentLoop(
       res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal: deps.signal });
     } catch (err) {
       if (deps.signal?.aborted) {
-        return { reply: lastText || 'Stopped by user.', reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
+        return buildResult(lastText || 'Stopped by user.');
       }
       if (toolCalls.length > 0) {
         const msg = lastText || summarizeCompletedTools(toolCalls, err instanceof Error ? err.message : 'request timed out');
         if (!lastText) emit({ type: 'text', delta: msg });
-        return { reply: msg, reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
+        return buildResult(msg);
       }
       return null;
     }
@@ -310,7 +310,7 @@ export async function runComposerAgentLoop(
       if (toolCalls.length > 0) {
         const msg = lastText || summarizeCompletedTools(toolCalls, `provider returned HTTP ${res.status}`);
         if (!lastText) emit({ type: 'text', delta: msg });
-        return { reply: msg, reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
+        return buildResult(msg);
       }
       return null;
     }
@@ -330,13 +330,13 @@ export async function runComposerAgentLoop(
         stepUsage = parsed.usage;
       } catch (err) {
         if (deps.signal?.aborted) {
-          return { reply: lastText || 'Stopped by user.', reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
+          return buildResult(lastText || 'Stopped by user.');
         }
         const reason = err instanceof Error ? err.message : 'stream interrupted';
         if (lastText || toolCalls.length > 0) {
           const msg = lastText || summarizeCompletedTools(toolCalls, reason);
           if (!lastText) emit({ type: 'text', delta: msg });
-          return { reply: msg, reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
+          return buildResult(msg);
         }
         return null;
       }
@@ -373,7 +373,14 @@ export async function runComposerAgentLoop(
 
     if (stepToolCalls.length === 0) {
       const reply = stepContent.trim();
-      if (!reply) return null;
+      if (!reply) {
+        if (lastText || toolCalls.length > 0) {
+          const msg = lastText || summarizeCompletedTools(toolCalls, 'model returned an empty final response');
+          if (!lastText) emit({ type: 'text', delta: msg });
+          return buildResult(msg);
+        }
+        return null;
+      }
       return buildResult(reply);
     }
 
@@ -384,7 +391,7 @@ export async function runComposerAgentLoop(
       if (repeatCount >= 2) {
         const msg = lastText || summarizeCompletedTools(toolCalls, 'detected repeated identical tool calls');
         if (!lastText) emit({ type: 'text', delta: msg });
-        return { reply: msg, reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
+        return buildResult(msg);
       }
     } else {
       lastRoundSig = roundSig;

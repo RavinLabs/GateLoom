@@ -273,7 +273,16 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
     setGroupOpen(Boolean(msg.streaming));
   }, [msg.streaming]);
 
-  const finalText = hasOrderedParts ? trailingText || (!msg.streaming && activityCount === 0 ? msg.text : '') : msg.text;
+  const inlineNarration = hasOrderedParts
+    ? timelineParts
+        .filter((p): p is Extract<ComposerPart, { type: 'text' }> => p.type === 'text')
+        .map((p) => p.text)
+        .join('')
+        .trim()
+    : '';
+  const fallbackText =
+    !msg.streaming && msg.text.trim() && msg.text.trim() !== inlineNarration ? msg.text : '';
+  const finalText = hasOrderedParts ? trailingText || fallbackText : msg.text;
   const showActivityGroup = msg.role === 'assistant' && activityCount > 0;
 
   return (

@@ -595,7 +595,7 @@ if (serveSite) {
       index: false,
       setHeaders: (res, filePath) => {
         if (filePath.endsWith('.html')) {
-          res.setHeader('Cache-Control', 'no-cache');
+          res.setHeader('Cache-Control', 'no-cache, must-revalidate');
         } else if (filePath.includes(`${path.sep}site-assets${path.sep}`)) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         }
@@ -610,7 +610,7 @@ if (fs.existsSync(webDist)) {
       index: serveSite ? false : 'index.html',
       setHeaders: (res, filePath) => {
         if (filePath.endsWith('.html')) {
-          res.setHeader('Cache-Control', 'no-cache');
+          res.setHeader('Cache-Control', 'no-cache, must-revalidate');
         } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         }
@@ -622,22 +622,31 @@ if (fs.existsSync(webDist)) {
       next();
       return;
     }
+    // Never SPA-fallback missing hashed JS/CSS assets to index.html (avoids MIME-type errors).
+    if (req.path.startsWith('/assets/') || req.path.startsWith('/site-assets/')) {
+      res.status(404).type('text/plain').send('Asset not found');
+      return;
+    }
+    const sendHtmlNoCache = (htmlPath: string) => {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      res.sendFile(htmlPath);
+    };
     if (serveSite) {
       if (req.path === '/' && req.query.auth === 'login') {
         res.redirect(302, '/app?auth=login');
         return;
       }
       if (req.path === '/app' || req.path.startsWith('/app/')) {
-        res.sendFile(path.join(webDist, 'index.html'));
+        sendHtmlNoCache(path.join(webDist, 'index.html'));
         return;
       }
       if (SITE_PAGE_ROUTES.has(req.path.replace(/\/+$/, '') || '/')) {
-        res.sendFile(path.join(siteDist, 'index.html'));
+        sendHtmlNoCache(path.join(siteDist, 'index.html'));
         return;
       }
-      res.sendFile(path.join(siteDist, 'index.html'));
+      sendHtmlNoCache(path.join(siteDist, 'index.html'));
       return;
     }
-    res.sendFile(path.join(webDist, 'index.html'));
+    sendHtmlNoCache(path.join(webDist, 'index.html'));
   });
 }
