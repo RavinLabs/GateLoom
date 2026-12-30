@@ -239,7 +239,9 @@ interface PlaywrightBrowserLike {
 export async function scanUrlWithOptionalPlaywright(
   rawUrl: string,
   level2Enabled: boolean,
+  options?: { includeScreenshot?: boolean },
 ): Promise<BrowserHeaderScanReport> {
+  const includeScreenshot = options?.includeScreenshot ?? true;
   const base = await scanUrlSecurityHeaders(rawUrl);
   if (!level2Enabled) return base;
 
@@ -274,7 +276,7 @@ export async function scanUrlWithOptionalPlaywright(
         });
         await page.goto(target.toString(), { waitUntil: 'domcontentloaded', timeout: 15_000 });
         const pageTitle = await page.title().catch(() => '');
-        const png = await page.screenshot({ type: 'png', fullPage: false });
+        const png = includeScreenshot ? await page.screenshot({ type: 'png', fullPage: false }) : null;
         return {
           ...base,
           engine: 'playwright',
@@ -282,7 +284,7 @@ export async function scanUrlWithOptionalPlaywright(
           pageTitle,
           consoleErrors,
           failedRequests,
-          screenshotDataUrl: `data:image/png;base64,${png.toString('base64')}`,
+          ...(png ? { screenshotDataUrl: `data:image/png;base64,${png.toString('base64')}` } : {}),
         };
       } finally {
         await ctx.close();

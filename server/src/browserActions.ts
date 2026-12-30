@@ -61,13 +61,60 @@ async function withPlaywrightPage<T>(
   }
 }
 
+async function readBoundedText(res: Response, maxBytes = 300_000): Promise<string> {
+  const reader = res.body?.getReader();
+  if (!reader) {
+    return (await res.text()).slice(0, maxBytes);
+  }
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (total < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      const room = maxBytes - total;
+      chunks.push(value.byteLength > room ? value.subarray(0, room) : value);
+      total += Math.min(value.byteLength, room);
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  return new TextDecoder('utf-8', { fatal: false }).decode(Buffer.concat(chunks, total));
+}
+
 function stripTags(html: string): string {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function extractLinks(html: string, baseUrl: string, limit = 30): Array<{ href: string; text: string }> {
+  const out: Array<{ href: string; text: string }> = [];
+  const seen = new Set<string>();
+  for (const m of html.matchAll(/<a[^>]+href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    if (out.length >= limit) break;
+    try {
+      const resolved = new URL(m[1], baseUrl);
+      if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') continue;
+      const href = resolved.toString();
+      if (seen.has(href)) continue;
+      seen.add(href);
+      out.push({ href, text: stripTags(m[2]).slice(0, 80) });
+    } catch {
+      continue;
+    }
+  }
+  return out;
 }
 
 export async function inspectPublicPageDom(rawUrl: string) {
@@ -78,13 +125,11 @@ export async function inspectPublicPageDom(rawUrl: string) {
   });
   const finalUrl = res.url || target.toString();
   validatePublicHttpUrl(finalUrl);
-  const html = (await res.text()).slice(0, 300_000);
-  const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.trim() ?? '';
+  const html = await readBoundedText(res, 300_000);
+  const title = stripTags(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
   const metaDesc = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1] ?? '';
   const headings = [...html.matchAll(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/gi)].map((m) => stripTags(m[1])).filter(Boolean).slice(0, 15);
-  const links = [...html.matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)]
-    .map((m) => ({ href: m[1], text: stripTags(m[2]).slice(0, 60) }))
-    .slice(0, 20);
+  const links = extractLinks(html, finalUrl, 20);
   const forms = (html.match(/<form\b/gi) ?? []).length;
   const scripts = (html.match(/<script\b/gi) ?? []).length;
   return { url: finalUrl, statusCode: res.status, title, metaDesc, headings, links, formCount: forms, scriptCount: scripts };
@@ -98,7 +143,7 @@ export async function extractPublicPageText(rawUrl: string, maxChars = 6000) {
   });
   const finalUrl = res.url || target.toString();
   validatePublicHttpUrl(finalUrl);
-  const html = (await res.text()).slice(0, 300_000);
+  const html = await readBoundedText(res, 300_000);
   const text = stripTags(html);
   const cap = Math.min(12_000, Math.max(500, Math.floor(maxChars)));
   return {
@@ -107,6 +152,159 @@ export async function extractPublicPageText(rawUrl: string, maxChars = 6000) {
     length: text.length,
     truncated: text.length > cap,
     text: text.slice(0, cap),
+  };
+}
+
+export interface WebSearchResult {
+  title: string;
+  url: string;
+  snippet: string;
+}
+
+export function parseDuckDuckGoHtml(html: string, maxResults = 8): WebSearchResult[] {
+  const results: WebSearchResult[] = [];
+  const blockRe = /<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>(?:[\s\S]*?<a[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>)?/gi;
+  for (const m of html.matchAll(blockRe)) {
+    if (results.length >= maxResults) break;
+    let href = m[1].replace(/&amp;/g, '&');
+    try {
+      const parsed = new URL(href.startsWith('//') ? `https:${href}` : href, 'https://html.duckduckgo.com');
+      const uddg = parsed.searchParams.get('uddg');
+      if (uddg) href = uddg;
+      const target = new URL(href);
+      if (target.protocol !== 'http:' && target.protocol !== 'https:') continue;
+      const title = stripTags(m[2]);
+      const snippet = stripTags(m[3] ?? '').slice(0, 260);
+      if (title) results.push({ title, url: target.toString(), snippet });
+    } catch {
+      continue;
+    }
+  }
+  return results;
+}
+
+/** Real headless web search via DuckDuckGo HTML endpoint (no API key required, SSRF-safe). */
+export async function searchPublicWeb(query: string, maxResults = 8) {
+  const q = query.trim();
+  if (!q) throw new Error('Search query is required.');
+  const cap = Math.min(15, Math.max(1, Math.floor(maxResults)));
+  const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`;
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(12_000),
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (compatible; GateLoom-Headless/1.0)',
+      Accept: 'text/html',
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`Web search returned HTTP ${res.status}.`);
+  }
+  const html = await readBoundedText(res, 350_000);
+  const results = parseDuckDuckGoHtml(html, cap);
+  return { query: q, count: results.length, results };
+}
+
+/** Headless URL fetch returning clean readable text, metadata, and resolved links (zero base64/images). */
+export async function fetchCleanWebPage(rawUrl: string, maxChars = 10_000) {
+  const target = validatePublicHttpUrl(rawUrl);
+  const res = await fetch(target.toString(), {
+    signal: AbortSignal.timeout(12_000),
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (compatible; GateLoom-Headless/1.0)',
+      Accept: 'text/html,application/json,text/plain;q=0.9,*/*;q=0.5',
+    },
+  });
+  const finalUrl = res.url || target.toString();
+  validatePublicHttpUrl(finalUrl);
+  const contentType = res.headers.get('content-type') ?? '';
+  if (/^image\/|^video\/|^audio\/|^application\/octet-stream/i.test(contentType)) {
+    return {
+      url: finalUrl,
+      statusCode: res.status,
+      contentType,
+      title: '',
+      length: 0,
+      truncated: false,
+      text: `[binary ${contentType} omitted in headless text mode]`,
+      links: [] as Array<{ href: string; text: string }>,
+    };
+  }
+  const raw = await readBoundedText(res, 400_000);
+  const isHtml = /html/i.test(contentType) || /<html[\s>]/i.test(raw.slice(0, 512));
+  const title = isHtml ? stripTags(raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '') : '';
+  const body = isHtml ? stripTags(raw) : raw.trim();
+  const cap = Math.min(16_000, Math.max(500, Math.floor(maxChars)));
+  return {
+    url: finalUrl,
+    statusCode: res.status,
+    contentType,
+    title,
+    length: body.length,
+    truncated: body.length > cap,
+    text: body.slice(0, cap),
+    links: isHtml ? extractLinks(raw, finalUrl, 25) : [],
+  };
+}
+
+/** Headless same-origin BFS web crawler (SSRF-safe on every hop, bounded pages & depth). */
+export async function crawlPublicSite(rawUrl: string, maxPages = 5, maxDepth = 1) {
+  const start = validatePublicHttpUrl(rawUrl);
+  const origin = start.origin;
+  const pageCap = Math.min(10, Math.max(1, Math.floor(maxPages)));
+  const depthCap = Math.min(2, Math.max(0, Math.floor(maxDepth)));
+  const visited = new Set<string>();
+  const queue: Array<{ url: string; depth: number }> = [{ url: start.toString(), depth: 0 }];
+  const pages: Array<{ url: string; depth: number; statusCode: number; title: string; textPreview: string; linksCount: number; error?: string }> = [];
+  const discovered = new Set<string>();
+
+  while (queue.length > 0 && pages.length < pageCap) {
+    const item = queue.shift()!;
+    const cleanUrl = item.url.split('#')[0];
+    if (visited.has(cleanUrl)) continue;
+    visited.add(cleanUrl);
+    try {
+      const target = validatePublicHttpUrl(cleanUrl);
+      if (target.origin !== origin) continue;
+      const page = await fetchCleanWebPage(target.toString(), 2000);
+      pages.push({
+        url: page.url,
+        depth: item.depth,
+        statusCode: page.statusCode,
+        title: page.title,
+        textPreview: page.text.slice(0, 600),
+        linksCount: page.links.length,
+      });
+      for (const link of page.links) {
+        try {
+          const parsed = new URL(link.href);
+          if (parsed.origin === origin && !visited.has(link.href.split('#')[0])) {
+            discovered.add(link.href.split('#')[0]);
+            if (item.depth < depthCap) {
+              queue.push({ url: link.href.split('#')[0], depth: item.depth + 1 });
+            }
+          }
+        } catch {
+          continue;
+        }
+      }
+    } catch (err) {
+      pages.push({
+        url: cleanUrl,
+        depth: item.depth,
+        statusCode: 0,
+        title: '',
+        textPreview: '',
+        linksCount: 0,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+  return {
+    startUrl: start.toString(),
+    origin,
+    pagesCrawled: pages.length,
+    pages,
+    discoveredUrls: [...discovered].slice(0, 30),
   };
 }
 
@@ -154,13 +352,14 @@ export async function runPlaywrightInteractions(
         executed.push(`press ${step.value} on ${step.selector}`);
       }
     }
-    const png = includeScreenshot ? await page.screenshot({ type: 'png', fullPage: false }) : null;
     return {
       url: page.url(),
       title: await page.title().catch(() => ''),
       executed,
       consoleErrors,
-      ...(png ? { screenshotDataUrl: `data:image/png;base64,${png.toString('base64')}` } : {}),
+      ...(includeScreenshot
+        ? { note: 'Headless agent mode omits base64 screenshots to save CPU/RAM and tokens; use Live View for human visual inspection.' }
+        : {}),
     };
   });
 }

@@ -14,9 +14,12 @@ import { getGhToken } from '../ghCli.js';
 import { scanUrlWithOptionalPlaywright, validatePublicHttpUrl } from '../browserScanner.js';
 import {
   capturePublicPageScreenshot,
+  crawlPublicSite,
   extractPublicPageText,
+  fetchCleanWebPage,
   inspectPublicPageDom,
   runPlaywrightInteractions,
+  searchPublicWeb,
   type BrowserActionStep,
 } from '../browserActions.js';
 import { runPullRequestGate, type PrGateFailSeverity } from '../githubPrGate.js';
@@ -333,7 +336,7 @@ export const AGENT_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'gateloom_browser_interact',
-      description: 'Run a safe sequence of click/fill/press/wait interactions on a public URL via Level 2 Playwright Chromium and return resulting state.',
+      description: 'Run a safe headless sequence of click/fill/press/wait interactions on a public URL via Level 2 Playwright Chromium and return resulting DOM state (no base64 screenshots; use Live View for human visual inspection).',
       parameters: {
         type: 'object',
         required: ['url', 'steps'],
@@ -352,7 +355,52 @@ export const AGENT_TOOL_SCHEMAS = [
               },
             },
           },
-          screenshot: { type: 'boolean' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_web_search',
+      description: 'Run a real headless web search (no API key required, SSRF-safe) returning structured title, url, and snippet results.',
+      parameters: {
+        type: 'object',
+        required: ['query'],
+        properties: {
+          query: { type: 'string', description: 'Search query string.' },
+          maxResults: { type: 'number', description: 'Maximum results (1..15, default 8).' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_web_fetch',
+      description: 'Headless URL reader: fetches a public web page or JSON/text URL with bounded streaming size and returns clean readable text, title, and resolved links (zero base64/images).',
+      parameters: {
+        type: 'object',
+        required: ['url'],
+        properties: {
+          url: { type: 'string', description: 'Public https:// or http:// URL to read.' },
+          maxChars: { type: 'number', description: 'Maximum readable chars to return (default 10000, max 16000).' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_web_crawl',
+      description: 'Headless same-origin BFS web crawler (SSRF-safe on every hop) returning title, status, text preview, and discovered links for each crawled page.',
+      parameters: {
+        type: 'object',
+        required: ['url'],
+        properties: {
+          url: { type: 'string', description: 'Starting public URL.' },
+          maxPages: { type: 'number', description: 'Max pages to crawl (1..10, default 5).' },
+          maxDepth: { type: 'number', description: 'Max link depth (0..2, default 1).' },
         },
       },
     },
@@ -740,7 +788,7 @@ export const AGENT_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'gateloom_spawn_subagents',
-      description: 'Spawn 1 to 6 independent child subagents in parallel (you decide how many — e.g. 2, 3, 4, 5, or 6 based on the task). Each subagent gets full access to all 47 GateLoom tools, runs its own uncapped autonomous loop with zero interference from sibling subagents, and reports back to you so you can synthesize one unified OpenUI Lang dashboard.',
+      description: 'Spawn 1 to 6 independent child subagents in parallel (you decide how many — e.g. 2, 3, 4, 5, or 6 based on the task). Each subagent gets full access to all GateLoom tools, runs its own uncapped autonomous loop with zero interference from sibling subagents, and reports back to you so you can synthesize one unified OpenUI Lang dashboard.',
       parameters: {
         type: 'object',
         properties: {
@@ -899,7 +947,7 @@ export async function execAgentTool(
     case 'gateloom_browser_scan_url': {
       const url = String(args.url ?? '').trim();
       if (!url) throw new Error('Missing url parameter.');
-      const report = await scanUrlWithOptionalPlaywright(url, isLevel2BrowserEnabled());
+      const report = await scanUrlWithOptionalPlaywright(url, isLevel2BrowserEnabled(), { includeScreenshot: false });
       return {
         output: {
           url: report.finalUrl,
@@ -911,7 +959,6 @@ export async function execAgentTool(
           pageTitle: report.pageTitle,
           consoleErrors: report.consoleErrors,
           failedRequests: report.failedRequests,
-          hasScreenshot: Boolean(report.screenshotDataUrl),
           checks: report.checks.map((c) => ({ id: c.id, label: c.label, status: c.status, value: c.value })),
         },
         summary: `Audited ${report.finalUrl}: Grade ${report.grade} (${report.score}/100, engine=${report.engine ?? 'headers'})`,
@@ -962,10 +1009,38 @@ export async function execAgentTool(
     case 'gateloom_browser_interact': {
       const url = String(args.url ?? '').trim();
       const steps = Array.isArray(args.steps) ? (args.steps as BrowserActionStep[]) : [];
-      const res = await runPlaywrightInteractions(url, steps, Boolean(args.screenshot));
+      const res = await runPlaywrightInteractions(url, steps, false);
       return {
         output: res,
-        summary: `Executed ${res.executed.length} browser action(s) on ${res.url}`,
+        summary: `Executed ${res.executed.length} headless browser action(s) on ${res.url}`,
+      };
+    }
+    case 'gateloom_web_search': {
+      const query = String(args.query ?? '').trim();
+      const maxResults = typeof args.maxResults === 'number' ? args.maxResults : 8;
+      const res = await searchPublicWeb(query, maxResults);
+      return {
+        output: res,
+        summary: `Searched "${res.query}": ${res.count} result(s)`,
+      };
+    }
+    case 'gateloom_web_fetch': {
+      const url = String(args.url ?? '').trim();
+      const maxChars = typeof args.maxChars === 'number' ? args.maxChars : 10_000;
+      const page = await fetchCleanWebPage(url, maxChars);
+      return {
+        output: page,
+        summary: `Fetched ${page.url} (${page.text.length} chars, ${page.links.length} links${page.truncated ? ', truncated' : ''})`,
+      };
+    }
+    case 'gateloom_web_crawl': {
+      const url = String(args.url ?? '').trim();
+      const maxPages = typeof args.maxPages === 'number' ? args.maxPages : 5;
+      const maxDepth = typeof args.maxDepth === 'number' ? args.maxDepth : 1;
+      const crawl = await crawlPublicSite(url, maxPages, maxDepth);
+      return {
+        output: crawl,
+        summary: `Crawled ${crawl.pagesCrawled} page(s) from ${crawl.origin} (${crawl.discoveredUrls.length} discovered)`,
       };
     }
     case 'gateloom_list_chat_sessions': {
