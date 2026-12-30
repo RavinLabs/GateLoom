@@ -52,6 +52,41 @@ const BOOKMARKS = [
   { name: 'OWASP Headers', url: 'https://owasp.org/www-project-secure-headers/' },
 ];
 
+const KNOWN_NO_EMBED_HOSTS = new Set([
+  'github.com',
+  'www.github.com',
+  'docs.github.com',
+  'google.com',
+  'www.google.com',
+  'x.com',
+  'twitter.com',
+  'gitlab.com',
+]);
+
+function detectFrameBlock(activeUrl: string, report: BrowserHeaderScanReport | null): string | null {
+  if (!activeUrl) return null;
+  if (report && report.headers) {
+    const xfo = (report.headers['x-frame-options'] ?? '').trim();
+    if (/^(deny|sameorigin)/i.test(xfo)) {
+      return `X-Frame-Options: ${xfo}`;
+    }
+    const csp = report.headers['content-security-policy'] ?? '';
+    const faMatch = csp.match(/frame-ancestors\s+([^;]+)/i);
+    if (faMatch && /'none'|'self'/i.test(faMatch[1])) {
+      return `Content-Security-Policy: frame-ancestors ${faMatch[1].trim()}`;
+    }
+  }
+  try {
+    const host = new URL(activeUrl).hostname.toLowerCase();
+    if (KNOWN_NO_EMBED_HOSTS.has(host)) {
+      return "frame-ancestors 'none' / X-Frame-Options";
+    }
+  } catch {
+    // ignore invalid url
+  }
+  return null;
+}
+
 function getHistoryKey(userId?: string): string {
   return `gateloom-browser-history:${userId || 'anon'}`;
 }
@@ -589,21 +624,111 @@ export function RsBrowserTab({
                   className: 'br-frame',
                   style: { width: '100%', height: '100%', border: 'none' },
                 })
-              ) : (
-                <iframe
-                  key={`${activeUrl}:${frameKey}`}
-                  className="br-frame"
-                  src={activeUrl}
-                  title={`Live view of ${activeUrl}`}
-                  sandbox="allow-scripts allow-forms allow-same-origin"
-                  referrerPolicy="no-referrer"
-                  style={{
-                    width: `${100 / zoom}%`,
-                    height: `${100 / zoom}%`,
-                    transform: `scale(${zoom})`,
-                  }}
-                />
-              )
+              ) : (() => {
+                const blockReason = detectFrameBlock(activeUrl, report);
+                if (blockReason) {
+                  let host = activeUrl;
+                  try {
+                    host = new URL(activeUrl).hostname;
+                  } catch {
+                    // keep raw url
+                  }
+                  return (
+                    <div
+                      style={{
+                        height: '100%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 12,
+                        padding: 24,
+                        textAlign: 'center',
+                        background: 'var(--bg)',
+                        color: 'var(--text)',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 44,
+                          height: 44,
+                          borderRadius: 12,
+                          display: 'grid',
+                          placeItems: 'center',
+                          background: 'rgba(56, 189, 248, 0.1)',
+                          border: '1px solid rgba(56, 189, 248, 0.3)',
+                          color: 'var(--accent)',
+                        }}
+                      >
+                        <ShieldCheck size={22} />
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 14, fontWeight: 600 }}>
+                          Live iframe blocked by {host}
+                        </div>
+                        <div
+                          style={{
+                            marginTop: 6,
+                            fontSize: 12,
+                            color: 'var(--muted)',
+                            maxWidth: 340,
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          This site protects itself from clickjacking by forbidding third-party iframe embeds.
+                          Use <strong>Header Audit</strong> inside GateLoom, or open it in a normal browser tab.
+                        </div>
+                        <div style={{ marginTop: 8 }}>
+                          <code
+                            style={{
+                              fontSize: 11,
+                              padding: '3px 8px',
+                              borderRadius: 6,
+                              background: 'var(--panel)',
+                              border: '1px solid var(--border-strong)',
+                              color: '#7dd3fc',
+                            }}
+                          >
+                            {blockReason}
+                          </code>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 4 }}>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => navigateTo(activeUrl, 'audit')}
+                        >
+                          <ShieldCheck size={13} /> View Header Audit
+                        </button>
+                        <a
+                          className="btn btn-ghost"
+                          href={activeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <ExternalLink size={13} /> Open in new tab
+                        </a>
+                      </div>
+                    </div>
+                  );
+                }
+                return (
+                  <iframe
+                    key={`${activeUrl}:${frameKey}`}
+                    className="br-frame"
+                    src={activeUrl}
+                    title={`Live view of ${activeUrl}`}
+                    sandbox="allow-scripts allow-forms allow-same-origin"
+                    referrerPolicy="no-referrer"
+                    style={{
+                      width: `${100 / zoom}%`,
+                      height: `${100 / zoom}%`,
+                      transform: `scale(${zoom})`,
+                    }}
+                  />
+                );
+              })()
             ) : (
               <div style={{ padding: 24, textAlign: 'center', color: '#64748b', fontSize: 12 }}>
                 Enter a URL above to open it live.
