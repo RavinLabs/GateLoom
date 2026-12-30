@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.63.0`** | 2026-12-30 | fix(test): preserve TUI slash menu order and isolate Trivy fallback test from host PATH | [v0.63.0.md](./v0.63.0.md) |
 | **`v0.62.0`** | 2026-12-30 | feat(security): custom .gateloom/rules.yml org policy DSL + CI runner hardening generato | [v0.62.0.md](./v0.62.0.md) |
 | **`v0.61.0`** | 2026-12-30 | feat(security): supply-chain behavioral analysis + polyglot SAST (44 Composer / 23 MCP / | [v0.61.0.md](./v0.61.0.md) |
 | **`v0.60.0`** | 2026-12-30 | feat(reachability): AST dependency reachability for OSV-CVE findings (42 Composer / 21 M | [v0.60.0.md](./v0.60.0.md) |
