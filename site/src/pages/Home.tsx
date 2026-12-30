@@ -14,6 +14,7 @@ import { CrossFileRadar } from '../components/CrossFileRadar';
 import { DeploymentModesSection } from '../components/DeploymentModesSection';
 import { FeedbackForm } from '../components/FeedbackForm';
 import { Hero } from '../components/Hero';
+import { McpShowcaseSection } from '../components/McpShowcaseSection';
 import { repoUrl } from '../lib/github';
 
 const capabilities = [
@@ -143,6 +144,8 @@ export function Home() {
           </div>
         </div>
       </section>
+
+      <McpShowcaseSection />
 
       <section className="section-band">
         <div className="container-site grid items-center gap-12 lg:grid-cols-[0.9fr_1.1fr]">

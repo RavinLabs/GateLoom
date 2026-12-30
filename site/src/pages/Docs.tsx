@@ -16,6 +16,7 @@ import { repoUrl } from '../lib/github';
 const references = [
   { title: 'System architecture', description: 'Pipeline, agent roles, rule families, API and security boundaries.', path: 'docs/ARCHITECTURE.md', icon: Braces },
   { title: 'Detailed comparison', description: 'Scope and known limits alongside existing security tools.', path: 'docs/COMPARISON.md', icon: Code2 },
+  { title: 'MCP server (26 tools)', description: 'Remote Streamable HTTP (/mcp) & local stdio setup, per-user SHA-256 hashed gl_mcp_... tokens, tenant_id isolation, and full 26-tool reference.', path: 'docs/MCP_SERVER.md', icon: Terminal },
   { title: 'Real benchmarks (cf198b1)', description: 'Measured API latency (2.19–3.55 ms), sample Next.js/TS app & GateLoom scans, 75% AST reachability cut, npm tarballs, Trivy, huggingface.co, and SSRF blocks.', path: 'docs/BENCHMARKS.md', icon: Code2 },
   { title: 'Power-user security suite', description: 'Adaptive full-tree scan (60 files), 6-lockfile OSV.dev CVEs, AST taint SAST, image scan, runtime/CSPM probe, SARIF 2.1.0, and verified benchmarks.', path: 'docs/POWER_USER_SECURITY_SUITE.md', icon: Code2 },
   { title: 'Universal scanners', description: '8 configuration categories, rule IDs, **/routes/** coverage, and up to 60 prioritized files per scan.', path: 'docs/UNIVERSAL_SCANNERS.md', icon: BookOpen },
