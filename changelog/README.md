@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.80.2`** | 2026-12-30 | fix(composer): auto-complete leftover in_progress steps and replace aria-hidden with ine | [v0.80.2.md](./v0.80.2.md) |
 | **`v0.80.1`** | 2026-12-30 | fix(openui): accept single-component children and semantic tones on Text | [v0.80.1.md](./v0.80.1.md) |
 | **`v0.80.0`** | 2026-12-30 | test(composer): add mixed parallel/serial and nested subagent parallel tool tests | [v0.80.0.md](./v0.80.0.md) |
 | **`v0.79.0`** | 2026-12-30 | feat(composer): add live steps checklist, unified file diffs, rich terminal, and Review  | [v0.79.0.md](./v0.79.0.md) |
