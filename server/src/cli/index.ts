@@ -5,7 +5,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { scanUrlSecurityHeaders } from '../browserScanner.js';
 import { resolveProviderConfig } from '../config.js';
-import { fetchGitHubConfigs } from '../github.js';
+import { fetchGitHubRepoSnapshot } from '../github.js';
+import type { RepoCoverageSummary } from '../scanner/appSecurityCode.js';
 import { getGhStatus, getGhToken } from '../ghCli.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { RunStore } from '../store.js';
@@ -36,10 +37,16 @@ const store = new RunStore();
 function printJson(value: unknown): void {
   process.stdout.write(JSON.stringify(value, null, 2) + '\n');
 }
-async function resolveLocalInputs(target: string): Promise<{ inputs: ScannedFileInput[]; sourceRef: string; sourceType: ScanRun['sourceType'] }> {
+async function resolveLocalInputs(target: string): Promise<{
+  inputs: ScannedFileInput[];
+  sourceRef: string;
+  sourceType: ScanRun['sourceType'];
+  coverage?: RepoCoverageSummary;
+}> {
   if (/^https:\/\/github\.com\//.test(target)) {
     const token = process.env.GITHUB_TOKEN?.trim() || getGhToken() || undefined;
-    return { inputs: await fetchGitHubConfigs(target, token), sourceRef: target, sourceType: 'github' };
+    const snapshot = await fetchGitHubRepoSnapshot(target, token);
+    return { inputs: snapshot.files, sourceRef: target, sourceType: 'github', coverage: snapshot.coverage };
   }
   return { inputs: await collectConfigFiles(target), sourceRef: target, sourceType: 'local' };
 }
@@ -55,8 +62,11 @@ async function doScan(args: CliArgs): Promise<number> {
       : { files: await collectConfigFiles(target) };
     run = await remoteScan(base, payload);
   } else {
-    const { inputs, sourceRef, sourceType } = await resolveLocalInputs(target);
-    run = await executeScanPipeline(sourceType, sourceRef, inputs, resolveProviderConfig(), { sessionId: `cli-${crypto.randomUUID()}` });
+    const { inputs, sourceRef, sourceType, coverage } = await resolveLocalInputs(target);
+    run = await executeScanPipeline(sourceType, sourceRef, inputs, resolveProviderConfig(), {
+      sessionId: `cli-${crypto.randomUUID()}`,
+      coverage,
+    });
     store.save(run);
   }
   if (args.tui) {

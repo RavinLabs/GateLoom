@@ -3,6 +3,8 @@ import { AgentRunner, mapWithConcurrency } from './agents/index.js';
 import { AuditLog, verifyAuditChain } from './audit.js';
 import { resolveProviderConfig, type ProviderConfig } from './config.js';
 import type { PatchResult } from './patcher/index.js';
+import { buildPostureFindings, scanAppSecurityFiles, type RepoCoverageSummary } from './scanner/appSecurityCode.js';
+import { runOsvLockfileAudit } from './scanner/osvAudit.js';
 import { buildDefaultToolRegistry, type CorrelateOutput, type ScanFilesOutput } from './tools/index.js';
 import type { AdvisorResult } from './providers/index.js';
 import type {
@@ -23,6 +25,7 @@ const SUBAGENT_CONCURRENCY = 3;
  */
 export interface ScanMeta {
   sessionId?: string;
+  coverage?: RepoCoverageSummary;
 }
 export async function executeScanPipeline(
   sourceType: ScanRun['sourceType'],
@@ -70,6 +73,30 @@ export async function executeScanPipeline(
     files.push(...res.files);
     findings.push(...res.findings);
   }
+  // App-level static security checks (framework configs, middleware, auth/crypto/webhook code)
+  const appFindings = scanAppSecurityFiles(inputs);
+  if (appFindings.length > 0) {
+    findings.push(...appFindings);
+    audit.append('scan', 'app-security-scanner', `Found ${appFindings.length} code/config security finding(s)`);
+  }
+  // Repo governance posture findings (missing CI workflows, missing CODEOWNERS)
+  const postureFindings = meta?.coverage ? buildPostureFindings(meta.coverage) : [];
+  if (postureFindings.length > 0) {
+    findings.push(...postureFindings);
+    audit.append('scan', 'repo-posture', `Detected ${postureFindings.length} repository posture gap(s)`);
+  }
+  // Real OSV.dev supply-chain CVE audit on lockfiles (gracefully offline-safe)
+  const osvResult = await runOsvLockfileAudit(inputs);
+  if (osvResult.findings.length > 0) {
+    findings.push(...osvResult.findings);
+  }
+  audit.append(
+    'scan',
+    'osv-audit',
+    osvResult.packagesChecked > 0
+      ? `Checked ${osvResult.packagesChecked} locked npm package(s) via OSV.dev (${osvResult.findings.length} advisory group(s))`
+      : `OSV.dev lockfile audit skipped (${osvResult.note ?? 'no lockfile'})`,
+  );
   for (const file of files) {
     if (!file.syntaxValid) {
       audit.append('parse', 'parser', `Syntax error in ${file.path}: ${file.syntaxError}`);
@@ -116,6 +143,12 @@ export async function executeScanPipeline(
       updatedFindings.push(...findings.filter((f) => f.filePath === file.path));
     }
   });
+  // Preserve repo-level posture findings whose virtual paths aren't in `files`
+  for (const pf of postureFindings) {
+    if (!updatedFindings.some((f) => f.id === pf.id)) {
+      updatedFindings.push(pf);
+    }
+  }
   const patchResult: PatchResult = {
     patchedFiles,
     updatedFindings,
@@ -178,6 +211,13 @@ export async function executeScanPipeline(
     checksPerformed: [
       'Span/line-aware YAML AST parsing (yaml LineCounter) + multi-category config scanning (CI/CD, Docker, K8s, IaC, Serverless, Packages, Secrets/Headers, Governance)',
       'Deterministic cross-file correlation (CF-001 – CF-008 across CI/CD, containers, Kubernetes, IaC, serverless, supply chain, secrets, and governance)',
+      'Application security checks on framework configs & auth/middleware/crypto/webhook code',
+      osvResult.packagesChecked > 0
+        ? `Real OSV.dev CVE lookup (${osvResult.packagesChecked} locked npm package(s), ${osvResult.findings.length} vulnerable)`
+        : `OSV.dev CVE lookup (${osvResult.note ?? 'no lockfile present'})`,
+      meta?.coverage
+        ? `Repository coverage: ${meta.coverage.scannedFiles}/${meta.coverage.totalTreeFiles} tree files · stacks=[${meta.coverage.detectedStacks.join(', ') || 'generic'}] · CI=${meta.coverage.hasCiWorkflows ? 'yes' : 'no'} · CODEOWNERS=${meta.coverage.hasCodeowners ? 'yes' : 'no'}`
+        : 'Repository posture check (local/paste mode — full Git tree not provided)',
       'Deterministic context exception rules (CTX-LOCAL-DEV — no LLM suppression)',
       'In-memory patch re-parse, targeted rule clearance check, and regression scan (bounded 2-attempt retry, frozen findings context)',
       'SHA-256 hash-chained audit receipt verification',

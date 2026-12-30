@@ -197,7 +197,15 @@ const RULES_BY_KIND: Partial<Record<FileKind, PatternRule[]>> = {
 
 export function scanUniversalFile(filePath: string, content: string, kind: FileKind): { file: ScannedFile; findings: Finding[] } {
   const lines = content.split(/\r?\n/);
-  const rules = RULES_BY_KIND[kind] ?? [];
+  const baseLower = filePath.toLowerCase().split('/').pop() ?? '';
+  const isLockfile =
+    baseLower === 'package-lock.json' ||
+    baseLower === 'pnpm-lock.yaml' ||
+    baseLower === 'yarn.lock' ||
+    baseLower === 'bun.lock' ||
+    baseLower === 'go.sum' ||
+    baseLower === 'cargo.lock';
+  const rules = (RULES_BY_KIND[kind] ?? []).filter((r) => !(isLockfile && r.ruleId === 'PKG-001'));
   const findings: Finding[] = [];
   let syntaxValid = true;
   let syntaxError: string | undefined;

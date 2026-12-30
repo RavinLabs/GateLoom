@@ -111,13 +111,20 @@ export function classifyFileKind(filePath: string): FileKind | null {
     return 'serverless';
   }
 
-  // 6. Package & Supply Chain
+  // 6. Package & Supply Chain (manifests + lockfiles)
   if (
     base === 'package.json' ||
+    base === 'package-lock.json' ||
+    base === 'pnpm-lock.yaml' ||
+    base === 'yarn.lock' ||
+    base === 'bun.lock' ||
     base === 'pyproject.toml' ||
     base === 'requirements.txt' ||
+    base === 'poetry.lock' ||
     base === 'go.mod' ||
+    base === 'go.sum' ||
     base === 'cargo.toml' ||
+    base === 'cargo.lock' ||
     base === 'pom.xml' ||
     base === 'gemfile' ||
     base === 'composer.json'
@@ -125,12 +132,29 @@ export function classifyFileKind(filePath: string): FileKind | null {
     return 'supply_chain';
   }
 
-  // 7. Secrets & Config Hygiene
+  // 7. Secrets, Framework Configs & Security-Critical App Code
   if (
     base === '.env.example' ||
     base === 'nginx.conf' ||
     base === 'caddyfile' ||
-    (base.startsWith('traefik') && (base.endsWith('.yml') || base.endsWith('.yaml')))
+    (base.startsWith('traefik') && (base.endsWith('.yml') || base.endsWith('.yaml'))) ||
+    /^(next|vite|nuxt|svelte|astro|webpack)\.config\.(js|mjs|cjs|ts)$/i.test(base)
+  ) {
+    return 'secrets_headers';
+  }
+  if (
+    /\.(ts|tsx|js|jsx|mjs|cjs)$/i.test(base) &&
+    !base.includes('.test.') &&
+    !base.includes('.spec.') &&
+    (
+      base.startsWith('middleware.') ||
+      lower.includes('/security/') ||
+      lower.includes('/auth/') ||
+      /^auth\.(ts|js|mjs|cjs)$/i.test(base) ||
+      base.includes('crypto') ||
+      base.includes('vault') ||
+      base.includes('webhook')
+    )
   ) {
     return 'secrets_headers';
   }
@@ -142,7 +166,8 @@ export function classifyFileKind(filePath: string): FileKind | null {
     lower === '.github/dependabot.yml' ||
     lower === '.github/dependabot.yaml' ||
     base === '.pre-commit-config.yaml' ||
-    base === 'tsconfig.json'
+    base === 'tsconfig.json' ||
+    /^tsconfig\..+\.json$/i.test(base)
   ) {
     return 'governance';
   }

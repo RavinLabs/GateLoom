@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { collectConfigFiles } from './cli/collect.js';
 import { buildProviderConfigOverride, resolveProviderConfig } from './config.js';
 import { liveClientCount, subscribeEvents } from './events.js';
-import { fetchGitHubConfigs } from './github.js';
+import { fetchGitHubRepoSnapshot } from './github.js';
+import type { RepoCoverageSummary } from './scanner/appSecurityCode.js';
 import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.js';
 import { runComposerAgentLoop, SYSTEM_PROMPT } from './composer/agentLoop.js';
 import { AGENT_TOOL_SCHEMAS } from './composer/agentTools.js';
@@ -453,6 +454,7 @@ app.post('/api/scans', async (req, res) => {
     let sourceType: 'local' | 'paste' | 'github' = 'paste';
     let sourceRef = 'pasted-configs';
     let inputs: ScannedFileInput[] = [];
+    let coverage: RepoCoverageSummary | undefined;
     if (body.repoUrl) {
       sourceType = 'github';
       sourceRef = body.repoUrl.trim();
@@ -473,7 +475,9 @@ app.post('/api/scans', async (req, res) => {
           );
         }
       }
-      inputs = await fetchGitHubConfigs(sourceRef, effectiveToken);
+      const snapshot = await fetchGitHubRepoSnapshot(sourceRef, effectiveToken);
+      inputs = snapshot.files;
+      coverage = snapshot.coverage;
     } else if (typeof body.localPath === 'string' && body.localPath.trim().length > 0) {
       if (!isLocalAllowed()) {
         res.status(403).json({
@@ -510,7 +514,10 @@ app.post('/api/scans', async (req, res) => {
       });
       return;
     }
-    const run = await executeScanPipeline(sourceType, sourceRef, inputs, buildProviderConfigOverride(providerConfig, body.llm), { sessionId: body.sessionId });
+    const run = await executeScanPipeline(sourceType, sourceRef, inputs, buildProviderConfigOverride(providerConfig, body.llm), {
+      sessionId: body.sessionId,
+      coverage,
+    });
     store.save(run, tenantId, planScanLimit(verifiedUser?.plan));
     authDb.logEvent('scan', tenantId === 'default' ? null : tenantId, String(res.locals.requestId ?? ''));
     res.status(201).json(run);
