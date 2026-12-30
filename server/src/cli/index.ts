@@ -13,6 +13,8 @@ import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
 import { scanContainerImage } from '../scanner/containerImageScan.js';
 import { parseOwnerRepo } from '../githubPowerOps.js';
 import { runPullRequestGate } from '../githubPrGate.js';
+import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
+import { analyzeDependencyReachability } from '../scanner/reachability.js';
 import { runAstSastScan } from '../scanner/astSast.js';
 import { getGhStatus, getGhToken } from '../ghCli.js';
 import { executeScanPipeline } from '../pipeline.js';
@@ -313,6 +315,41 @@ async function main(): Promise<number> {
           );
         }
         return result.evaluation.conclusion === 'failure' ? 1 : 0;
+      }
+      case 'reachability': {
+        const target = args.positional[0];
+        if (!target) throw new CliUsageError('reachability requires a local path or GitHub URL.');
+        const isRemote = /^https:\/\/github\.com\//.test(target);
+        let lockFiles;
+        let sourceFiles;
+        if (isRemote) {
+          const token = process.env.GITHUB_TOKEN?.trim() || getGhToken() || undefined;
+          const snapshot = await fetchGitHubRepoSnapshot(target, token);
+          lockFiles = snapshot.files;
+          sourceFiles = snapshot.files;
+        } else {
+          lockFiles = await collectConfigFiles(target);
+          sourceFiles = await collectSastSourceFiles(target).catch(() => []);
+        }
+        const osv = await runOsvLockfileAudit(lockFiles);
+        const report = analyzeDependencyReachability(sourceFiles, osv.findings);
+        if (args.json) {
+          printJson(report);
+        } else {
+          process.stdout.write(
+            `GateLoom Dependency Reachability: ${target}\n` +
+            `  Source files analyzed: ${report.filesAnalyzed} (${report.importsFound} imports)\n` +
+            `  CVEs checked:          ${report.totalCves}\n` +
+            `  Reachable:             ${report.reachable}\n` +
+            `  Imported (unverified): ${report.imported}\n` +
+            `  Unreachable (direct):  ${report.unreachable}\n` +
+            `  Unknown:               ${report.unknown}\n`,
+          );
+          for (const r of report.results) {
+            process.stdout.write(`  [${r.status.toUpperCase()}] ${r.packageName}@${r.version} — ${r.reason}\n`);
+          }
+        }
+        return report.reachable > 0 ? 1 : 0;
       }
       case 'history':
         return await doHistory(args);

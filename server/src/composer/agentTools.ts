@@ -2,7 +2,8 @@ import { exec, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { collectConfigFiles } from '../cli/collect.js';
+import { collectConfigFiles, collectSastSourceFiles } from '../cli/collect.js';
+import { analyzeDependencyReachability } from '../scanner/reachability.js';
 import type { ProviderConfig } from '../config.js';
 import { getGhToken } from '../ghCli.js';
 import { scanUrlWithOptionalPlaywright, validatePublicHttpUrl } from '../browserScanner.js';
@@ -504,6 +505,20 @@ export const AGENT_TOOL_SCHEMAS = [
   {
     type: 'function',
     function: {
+      name: 'gateloom_reachability_audit',
+      description: 'Analyze whether OSV-CVE vulnerable dependencies are actually imported and called in JS/TS/Python/Go source files (AST-based reachability: reachable, imported, unreachable, or unknown).',
+      parameters: {
+        type: 'object',
+        properties: {
+          repoUrl: { type: 'string' },
+          path: { type: 'string' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'gateloom_github_list_branches',
       description: 'List branches (and protection status) in a connected GitHub repository.',
       parameters: {
@@ -864,6 +879,32 @@ export async function execAgentTool(
       if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
       const res = await getPullRequestDiff(owner, repo, prNumber, token);
       return { output: res, summary: `Fetched diff for ${owner}/${repo}#${prNumber} (${res.diff.length} chars)` };
+    }
+    case 'gateloom_reachability_audit': {
+      const repoUrl = typeof args.repoUrl === 'string' && args.repoUrl.trim() ? args.repoUrl.trim() : '';
+      const localPath = typeof args.path === 'string' && args.path.trim() ? args.path.trim() : '';
+      let lockFiles;
+      let sourceFiles;
+      if (repoUrl) {
+        const token = deps.githubToken || getGhToken() || undefined;
+        const snapshot = await fetchGitHubRepoSnapshot(repoUrl, token);
+        lockFiles = snapshot.files;
+        sourceFiles = snapshot.files;
+      } else if (localPath) {
+        if (!deps.localPathsAllowed) {
+          throw new Error('Local workspace paths are disabled (set GATELOOM_ALLOW_LOCAL_PATHS=1 or pass repoUrl).');
+        }
+        lockFiles = await collectConfigFiles(localPath);
+        sourceFiles = await collectSastSourceFiles(localPath).catch(() => []);
+      } else {
+        throw new Error('Provide repoUrl or path.');
+      }
+      const osv = await runOsvLockfileAudit(lockFiles);
+      const report = analyzeDependencyReachability(sourceFiles, osv.findings);
+      return {
+        output: report,
+        summary: `Reachability (${report.filesAnalyzed} source file(s)): ${report.reachable} reachable, ${report.imported} imported, ${report.unreachable} unreachable, ${report.unknown} unknown`,
+      };
     }
     case 'gateloom_github_pr_gate': {
       const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));

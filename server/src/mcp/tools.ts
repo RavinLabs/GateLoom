@@ -15,6 +15,8 @@ import { fetchGitHubRepoSnapshot } from '../github.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
 import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/repoPosture.js';
+import { collectSastSourceFiles } from '../cli/collect.js';
+import { analyzeDependencyReachability } from '../scanner/reachability.js';
 import { runPullRequestGate, type PrGateFailSeverity } from '../githubPrGate.js';
 import { buildSarifReport } from '../scanner/sarif.js';
 import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
@@ -191,6 +193,18 @@ export const MCP_TOOLS: McpToolDefinition[] = [
       },
     },
   },
+  {
+    name: 'gateloom_reachability_audit',
+    description: 'Trace whether OSV-CVE vulnerable packages are actually imported and called in JS/TS/Python/Go source files (AST-based reachability: reachable, imported, unreachable, unknown).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        repoUrl: { type: 'string' },
+        path: { type: 'string' },
+        githubToken: { type: 'string' },
+      },
+    },
+  },
 ];
 function summarizeRun(run: ScanRun): Record<string, unknown> {
   return {
@@ -307,6 +321,25 @@ export async function callTool(name: string, rawArgs: unknown): Promise<unknown>
       const matches = run.findings.filter((f) => f.ruleId.toUpperCase() === targetId);
       if (matches.length > 0) return { ruleId: targetId, matches };
       throw new Error(`No chain or rule "${targetId}" found in latest scan ${run.id}.`);
+    }
+    case 'gateloom_reachability_audit': {
+      const repoUrl = typeof args.repoUrl === 'string' && args.repoUrl.trim() ? args.repoUrl.trim() : '';
+      const localPath = typeof args.path === 'string' && args.path.trim() ? args.path.trim() : '';
+      let lockFiles;
+      let sourceFiles;
+      if (repoUrl) {
+        const token = (typeof args.githubToken === 'string' && args.githubToken) || process.env.GITHUB_TOKEN || getGhToken() || undefined;
+        const snapshot = await fetchGitHubRepoSnapshot(repoUrl, token);
+        lockFiles = snapshot.files;
+        sourceFiles = snapshot.files;
+      } else if (localPath) {
+        lockFiles = await collectConfigFiles(localPath);
+        sourceFiles = await collectSastSourceFiles(localPath).catch(() => []);
+      } else {
+        throw new Error('Provide repoUrl or path.');
+      }
+      const osv = await runOsvLockfileAudit(lockFiles);
+      return analyzeDependencyReachability(sourceFiles, osv.findings);
     }
     case 'gateloom_github_pr_gate': {
       const { owner, repo } = parseOwnerRepo(argString(args, 'repoUrl'));
