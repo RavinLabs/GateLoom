@@ -91,13 +91,11 @@ interface RawUsage {
   completion_tokens_details?: { reasoning_tokens?: number };
 }
 
-const MAX_TOOL_OUTPUT_CHARS = 16_000;
-const MIN_AGENT_STEP_TIMEOUT_MS = 60_000;
-
-function serializeToolOutput(output: unknown): string {
-  const raw = JSON.stringify(output);
-  if (raw.length <= MAX_TOOL_OUTPUT_CHARS) return raw;
-  return `${raw.slice(0, MAX_TOOL_OUTPUT_CHARS)}... [truncated ${raw.length - MAX_TOOL_OUTPUT_CHARS} chars; narrow query or inspect specific file/finding]`;
+function toolSignature(calls: ChatToolCall[]): string {
+  return calls
+    .map((tc) => `${tc.function.name}:${tc.function.arguments || '{}'}`)
+    .sort()
+    .join('|');
 }
 
 function summarizeCompletedTools(toolCalls: ComposerToolCallRecord[], reason: string): string {
@@ -228,9 +226,11 @@ export async function runComposerAgentLoop(
   let totalReasoning = '';
   let lastText = '';
   let lastScan: ScanRun | undefined;
-  const maxRounds = deps.maxRounds ?? 8;
+  const maxRounds = deps.maxRounds;
+  let lastRoundSig = '';
+  let repeatCount = 0;
 
-  for (let round = 0; round < maxRounds; round++) {
+  for (let round = 0; maxRounds === undefined || round < maxRounds; round++) {
     if (deps.signal?.aborted) {
       return { reply: lastText || 'Stopped by user.', reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
     }
@@ -246,11 +246,8 @@ export async function runComposerAgentLoop(
     if (cfg.reasoningEffort) body.reasoning_effort = cfg.reasoningEffort;
 
     let res: Response;
-    const stepTimeoutMs = Math.max(cfg.timeoutMs || 0, MIN_AGENT_STEP_TIMEOUT_MS);
     try {
-      const timeoutSignal = AbortSignal.timeout(stepTimeoutMs);
-      const signal = deps.signal ? AbortSignal.any([deps.signal, timeoutSignal]) : timeoutSignal;
-      res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal });
+      res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal: deps.signal });
     } catch (err) {
       if (deps.signal?.aborted) {
         return { reply: lastText || 'Stopped by user.', reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
@@ -331,6 +328,20 @@ export async function runComposerAgentLoop(
       const reply = stepContent.trim();
       if (!reply) return null;
       return { reply, reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
+    }
+
+    // Autonomous loop guard: stop only if the model repeats the exact same tool call signature 3 rounds in a row.
+    const roundSig = toolSignature(stepToolCalls);
+    if (roundSig === lastRoundSig) {
+      repeatCount += 1;
+      if (repeatCount >= 2) {
+        const msg = lastText || summarizeCompletedTools(toolCalls, 'detected repeated identical tool calls');
+        if (!lastText) emit({ type: 'text', delta: msg });
+        return { reply: msg, reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
+      }
+    } else {
+      lastRoundSig = roundSig;
+      repeatCount = 0;
     }
 
     messages.push({ role: 'assistant', content: stepContent || null, tool_calls: stepToolCalls });
@@ -432,7 +443,7 @@ export async function runComposerAgentLoop(
         };
         toolCalls.push(record);
         emit({ type: 'tool_done', call: record });
-        messages.push({ role: 'tool', tool_call_id: tc.id, content: serializeToolOutput(result.output) });
+        messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(result.output) });
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : String(err);
         const record: ComposerToolCallRecord = {
