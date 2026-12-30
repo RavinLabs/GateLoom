@@ -47,7 +47,7 @@ const capabilities = [
   {
     icon: Layers3,
     title: 'Leave an inspectable trail',
-    body: 'Review Blast-Radius Graphs, PR-style unified/split diffs, SHA-256 hash-chained receipts, and client-side Verify chain checks.',
+    body: 'Review Blast-Radius Graphs, PR-style unified/split diffs, SHA-256 hash-chained receipts, and live agentId/parentAgentId subagent trees in Trajectory & Trace.',
   },
 ];
 
@@ -67,7 +67,7 @@ const surfaces = [
   {
     icon: Code2,
     title: 'Web dashboard',
-    body: 'Review scans, findings, blast-radius graphs, patches, audit history, and workspace context.',
+    body: 'Review scans, findings, blast-radius graphs, 48-tool Composer with up to 6 parallel subagents, animated Thinking banner, and live Trajectory & Trace.',
   },
   {
     icon: Layers3,

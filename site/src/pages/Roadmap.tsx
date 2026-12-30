@@ -31,13 +31,13 @@ interface RoadmapItem {
 }
 
 const ITEMS: RoadmapItem[] = [
-  // Column 1: Already Shipped (v0.70.3)
+  // Column 1: Already Shipped (v0.74.0)
   {
     column: 'shipped',
     category: 'Scanner',
     title: '8-Category Cross-File Engine',
     summary: 'Adaptive full-tree discovery (60 files, 8× parallel, zero clone) with CF-001–CF-008 risk chains and Blast-Radius Graph.',
-    tag: 'v0.70.3',
+    tag: 'v0.74.0',
     icon: GitBranch,
   },
   {
@@ -83,8 +83,8 @@ const ITEMS: RoadmapItem[] = [
   {
     column: 'shipped',
     category: 'Platform',
-    title: '47 Composer · 26 MCP · CLI · TUI',
-    summary: 'One engine across OpenUI Lang web UI (28 components), multi-tab TUI, Electron shell, SHA-256 receipts, and benchmarks.',
+    title: '48 Composer (6 Subagents) · 26 MCP · CLI · TUI',
+    summary: 'Uncapped agent loop with up to 6 parallel subagents, agentId/parentAgentId tracing, OpenUI Lang (28 components), multi-tab TUI, Electron shell, and SHA-256 receipts.',
     tag: 'MIT',
     icon: TerminalSquare,
   },
@@ -215,7 +215,7 @@ const COLUMNS: Array<{
   {
     id: 'shipped',
     title: 'Already Shipped',
-    subtitle: 'Live in v0.70.3 today',
+    subtitle: 'Live in v0.74.0 today',
     badge: 'SHIPPED',
     accentText: 'text-green',
     accentDot: 'bg-green shadow-[0_0_10px_rgba(74,222,128,0.75)]',
