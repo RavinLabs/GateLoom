@@ -91,6 +91,22 @@ interface RawUsage {
   completion_tokens_details?: { reasoning_tokens?: number };
 }
 
+const MAX_TOOL_OUTPUT_CHARS = 16_000;
+const MIN_AGENT_STEP_TIMEOUT_MS = 60_000;
+
+function serializeToolOutput(output: unknown): string {
+  const raw = JSON.stringify(output);
+  if (raw.length <= MAX_TOOL_OUTPUT_CHARS) return raw;
+  return `${raw.slice(0, MAX_TOOL_OUTPUT_CHARS)}... [truncated ${raw.length - MAX_TOOL_OUTPUT_CHARS} chars; narrow query or inspect specific file/finding]`;
+}
+
+function summarizeCompletedTools(toolCalls: ComposerToolCallRecord[], reason: string): string {
+  const lines = toolCalls.map(
+    (tc) => `- **${tc.name}** (${tc.ok ? 'ok' : 'err'}, ${tc.durationMs}ms): ${tc.summary || 'done'}`,
+  );
+  return [`Completed ${toolCalls.length} tool call(s), but final synthesis stopped early (${reason}).`, ...lines].join('\n');
+}
+
 function addUsage(acc: AgentUsage, raw?: RawUsage) {
   acc.steps += 1;
   if (!raw) return;
@@ -230,17 +246,30 @@ export async function runComposerAgentLoop(
     if (cfg.reasoningEffort) body.reasoning_effort = cfg.reasoningEffort;
 
     let res: Response;
+    const stepTimeoutMs = Math.max(cfg.timeoutMs || 0, MIN_AGENT_STEP_TIMEOUT_MS);
     try {
-      const timeoutSignal = AbortSignal.timeout(cfg.timeoutMs || 30_000);
+      const timeoutSignal = AbortSignal.timeout(stepTimeoutMs);
       const signal = deps.signal ? AbortSignal.any([deps.signal, timeoutSignal]) : timeoutSignal;
       res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal });
-    } catch {
+    } catch (err) {
       if (deps.signal?.aborted) {
         return { reply: lastText || 'Stopped by user.', reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
       }
+      if (toolCalls.length > 0) {
+        const msg = lastText || summarizeCompletedTools(toolCalls, err instanceof Error ? err.message : 'request timed out');
+        if (!lastText) emit({ type: 'text', delta: msg });
+        return { reply: msg, reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
+      }
       return null;
     }
-    if (!res.ok) return null;
+    if (!res.ok) {
+      if (toolCalls.length > 0) {
+        const msg = lastText || summarizeCompletedTools(toolCalls, `provider returned HTTP ${res.status}`);
+        if (!lastText) emit({ type: 'text', delta: msg });
+        return { reply: msg, reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
+      }
+      return null;
+    }
 
     let stepContent = '';
     let stepReasoning = '';
@@ -249,11 +278,24 @@ export async function runComposerAgentLoop(
     const ctype = res.headers.get('content-type') ?? '';
 
     if (ctype.includes('text/event-stream')) {
-      const parsed = await readSseStep(res, emit);
-      stepContent = parsed.content;
-      stepReasoning = parsed.reasoning;
-      stepToolCalls = parsed.toolCalls;
-      stepUsage = parsed.usage;
+      try {
+        const parsed = await readSseStep(res, emit);
+        stepContent = parsed.content;
+        stepReasoning = parsed.reasoning;
+        stepToolCalls = parsed.toolCalls;
+        stepUsage = parsed.usage;
+      } catch (err) {
+        if (deps.signal?.aborted) {
+          return { reply: lastText || 'Stopped by user.', reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
+        }
+        const reason = err instanceof Error ? err.message : 'stream interrupted';
+        if (lastText || toolCalls.length > 0) {
+          const msg = lastText || summarizeCompletedTools(toolCalls, reason);
+          if (!lastText) emit({ type: 'text', delta: msg });
+          return { reply: msg, reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
+        }
+        return null;
+      }
     } else {
       let data: {
         usage?: RawUsage;
@@ -390,7 +432,7 @@ export async function runComposerAgentLoop(
         };
         toolCalls.push(record);
         emit({ type: 'tool_done', call: record });
-        messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(result.output) });
+        messages.push({ role: 'tool', tool_call_id: tc.id, content: serializeToolOutput(result.output) });
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : String(err);
         const record: ComposerToolCallRecord = {
