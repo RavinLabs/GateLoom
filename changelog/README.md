@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.85.4`** | 2026-12-30 | fix(composer): strip raw base64 screenshots from LLM context and keep agent focused on u | [v0.85.4.md](./v0.85.4.md) |
 | **`v0.85.3`** | 2026-12-30 | fix(composer): remove fake greeting fallback and surface real upstream LLM errors | [v0.85.3.md](./v0.85.3.md) |
 | **`v0.85.2`** | 2026-12-30 | fix(composer): never misparse owner/repo slugs as local POSIX paths | [v0.85.2.md](./v0.85.2.md) |
 | **`v0.85.1`** | 2026-12-30 | docs(site): sync 49 tools, nested parallel subagents, and auto-updater on Features and D | [v0.85.1.md](./v0.85.1.md) |
