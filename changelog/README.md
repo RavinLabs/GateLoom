@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.78.0`** | 2026-12-30 | feat(site,docs): add animated SubagentSwarmSection infographic and MULTI_AGENT_COMPOSER. | [v0.78.0.md](./v0.78.0.md) |
 | **`v0.77.0`** | 2026-12-30 | feat(web): sync browser URL with active view (/app/<view>) and support deep links | [v0.77.0.md](./v0.77.0.md) |
 | **`v0.76.0`** | 2026-12-30 | feat(tui): show live parallel subagent progress events in terminal TUI | [v0.76.0.md](./v0.76.0.md) |
 | **`v0.75.2`** | 2026-12-30 | docs: save verified parallel-subagent smoke test results and v6 demo video plan | [v0.75.2.md](./v0.75.2.md) |
