@@ -87,6 +87,7 @@ export function ProfileAccountCard() {
       });
       try {
         sessionStorage.removeItem('gateloom-session-token');
+        localStorage.removeItem('gateloom-session-token');
         clearLocalSessions();
       } catch {
         // ignore storage errors

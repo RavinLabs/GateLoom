@@ -120,6 +120,11 @@ export function Sidebar({
         // Proceed clearing client session even if network call fails
       }
       sessionStorage.removeItem('gateloom-session-token');
+      try {
+        localStorage.removeItem('gateloom-session-token');
+      } catch {
+        // ignore storage errors
+      }
     }
     sessionStorage.removeItem('gateloom-github-token');
     clearLocalSessions();
