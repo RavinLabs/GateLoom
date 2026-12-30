@@ -247,21 +247,39 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
               <span>{s.disclaimer}</span>
             </span>
             {covLine && (
-              <span
+              <div
                 title={covLine}
                 style={{
-                  fontSize: 11,
-                  fontFamily: 'var(--font-mono)',
-                  padding: '3px 9px',
-                  borderRadius: 999,
-                  border: '1px solid rgba(56,189,248,0.35)',
-                  background: 'rgba(56,189,248,0.1)',
-                  color: '#7dd3fc',
-                  whiteSpace: 'nowrap',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 6,
+                  maxWidth: '100%',
+                  minWidth: 0,
                 }}
               >
-                {covLine.replace(/^Repository coverage:\s*/, '')}
-              </span>
+                {covLine
+                  .replace(/^Repository coverage:\s*/, '')
+                  .split(/\s*·\s*/)
+                  .filter(Boolean)
+                  .map((part) => (
+                    <span
+                      key={part}
+                      style={{
+                        fontSize: 11,
+                        fontFamily: 'var(--font-mono)',
+                        padding: '3px 9px',
+                        borderRadius: 999,
+                        border: '1px solid rgba(56,189,248,0.35)',
+                        background: 'rgba(56,189,248,0.1)',
+                        color: '#7dd3fc',
+                        maxWidth: '100%',
+                        overflowWrap: 'anywhere',
+                      }}
+                    >
+                      {part}
+                    </span>
+                  ))}
+              </div>
             )}
           </div>
         );
