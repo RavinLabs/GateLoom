@@ -853,6 +853,22 @@ export const AGENT_TOOL_SCHEMAS = [
   },
 ];
 
+/**
+ * Resolves a local workspace path and, when a workspace root (`deps.workspaceContext.localPath`)
+ * is active, prevents directory traversal outside that root.
+ */
+export function resolveScopedLocalPath(rawPath: string, deps: Pick<AgentToolDeps, 'workspaceContext'>): string {
+  const target = path.resolve(rawPath.trim());
+  const rootRaw = deps.workspaceContext?.localPath?.trim();
+  if (!rootRaw) return target;
+  const root = path.resolve(rootRaw);
+  const rel = path.relative(root, target);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error(`Refusing to access path outside active workspace root: ${target}`);
+  }
+  return target;
+}
+
 function assertLocalAllowed(deps: AgentToolDeps) {
   if (!deps.localPathsAllowed) {
     throw new Error('Local workspace tools are disabled on this server. Enable GATELOOM_ALLOW_LOCAL_PATHS=1 to allow them.');
@@ -1438,7 +1454,7 @@ export async function execAgentTool(
     }
     case 'workspace_list_files': {
       assertLocalAllowed(deps);
-      const dir = path.resolve(String(args.dirPath ?? '').trim());
+      const dir = resolveScopedLocalPath(String(args.dirPath ?? ''), deps);
       const entries = fs.readdirSync(dir, { withFileTypes: true })
         .filter((e) => e.name !== 'node_modules' && e.name !== '.git')
         .slice(0, 120)
@@ -1447,7 +1463,7 @@ export async function execAgentTool(
     }
     case 'workspace_read_file': {
       assertLocalAllowed(deps);
-      const target = path.resolve(String(args.filePath ?? '').trim());
+      const target = resolveScopedLocalPath(String(args.filePath ?? ''), deps);
       if (SECRET_FILE_RE.test(target)) throw new Error(`Refusing to read secret-sensitive file: ${path.basename(target)}`);
       const stat = fs.statSync(target);
       if (stat.size > MAX_IO_BYTES) throw new Error(`File exceeds ${MAX_IO_BYTES} byte limit.`);
@@ -1456,7 +1472,7 @@ export async function execAgentTool(
     }
     case 'workspace_write_file': {
       assertLocalAllowed(deps);
-      const target = path.resolve(String(args.filePath ?? '').trim());
+      const target = resolveScopedLocalPath(String(args.filePath ?? ''), deps);
       if (SECRET_FILE_RE.test(target)) throw new Error(`Refusing to write secret-sensitive file: ${path.basename(target)}`);
       const content = String(args.content ?? '');
       if (Buffer.byteLength(content, 'utf8') > MAX_IO_BYTES) throw new Error(`Content exceeds ${MAX_IO_BYTES} byte limit.`);

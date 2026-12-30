@@ -136,12 +136,18 @@ const BASE_AGENT_PROMPT = [
   'Keep final answers crisp, accurate, and grounded in actual tool output.',
 ].join('\n');
 
-function sanitizeToolOutputForLlm(val: unknown): unknown {
+const EMBEDDED_DATA_URL_RE = /data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\r\n]{200,}/gi;
+
+export function sanitizeToolOutputForLlm(val: unknown): unknown {
   if (typeof val === 'string') {
-    if (val.length > 2000 && (/^data:image\//i.test(val) || /^[A-Za-z0-9+/=\r\n]{2000,}$/.test(val))) {
-      return `[omitted binary/base64 payload: ${val.length} chars]`;
+    let cleaned = val;
+    if (EMBEDDED_DATA_URL_RE.test(cleaned)) {
+      cleaned = cleaned.replace(EMBEDDED_DATA_URL_RE, (m) => `[omitted inline image data URL: ${m.length} chars]`);
     }
-    return val;
+    if (cleaned.length > 2000 && /^[A-Za-z0-9+/=\r\n]{2000,}$/.test(cleaned)) {
+      return `[omitted binary/base64 payload: ${cleaned.length} chars]`;
+    }
+    return cleaned;
   }
   if (Array.isArray(val)) return val.map(sanitizeToolOutputForLlm);
   if (val && typeof val === 'object') {
@@ -382,8 +388,7 @@ export async function runComposerAgentLoop(
   let lastText = '';
   let lastScan: ScanRun | undefined;
   const maxRounds = deps.maxRounds;
-  let lastRoundSig = '';
-  let repeatCount = 0;
+  const seenRoundSigs = new Map<string, number>();
 
   for (let round = 0; maxRounds === undefined || round < maxRounds; round++) {
     if (deps.signal?.aborted) {
@@ -526,18 +531,14 @@ export async function runComposerAgentLoop(
       return buildResult(reply);
     }
 
-    // Autonomous loop guard: stop only if the model repeats the exact same tool call signature 3 rounds in a row.
+    // Autonomous loop guard: stop if ANY identical tool-call signature repeats 3 times (catches A→A→A and A→B→A→B oscillations).
     const roundSig = toolSignature(stepToolCalls);
-    if (roundSig === lastRoundSig) {
-      repeatCount += 1;
-      if (repeatCount >= 2) {
-        const msg = lastText || summarizeCompletedTools(toolCalls, 'detected repeated identical tool calls');
-        if (!lastText) emit({ type: 'text', delta: msg });
-        return buildResult(msg);
-      }
-    } else {
-      lastRoundSig = roundSig;
-      repeatCount = 0;
+    const seenCount = (seenRoundSigs.get(roundSig) ?? 0) + 1;
+    seenRoundSigs.set(roundSig, seenCount);
+    if (seenCount >= 3) {
+      const msg = lastText || summarizeCompletedTools(toolCalls, 'detected repeated identical tool calls');
+      if (!lastText) emit({ type: 'text', delta: msg });
+      return buildResult(msg);
     }
 
     messages.push({ role: 'assistant', content: stepContent || null, tool_calls: stepToolCalls });
