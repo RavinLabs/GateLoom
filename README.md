@@ -323,3 +323,5 @@ file/folder, build+test gate before commit): [docs/ENGINEERING.md](./docs/ENGINE
   <img src="./assets/logo.svg" alt="Gateloom" width="44" height="44" /><br/>
   <sub>Built for the <strong>Zyrelyx Global AI Hackathon</strong> · December 2026</sub>
 </p>
+
+<!-- gateloom check-run smoke test -->
