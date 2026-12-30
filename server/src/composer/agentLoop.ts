@@ -95,6 +95,8 @@ export interface AgentLoopDeps {
   onEvent?: (ev: AgentStreamEvent) => void;
   /** Optional child runner override for testing parallel subagent delegation cleanly. */
   subagentRunner?: (task: string, childDeps: AgentLoopDeps) => Promise<AgentLoopResult | null>;
+  /** Optional tool executor override for testing parallel tool execution cleanly. */
+  toolExecutor?: typeof execAgentTool;
 }
 
 import { OPENUI_LANG_SYSTEM_PROMPT } from './openUiPrompt.js';
@@ -412,11 +414,28 @@ export async function runComposerAgentLoop(
 
     messages.push({ role: 'assistant', content: stepContent || null, tool_calls: stepToolCalls });
 
-    for (const tc of stepToolCalls) {
+    const mode: ApprovalMode = deps.approvalMode ?? 'auto';
+    const runTool = deps.toolExecutor ?? execAgentTool;
+    const slotResults: Array<{ record: ComposerToolCallRecord; content: string } | undefined> = new Array(stepToolCalls.length);
+    const parsedArgs: Array<Record<string, unknown> | undefined> = new Array(stepToolCalls.length);
+    const parallelIndices: number[] = [];
+    const serialIndices: number[] = [];
+
+    const isSerialTool = (name: string, args: Record<string, unknown>): boolean => {
+      if (name === 'gateloom_ask_user' || name === 'gateloom_update_steps' || name === 'workspace_write_file') {
+        return true;
+      }
+      return Boolean(deps.requirePermissions && shouldRequestPermission(name, args, mode));
+    };
+
+    for (let i = 0; i < stepToolCalls.length; i++) {
+      const tc = stepToolCalls[i];
       const started = Date.now();
-      let args: Record<string, unknown>;
       try {
-        args = tc.function.arguments ? (JSON.parse(tc.function.arguments) as Record<string, unknown>) : {};
+        const args = tc.function.arguments ? (JSON.parse(tc.function.arguments) as Record<string, unknown>) : {};
+        parsedArgs[i] = args;
+        if (isSerialTool(tc.function.name, args)) serialIndices.push(i);
+        else parallelIndices.push(i);
       } catch (err) {
         const parseErr = `Invalid tool arguments JSON for ${tc.function.name}: ${err instanceof Error ? err.message : String(err)}. Raw: ${tc.function.arguments}`;
         const record: ComposerToolCallRecord = {
@@ -427,11 +446,15 @@ export async function runComposerAgentLoop(
           durationMs: Date.now() - started,
           summary: parseErr.slice(0, 180),
         };
-        toolCalls.push(record);
+        slotResults[i] = { record, content: JSON.stringify({ error: parseErr }) };
         emit({ type: 'tool_done', call: record });
-        messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify({ error: parseErr }) });
-        continue;
       }
+    }
+
+    const executeToolCall = async (idx: number): Promise<void> => {
+      const tc = stepToolCalls[idx];
+      const args = parsedArgs[idx] ?? {};
+      const started = Date.now();
 
       if (tc.function.name === 'gateloom_spawn_subagents') {
         if (depth >= 1) {
@@ -444,17 +467,16 @@ export async function runComposerAgentLoop(
             durationMs: Date.now() - started,
             summary: guardMsg,
           };
-          toolCalls.push(record);
+          slotResults[idx] = { record, content: JSON.stringify({ error: guardMsg }) };
           emit({ type: 'tool_done', call: record });
-          messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify({ error: guardMsg }) });
-          continue;
+          return;
         }
         const rawTasks = Array.isArray(args.tasks) ? args.tasks : [];
         const MAX_SUBAGENTS = 6;
         const tasks = rawTasks
           .filter((item): item is { role?: unknown; task?: unknown } => Boolean(item && typeof item === 'object'))
-          .map((item, idx) => ({
-            role: typeof item.role === 'string' && item.role.trim() ? item.role.trim() : `Subagent ${idx + 1}`,
+          .map((item, sIdx) => ({
+            role: typeof item.role === 'string' && item.role.trim() ? item.role.trim() : `Subagent ${sIdx + 1}`,
             task: typeof item.task === 'string' ? item.task.trim() : '',
           }))
           .filter((item) => item.task.length > 0)
@@ -469,15 +491,14 @@ export async function runComposerAgentLoop(
             durationMs: Date.now() - started,
             summary: errMsg,
           };
-          toolCalls.push(record);
+          slotResults[idx] = { record, content: JSON.stringify({ error: errMsg }) };
           emit({ type: 'tool_done', call: record });
-          messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify({ error: errMsg }) });
-          continue;
+          return;
         }
         const runChild = deps.subagentRunner ?? runComposerAgentLoop;
         const settled = await Promise.allSettled(
-          tasks.map(async (item, idx) => {
-            const subagentId = `${agentId}:sub-${idx + 1}`;
+          tasks.map(async (item, sIdx) => {
+            const subagentId = `${agentId}:sub-${sIdx + 1}`;
             const subStart = Date.now();
             emit({ type: 'subagent_start', subagentId, parentAgentId: agentId, role: item.role, task: item.task });
             try {
@@ -589,10 +610,9 @@ export async function runComposerAgentLoop(
           durationMs: Date.now() - started,
           summary: `${okCount}/${tasks.length} subagent(s) completed in parallel`,
         };
-        toolCalls.push(record);
+        slotResults[idx] = { record, content: JSON.stringify({ subagents: reports }) };
         emit({ type: 'tool_done', call: record });
-        messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify({ subagents: reports }) });
-        continue;
+        return;
       }
 
       if (tc.function.name === 'gateloom_update_steps') {
@@ -616,10 +636,9 @@ export async function runComposerAgentLoop(
           durationMs: Date.now() - started,
           summary: `${doneCount}/${steps.length} steps complete`,
         };
-        toolCalls.push(record);
+        slotResults[idx] = { record, content: JSON.stringify({ ok: true, count: steps.length }) };
         emit({ type: 'tool_done', call: record });
-        messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify({ ok: true, count: steps.length }) });
-        continue;
+        return;
       }
 
       if (tc.function.name === 'gateloom_ask_user') {
@@ -644,13 +663,11 @@ export async function runComposerAgentLoop(
             ? 'Skipped (auto-selected recommended option).'
             : `Answered: ${[...(answer.selected ?? []), answer.custom].filter(Boolean).join(' · ') || 'none'}`,
         };
-        toolCalls.push(record);
+        slotResults[idx] = { record, content: JSON.stringify(answer) };
         emit({ type: 'tool_done', call: record });
-        messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(answer) });
-        continue;
+        return;
       }
 
-      const mode: ApprovalMode = deps.approvalMode ?? 'auto';
       if (deps.requirePermissions && shouldRequestPermission(tc.function.name, args, mode)) {
         const decision = await requestPermission({
           sessionId: deps.sessionId ?? 'default',
@@ -670,16 +687,15 @@ export async function runComposerAgentLoop(
             durationMs: Date.now() - started,
             summary: deniedMsg,
           };
-          toolCalls.push(record);
+          slotResults[idx] = { record, content: JSON.stringify({ error: deniedMsg }) };
           emit({ type: 'tool_done', call: record });
-          messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify({ error: deniedMsg }) });
-          continue;
+          return;
         }
       }
 
       emit({ type: 'tool_start', id: tc.id, name: tc.function.name, args });
       try {
-        const result = await execAgentTool(tc.function.name, args, {
+        const result = await runTool(tc.function.name, args, {
           ...deps,
           signal: deps.signal,
           onOutput: (chunk) => emit({ type: 'tool_output', id: tc.id, chunk }),
@@ -699,9 +715,8 @@ export async function runComposerAgentLoop(
           ...(result.cwd ? { cwd: result.cwd } : {}),
           ...(typeof result.exitCode === 'number' ? { exitCode: result.exitCode } : {}),
         };
-        toolCalls.push(record);
+        slotResults[idx] = { record, content: JSON.stringify(result.output) };
         emit({ type: 'tool_done', call: record });
-        messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(result.output) });
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : String(err);
         const record: ComposerToolCallRecord = {
@@ -712,10 +727,22 @@ export async function runComposerAgentLoop(
           durationMs: Date.now() - started,
           summary: errMsg,
         };
-        toolCalls.push(record);
+        slotResults[idx] = { record, content: JSON.stringify({ error: errMsg }) };
         emit({ type: 'tool_done', call: record });
-        messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify({ error: errMsg }) });
       }
+    };
+
+    if (parallelIndices.length > 0) {
+      await Promise.allSettled(parallelIndices.map((idx) => executeToolCall(idx)));
+    }
+    for (const idx of serialIndices) {
+      await executeToolCall(idx);
+    }
+    for (let i = 0; i < stepToolCalls.length; i++) {
+      const slot = slotResults[i];
+      if (!slot) continue;
+      toolCalls.push(slot.record);
+      messages.push({ role: 'tool', tool_call_id: stepToolCalls[i].id, content: slot.content });
     }
   }
 
