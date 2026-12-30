@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.79.0`** | 2026-12-30 | feat(composer): add live steps checklist, unified file diffs, rich terminal, and Review  | [v0.79.0.md](./v0.79.0.md) |
 | **`v0.78.5`** | 2026-12-30 | fix(composer,server): guarantee agentId/fallback reply on exit and prevent stale asset M | [v0.78.5.md](./v0.78.5.md) |
 | **`v0.78.4`** | 2026-12-30 | fix(composer): alias github_list_prs/actions, inline narration, show tool args/terminal  | [v0.78.4.md](./v0.78.4.md) |
 | **`v0.78.3`** | 2026-12-30 | fix(composer): define missing .spin keyframe so Working/Tool/Subagent spinners animate | [v0.78.3.md](./v0.78.3.md) |
