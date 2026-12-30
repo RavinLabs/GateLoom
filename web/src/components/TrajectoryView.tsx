@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, Search } from 'lucide-react';
 import type { ScanRun } from '../api.ts';
+import type { ComposerMsg } from './ComposerMessage.tsx';
 import './trajectory.css';
 type FilterKind = 'all' | 'agent' | 'patch' | 'audit';
 interface TrajectoryEvent {
@@ -14,14 +15,71 @@ interface TrajectoryEvent {
   hash?: string;
   detailJson: unknown;
 }
-export function TrajectoryView({ run }: { run: ScanRun | null }) {
+export function TrajectoryView({ run, composerMessages = [] }: { run: ScanRun | null; composerMessages?: ComposerMsg[] }) {
   const [filter, setFilter] = useState<FilterKind>('all');
   const [query, setQuery] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const events = useMemo<TrajectoryEvent[]>(() => {
-    if (!run) return [];
     const list: TrajectoryEvent[] = [];
+    for (const [mIdx, m] of composerMessages.entries()) {
+      if (m.role !== 'assistant') continue;
+      const mainId = m.agentId ?? m.id ?? `composer-${mIdx + 1}`;
+      list.push({
+        id: `composer-agent:${mainId}`,
+        kind: 'agent',
+        title: `Main Composer · ${mainId}`,
+        badge: m.streaming ? 'running' : 'completed',
+        status: m.streaming ? 'info' : 'ok',
+        summary: `${m.meta ?? 'assistant turn'}${m.usage ? ` · ${m.usage.totalTokens} tok` : ''}`,
+        detailJson: {
+          agentId: mainId,
+          parentAgentId: m.parentAgentId,
+          sessionId: m.sessionId,
+          usage: m.usage,
+          meta: m.meta,
+        },
+      });
+      for (const p of m.parts ?? []) {
+        if (p.type === 'subagent') {
+          const sa = p.subagent;
+          list.push({
+            id: `subagent:${sa.subagentId}`,
+            kind: 'agent',
+            title: `↳ ${sa.role} (${sa.subagentId})`,
+            badge: sa.status,
+            status: sa.status === 'failed' ? 'err' : sa.status === 'completed' ? 'ok' : 'info',
+            summary: `parent=${sa.parentAgentId ?? mainId} · ${sa.summary ?? sa.task.slice(0, 80)}`,
+            durationMs: sa.durationMs ?? 0,
+            detailJson: sa,
+          });
+          for (const t of sa.toolCalls) {
+            list.push({
+              id: `subtool:${sa.subagentId}:${t.call.id ?? t.call.name}`,
+              kind: 'agent',
+              title: `  · ${sa.role} → ${t.call.name}`,
+              badge: t.call.running ? 'running' : t.call.ok ? 'ok' : 'err',
+              status: t.call.running ? 'info' : t.call.ok ? 'ok' : 'err',
+              summary: t.call.summary || JSON.stringify(t.call.args).slice(0, 100),
+              durationMs: t.call.durationMs ?? 0,
+              detailJson: { subagentId: sa.subagentId, parentAgentId: sa.parentAgentId ?? mainId, call: t.call, output: t.output },
+            });
+          }
+        } else if (p.type === 'tool') {
+          list.push({
+            id: `tool:${mainId}:${p.call.id ?? p.call.name}`,
+            kind: 'agent',
+            title: `· ${p.call.name}`,
+            badge: p.call.running ? 'running' : p.call.ok ? 'ok' : 'err',
+            status: p.call.running ? 'info' : p.call.ok ? 'ok' : 'err',
+            summary: `agent=${mainId} · ${p.call.summary || ''}`,
+            durationMs: p.call.durationMs ?? 0,
+            detailJson: { agentId: mainId, call: p.call, output: p.output },
+          });
+        }
+      }
+    }
+    if (!run) return list;
     for (const a of run.agents ?? []) {
       list.push({
         id: `agent:${a.id}`,
@@ -58,7 +116,7 @@ export function TrajectoryView({ run }: { run: ScanRun | null }) {
       });
     }
     return list;
-  }, [run]);
+  }, [run, composerMessages]);
   const maxDuration = useMemo(
     () => Math.max(1, ...events.map((e) => e.durationMs ?? 0)),
     [events]
@@ -75,8 +133,8 @@ export function TrajectoryView({ run }: { run: ScanRun | null }) {
       );
     });
   }, [events, filter, query]);
-  if (!run) {
-    return <p className="bd-empty">Run a scan to inspect the full agent trajectory, durations, patch checks, and audit steps.</p>;
+  if (events.length === 0) {
+    return <p className="bd-empty">Run a scan or Composer prompt to inspect full agent IDs, subagent trees, durations, patch checks, and audit steps.</p>;
   }
   function copyJson(ev: TrajectoryEvent) {
     navigator.clipboard?.writeText(JSON.stringify(ev.detailJson, null, 2)).catch(() => {});

@@ -156,6 +156,7 @@ export interface PendingPermission {
 }
 export interface SubagentRecord {
   subagentId: string;
+  parentAgentId?: string;
   role: string;
   task: string;
   status: 'running' | 'completed' | 'failed';

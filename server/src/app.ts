@@ -364,6 +364,8 @@ app.post('/api/composer/stream', async (req, res) => {
         if (totalTok > 0) recordTokenUsage(verifiedStreamUser?.id ?? resolveTenantId(req.header('x-gateloom-tenant')), totalTok);
         sendEvent('done', {
           ok: true,
+          agentId: agent.agentId,
+          ...(agent.parentAgentId ? { parentAgentId: agent.parentAgentId } : {}),
           reply: agent.reply,
           reasoning: agent.reasoning,
           toolCalls: agent.toolCalls,

@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { postComposer, type ScanRun } from '../api.ts';
+import type { ComposerMsg } from './ComposerMessage.tsx';
 import type { LlmOverride } from '../settings.ts';
 import { TrajectoryView } from './TrajectoryView.tsx';
 import './bottomDock.css';
@@ -21,6 +22,7 @@ interface TermLine {
 }
 interface BottomDockProps {
   run: ScanRun | null;
+  composerMessages?: ComposerMsg[];
   llmOverride?: LlmOverride;
   onRunLoaded: (run: ScanRun) => void;
   onRefreshHistory: () => void;
@@ -33,6 +35,7 @@ function getMaxHeight(): number {
 }
 export function BottomDock({
   run,
+  composerMessages = [],
   llmOverride,
   onRunLoaded,
   onRefreshHistory,
@@ -130,8 +133,52 @@ export function BottomDock({
       // ignore
     }
   }
-  const actionCount = run ? run.patchAttempts.length + (run.agents?.length ?? 0) : 0;
-  const traceCount = run ? run.auditTrail.length : 0;
+  const composerTraceRows = composerMessages
+    .filter((m) => m.role === 'assistant')
+    .flatMap((m, mIdx) => {
+      const mainId = m.agentId ?? m.id ?? `composer-${mIdx + 1}`;
+      const rows: Array<{ key: string; seq: string; stage: string; msg: string; hash: string }> = [
+        {
+          key: `cm-main-${mainId}`,
+          seq: `A${mIdx + 1}`,
+          stage: 'composer/main',
+          msg: `${mainId}${m.meta ? ` · ${m.meta}` : ''}${m.usage ? ` · ${m.usage.totalTokens} tok` : ''}`,
+          hash: m.sessionId ?? mainId,
+        },
+      ];
+      for (const p of m.parts ?? []) {
+        if (p.type === 'subagent') {
+          const sa = p.subagent;
+          rows.push({
+            key: `cm-sub-${sa.subagentId}`,
+            seq: 'SUB',
+            stage: `subagent/${sa.status}`,
+            msg: `${sa.role} (${sa.subagentId} ← ${sa.parentAgentId ?? mainId})${sa.summary ? ` · ${sa.summary}` : ''}`,
+            hash: sa.subagentId,
+          });
+          for (const t of sa.toolCalls) {
+            rows.push({
+              key: `cm-subtool-${sa.subagentId}-${t.call.id ?? t.call.name}`,
+              seq: 'TL',
+              stage: t.call.ok ? 'tool/ok' : 'tool/err',
+              msg: `${sa.role} → ${t.call.name} (${t.call.durationMs}ms)${t.call.summary ? ` · ${t.call.summary}` : ''}`,
+              hash: t.call.id ?? t.call.name,
+            });
+          }
+        } else if (p.type === 'tool') {
+          rows.push({
+            key: `cm-tool-${mainId}-${p.call.id ?? p.call.name}`,
+            seq: 'TL',
+            stage: p.call.ok ? 'tool/ok' : 'tool/err',
+            msg: `${mainId} → ${p.call.name} (${p.call.durationMs}ms)${p.call.summary ? ` · ${p.call.summary}` : ''}`,
+            hash: p.call.id ?? p.call.name,
+          });
+        }
+      }
+      return rows;
+    });
+  const actionCount = (run ? run.patchAttempts.length + (run.agents?.length ?? 0) : 0) + composerTraceRows.length;
+  const traceCount = (run ? run.auditTrail.length : 0) + composerTraceRows.length;
   return (
     <section
       className={`bd-wrap ${open ? 'bd-open' : 'bd-closed'} ${resizing ? 'bd-resizing' : ''}`}
@@ -258,20 +305,30 @@ export function BottomDock({
                 </form>
               </div>
             )}
-            {tab === 'actions' && <TrajectoryView run={run} />}
+            {tab === 'actions' && <TrajectoryView run={run} composerMessages={composerMessages} />}
             {tab === 'trace' && (
               <div className="bd-scroll">
-                {!run ? (
-                  <p className="bd-empty">No trace yet. Every scan emits a SHA-256 hash-chained audit trace.</p>
+                {!run && composerTraceRows.length === 0 ? (
+                  <p className="bd-empty">No trace yet. Every scan emits a SHA-256 hash-chained audit trace and Composer emits live agent/subagent traces.</p>
                 ) : (
-                  run.auditTrail.map((ev) => (
-                    <div key={ev.seq} className="bd-row">
-                      <code className="bd-seq">#{ev.seq}</code>
-                      <span className="bd-pill bd-pill-blue">{ev.stage}</span>
-                      <span className="bd-row-main">{ev.message}</span>
-                      <code className="bd-hash" title={ev.hash}>{ev.hash.slice(0, 12)}…</code>
-                    </div>
-                  ))
+                  <>
+                    {composerTraceRows.map((row) => (
+                      <div key={row.key} className="bd-row">
+                        <code className="bd-seq">{row.seq}</code>
+                        <span className="bd-pill bd-pill-blue">{row.stage}</span>
+                        <span className="bd-row-main">{row.msg}</span>
+                        <code className="bd-hash" title={row.hash}>{row.hash.slice(0, 14)}</code>
+                      </div>
+                    ))}
+                    {run?.auditTrail.map((ev) => (
+                      <div key={ev.seq} className="bd-row">
+                        <code className="bd-seq">#{ev.seq}</code>
+                        <span className="bd-pill bd-pill-blue">{ev.stage}</span>
+                        <span className="bd-row-main">{ev.message}</span>
+                        <code className="bd-hash" title={ev.hash}>{ev.hash.slice(0, 12)}…</code>
+                      </div>
+                    ))}
+                  </>
                 )}
               </div>
             )}

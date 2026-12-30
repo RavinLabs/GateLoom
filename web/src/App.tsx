@@ -70,6 +70,7 @@ export default function App() {
   const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [requestedRsTab, setRequestedRsTab] = useState<RsTab | null>(null);
   const [composerMsgStats, setComposerMsgStats] = useState<{ count: number; chars: number }>({ count: 0, chars: 0 });
+  const [composerTraceMsgs, setComposerTraceMsgs] = useState<Array<import('./components/ComposerMessage.tsx').ComposerMsg>>([]);
   const [composerLiveUsage, setComposerLiveUsage] = useState<import('./apiTypes.ts').AgentUsage | null>(null);
   const [sessionSyncTick, setSessionSyncTick] = useState(0);
   const [settings, setSettings] = useState<GateLoomSettings>(() => loadSettings());
@@ -365,6 +366,7 @@ export default function App() {
                 setRequestedRsTab('context');
               }}
               onMessageStats={(count, chars) => setComposerMsgStats({ count, chars })}
+              onTraceMessages={setComposerTraceMsgs}
               onLiveUsage={setComposerLiveUsage}
               sessionSyncTick={sessionSyncTick}
             />
@@ -522,6 +524,7 @@ export default function App() {
         </main>
         <BottomDock
           run={run}
+          composerMessages={composerTraceMsgs}
           llmOverride={buildLlmOverride(settings, llmKey)}
           onRunLoaded={(r) => {
             setRun(r);

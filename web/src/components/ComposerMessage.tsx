@@ -17,6 +17,8 @@ import './composerActivity.css';
 export interface ComposerMsg {
   id?: string;
   sessionId?: string;
+  agentId?: string;
+  parentAgentId?: string;
   ts?: number;
   role: 'user' | 'assistant';
   text: string;

@@ -24,6 +24,7 @@ export interface AgentUsage {
 }
 
 export type AgentStreamEvent =
+  | { type: 'agent_start'; agentId: string; parentAgentId?: string; depth: number }
   | { type: 'reasoning'; delta: string }
   | { type: 'text'; delta: string }
   | { type: 'tool_start'; id: string; name: string; args: Record<string, unknown> }
@@ -34,7 +35,7 @@ export type AgentStreamEvent =
   | { type: 'compacted'; count: number }
   | { type: 'scan'; scan: ScanRun }
   | { type: 'usage'; usage: AgentUsage }
-  | { type: 'subagent_start'; subagentId: string; role: string; task: string }
+  | { type: 'subagent_start'; subagentId: string; parentAgentId?: string; role: string; task: string }
   | { type: 'subagent_reasoning'; subagentId: string; role: string; delta: string }
   | { type: 'subagent_tool_start'; subagentId: string; role: string; id: string; name: string; args: Record<string, unknown> }
   | { type: 'subagent_tool_output'; subagentId: string; role: string; id: string; chunk: string }
@@ -42,6 +43,7 @@ export type AgentStreamEvent =
   | {
       type: 'subagent_done';
       subagentId: string;
+      parentAgentId?: string;
       role: string;
       ok: boolean;
       durationMs: number;
@@ -52,6 +54,8 @@ export type AgentStreamEvent =
     };
 
 export interface AgentLoopResult {
+  agentId?: string;
+  parentAgentId?: string;
   reply: string;
   reasoning: string;
   toolCalls: ComposerToolCallRecord[];
@@ -73,6 +77,8 @@ export interface AgentLoopDeps {
   approvalMode?: ApprovalMode;
   maxRounds?: number;
   depth?: number;
+  agentId?: string;
+  parentAgentId?: string;
   signal?: AbortSignal;
   onEvent?: (ev: AgentStreamEvent) => void;
   /** Optional child runner override for testing parallel subagent delegation cleanly. */
@@ -232,6 +238,9 @@ export async function runComposerAgentLoop(
   }
   const depth = deps.depth ?? 0;
   const isSubagent = depth > 0;
+  const agentId = deps.agentId ?? `agent-${isSubagent ? `sub${depth}` : 'main'}-${Math.random().toString(36).slice(2, 8)}`;
+  const parentAgentId = deps.parentAgentId;
+  emit({ type: 'agent_start', agentId, ...(parentAgentId ? { parentAgentId } : {}), depth });
   const availableTools = isSubagent
     ? AGENT_TOOL_SCHEMAS.filter((t) => t.function.name !== 'gateloom_spawn_subagents')
     : AGENT_TOOL_SCHEMAS;
@@ -239,6 +248,15 @@ export async function runComposerAgentLoop(
   const baseSystemPrompt = isSubagent
     ? `${SYSTEM_PROMPT}\n\nYou are an autonomous delegated subagent (depth=${depth}) working independently in parallel with sibling subagents. You have full access to all 47 GateLoom tools and no artificial round/time cap — take the steps needed to complete your assigned task thoroughly. If you detect you are stuck repeating the same step or hit an error, stop that dead end, adapt, and clearly report what worked and any issues encountered to the main agent so it can inform the user. Return a concise, factual Markdown report grounded in actual tool output.`
     : `${SYSTEM_PROMPT}\n\nCRITICAL: Ignore any Markdown style from earlier messages. Start your final reply with \`root = Stack([...])\` using ONLY OpenUI Lang statements.`;
+  const buildResult = (reply: string): AgentLoopResult => ({
+    agentId,
+    ...(parentAgentId ? { parentAgentId } : {}),
+    reply,
+    reasoning: totalReasoning,
+    toolCalls,
+    usage,
+    scan: lastScan,
+  });
 
   const systemPrompt =
     ctxLines.length > 0
@@ -356,7 +374,7 @@ export async function runComposerAgentLoop(
     if (stepToolCalls.length === 0) {
       const reply = stepContent.trim();
       if (!reply) return null;
-      return { reply, reasoning: totalReasoning, toolCalls, usage, scan: lastScan };
+      return buildResult(reply);
     }
 
     // Autonomous loop guard: stop only if the model repeats the exact same tool call signature 3 rounds in a row.
@@ -440,13 +458,15 @@ export async function runComposerAgentLoop(
         const runChild = deps.subagentRunner ?? runComposerAgentLoop;
         const settled = await Promise.allSettled(
           tasks.map(async (item, idx) => {
-            const subagentId = `${tc.id}-sub-${idx + 1}`;
+            const subagentId = `${agentId}:sub-${idx + 1}`;
             const subStart = Date.now();
-            emit({ type: 'subagent_start', subagentId, role: item.role, task: item.task });
+            emit({ type: 'subagent_start', subagentId, parentAgentId: agentId, role: item.role, task: item.task });
             try {
               const childRes = await runChild(item.task, {
                 ...deps,
                 depth: depth + 1,
+                agentId: subagentId,
+                parentAgentId: agentId,
                 history: [],
                 onEvent: (childEv) => {
                   if (childEv.type === 'reasoning') {
@@ -510,6 +530,7 @@ export async function runComposerAgentLoop(
               emit({
                 type: 'subagent_done',
                 subagentId,
+                parentAgentId: agentId,
                 role: item.role,
                 ok,
                 durationMs,
@@ -526,6 +547,7 @@ export async function runComposerAgentLoop(
               emit({
                 type: 'subagent_done',
                 subagentId,
+                parentAgentId: agentId,
                 role: item.role,
                 ok: false,
                 durationMs,
@@ -648,11 +670,5 @@ export async function runComposerAgentLoop(
     }
   }
 
-  return {
-    reply: lastText || `Completed ${toolCalls.length} tool call(s).`,
-    reasoning: totalReasoning,
-    toolCalls,
-    usage,
-    scan: lastScan,
-  };
+  return buildResult(lastText || `Completed ${toolCalls.length} tool call(s).`);
 }

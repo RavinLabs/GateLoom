@@ -54,6 +54,7 @@ interface ComposerPanelProps {
   onScanFiles: (files: Array<{ path: string; content: string }>, sessionId?: string) => Promise<ScanRun>;
   onOpenContext?: () => void;
   onMessageStats?: (count: number, chars: number) => void;
+  onTraceMessages?: (messages: ComposerMsg[]) => void;
   onLiveUsage?: (usage: AgentUsage | null) => void;
   sessionSyncTick?: number;
 }
@@ -69,6 +70,7 @@ export function ComposerPanel({ initialWorkspace,
   onScanFiles,
   onOpenContext,
   onMessageStats,
+  onTraceMessages,
   onLiveUsage,
   sessionSyncTick = 0,
 }: ComposerPanelProps) {
@@ -620,8 +622,15 @@ export function ComposerPanel({ initialWorkspace,
             };
             appendLog(`$ question requested [${sid.slice(0, 8)}]: ${q.question.slice(0, 36)}`, 'cmd');
             setTargetMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, pendingQuestion: q } : m)));
+          } else if (event === 'agent_start' && typeof data.agentId === 'string') {
+            const aid = data.agentId;
+            const paid = typeof data.parentAgentId === 'string' ? data.parentAgentId : undefined;
+            setTargetMessages((prev) =>
+              prev.map((m) => (m.id === streamId ? { ...m, agentId: aid, ...(paid ? { parentAgentId: paid } : {}) } : m))
+            );
           } else if (event === 'subagent_start' && typeof data.subagentId === 'string') {
             const subagentId = data.subagentId;
+            const parentAgentId = typeof data.parentAgentId === 'string' ? data.parentAgentId : undefined;
             const role = String(data.role ?? 'Subagent');
             const task = String(data.task ?? '');
             appendLog(`$ subagent [${sid.slice(0, 8)}] spawned: ${role}`, 'cmd');
@@ -636,7 +645,7 @@ export function ComposerPanel({ initialWorkspace,
                     ...parts,
                     {
                       type: 'subagent' as const,
-                      subagent: { subagentId, role, task, status: 'running', reasoning: '', toolCalls: [] },
+                      subagent: { subagentId, ...(parentAgentId ? { parentAgentId } : {}), role, task, status: 'running', reasoning: '', toolCalls: [] },
                     },
                   ],
                 };
@@ -870,7 +879,8 @@ export function ComposerPanel({ initialWorkspace,
   );
   useEffect(() => {
     onMessageStats?.(messages.length, messageChars);
-  }, [messages.length, messageChars, onMessageStats]);
+    onTraceMessages?.(messages);
+  }, [messages, messageChars, onMessageStats, onTraceMessages]);
   const sessionTitle = run ? `${run.sourceRef.replace(/^https:\/\/github\.com\//, '').replace(/^local:/, '')}` : 'New session';
   return (
     <div className="composer-layout">
