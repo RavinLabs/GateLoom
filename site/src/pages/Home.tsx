@@ -16,6 +16,7 @@ import { FeedbackForm } from '../components/FeedbackForm';
 import { Hero } from '../components/Hero';
 import { InteractiveProductDemo } from '../components/InteractiveProductDemo';
 import { McpShowcaseSection } from '../components/McpShowcaseSection';
+import { SubagentSwarmSection } from '../components/SubagentSwarmSection';
 import { repoUrl } from '../lib/github';
 
 const capabilities = [
@@ -82,6 +83,8 @@ export function Home() {
       <Hero />
 
       <InteractiveProductDemo />
+
+      <SubagentSwarmSection />
 
       <section id="why" className="section-band">
         <div className="container-site">
