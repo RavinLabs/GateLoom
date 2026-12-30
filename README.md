@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.57.2-38bdf8?style=for-the-badge" alt="Version" />
+  <img src="https://img.shields.io/badge/version-v0.70.3-38bdf8?style=for-the-badge" alt="Version" />
   <img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React_Flow-12-22d3ee?style=for-the-badge" alt="React Flow" />
-  <img src="https://img.shields.io/badge/tests-220%20server%20%2B%2090%20web%20%2B%204%20desktop%20%2B%204%20site-10b981?style=for-the-badge" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/tests-240%20server%20%2B%2090%20web%20%2B%204%20desktop%20%2B%204%20site-10b981?style=for-the-badge" alt="Tests Passing" />
   <img src="https://img.shields.io/badge/execution-static_only-f59e0b?style=for-the-badge" alt="Static Only" />
 </p>
 
@@ -20,10 +20,7 @@
 
 ## Project Website
 
-The standalone product site is in [`site/`](./site/README.md). It contains the
-home, features, architecture, docs, FAQ, download and about pages. The download
-view reads the current public GitHub release assets, and the feedback form opens
-a prefilled GitHub issue draft. The static site does not store form submissions.
+The standalone product site is in [`site/`](./site/README.md) (live at [gateloom.averqel.com](https://gateloom.averqel.com)). It includes a real recorded `1600×900` chaptered product walkthrough video (`Overview`, `Full Access & 47 Tools`, live OpenUI Lang triage, `inspect_tarball`, runtime probe, and `Trajectory & Trace`), plus home, features, architecture, docs, FAQ, download, and about pages. The download view reads the current public GitHub release assets, and the feedback form opens a prefilled GitHub issue draft. The static site does not store form submissions.
 
 ```bash
 cd site
