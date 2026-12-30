@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { GitHubStars } from './GitHubStars';
 import { issuesUrl, latestReleaseUrl, repoUrl } from '../lib/github';
+import { useLatestVersion } from '../lib/useLatestVersion';
 
 const productLinks = [
   { label: 'Features', href: '/features' },
@@ -15,6 +16,7 @@ const productLinks = [
 ];
 
 export function Footer() {
+  const latestVersion = useLatestVersion();
   return (
     <footer className="overflow-hidden px-3 pt-4 sm:px-5">
       <div className="glass-nav mx-auto w-full max-w-[1180px] rounded-2xl px-6 py-12 sm:px-8 md:py-14">
@@ -41,7 +43,11 @@ export function Footer() {
 
           <FooterColumn title="Project">
             <li><a className="footer-link" href={repoUrl} target="_blank" rel="noopener noreferrer">Source code <ArrowUpRight size={13} /></a></li>
-            <li><a className="footer-link" href={latestReleaseUrl} target="_blank" rel="noopener noreferrer">Latest release <ArrowUpRight size={13} /></a></li>
+            <li>
+              <a className="footer-link" href={latestReleaseUrl} target="_blank" rel="noopener noreferrer">
+                Latest release{latestVersion ? ` (${latestVersion})` : ''} <ArrowUpRight size={13} />
+              </a>
+            </li>
             <li><a className="footer-link" href={issuesUrl} target="_blank" rel="noopener noreferrer">Issues & feedback <ArrowUpRight size={13} /></a></li>
             <li><a className="footer-link" href={`${repoUrl}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noopener noreferrer">Contribute <ArrowUpRight size={13} /></a></li>
           </FooterColumn>

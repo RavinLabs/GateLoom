@@ -16,6 +16,7 @@ import {
   Workflow,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useLatestVersion } from '../lib/useLatestVersion';
 import { issuesUrl, repoUrl } from '../lib/github';
 
 type ColumnId = 'shipped' | 'working' | 'future';
@@ -31,13 +32,13 @@ interface RoadmapItem {
 }
 
 const ITEMS: RoadmapItem[] = [
-  // Column 1: Already Shipped (v0.74.0)
+  // Column 1: Already Shipped (auto-synced to latest GitHub release)
   {
     column: 'shipped',
     category: 'Scanner',
     title: '8-Category Cross-File Engine',
     summary: 'Adaptive full-tree discovery (60 files, 8× parallel, zero clone) with CF-001–CF-008 risk chains and Blast-Radius Graph.',
-    tag: 'v0.74.0',
+    tag: 'Latest',
     icon: GitBranch,
   },
   {
@@ -215,7 +216,7 @@ const COLUMNS: Array<{
   {
     id: 'shipped',
     title: 'Already Shipped',
-    subtitle: 'Live in v0.74.0 today',
+    subtitle: 'Live in latest release today',
     badge: 'SHIPPED',
     accentText: 'text-green',
     accentDot: 'bg-green shadow-[0_0_10px_rgba(74,222,128,0.75)]',
@@ -253,6 +254,7 @@ const COLUMNS: Array<{
 export function RoadmapPage() {
   const [category, setCategory] = useState<Category>('All');
   const reduceMotion = useReducedMotion();
+  const latestVersion = useLatestVersion();
 
   const filtered = category === 'All' ? ITEMS : ITEMS.filter((i) => i.category === category);
   const counts = {
@@ -370,7 +372,9 @@ export function RoadmapPage() {
                         {colItems.length}
                       </span>
                     </div>
-                    <p className="mt-1 font-mono text-[11px] text-faint">{col.subtitle}</p>
+                    <p className="mt-1 font-mono text-[11px] text-faint">
+                      {col.id === 'shipped' && latestVersion ? `Live in ${latestVersion} today` : col.subtitle}
+                    </p>
                   </div>
 
                   <div className="grid gap-3 p-4">
@@ -400,7 +404,7 @@ export function RoadmapPage() {
                               </span>
                               {tag && (
                                 <span className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${col.pillClass}`}>
-                                  {tag}
+                                  {tag === 'Latest' && latestVersion ? latestVersion : tag}
                                 </span>
                               )}
                             </div>
