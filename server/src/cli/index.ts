@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import './silenceSqliteWarning.js';
+import '../env.js';
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -7,6 +8,7 @@ import { scanUrlSecurityHeaders } from '../browserScanner.js';
 import { resolveProviderConfig } from '../config.js';
 import { fetchGitHubRepoSnapshot } from '../github.js';
 import type { RepoCoverageSummary } from '../scanner/appSecurityCode.js';
+import { buildSarifReport } from '../scanner/sarif.js';
 import { getGhStatus, getGhToken } from '../ghCli.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { RunStore } from '../store.js';
@@ -106,12 +108,12 @@ async function doShow(args: CliArgs): Promise<number> {
 }
 async function doExport(args: CliArgs): Promise<number> {
   const [kind, id] = args.positional;
-  if ((kind !== 'diff' && kind !== 'audit') || !id) {
-    throw new CliUsageError('export requires: gateloom export <diff|audit> <scan-id> -o <file>');
+  if ((kind !== 'diff' && kind !== 'audit' && kind !== 'sarif') || !id) {
+    throw new CliUsageError('export requires: gateloom export <diff|audit|sarif> <scan-id> -o <file>');
   }
   const useServer = Boolean(args.server || process.env.GATELOOM_URL);
   let content: string;
-  if (useServer) {
+  if (useServer && kind !== 'sarif') {
     content = await remoteDownload(defaultServerUrl(args), id, kind);
   } else {
     const run = store.get(id);
@@ -119,19 +121,21 @@ async function doExport(args: CliArgs): Promise<number> {
     content =
       kind === 'diff'
         ? run.combinedDiff || '# No auto-applied verified patches for this scan.\n'
-        : JSON.stringify(
-            {
-              runId: run.id,
-              sourceType: run.sourceType,
-              sourceRef: run.sourceRef,
-              llmMode: run.llmMode,
-              auditChainValid: run.auditChainValid,
-              summary: run.summary,
-              auditTrail: run.auditTrail,
-            },
-            null,
-            2
-          );
+        : kind === 'sarif'
+          ? JSON.stringify(buildSarifReport(run), null, 2)
+          : JSON.stringify(
+              {
+                runId: run.id,
+                sourceType: run.sourceType,
+                sourceRef: run.sourceRef,
+                llmMode: run.llmMode,
+                auditChainValid: run.auditChainValid,
+                summary: run.summary,
+                auditTrail: run.auditTrail,
+              },
+              null,
+              2
+            );
   }
   if (args.out) {
     fs.writeFileSync(args.out, content, 'utf8');

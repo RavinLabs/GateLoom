@@ -267,9 +267,37 @@ export function registerGitHubAppRoutes(app: Express, authDb: AuthDb): void {
       return;
     }
     const eventName = String(req.header('x-github-event') ?? 'unknown');
-    const repoSlug = (req.body as { repository?: { full_name?: string } })?.repository?.full_name ?? null;
+    const payload = (req.body ?? {}) as {
+      repository?: { full_name?: string; html_url?: string };
+      installation?: { id?: number | string };
+    };
+    const repoSlug = payload.repository?.full_name ?? null;
     authDb.logEvent(`github_webhook:${eventName}`, null, String(res.locals.requestId ?? ''));
     broadcastEvent('workspace:changed', { kind: 'github_webhook', event: eventName, repo: repoSlug });
+
+    // Non-blocking background rescan on push events for linked installations
+    if (eventName === 'push' && repoSlug && payload.installation?.id) {
+      const installationId = String(payload.installation.id);
+      const repoUrl = payload.repository?.html_url || `https://github.com/${repoSlug}`;
+      void (async () => {
+        try {
+          const { fetchGitHubRepoSnapshot } = await import('../github.js');
+          const { executeScanPipeline } = await import('../pipeline.js');
+          const { resolveProviderConfig } = await import('../config.js');
+          const { RunStore } = await import('../store.js');
+          const token = await getInstallationAccessToken(installationId);
+          const snapshot = await fetchGitHubRepoSnapshot(repoUrl, token);
+          const run = await executeScanPipeline('github', repoUrl, snapshot.files, resolveProviderConfig(), {
+            coverage: snapshot.coverage,
+          });
+          new RunStore().save(run, 'default');
+          broadcastEvent('scan:saved', { id: run.id, sourceRef: repoUrl, sourceType: 'github' });
+        } catch {
+          // Webhook background scan is best-effort and never breaks webhook 200 ack
+        }
+      })();
+    }
+
     res.json({ ok: true, event: eventName, repo: repoSlug });
   });
 }

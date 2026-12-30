@@ -26,7 +26,7 @@ Usage:
   gateloom [--tui]                         Interactive terminal chat (works in VS Code terminal, Windows Terminal, bash)
   gateloom history [--limit <n>] [--server <url>] [--json]
   gateloom show <scan-id> [--server <url>] [--json]
-  gateloom export <diff|audit> <scan-id> -o <file> [--server <url>]
+  gateloom export <diff|audit|sarif> <scan-id> -o <file> [--server <url>]
   gateloom apply <scan-id> [--path <workspace>]   Apply verified patches (hash-checked, backups kept)
   gateloom undo <scan-id> [--path <workspace>]    Restore originals from apply backups
   gateloom doctor [--json]
