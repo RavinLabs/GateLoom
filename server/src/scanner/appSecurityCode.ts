@@ -74,12 +74,16 @@ export function scanAppSecurityFiles(inputs: ScannedFileInput[]): Finding[] {
   const findings: Finding[] = [];
   for (const file of inputs) {
     if (!CODE_EXT_RE.test(file.path)) continue;
+    // Skip rule-definition files so prose remediation strings don't self-trigger
+    if (file.path.replace(/\\/g, '/').endsWith('scanner/appSecurityCode.ts')) continue;
+    const usesDomPurify = /dompurify/i.test(file.content);
     const lines = file.content.split(/\r?\n/);
     for (let idx = 0; idx < lines.length; idx++) {
       const lineText = lines[idx];
       const trimmed = lineText.trim();
       if (trimmed.startsWith('//') || trimmed.startsWith('*')) continue;
       for (const rule of CODE_RULES) {
+        if (rule.ruleId === 'APP-HTML-INJECTION' && usesDomPurify) continue;
         if (!rule.re.test(lineText)) continue;
         findings.push({
           id: `${rule.ruleId}-${file.path.replace(/[^a-z0-9]/gi, '-')}-${idx + 1}`,
