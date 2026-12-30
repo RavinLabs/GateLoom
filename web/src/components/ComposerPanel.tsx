@@ -191,6 +191,7 @@ export function ComposerPanel({ initialWorkspace,
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const abortMapRef = useRef<Map<string, AbortController>>(new Map());
+  const blockedRemoteIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, busy]);
@@ -226,14 +227,29 @@ export function ComposerPanel({ initialWorkspace,
   useEffect(() => {
     if (messages.length === 0 || busy) return;
     const existing = sessions.find((s) => s.id === currentSessionId);
-    if (!existing) return;
+    if (!existing || blockedRemoteIdsRef.current.has(existing.id)) return;
     if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
     syncTimerRef.current = window.setTimeout(() => {
+      if (blockedRemoteIdsRef.current.has(existing.id)) return;
       void saveRemoteSession(existing)
         .then((status) => {
-          if (status === 400) {
-            setSessions((prev) => prev.filter((s) => s.id !== existing.id));
-            setOpenTabIds((prev) => prev.filter((t) => t !== existing.id));
+          if (status === 400 || status === 409) {
+            blockedRemoteIdsRef.current.add(existing.id);
+            // Persist removal to localStorage so stale foreign-tenant IDs never re-fire on reload.
+            setSessions((prev) => {
+              const next = prev.filter((s) => s.id !== existing.id);
+              saveSessions(next);
+              return next;
+            });
+            setOpenTabIds((prev) => {
+              const next = prev.filter((t) => t !== existing.id);
+              if (existing.id === currentSessionId) {
+                const fallback = next[next.length - 1] ?? newSessionId();
+                setCurrentSessionId(fallback);
+                return next.length > 0 ? next : [fallback];
+              }
+              return next.length > 0 ? next : [newSessionId()];
+            });
           }
         })
         .catch(() => {});

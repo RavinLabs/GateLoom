@@ -19,48 +19,48 @@ const CHAPTERS: DemoChapter[] = [
   {
     id: 'overview',
     label: 'Overview',
-    caption: 'Real zero-clone scan of RavinLabs/GateLoom — 36 files, 25 findings',
-    time: 2.6,
+    caption: 'Real zero-clone scan of RavinLabs/GateLoom (36 files, 25 findings, SHA-256 chain valid)',
+    time: 2.8,
   },
   {
-    id: 'findings',
-    label: 'Findings & Graph',
-    caption: '25 findings across CI/CD, Docker & IaC + interactive Blast-Radius Graph',
-    time: 5.4,
+    id: 'composer-setup',
+    label: 'Composer · Full Access',
+    caption: 'Switch approval mode to Full access and inspect all 47 live agent tools',
+    time: 6.0,
   },
   {
-    id: 'composer-findings',
-    label: 'Composer · Summary',
-    caption: 'Prompt 1: "What did you find?" — live triage of real scan findings',
-    time: 12.2,
+    id: 'prompt-triage',
+    label: 'Prompt 1 · Triage',
+    caption: 'Analyze top CI/CD findings by severity, exact file paths, blast radius & minimal fixes',
+    time: 14.4,
   },
   {
-    id: 'composer-tarball',
-    label: 'Composer · Tarball',
-    caption: 'Prompt 2: Live in-memory supply-chain scan of the chalk npm tarball',
-    time: 38.8,
+    id: 'prompt-tarball',
+    label: 'Prompt 2 · Tarball',
+    caption: 'Run inspect_tarball on chalk for postinstall scripts, obfuscation & network calls',
+    time: 55.2,
   },
   {
-    id: 'composer-doctor',
-    label: 'Composer · Doctor',
-    caption: 'Prompt 3: "Run system doctor" — live runtime, DB, provider & scanner check',
-    time: 57.8,
+    id: 'prompt-reachability',
+    label: 'Prompt 3 · Reachability',
+    caption: 'Run reachability audit on RavinLabs/GateLoom to separate reachable vs dead CVEs',
+    time: 77.8,
   },
   {
-    id: 'composer-tools',
-    label: 'Composer · 47 Tools',
-    caption: 'Opening Available agent tools — 47 deterministic + live security tools',
-    time: 72.4,
+    id: 'prompt-runtime',
+    label: 'Prompt 4 · Runtime',
+    caption: 'Run SSRF-safe runtime header probe on https://owasp.org and list missing headers',
+    time: 110.2,
   },
   {
-    id: 'audit-mcp',
-    label: 'Audit & MCP',
-    caption: 'SHA-256 hash-chained receipts + 26 tenant-scoped MCP tools & Org Rules',
-    time: 77.2,
+    id: 'trajectory',
+    label: 'Trajectory & Trace',
+    caption: 'Inspect live tool execution trajectory and SHA-256 audit trace inside Composer',
+    time: 134.5,
   },
 ];
 
-const FALLBACK_DURATION = 90.4;
+const FALLBACK_DURATION = 134.6;
 const SPEEDS = [1, 1.25, 1.5, 2] as const;
 
 function formatTime(seconds: number): string {

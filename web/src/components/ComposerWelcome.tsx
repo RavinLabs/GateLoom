@@ -46,7 +46,7 @@ const STARTERS = [
     tint: '#fbbf24',
     title: 'Explain risks & chains',
     desc: 'Break down open critical/high findings and trace how workflow issues reach containers.',
-    prompt: 'What did you find?',
+    prompt: 'Explain the open critical/high findings and trace any cross-file risk chains from CI/CD to containers.',
   },
   {
     icon: FileDiff,
