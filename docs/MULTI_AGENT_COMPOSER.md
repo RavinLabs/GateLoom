@@ -1,22 +1,22 @@
-# Multi-Agent Composer & Nested Parallel Subagents (`v0.82.0`)
+# Multi-Agent Composer & Nested Parallel Subagents (`v0.87.0`)
 
-GateLoom Composer runs an **uncapped, autonomous multi-agent loop** shared identically across the **Web app (`/app/composer`)**, **Electron desktop**, and **interactive terminal TUI**.
+GateLoom Composer runs an **uncapped, autonomous multi-agent loop** with **OpenCode-style in-loop compaction** shared identically across the **Web app (`/app/composer`)**, **Electron desktop**, and **interactive terminal TUI**.
 
 ---
 
 ## Architecture
 
 ```text
-Main Composer Agent (agent-main-<id>, depth=0, 49 tools, tool_choice: auto)
+Main Composer Agent (agent-main-<id>, depth=0, 54 tools, tool_choice: auto)
   │
   ├─ Simple task  ──► Executes directly (parallel independent tools via Promise.allSettled)
   │
   └─ Complex task (or mid-task escalation on any round)
        └─ Calls gateloom_spawn_subagents([ { role, task }, ... ])   (1–6 parallel, grouped in UI)
             │
-            ├── Child :sub-1 (depth=1, 48 tools, parallel tools, pure Markdown report)
-            ├── Child :sub-2 (depth=1, 48 tools, parallel tools, pure Markdown report)
-            └── Child :sub-N (depth=1, 48 tools, parallel tools, pure Markdown report)
+            ├── Child :sub-1 (depth=1, 53 tools, parallel tools, pure Markdown report)
+            ├── Child :sub-2 (depth=1, 53 tools, parallel tools, pure Markdown report)
+            └── Child :sub-N (depth=1, 53 tools, parallel tools, pure Markdown report)
             │
             ▼ (Promise.allSettled — partial failures isolated, slotResults[] preserves API order)
        Factual Markdown reports + rolled-up token usage returned to Main Agent
