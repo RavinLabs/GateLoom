@@ -9,7 +9,7 @@
   "scripts": {
     "build": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\" && tsc",
     "start": "node dist/src/index.js",
-    "start:local": "GATELOOM_ALLOW_LOCAL_PATHS=1 node dist/src/index.js",
+    "start:local": "GATELOOM_ALLOW_LOCAL_PATHS=1 GATELOOM_ENABLE_BROWSER=1 node dist/src/index.js",
     "dev": "tsc && node dist/src/index.js",
     "gate": "tsc && node dist/src/cli/index.js",
     "mcp": "node dist/src/mcp/server.js",
