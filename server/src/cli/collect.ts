@@ -9,7 +9,7 @@ const MAX_DEPTH = 4;
 const MAX_SAST_FILES = 300;
 const MAX_SAST_FILE_BYTES = 200_000;
 const MAX_SAST_DEPTH = 10;
-const SAST_EXT_RE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/i;
+const SAST_EXT_RE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|py|go|java|rs|c|cc|cpp|cxx|h|hpp)$/i;
 const SAST_SKIP_FILE_RE = /(\.d\.ts$|\.min\.js$|\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$|(^|\/)\.env(\.|$)|\.(pem|key|p12|pfx)$)/i;
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'vendor', 'coverage']);
 

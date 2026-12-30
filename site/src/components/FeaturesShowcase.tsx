@@ -163,7 +163,7 @@ function SecuritySuiteGraphic() {
         </table>
       </div>
       <div className="flex flex-wrap gap-2">
-        {['40 Composer tools', '19 MCP tools', 'TypeScript AST taint SAST', 'Trivy image-scan', 'runtime-probe', 'SARIF 2.1.0'].map((tag) => (
+        {['44 Composer tools', '23 MCP tools', 'Native PR Gate', 'AST reachability', 'Supply-chain behavior', 'Polyglot SAST', 'Trivy image-scan', 'SARIF 2.1.0'].map((tag) => (
           <span key={tag} className="inline-flex items-center gap-1.5 rounded-lg border border-accent/25 bg-accent/[0.08] px-2.5 py-1 font-mono text-[11px] text-accent">
             <Check size={12} /> {tag}
           </span>

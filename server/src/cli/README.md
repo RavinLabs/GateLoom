@@ -10,6 +10,8 @@ gateloom header-scan <url> [--json]      SSRF-safe HTTP/TLS security header audi
 gateloom runtime-probe <url> [--json]    Agentless runtime probe (headers + exposed paths)
 gateloom image-scan <image> [--json]     Container image OS/layer CVE scan (Trivy or static fallback)
 gateloom sast <path|github-url> [--json] TypeScript Compiler AST + taint SAST analysis
+gateloom polyglot-sast <path|github-url> [--json]  Multi-language SAST (TS/JS, Python, Go, Java, Rust, C/C++)
+gateloom supply-chain <path|github-url> [--json]   Pre-advisory typosquat, install-script & behavior analysis
 gateloom reachability <path|github-url> [--json]  AST dependency reachability for OSV-CVE findings
 gateloom pr-gate <repo> <pr#> [--dry-run] [--fail-on <sev>] [--json]  Native GitHub PR Check Run + inline annotations + sticky comment
 gateloom [--tui]                         Interactive multi-tab terminal TUI

@@ -3,6 +3,7 @@
 | Document | Purpose |
 |---|---|
 | `UPGRADE_PLAN.md` | Full build plan: agentic backend, LLM providers, frontend shell, milestones M0–M7 |
+| `SUPPLY_CHAIN_AND_POLYGLOT_SAST.md` | Pre-advisory supply-chain behavioral analysis (typosquats, install scripts, obfuscation, exfiltration) and polyglot SAST (TS/JS AST + Python, Go, Java, Rust, C/C++) |
 | `DEPENDENCY_REACHABILITY.md` | AST-based dependency reachability analysis (`reachable` / `imported` / `unreachable` / `unknown`) for `OSV-CVE` findings across JS/TS, Python, and Go |
 | `GITHUB_PR_GATE.md` | Native GitHub PR Gate / Check Runs with inline diff annotations, `PR-introduced` vs `pre-existing` delta filtering, sticky summary comments, and CLI/Composer/MCP/webhook wiring |
 | `POWER_USER_SECURITY_SUITE.md` | Full-tree adaptive scanner (`MAX_FILES = 60`), 6-lockfile paginated OSV.dev CVE audit, TypeScript AST taint SAST, container image scan, runtime/CSPM probe, SARIF 2.1.0 export, GitHub power ops, and real `RavinLabs/Corridor-Audit` benchmark |

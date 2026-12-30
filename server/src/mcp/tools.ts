@@ -17,6 +17,8 @@ import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
 import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/repoPosture.js';
 import { collectSastSourceFiles } from '../cli/collect.js';
 import { analyzeDependencyReachability } from '../scanner/reachability.js';
+import { analyzeSupplyChainBehavior } from '../scanner/supplyChainBehavior.js';
+import { runPolyglotSastScan } from '../scanner/polyglotSast.js';
 import { runPullRequestGate, type PrGateFailSeverity } from '../githubPrGate.js';
 import { buildSarifReport } from '../scanner/sarif.js';
 import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
@@ -205,6 +207,30 @@ export const MCP_TOOLS: McpToolDefinition[] = [
       },
     },
   },
+  {
+    name: 'gateloom_supply_chain_behavior',
+    description: 'Pre-advisory supply-chain behavioral analysis: typosquats (npm/PyPI), suspicious install scripts, untrusted sources, obfuscation, and credential exfiltration combos.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        repoUrl: { type: 'string' },
+        path: { type: 'string' },
+        githubToken: { type: 'string' },
+      },
+    },
+  },
+  {
+    name: 'gateloom_polyglot_sast',
+    description: 'Multi-language SAST across TS/JS (TypeScript AST taint), Python, Go, Java, Rust, and C/C++.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        repoUrl: { type: 'string' },
+        path: { type: 'string' },
+        githubToken: { type: 'string' },
+      },
+    },
+  },
 ];
 function summarizeRun(run: ScanRun): Record<string, unknown> {
   return {
@@ -321,6 +347,36 @@ export async function callTool(name: string, rawArgs: unknown): Promise<unknown>
       const matches = run.findings.filter((f) => f.ruleId.toUpperCase() === targetId);
       if (matches.length > 0) return { ruleId: targetId, matches };
       throw new Error(`No chain or rule "${targetId}" found in latest scan ${run.id}.`);
+    }
+    case 'gateloom_supply_chain_behavior': {
+      const repoUrl = typeof args.repoUrl === 'string' && args.repoUrl.trim() ? args.repoUrl.trim() : '';
+      const localPath = typeof args.path === 'string' && args.path.trim() ? args.path.trim() : '';
+      let files;
+      if (repoUrl) {
+        const token = (typeof args.githubToken === 'string' && args.githubToken) || process.env.GITHUB_TOKEN || getGhToken() || undefined;
+        files = (await fetchGitHubRepoSnapshot(repoUrl, token)).files;
+      } else if (localPath) {
+        const manifests = await collectConfigFiles(localPath).catch(() => []);
+        const sources = await collectSastSourceFiles(localPath).catch(() => []);
+        files = [...manifests, ...sources];
+      } else {
+        throw new Error('Provide repoUrl or path.');
+      }
+      return analyzeSupplyChainBehavior(files);
+    }
+    case 'gateloom_polyglot_sast': {
+      const repoUrl = typeof args.repoUrl === 'string' && args.repoUrl.trim() ? args.repoUrl.trim() : '';
+      const localPath = typeof args.path === 'string' && args.path.trim() ? args.path.trim() : '';
+      let files;
+      if (repoUrl) {
+        const token = (typeof args.githubToken === 'string' && args.githubToken) || process.env.GITHUB_TOKEN || getGhToken() || undefined;
+        files = (await fetchGitHubRepoSnapshot(repoUrl, token)).files;
+      } else if (localPath) {
+        files = await collectSastSourceFiles(localPath);
+      } else {
+        throw new Error('Provide repoUrl or path.');
+      }
+      return runPolyglotSastScan(files);
     }
     case 'gateloom_reachability_audit': {
       const repoUrl = typeof args.repoUrl === 'string' && args.repoUrl.trim() ? args.repoUrl.trim() : '';

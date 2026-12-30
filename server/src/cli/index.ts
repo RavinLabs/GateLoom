@@ -15,6 +15,8 @@ import { parseOwnerRepo } from '../githubPowerOps.js';
 import { runPullRequestGate } from '../githubPrGate.js';
 import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
 import { analyzeDependencyReachability } from '../scanner/reachability.js';
+import { analyzeSupplyChainBehavior } from '../scanner/supplyChainBehavior.js';
+import { runPolyglotSastScan } from '../scanner/polyglotSast.js';
 import { runAstSastScan } from '../scanner/astSast.js';
 import { getGhStatus, getGhToken } from '../ghCli.js';
 import { executeScanPipeline } from '../pipeline.js';
@@ -350,6 +352,53 @@ async function main(): Promise<number> {
           }
         }
         return report.reachable > 0 ? 1 : 0;
+      }
+      case 'supply-chain': {
+        const target = args.positional[0];
+        if (!target) throw new CliUsageError('supply-chain requires a local path or GitHub URL.');
+        const isRemote = /^https:\/\/github\.com\//.test(target);
+        let files;
+        if (isRemote) {
+          const token = process.env.GITHUB_TOKEN?.trim() || getGhToken() || undefined;
+          files = (await fetchGitHubRepoSnapshot(target, token)).files;
+        } else {
+          const manifests = await collectConfigFiles(target).catch(() => []);
+          const sources = await collectSastSourceFiles(target).catch(() => []);
+          files = [...manifests, ...sources];
+        }
+        const report = analyzeSupplyChainBehavior(files);
+        if (args.json) {
+          printJson(report);
+        } else {
+          process.stdout.write(
+            `GateLoom Supply-Chain Behavior: ${target}\n` +
+            `  Manifests: ${report.manifestsChecked} · Packages: ${report.packagesEvaluated} · Source files: ${report.sourceFilesChecked}\n` +
+            `  Findings:  ${report.findings.length} (typosquats=${report.summary.typosquats}, scripts=${report.summary.installScripts}, untrusted=${report.summary.untrustedSources}, obfuscation=${report.summary.obfuscation}, exfil=${report.summary.exfiltration})\n`,
+          );
+          for (const f of report.findings) {
+            process.stdout.write(`  [${f.severity.toUpperCase()}] ${f.ruleId} ${f.filePath}:${f.line} — ${f.title}\n`);
+          }
+        }
+        return report.findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
+      }
+      case 'polyglot-sast': {
+        const target = args.positional[0];
+        if (!target) throw new CliUsageError('polyglot-sast requires a local path or GitHub URL.');
+        const isRemote = /^https:\/\/github\.com\//.test(target);
+        const files = isRemote
+          ? (await fetchGitHubRepoSnapshot(target, process.env.GITHUB_TOKEN?.trim() || getGhToken() || undefined)).files
+          : await collectSastSourceFiles(target);
+        const report = runPolyglotSastScan(files);
+        if (args.json) {
+          printJson(report);
+        } else {
+          const langs = Object.entries(report.languagesScanned).map(([k, v]) => `${k}=${v}`).join(', ') || 'none';
+          process.stdout.write(`GateLoom Polyglot SAST: ${target} (${report.filesScanned} file(s): ${langs})\n`);
+          for (const f of report.findings) {
+            process.stdout.write(`  [${f.severity.toUpperCase()}] ${f.ruleId} ${f.filePath}:${f.line} — ${f.title}\n`);
+          }
+        }
+        return report.findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
       }
       case 'history':
         return await doHistory(args);

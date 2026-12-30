@@ -10,7 +10,7 @@ cd server && npm run build && npm run mcp
 Then point your MCP client at: `node /absolute/path/to/Gateloom/server/dist/src/mcp/server.js`
 (with `GITHUB_TOKEN` in env for private repos; never pass tokens as tool arguments if you can avoid it).
 
-## Tools (21)
+## Tools (23)
 | Tool | Purpose |
 |---|---|
 | `gateloom_scan_repo` | Fetch configs from a GitHub repo (public or token/private) and run adaptive full-tree scan |
@@ -33,6 +33,8 @@ Then point your MCP client at: `node /absolute/path/to/Gateloom/server/dist/src/
 | `gateloom_ast_sast` | TypeScript Compiler AST + taint SAST scan |
 | `gateloom_github_pr_gate` | Native PR Gate: Check Run + inline annotations + sticky PR comment (`dryRun` supported) |
 | `gateloom_reachability_audit` | AST dependency reachability (`reachable` / `imported` / `unreachable` / `unknown`) for `OSV-CVE` findings |
+| `gateloom_supply_chain_behavior` | Pre-advisory typosquat, install-script, obfuscation & credential-exfiltration analysis |
+| `gateloom_polyglot_sast` | Multi-language SAST across TS/JS (AST taint), Python, Go, Java, Rust, and C/C++ |
 
 | File | Responsibility |
 |---|---|

@@ -4,6 +4,8 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { collectConfigFiles, collectSastSourceFiles } from '../cli/collect.js';
 import { analyzeDependencyReachability } from '../scanner/reachability.js';
+import { analyzeSupplyChainBehavior } from '../scanner/supplyChainBehavior.js';
+import { runPolyglotSastScan } from '../scanner/polyglotSast.js';
 import type { ProviderConfig } from '../config.js';
 import { getGhToken } from '../ghCli.js';
 import { scanUrlWithOptionalPlaywright, validatePublicHttpUrl } from '../browserScanner.js';
@@ -519,6 +521,34 @@ export const AGENT_TOOL_SCHEMAS = [
   {
     type: 'function',
     function: {
+      name: 'gateloom_supply_chain_behavior',
+      description: 'Pre-advisory supply-chain behavioral analysis: Levenshtein typosquat detection (npm/PyPI), suspicious install scripts, untrusted HTTP/IP package sources, obfuscation, and credential-exfiltration combos.',
+      parameters: {
+        type: 'object',
+        properties: {
+          repoUrl: { type: 'string' },
+          path: { type: 'string' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_polyglot_sast',
+      description: 'Multi-language SAST combining TypeScript Compiler AST taint analysis (TS/JS) with comment-aware security rules for Python, Go, Java, Rust, and C/C++.',
+      parameters: {
+        type: 'object',
+        properties: {
+          repoUrl: { type: 'string' },
+          path: { type: 'string' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'gateloom_github_list_branches',
       description: 'List branches (and protection status) in a connected GitHub repository.',
       parameters: {
@@ -879,6 +909,50 @@ export async function execAgentTool(
       if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
       const res = await getPullRequestDiff(owner, repo, prNumber, token);
       return { output: res, summary: `Fetched diff for ${owner}/${repo}#${prNumber} (${res.diff.length} chars)` };
+    }
+    case 'gateloom_supply_chain_behavior': {
+      const repoUrl = typeof args.repoUrl === 'string' && args.repoUrl.trim() ? args.repoUrl.trim() : '';
+      const localPath = typeof args.path === 'string' && args.path.trim() ? args.path.trim() : '';
+      let files;
+      if (repoUrl) {
+        const token = deps.githubToken || getGhToken() || undefined;
+        files = (await fetchGitHubRepoSnapshot(repoUrl, token)).files;
+      } else if (localPath) {
+        if (!deps.localPathsAllowed) {
+          throw new Error('Local workspace paths are disabled (set GATELOOM_ALLOW_LOCAL_PATHS=1 or pass repoUrl).');
+        }
+        const manifests = await collectConfigFiles(localPath).catch(() => []);
+        const sources = await collectSastSourceFiles(localPath).catch(() => []);
+        files = [...manifests, ...sources];
+      } else {
+        throw new Error('Provide repoUrl or path.');
+      }
+      const report = analyzeSupplyChainBehavior(files);
+      return {
+        output: report,
+        summary: `Supply-chain behavior: ${report.findings.length} finding(s) (${report.summary.typosquats} typosquats, ${report.summary.installScripts} install scripts, ${report.summary.obfuscation} obfuscation)`,
+      };
+    }
+    case 'gateloom_polyglot_sast': {
+      const repoUrl = typeof args.repoUrl === 'string' && args.repoUrl.trim() ? args.repoUrl.trim() : '';
+      const localPath = typeof args.path === 'string' && args.path.trim() ? args.path.trim() : '';
+      let files;
+      if (repoUrl) {
+        const token = deps.githubToken || getGhToken() || undefined;
+        files = (await fetchGitHubRepoSnapshot(repoUrl, token)).files;
+      } else if (localPath) {
+        if (!deps.localPathsAllowed) {
+          throw new Error('Local workspace paths are disabled (set GATELOOM_ALLOW_LOCAL_PATHS=1 or pass repoUrl).');
+        }
+        files = await collectSastSourceFiles(localPath);
+      } else {
+        throw new Error('Provide repoUrl or path.');
+      }
+      const report = runPolyglotSastScan(files);
+      return {
+        output: report,
+        summary: `Polyglot SAST: ${report.filesScanned} file(s) across ${Object.keys(report.languagesScanned).join(', ') || 'none'} — ${report.findings.length} finding(s)`,
+      };
     }
     case 'gateloom_reachability_audit': {
       const repoUrl = typeof args.repoUrl === 'string' && args.repoUrl.trim() ? args.repoUrl.trim() : '';

@@ -106,8 +106,8 @@ const capabilities = [
   {
     icon: LockKeyhole,
     label: 'CLI + MCP',
-    title: '40 Composer tools · 19 MCP tools · CLI sync',
-    text: 'Run gateloom login to sync CLI scans directly to your signed-in web tenant (0600 ~/.gateloom/cli-auth.json), use new commands (runtime-probe, image-scan, sast, export sarif, --version), and expose 19 MCP tools over stdio or Streamable HTTP /mcp.',
+    title: '44 Composer tools · 23 MCP tools · CLI sync',
+    text: 'Run gateloom login to sync CLI scans directly to your signed-in web tenant (0600 ~/.gateloom/cli-auth.json), use native PR Gate, AST reachability, supply-chain behavior, polyglot-sast, runtime-probe, image-scan, export sarif, and expose 23 MCP tools over stdio or Streamable HTTP /mcp.',
   },
 ];
 
