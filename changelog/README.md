@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.78.4`** | 2026-12-30 | fix(composer): alias github_list_prs/actions, inline narration, show tool args/terminal  | [v0.78.4.md](./v0.78.4.md) |
 | **`v0.78.3`** | 2026-12-30 | fix(composer): define missing .spin keyframe so Working/Tool/Subagent spinners animate | [v0.78.3.md](./v0.78.3.md) |
 | **`v0.78.2`** | 2026-12-30 | chore(license): relicense GateLoom from MIT to Apache-2.0 with NOTICE | [v0.78.2.md](./v0.78.2.md) |
 | **`v0.78.1`** | 2026-12-30 | docs: sync README version badge and POWER_USER_SECURITY_SUITE.md to v0.77.0 and 48 Compo | [v0.78.1.md](./v0.78.1.md) |
