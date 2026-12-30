@@ -11,8 +11,10 @@ source of truth for pass/fail — the LLM never overrides it.
 | `dockerfile.ts` | Dockerfile rules DF-001…DF-006 (root user, unpinned image, secret ARG/ENV, ADD URL, HEALTHCHECK, chmod 777) |
 | `compose.ts` | Compose rules DC-001…DC-006 incl. deterministic localhost-dev context exception |
 | `universal.ts` | Deterministic rules for Kubernetes (`K8S-*`), IaC/Terraform (`IAC-*`), Serverless (`SRV-*`), Supply Chain (`PKG-*`, skipping `PKG-001` on lockfiles), Secrets/Headers (`SEC-*`), Governance (`GOV-*`), and Multi-CI (`CI-*`) |
-| `osvAudit.ts` | Real OSV.dev batch CVE auditor for locked npm dependencies (`package-lock.json`, up to `120` packages, offline-safe fallback) |
+| `osvAudit.ts` | Real OSV.dev batch CVE auditor across 6 lockfiles (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `requirements.txt`, `go.sum`, `Cargo.lock` — paginated up to `500` packages, offline-safe fallback) |
 | `appSecurityCode.ts` | Fast static checks on framework configs & security-critical code (`APP-TLS-DISABLED`, `APP-CORS-WILDCARD`, `APP-EVAL`, `APP-HTML-INJECTION`, redacted `APP-SECRET-LITERAL`) + repo posture findings (`GOV-NO-CI`, `GOV-NO-CODEOWNERS`) |
+| `repoPosture.ts` | Read-only GitHub API posture helper (branch protection, required status checks, Dependabot alerts, secret scanning) |
+| `sarif.ts` | Valid SARIF 2.1.0 exporter for GitHub Security → Code Scanning (`gateloom export sarif`) |
 | `index.ts` | `scanFile()` dispatch by kind + barrel exports |
 
 Adding a rule: add it to exactly one kind file, give it a stable rule ID, exact line via

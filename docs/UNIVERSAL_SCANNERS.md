@@ -43,7 +43,7 @@ GateLoom performs **adaptive full-tree discovery** and scans configuration, lock
 | `SRV-002` | medium | open | Insecure `http://` origin or rewrite (non-localhost) |
 | `SRV-003` | critical | open | Potential hardcoded secret in serverless/edge config |
 | `PKG-001` | medium | manual_review | Unpinned dependency version (`*` or `latest`) — skipped on lockfiles |
-| `OSV-CVE` | medium/high | manual_review | Real CVE reported by `api.osv.dev/v1/querybatch` for locked npm packages (`package-lock.json`, up to `120` packages) |
+| `OSV-CVE` | medium/high | manual_review | Real CVE reported by `api.osv.dev/v1/querybatch` across `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `requirements.txt` (`PyPI`), `go.sum` (`Go`), and `Cargo.lock` (`crates.io`) — paginated up to `500` packages |
 | `APP-TLS-DISABLED` | high | manual_review | `rejectUnauthorized: false` in app/middleware code |
 | `APP-CORS-WILDCARD` | medium | manual_review | Wildcard `Access-Control-Allow-Origin: *` in app/middleware code |
 | `APP-EVAL` | high | manual_review | Dynamic code execution (`eval(` / `new Function(`) |

@@ -130,9 +130,9 @@ const comparison = [
   ['Inspect 8 universal config categories (up to 60 files/scan)', 'Per tool or file type', 'Yes · adaptive full-tree, parallel, zero clone'],
   ['Correlate cross-file risks across 8 config categories', 'Usually separate checks', 'Yes · CF-001–CF-008 + posture checks'],
   ['Re-check a proposed configuration patch', 'Tool-dependent', 'Yes · configured rules'],
-  ['Scan dependency CVEs (npm lockfiles)', 'Common image-scanner focus', 'Yes · live OSV.dev batch audit (package-lock.json)'],
+  ['Scan dependency CVEs (lockfiles)', 'Common image-scanner focus', 'Yes · live OSV.dev (6 lockfiles, up to 500 pkgs)'],
   ['Monitor running workloads or CI network activity', 'Some runtime tools', 'No'],
-  ['Export a SHA-256 hash-chained scan receipt', 'Tool-dependent', 'Yes'],
+  ['Export a SHA-256 hash-chained scan receipt', 'Tool-dependent', 'Yes · audit.json, git diff & SARIF 2.1.0'],
 ];
 
 export function FeaturesPage() {
