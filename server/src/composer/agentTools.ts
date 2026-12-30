@@ -962,9 +962,20 @@ export async function execAgentTool(
       if (isSecretRepoPath(filePath)) throw new Error(`Refusing to read secret file path: ${filePath}`);
       const token = await resolveGitHubToken(deps);
       const payload = await fetchGitHubRepoFilePayload(owner, repo, filePath, ref, token);
+      const rawContent = payload.binary ? '[binary omitted]' : payload.content;
+      const truncated = rawContent.length > 24_000;
       return {
-        output: { repo: slug, path: filePath, ref, mimeType: payload.mimeType, size: payload.size, content: payload.binary ? '[binary omitted]' : payload.content },
-        summary: `Read ${slug}/${filePath} (${payload.size} B)`,
+        output: {
+          repo: slug,
+          path: filePath,
+          ref,
+          mimeType: payload.mimeType,
+          size: payload.size,
+          totalChars: rawContent.length,
+          truncated,
+          content: truncated ? `${rawContent.slice(0, 16_000)}\n... [truncated ${rawContent.length - 22_000} chars] ...\n${rawContent.slice(-6_000)}` : rawContent,
+        },
+        summary: `Read ${slug}/${filePath} (${payload.size} B${truncated ? ', truncated' : ''})`,
       };
     }
     case 'gateloom_github_create_pr': {
@@ -1149,7 +1160,8 @@ export async function execAgentTool(
           online: res.online,
           note: res.note,
           vulnerableCount: res.findings.length,
-          findings: res.findings,
+          findingsTruncated: res.findings.length > 50,
+          findings: res.findings.slice(0, 50),
         },
         summary: `OSV.dev checked ${res.packagesChecked} pkg(s): ${res.findings.length} vulnerable`,
       };
@@ -1158,10 +1170,22 @@ export async function execAgentTool(
       const sid = String(args.scanId ?? '').trim();
       const target = sid ? store.get(sid, deps.tenantId) : store.list(deps.tenantId)[0] ? store.get(store.list(deps.tenantId)[0].id, deps.tenantId) : null;
       if (!target) throw new Error(sid ? `Scan not found: ${sid}` : 'No scans found yet.');
-      const sarif = buildSarifReport(target);
+      const sarif = buildSarifReport(target) as {
+        version?: string;
+        runs?: Array<{ results?: unknown[]; tool?: { driver?: { rules?: unknown[] } } }>;
+      };
+      const run0 = sarif.runs?.[0];
+      const allResults = run0?.results ?? [];
       return {
-        output: sarif,
-        summary: `Generated SARIF 2.1.0 for scan ${target.id} (${target.findings.length} result(s))`,
+        output: {
+          version: sarif.version,
+          scanId: target.id,
+          totalResults: allResults.length,
+          resultsTruncated: allResults.length > 25,
+          results: allResults.slice(0, 25),
+          rulesCount: run0?.tool?.driver?.rules?.length ?? 0,
+        },
+        summary: `Generated SARIF 2.1.0 for scan ${target.id} (${allResults.length} result(s))`,
       };
     }
     case 'gateloom_github_get_pr_diff': {
@@ -1481,6 +1505,7 @@ export async function execAgentTool(
       fs.writeFileSync(target, content, 'utf8');
       const fileChange = computeComposerFileChange(target, before, content);
       const verb = fileChange.isNew ? 'Created' : 'Edited';
+      const patchTooLarge = fileChange.patch.length > 8_000;
       return {
         output: {
           ok: true,
@@ -1489,7 +1514,9 @@ export async function execAgentTool(
           additions: fileChange.additions,
           deletions: fileChange.deletions,
           isNew: fileChange.isNew,
-          patch: fileChange.patch,
+          ...(patchTooLarge
+            ? { patchTruncated: true, patchChars: fileChange.patch.length }
+            : { patch: fileChange.patch }),
         },
         fileChange,
         summary: `${verb} ${path.basename(target)} (+${fileChange.additions} -${fileChange.deletions})`,

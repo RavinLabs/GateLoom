@@ -6,17 +6,18 @@ import type { ComposerFileChange } from './fileDiff.js';
 import {
   COMPACTION_DEFAULTS,
   SHRINK_STEPS,
-  clipToolOutputString,
   compactHistory,
   compactInLoopMessages,
   computeCompactionThreshold,
   detectModelContextWindow,
   estimateMessagesTokens,
+  estimateTokens,
   isContextOverflowError,
   type CompactionReason,
   type CompactionSettings,
   type SubagentSnapshot,
 } from './compact.js';
+import { truncateToolOutput } from './toolOutput.js';
 import { requestPermission, shouldRequestPermission, type ApprovalMode, type PermissionRequestEvent } from './permissions.js';
 import { requestUserQuestion, type QuestionRequestEvent } from './userQuestions.js';
 
@@ -352,6 +353,7 @@ export async function runComposerAgentLoop(
     ...(deps.compaction ?? {}),
   };
   const compactionThreshold = computeCompactionThreshold(compactionCfg.contextWindowTokens, compactionCfg.triggerRatio);
+  const toolSchemasTokens = estimateTokens(JSON.stringify(availableTools));
   const subagentSnapshots = new Map<string, SubagentSnapshot>();
   let overflowRetries = 0;
 
@@ -409,7 +411,7 @@ export async function runComposerAgentLoop(
     if (deps.signal?.aborted) {
       return buildResult(lastText || 'Stopped by user.');
     }
-    if (compactionCfg.auto && round > 0 && estimateMessagesTokens(messages) >= compactionThreshold) {
+    if (compactionCfg.auto && round > 0 && estimateMessagesTokens(messages) + toolSchemasTokens >= compactionThreshold) {
       await runCompaction('auto');
     }
     const useStream = Boolean(deps.onEvent);
@@ -897,10 +899,12 @@ export async function runComposerAgentLoop(
           ...(result.cwd ? { cwd: result.cwd } : {}),
           ...(typeof result.exitCode === 'number' ? { exitCode: result.exitCode } : {}),
         };
-        slotResults[idx] = {
-          record,
-          content: clipToolOutputString(JSON.stringify(sanitizeToolOutputForLlm(result.output)), compactionCfg.maxToolOutputChars),
-        };
+        const sanitizedJson = JSON.stringify(sanitizeToolOutputForLlm(result.output));
+        const bounded = truncateToolOutput(sanitizedJson, {
+          maxChars: compactionCfg.maxToolOutputChars,
+          toolName: tc.function.name,
+        });
+        slotResults[idx] = { record, content: bounded.text };
         emit({ type: 'tool_done', call: record });
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : String(err);
