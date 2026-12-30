@@ -149,7 +149,7 @@ export function DocsPage() {
               ['CLI / TUI', 'Run scans, review history, export diffs and interact from a terminal.'],
               ['Web dashboard', 'Review scans, findings, graph, diff, audit, GET /api/usage quotas, and POST /api/github-app/create-pr.'],
               ['Desktop', 'Electron shell with GitHub | Local switch, built-in Chromium browser, and local server.'],
-              ['MCP & Composer tools', '37 live Composer tools (16 via MCP) including GitHub posture, 6-lockfile OSV.dev CVEs, SARIF 2.1.0, PR diff/comment, branch/code-search, CVE bump PRs, gateloom_ask_user (MCQ + custom input), Ask/Auto/Full approval modes, and 7 browser tools.'],
+              ['MCP & Composer tools', '40 live Composer tools (19 via MCP) including TypeScript AST taint SAST, Trivy-backed container image scan, SSRF-safe runtime surface probe, GitHub posture, 6-lockfile OSV.dev CVEs, SARIF 2.1.0, PR diff/comment, branch/code-search, CVE bump PRs, gateloom_ask_user (MCQ + custom input), Ask/Auto/Full approval modes, and 7 browser tools.'],
             ].map(([title, body]) => (
               <article key={title} className="reveal card">
                 <h3 className="font-semibold text-text">{title}</h3>

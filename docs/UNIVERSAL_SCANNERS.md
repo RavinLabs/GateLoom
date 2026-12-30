@@ -7,7 +7,8 @@ GateLoom performs **adaptive full-tree discovery** and scans configuration, lock
 > - Core CI/Docker/Compose scanners: [`server/src/scanner/workflow.ts`](../server/src/scanner/workflow.ts), [`dockerfile.ts`](../server/src/scanner/dockerfile.ts), [`compose.ts`](../server/src/scanner/compose.ts)
 > - Universal rules: [`server/src/scanner/universal.ts`](../server/src/scanner/universal.ts)
 > - Real CVE lookup: [`server/src/scanner/osvAudit.ts`](../server/src/scanner/osvAudit.ts)
-> - App-security & posture checks: [`server/src/scanner/appSecurityCode.ts`](../server/src/scanner/appSecurityCode.ts)
+> - App-security & posture checks: [`server/src/scanner/appSecurityCode.ts`](../server/src/scanner/appSecurityCode.ts), [`repoPosture.ts`](../server/src/scanner/repoPosture.ts)
+> - AST taint SAST, image & runtime probes: [`astSast.ts`](../server/src/scanner/astSast.ts), [`containerImageScan.ts`](../server/src/scanner/containerImageScan.ts), [`runtimeCspm.ts`](../server/src/scanner/runtimeCspm.ts), [`sarif.ts`](../server/src/scanner/sarif.ts)
 > - Dispatch: [`server/src/scanner/index.ts`](../server/src/scanner/index.ts)
 
 ---

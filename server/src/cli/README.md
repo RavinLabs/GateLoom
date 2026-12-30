@@ -7,6 +7,9 @@ Windows Terminal) and Linux/macOS (`bash` / `zsh`) — zero shell-specific scrip
 ```
 gateloom scan <path|https://github.com/o/r> [--server <url>] [--json] [--tui]
 gateloom header-scan <url> [--json]      SSRF-safe HTTP/TLS security header audit (Grade A–F)
+gateloom runtime-probe <url> [--json]    Agentless runtime probe (headers + exposed paths)
+gateloom image-scan <image> [--json]     Container image OS/layer CVE scan (Trivy or static fallback)
+gateloom sast <path|github-url> [--json] TypeScript Compiler AST + taint SAST analysis
 gateloom [--tui]                         Interactive multi-tab terminal TUI
 gateloom history [--limit <n>] [--server <url>] [--json]
 gateloom show <scan-id> [--server <url>] [--json]
@@ -14,6 +17,8 @@ gateloom export <diff|audit|sarif> <scan-id> -o <file> [--server <url>]
 gateloom apply <scan-id> [--path <dir>]  Hash-checked patch apply (keeps backups)
 gateloom undo <scan-id> [--path <dir>]   Restore originals from apply backups
 gateloom doctor [--json]
+gateloom login [--server <url>] --token <tok>  Sync CLI scans with signed-in web account
+gateloom logout                          Clear saved CLI server session token
 gateloom serve [--port <n>]
 gateloom --version
 ```

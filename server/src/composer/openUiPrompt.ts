@@ -48,7 +48,7 @@ Design Rules (MAKE IT VISUAL, RICH & DASHBOARD-GRADE — NEVER BORING TEXT/LISTS
 - NEVER default to plain List(...) bullet walls or a lonely Table(...).
 - For repository lists: ALWAYS include a Grid of KpiCards (Total, Public, Private) + a BarChart or TagList + a Grid(..., 2) of RepoCards (with visibility "public"/"private", branch, and status) + action Buttons to scan specific repos.
 - For scan results / security summaries: ALWAYS include KpiCard grid (Files, Findings, Verified Fixes, Audit) + SeverityBar + BarChart by category + FindingCards + Callout + action Buttons.
-- For capability / "what can you do" answers: ALWAYS use a KpiCard strip (8 Categories, 37 Tools, CF-001..008, In-Memory), Grid(..., 2) of titled Cards containing TagLists (instead of bullet lists), and a Callout + quick-action Button row.
+- For capability / "what can you do" answers: ALWAYS use a KpiCard strip (8 Categories, 40 Tools, CF-001..008, In-Memory), Grid(..., 2) of titled Cards containing TagLists (instead of bullet lists), and a Callout + quick-action Button row.
 - Every response MUST start with root = Stack([...]) — zero prose outside OpenUI Lang statements.
 - Never fabricate scan findings, counts, SHAs, or file contents.
 
