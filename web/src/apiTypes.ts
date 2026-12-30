@@ -126,6 +126,18 @@ export interface GitHubRepoSummary {
   description: string | null;
   updatedAt: string;
 }
+export type ComposerStepStatus = 'pending' | 'in_progress' | 'done' | 'failed' | 'skipped';
+export interface ComposerStepItem {
+  title: string;
+  status: ComposerStepStatus;
+}
+export interface ComposerFileChange {
+  filePath: string;
+  additions: number;
+  deletions: number;
+  isNew: boolean;
+  patch: string;
+}
 export interface ComposerToolCallRecord {
   id?: string;
   name: string;
@@ -134,6 +146,9 @@ export interface ComposerToolCallRecord {
   running?: boolean;
   durationMs: number;
   summary: string;
+  fileChange?: ComposerFileChange;
+  cwd?: string;
+  exitCode?: number;
 }
 export type PermissionDecision = 'allow' | 'always' | 'deny' | 'full';
 export type ApprovalMode = 'ask' | 'auto' | 'full';

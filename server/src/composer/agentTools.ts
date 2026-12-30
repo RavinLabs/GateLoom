@@ -50,6 +50,7 @@ import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun 
 import { executeScanPipeline } from '../pipeline.js';
 import { ComposerSessionsDb } from '../composerSessionsDb.js';
 import type { RunStore } from '../store.js';
+import { computeComposerFileChange, type ComposerFileChange } from './fileDiff.js';
 
 const chatSessionsDb = new ComposerSessionsDb();
 import type { ScanRun } from '../types.js';
@@ -397,6 +398,30 @@ export const AGENT_TOOL_SCHEMAS = [
       name: 'git_status_diff',
       description: 'Inspect git status, short diff stat, and recent commits in a local repository.',
       parameters: { type: 'object', required: ['repoPath'], properties: { repoPath: { type: 'string' } } },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_update_steps',
+      description: 'Publish or update a short ordered task checklist shown live to the user during multi-step work.',
+      parameters: {
+        type: 'object',
+        required: ['steps'],
+        properties: {
+          steps: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['title', 'status'],
+              properties: {
+                title: { type: 'string' },
+                status: { type: 'string', enum: ['pending', 'in_progress', 'done', 'failed', 'skipped'] },
+              },
+            },
+          },
+        },
+      },
     },
   },
   {
@@ -755,7 +780,7 @@ export async function execAgentTool(
   rawName: string,
   args: Record<string, unknown>,
   deps: AgentToolDeps
-): Promise<{ output: unknown; summary: string; scan?: ScanRun }> {
+): Promise<{ output: unknown; summary: string; scan?: ScanRun; fileChange?: ComposerFileChange; cwd?: string; exitCode?: number }> {
   const name = TOOL_ALIASES[rawName] ?? rawName;
   const { store } = deps;
   switch (name) {
@@ -1279,9 +1304,24 @@ export async function execAgentTool(
       if (SECRET_FILE_RE.test(target)) throw new Error(`Refusing to write secret-sensitive file: ${path.basename(target)}`);
       const content = String(args.content ?? '');
       if (Buffer.byteLength(content, 'utf8') > MAX_IO_BYTES) throw new Error(`Content exceeds ${MAX_IO_BYTES} byte limit.`);
+      const before = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, content, 'utf8');
-      return { output: { ok: true, filePath: target, bytes: Buffer.byteLength(content, 'utf8') }, summary: `Wrote ${path.basename(target)}` };
+      const fileChange = computeComposerFileChange(target, before, content);
+      const verb = fileChange.isNew ? 'Created' : 'Edited';
+      return {
+        output: {
+          ok: true,
+          filePath: target,
+          bytes: Buffer.byteLength(content, 'utf8'),
+          additions: fileChange.additions,
+          deletions: fileChange.deletions,
+          isNew: fileChange.isNew,
+          patch: fileChange.patch,
+        },
+        fileChange,
+        summary: `${verb} ${path.basename(target)} (+${fileChange.additions} -${fileChange.deletions})`,
+      };
     }
     case 'workspace_run_command': {
       assertLocalAllowed(deps);
@@ -1327,6 +1367,8 @@ export async function execAgentTool(
       });
       return {
         output: { cwd, exitCode, output },
+        cwd,
+        exitCode,
         summary: `exit ${exitCode}: ${command.slice(0, 60)}`,
       };
     }

@@ -1,10 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Bot, Brain, Check, ChevronRight, Copy, Loader2, ShieldAlert, Wrench } from 'lucide-react';
+import { Bot, Brain, Check, CheckCircle2, ChevronRight, Circle, Copy, FileDiff, Loader2, Minus, ShieldAlert, Wrench, XCircle } from 'lucide-react';
 import { OpenUiOutput } from '../openui/OpenUiOutput.tsx';
 import { ComposerQuestionCard } from './ComposerQuestionCard.tsx';
 import type {
   AgentUsage,
+  ComposerFileChange,
   ComposerPart,
+  ComposerStepItem,
   ComposerToolCallRecord,
   PendingPermission,
   PendingQuestion,
@@ -28,6 +30,8 @@ export interface ComposerMsg {
   reasoning?: string;
   toolCalls?: ComposerToolCallRecord[];
   parts?: ComposerPart[];
+  steps?: ComposerStepItem[];
+  fileChanges?: ComposerFileChange[];
   pendingPermission?: PendingPermission | null;
   pendingQuestion?: PendingQuestion | null;
   compactedCount?: number;
@@ -95,6 +99,181 @@ function AnimatedTile({
   );
 }
 
+function fileExtBadge(filePath: string): { label: string; color: string; bg: string } {
+  const ext = filePath.split('.').pop()?.toLowerCase() ?? '';
+  if (ext === 'ts' || ext === 'mts' || ext === 'cts') return { label: 'TS', color: '#38bdf8', bg: 'rgba(56,189,248,0.14)' };
+  if (ext === 'tsx' || ext === 'jsx') return { label: ext.toUpperCase(), color: '#60a5fa', bg: 'rgba(96,165,250,0.14)' };
+  if (ext === 'js' || ext === 'mjs' || ext === 'cjs') return { label: 'JS', color: '#facc15', bg: 'rgba(250,204,21,0.14)' };
+  if (ext === 'json') return { label: '{}', color: '#fbbf24', bg: 'rgba(251,191,36,0.12)' };
+  if (ext === 'yml' || ext === 'yaml') return { label: 'YML', color: '#f472b6', bg: 'rgba(244,114,182,0.14)' };
+  if (ext === 'css' || ext === 'scss') return { label: 'CSS', color: '#a78bfa', bg: 'rgba(167,139,250,0.14)' };
+  if (ext === 'py') return { label: 'PY', color: '#4ade80', bg: 'rgba(74,222,128,0.14)' };
+  if (ext === 'md') return { label: 'MD', color: '#cbd5e1', bg: 'rgba(148,163,184,0.14)' };
+  return { label: 'FILE', color: '#94a3b8', bg: 'rgba(148,163,184,0.12)' };
+}
+
+function shortBase(filePath: string): string {
+  const parts = filePath.replace(/\\/g, '/').split('/').filter(Boolean);
+  return parts[parts.length - 1] ?? filePath;
+}
+
+function shortCwd(cwd?: string): string {
+  if (!cwd) return '';
+  const clean = cwd.replace(/\\/g, '/');
+  const parts = clean.split('/').filter(Boolean);
+  if (parts.length <= 2) return clean;
+  return `~/${parts.slice(-2).join('/')}`;
+}
+
+function highlightShellCommand(command: string): ReactNode[] {
+  const tokens = command.split(/(\s+)/);
+  let expectCmd = true;
+  return tokens.map((tok, i) => {
+    if (!tok) return null;
+    if (/^\s+$/.test(tok)) return tok;
+    if (tok === '&&' || tok === '||' || tok === '|' || tok === ';') {
+      expectCmd = true;
+      return <span key={i} className="cm-tok-op">{tok}</span>;
+    }
+    if ((tok.startsWith('"') && tok.endsWith('"')) || (tok.startsWith("'") && tok.endsWith("'"))) {
+      return <span key={i} className="cm-tok-str">{tok}</span>;
+    }
+    if (tok.startsWith('-')) {
+      return <span key={i} className="cm-tok-flag">{tok}</span>;
+    }
+    if (expectCmd) {
+      expectCmd = false;
+      return <span key={i} className="cm-tok-cmd">{tok}</span>;
+    }
+    return tok;
+  });
+}
+
+function DiffHunkView({ patch }: { patch: string }) {
+  if (!patch.trim()) return <div className="muted">No line changes.</div>;
+  const lines = patch.split('\n');
+  return (
+    <div className="cm-diff-box">
+      {lines.map((line, i) => {
+        let cls = 'cm-diff-line';
+        if (line.startsWith('@@')) cls += ' cm-diff-line-hunk';
+        else if (line.startsWith('+++') || line.startsWith('---')) cls += ' cm-diff-line-meta';
+        else if (line.startsWith('+')) cls += ' cm-diff-line-add';
+        else if (line.startsWith('-')) cls += ' cm-diff-line-del';
+        return <div key={i} className={cls}>{line || ' '}</div>;
+      })}
+    </div>
+  );
+}
+
+function StepsCard({ steps }: { steps: ComposerStepItem[] }) {
+  if (!steps.length) return null;
+  return (
+    <div className="cm-steps-card" aria-label="Task steps">
+      {steps.map((s, i) => (
+        <div
+          key={`${s.title}-${i}`}
+          className={`cm-step-row ${s.status === 'in_progress' ? 'cm-step-row-active' : s.status === 'done' ? 'cm-step-row-done' : ''}`}
+        >
+          {s.status === 'done' ? (
+            <CheckCircle2 size={13} style={{ color: '#4ade80', flexShrink: 0 }} />
+          ) : s.status === 'in_progress' ? (
+            <Loader2 size={13} className="spin" style={{ color: 'var(--accent)', flexShrink: 0 }} />
+          ) : s.status === 'failed' ? (
+            <XCircle size={13} style={{ color: '#f87171', flexShrink: 0 }} />
+          ) : s.status === 'skipped' ? (
+            <Minus size={13} style={{ color: '#94a3b8', flexShrink: 0 }} />
+          ) : (
+            <Circle size={13} style={{ color: '#64748b', flexShrink: 0 }} />
+          )}
+          <span>{s.title}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function summarizePhases(calls: ComposerToolCallRecord[]): string {
+  const labels: string[] = [];
+  const has = (fn: (c: ComposerToolCallRecord) => boolean) => calls.some(fn);
+  if (has((c) => c.name.includes('read_file') || c.name.includes('search') || c.name.includes('list_'))) labels.push('Explored files');
+  if (has((c) => c.name === 'workspace_run_command')) labels.push('ran commands');
+  if (has((c) => c.name === 'workspace_write_file' || c.name.includes('patch'))) labels.push('edited files');
+  if (has((c) => c.name.includes('scan') || c.name.includes('probe') || c.name.includes('audit'))) labels.push('ran security checks');
+  if (labels.length === 0) return '';
+  const joined = labels.join(', ');
+  return joined.charAt(0).toUpperCase() + joined.slice(1);
+}
+
+function collectFileChanges(msg: ComposerMsg): ComposerFileChange[] {
+  const byPath = new Map<string, ComposerFileChange>();
+  for (const fc of msg.fileChanges ?? []) byPath.set(fc.filePath, fc);
+  for (const tc of msg.toolCalls ?? []) {
+    if (tc.fileChange) byPath.set(tc.fileChange.filePath, tc.fileChange);
+  }
+  for (const p of msg.parts ?? []) {
+    if (p.type === 'tool' && p.call.fileChange) byPath.set(p.call.fileChange.filePath, p.call.fileChange);
+    if (p.type === 'subagent') {
+      for (const st of p.subagent.toolCalls) {
+        if (st.call.fileChange) byPath.set(st.call.fileChange.filePath, st.call.fileChange);
+      }
+    }
+  }
+  return Array.from(byPath.values());
+}
+
+function FileChangesCard({ changes }: { changes: ComposerFileChange[] }) {
+  const [open, setOpen] = useState(false);
+  if (!changes.length) return null;
+  const totalAdd = changes.reduce((s, c) => s + c.additions, 0);
+  const totalDel = changes.reduce((s, c) => s + c.deletions, 0);
+  return (
+    <div className="cm-changes-card">
+      <div className="cm-changes-bar" onClick={() => setOpen((v) => !v)}>
+        <div className="cm-changes-summary">
+          <span>{changes.length} file{changes.length === 1 ? '' : 's'} changed</span>
+          <span className="cm-diff-add">+{totalAdd}</span>
+          <span className="cm-diff-del">-{totalDel}</span>
+          <span className={`cm-chevron ${open ? 'cm-chevron-open' : ''}`}>
+            <ChevronRight size={13} />
+          </span>
+        </div>
+        <button
+          type="button"
+          className="cm-review-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen((v) => !v);
+          }}
+        >
+          <FileDiff size={12} />
+          {open ? 'Hide' : 'Review'}
+        </button>
+      </div>
+      {open && (
+        <div className="cm-changes-drawer">
+          {changes.map((fc) => {
+            const badge = fileExtBadge(fc.filePath);
+            return (
+              <div key={fc.filePath} className="cm-changes-file">
+                <div className="cm-changes-file-head">
+                  <span className="cm-file-badge" style={{ color: badge.color, background: badge.bg }}>
+                    {badge.label}
+                  </span>
+                  <span>{shortBase(fc.filePath)}</span>
+                  <span className="cm-diff-add">+{fc.additions}</span>
+                  <span className="cm-diff-del">-{fc.deletions}</span>
+                </div>
+                <DiffHunkView patch={fc.patch} />
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ToolTile({
   tc,
   output,
@@ -104,7 +283,20 @@ function ToolTile({
 }) {
   const isTerminal = tc.name === 'workspace_run_command';
   const cmdText = isTerminal && typeof tc.args?.command === 'string' ? tc.args.command : null;
-  const hasArgs = Boolean(tc.args && Object.keys(tc.args).length > 0 && !cmdText);
+  const cwdLabel = shortCwd(tc.cwd ?? (typeof tc.args?.cwd === 'string' ? tc.args.cwd : undefined));
+  const isRead = tc.name === 'workspace_read_file' || tc.name === 'gateloom_github_read_file';
+  const isWrite = tc.name === 'workspace_write_file';
+  const filePathArg =
+    typeof tc.args?.filePath === 'string'
+      ? tc.args.filePath
+      : typeof tc.args?.path === 'string'
+        ? tc.args.path
+        : tc.fileChange?.filePath;
+  const lineStart = typeof tc.args?.startLine === 'number' ? tc.args.startLine : typeof tc.args?.StartLine === 'number' ? tc.args.StartLine : undefined;
+  const lineEnd = typeof tc.args?.endLine === 'number' ? tc.args.endLine : typeof tc.args?.EndLine === 'number' ? tc.args.EndLine : undefined;
+  const lineRange = lineStart ? `#L${lineStart}${lineEnd && lineEnd !== lineStart ? `-${lineEnd}` : ''}` : '';
+  const badge = filePathArg ? fileExtBadge(filePathArg) : null;
+  const hasArgs = Boolean(tc.args && Object.keys(tc.args).length > 0 && !cmdText && !isWrite);
   return (
     <AnimatedTile
       mono
@@ -116,14 +308,43 @@ function ToolTile({
           ) : (
             <Wrench size={11} style={{ color: tc.ok ? '#4ade80' : '#f87171', flexShrink: 0 }} />
           )}
-          <span style={{ color: 'var(--text)' }}>{tc.name}</span>
-          <span style={{ color: tc.running ? 'var(--accent)' : tc.ok ? '#4ade80' : '#f87171' }}>
-            {tc.running ? 'running' : tc.ok ? 'ok' : 'err'}
-          </span>
-          {cmdText && (
-            <span className="cm-thinking-preview" style={{ fontFamily: 'var(--font-mono)' }}>
-              $ {cmdText}
-            </span>
+          {isWrite && filePathArg && badge ? (
+            <>
+              <span style={{ color: 'var(--muted)' }}>{tc.fileChange?.isNew ? 'Created' : 'Edited'}</span>
+              <span className="cm-file-badge" style={{ color: badge.color, background: badge.bg }}>{badge.label}</span>
+              <span style={{ color: 'var(--text)' }}>{shortBase(filePathArg)}</span>
+              {tc.fileChange && (
+                <>
+                  <span className="cm-diff-add">+{tc.fileChange.additions}</span>
+                  <span className="cm-diff-del">-{tc.fileChange.deletions}</span>
+                </>
+              )}
+            </>
+          ) : isRead && filePathArg && badge ? (
+            <>
+              <span style={{ color: 'var(--muted)' }}>Analyzed</span>
+              <span className="cm-file-badge" style={{ color: badge.color, background: badge.bg }}>{badge.label}</span>
+              <span style={{ color: 'var(--text)' }}>{shortBase(filePathArg)}{lineRange ? ` ${lineRange}` : ''}</span>
+            </>
+          ) : isTerminal && cmdText ? (
+            <>
+              <span style={{ color: 'var(--muted)' }}>{tc.running ? 'Running' : 'Ran'}</span>
+              <span className="cm-thinking-preview" style={{ fontFamily: 'var(--font-mono)', marginLeft: 0 }}>
+                {cmdText}
+              </span>
+              {!tc.running && typeof tc.exitCode === 'number' && (
+                <span className={`cm-term-exit ${tc.exitCode === 0 ? 'cm-term-exit-ok' : 'cm-term-exit-err'}`}>
+                  exit {tc.exitCode}
+                </span>
+              )}
+            </>
+          ) : (
+            <>
+              <span style={{ color: 'var(--text)' }}>{tc.name}</span>
+              <span style={{ color: tc.running ? 'var(--accent)' : tc.ok ? '#4ade80' : '#f87171' }}>
+                {tc.running ? 'running' : tc.ok ? 'ok' : 'err'}
+              </span>
+            </>
           )}
           {!tc.running && <span className="muted" style={{ marginLeft: 'auto', flexShrink: 0 }}>{tc.durationMs}ms</span>}
         </>
@@ -131,8 +352,25 @@ function ToolTile({
     >
       {cmdText && (
         <div className="cm-tile-terminal">
-          <div className="cm-tile-terminal-cmd">$ {cmdText}</div>
+          <div className="cm-term-head">
+            <div className="cm-term-cmd-line">
+              {cwdLabel && <span className="cm-term-cwd">{cwdLabel}</span>}
+              <span className="cm-term-prompt">$</span>
+              {highlightShellCommand(cmdText)}
+            </div>
+            {!tc.running && typeof tc.exitCode === 'number' && (
+              <span className={`cm-term-exit ${tc.exitCode === 0 ? 'cm-term-exit-ok' : 'cm-term-exit-err'}`}>
+                exit {tc.exitCode}
+              </span>
+            )}
+          </div>
           {output && <pre className="cm-tile-pre">{output}</pre>}
+        </div>
+      )}
+      {isWrite && tc.fileChange?.patch && (
+        <div className="cm-tile-section">
+          <div className="cm-tile-label">Diff</div>
+          <DiffHunkView patch={tc.fileChange.patch} />
         </div>
       )}
       {hasArgs && (
@@ -141,7 +379,7 @@ function ToolTile({
           <pre className="cm-tile-args">{JSON.stringify(tc.args, null, 2)}</pre>
         </div>
       )}
-      {tc.summary && (
+      {tc.summary && !isWrite && (
         <div className="cm-tile-section">
           <div className="cm-tile-label">Result</div>
           <div className={tc.ok ? 'muted' : 'cm-tile-err'}>{tc.summary}</div>
@@ -153,7 +391,7 @@ function ToolTile({
           <pre className="cm-tile-pre">{output}</pre>
         </div>
       )}
-      {!tc.summary && !output && !hasArgs && !cmdText && <div className="muted">No additional output.</div>}
+      {!tc.summary && !output && !hasArgs && !cmdText && !tc.fileChange?.patch && <div className="muted">No additional output.</div>}
     </AnimatedTile>
   );
 }
@@ -284,6 +522,12 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
     !msg.streaming && msg.text.trim() && msg.text.trim() !== inlineNarration ? msg.text : '';
   const finalText = hasOrderedParts ? trailingText || fallbackText : msg.text;
   const showActivityGroup = msg.role === 'assistant' && activityCount > 0;
+  const allCalls = hasOrderedParts
+    ? timelineParts.filter((p): p is Extract<ComposerPart, { type: 'tool' }> => p.type === 'tool').map((p) => p.call)
+    : msg.toolCalls ?? [];
+  const phaseSummary = summarizePhases(allCalls);
+  const doneSteps = (msg.steps ?? []).filter((s) => s.status === 'done').length;
+  const fileChanges = msg.role === 'assistant' ? collectFileChanges(msg) : [];
 
   return (
     <div className={`composer-msg composer-msg-${msg.role}`}>
@@ -293,6 +537,10 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
           Auto-compacted {msg.compactedCount} earlier turn(s) to fit context window.
         </div>
       ) : null}
+
+      {msg.role === 'assistant' && msg.steps && msg.steps.length > 0 && (
+        <StepsCard steps={msg.steps} />
+      )}
 
       {showActivityGroup && (
         <div className="cm-activity">
@@ -306,9 +554,12 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
               <Loader2 size={11} className="spin" style={{ color: 'var(--accent)', flexShrink: 0 }} />
             )}
             <span>{formatWorkedLabel(msg, activityCount)}</span>
-            {!msg.streaming && activityCount > 1 && (
+            {msg.steps && msg.steps.length > 0 ? (
+              <span className="cm-activity-count">· {doneSteps}/{msg.steps.length} steps</span>
+            ) : !msg.streaming && activityCount > 1 ? (
               <span className="cm-activity-count">· {activityCount} steps</span>
-            )}
+            ) : null}
+            {phaseSummary && <span className="cm-phase-summary">{phaseSummary}</span>}
             <span className={`cm-chevron ${groupOpen ? 'cm-chevron-open' : ''}`}>
               <ChevronRight size={13} />
             </span>
@@ -359,6 +610,10 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
         ) : null
       ) : (
         <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
+      )}
+
+      {msg.role === 'assistant' && fileChanges.length > 0 && (
+        <FileChangesCard changes={fileChanges} />
       )}
 
       {msg.pendingQuestion && onAnswerQuestion && (

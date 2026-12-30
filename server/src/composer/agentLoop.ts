@@ -2,9 +2,17 @@ import type { ProviderConfig } from '../config.js';
 import type { RunStore } from '../store.js';
 import type { ScanRun } from '../types.js';
 import { AGENT_TOOL_SCHEMAS, execAgentTool, type WorkspaceContext } from './agentTools.js';
+import type { ComposerFileChange } from './fileDiff.js';
 import { compactHistory } from './compact.js';
 import { requestPermission, shouldRequestPermission, type ApprovalMode, type PermissionRequestEvent } from './permissions.js';
 import { requestUserQuestion, type QuestionRequestEvent } from './userQuestions.js';
+
+export type ComposerStepStatus = 'pending' | 'in_progress' | 'done' | 'failed' | 'skipped';
+
+export interface ComposerStepItem {
+  title: string;
+  status: ComposerStepStatus;
+}
 
 export interface ComposerToolCallRecord {
   id?: string;
@@ -13,6 +21,9 @@ export interface ComposerToolCallRecord {
   ok: boolean;
   durationMs: number;
   summary: string;
+  fileChange?: ComposerFileChange;
+  cwd?: string;
+  exitCode?: number;
 }
 
 export interface AgentUsage {
@@ -33,6 +44,7 @@ export type AgentStreamEvent =
   | PermissionRequestEvent
   | QuestionRequestEvent
   | { type: 'compacted'; count: number }
+  | { type: 'steps'; steps: ComposerStepItem[] }
   | { type: 'scan'; scan: ScanRun }
   | { type: 'usage'; usage: AgentUsage }
   | { type: 'subagent_start'; subagentId: string; parentAgentId?: string; role: string; task: string }
@@ -583,6 +595,33 @@ export async function runComposerAgentLoop(
         continue;
       }
 
+      if (tc.function.name === 'gateloom_update_steps') {
+        const rawSteps = Array.isArray(args.steps) ? args.steps : [];
+        const allowed = new Set<ComposerStepStatus>(['pending', 'in_progress', 'done', 'failed', 'skipped']);
+        const steps: ComposerStepItem[] = rawSteps
+          .filter((item): item is { title?: unknown; status?: unknown } => Boolean(item && typeof item === 'object'))
+          .map((item) => ({
+            title: String(item.title ?? '').trim(),
+            status: (allowed.has(item.status as ComposerStepStatus) ? item.status : 'pending') as ComposerStepStatus,
+          }))
+          .filter((item) => item.title.length > 0)
+          .slice(0, 12);
+        emit({ type: 'steps', steps });
+        const doneCount = steps.filter((s) => s.status === 'done').length;
+        const record: ComposerToolCallRecord = {
+          id: tc.id,
+          name: tc.function.name,
+          args: { steps },
+          ok: true,
+          durationMs: Date.now() - started,
+          summary: `${doneCount}/${steps.length} steps complete`,
+        };
+        toolCalls.push(record);
+        emit({ type: 'tool_done', call: record });
+        messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify({ ok: true, count: steps.length }) });
+        continue;
+      }
+
       if (tc.function.name === 'gateloom_ask_user') {
         const question = typeof args.question === 'string' ? args.question.trim() : 'Choose an option:';
         const options = Array.isArray(args.options) ? args.options.map((x) => String(x)).filter(Boolean) : [];
@@ -656,6 +695,9 @@ export async function runComposerAgentLoop(
           ok: true,
           durationMs: Date.now() - started,
           summary: result.summary,
+          ...(result.fileChange ? { fileChange: result.fileChange } : {}),
+          ...(result.cwd ? { cwd: result.cwd } : {}),
+          ...(typeof result.exitCode === 'number' ? { exitCode: result.exitCode } : {}),
         };
         toolCalls.push(record);
         emit({ type: 'tool_done', call: record });

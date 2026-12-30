@@ -11,7 +11,9 @@ import {
 import type {
   AgentUsage,
   ApprovalMode,
+  ComposerFileChange,
   ComposerPart,
+  ComposerStepItem,
   ComposerToolCallRecord,
   PendingPermission,
   PendingQuestion,
@@ -622,6 +624,9 @@ export function ComposerPanel({ initialWorkspace,
             };
             appendLog(`$ question requested [${sid.slice(0, 8)}]: ${q.question.slice(0, 36)}`, 'cmd');
             setTargetMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, pendingQuestion: q } : m)));
+          } else if (event === 'steps' && Array.isArray(data.steps)) {
+            const steps = data.steps as ComposerStepItem[];
+            setTargetMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, steps } : m)));
           } else if (event === 'agent_start' && typeof data.agentId === 'string') {
             const aid = data.agentId;
             const paid = typeof data.parentAgentId === 'string' ? data.parentAgentId : undefined;
@@ -723,8 +728,12 @@ export function ComposerPanel({ initialWorkspace,
             setTargetMessages((prev) =>
               prev.map((m) => {
                 if (m.id !== streamId) return m;
+                const nextChanges = done.fileChange
+                  ? [...(m.fileChanges ?? []).filter((fc) => fc.filePath !== done.fileChange!.filePath), done.fileChange]
+                  : m.fileChanges;
                 return {
                   ...m,
+                  fileChanges: nextChanges,
                   parts: (m.parts ?? []).map((p) => {
                     if (p.type !== 'subagent' || p.subagent.subagentId !== subagentId) return p;
                     const idx = done.id ? p.subagent.toolCalls.findIndex((t) => t.call.id === done.id) : -1;
@@ -783,7 +792,10 @@ export function ComposerPanel({ initialWorkspace,
                   pIdx >= 0
                     ? parts.map((p, i) => (i === pIdx && p.type === 'tool' ? { ...p, call: { ...done, running: false } } : p))
                     : [...parts, { type: 'tool' as const, call: { ...done, running: false } }];
-                return { ...m, toolCalls: nextCalls, parts: nextParts };
+                const nextChanges = done.fileChange
+                  ? [...(m.fileChanges ?? []).filter((fc) => fc.filePath !== done.fileChange!.filePath), done.fileChange]
+                  : m.fileChanges;
+                return { ...m, toolCalls: nextCalls, parts: nextParts, fileChanges: nextChanges };
               })
             );
           } else if (event === 'scan' && data.scan) {

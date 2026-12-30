@@ -285,6 +285,248 @@
   word-break: break-word;
 }
 
+.cm-term-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: rgba(15, 23, 42, 0.9);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.cm-term-cmd-line {
+  min-width: 0;
+  flex: 1;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.cm-term-cwd {
+  color: #94a3b8;
+  margin-right: 4px;
+}
+
+.cm-term-prompt {
+  color: #38bdf8;
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+.cm-tok-cmd {
+  color: #fde047;
+}
+
+.cm-tok-flag {
+  color: #93c5fd;
+}
+
+.cm-tok-str {
+  color: #86efac;
+}
+
+.cm-tok-op {
+  color: #f472b6;
+}
+
+.cm-term-exit {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  border: 1px solid transparent;
+}
+
+.cm-term-exit-ok {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.1);
+  border-color: rgba(74, 222, 128, 0.3);
+}
+
+.cm-term-exit-err {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+/* Steps checklist card */
+.cm-steps-card {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cm-step-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.cm-step-row-active {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.cm-step-row-done {
+  color: var(--faint);
+}
+
+.cm-phase-summary {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--faint);
+  font-weight: 400;
+}
+
+/* File badge + diff counters */
+.cm-file-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+}
+
+.cm-diff-add {
+  color: #4ade80;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cm-diff-del {
+  color: #f87171;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cm-diff-box {
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: #020617;
+  overflow: auto;
+  max-height: 300px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.cm-diff-line {
+  padding: 0 8px;
+  white-space: pre;
+  color: #cbd5e1;
+}
+
+.cm-diff-line-add {
+  background: rgba(34, 197, 94, 0.14);
+  color: #bbf7d0;
+}
+
+.cm-diff-line-del {
+  background: rgba(239, 68, 68, 0.15);
+  color: #fecaca;
+}
+
+.cm-diff-line-hunk {
+  background: rgba(56, 189, 248, 0.1);
+  color: #7dd3fc;
+}
+
+.cm-diff-line-meta {
+  color: #64748b;
+}
+
+/* Bottom files changed + Review card */
+.cm-changes-card {
+  margin-top: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.65);
+  overflow: hidden;
+}
+
+.cm-changes-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.cm-changes-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.cm-review-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.cm-review-btn:hover {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.cm-changes-drawer {
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cm-changes-file {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cm-changes-file-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
 .cm-subagent-body {
   display: flex;
   flex-direction: column;
