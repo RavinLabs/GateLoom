@@ -97,7 +97,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'gateloom',
-    version: '0.68.0',
+    version: '0.69.0',
     llmMode: providerConfig.mode,
     llmModel: providerConfig.mode === 'live_llm' ? providerConfig.model : 'none (deterministic fallback)',
     liveClients: liveClientCount(),

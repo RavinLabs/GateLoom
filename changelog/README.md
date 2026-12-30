@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.69.0`** | 2026-12-30 | feat(site): replace mockup with real recorded 45s GateLoom app demo video and chaptered  | [v0.69.0.md](./v0.69.0.md) |
 | **`v0.68.0`** | 2026-12-30 | feat(site): add interactive 60fps Framer Motion product walkthrough under Hero with Comp | [v0.68.0.md](./v0.68.0.md) |
 | **`v0.67.1`** | 2026-12-30 | docs,site: sync README (90/90 web tests), AUTH_AND_SAAS.md (v0.66.0 session hardening +  | [v0.67.1.md](./v0.67.1.md) |
 | **`v0.67.0`** | 2026-12-30 | feat(auth,desktop): sliding 90d session renewal, Active Devices manager, Electron safeSt | [v0.67.0.md](./v0.67.0.md) |
