@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.85.2`** | 2026-12-30 | fix(composer): never misparse owner/repo slugs as local POSIX paths | [v0.85.2.md](./v0.85.2.md) |
 | **`v0.85.1`** | 2026-12-30 | docs(site): sync 49 tools, nested parallel subagents, and auto-updater on Features and D | [v0.85.1.md](./v0.85.1.md) |
 | **`v0.85.0`** | 2026-12-30 | feat(updater,site): add gateloom update CLI cmd, Markdown release notes, and Download pa | [v0.85.0.md](./v0.85.0.md) |
 | **`v0.84.0`** | 2026-12-30 | feat(updater): add SHA-256 desktop auto-updater, TitleBar icon, Settings Updates tab, an | [v0.84.0.md](./v0.84.0.md) |
