@@ -97,6 +97,8 @@ export interface AgentLoopDeps {
   subagentRunner?: (task: string, childDeps: AgentLoopDeps) => Promise<AgentLoopResult | null>;
   /** Optional tool executor override for testing parallel tool execution cleanly. */
   toolExecutor?: typeof execAgentTool;
+  /** Optional callback receiving the real upstream LLM error detail before returning null. */
+  onError?: (err: { status?: number; model: string; detail: string }) => void;
 }
 
 import { OPENUI_LANG_SYSTEM_PROMPT } from './openUiPrompt.js';
@@ -325,14 +327,36 @@ export async function runComposerAgentLoop(
         if (!lastText) emit({ type: 'text', delta: msg });
         return buildResult(msg);
       }
+      const detail = err instanceof Error ? err.message : String(err);
+      deps.onError?.({ model: cfg.model, detail });
       return null;
     }
     if (!res.ok) {
+      let detail = `HTTP ${res.status}`;
+      try {
+        const raw = await res.text();
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw) as { detail?: string; error?: { message?: string } | string; message?: string };
+            detail =
+              (typeof parsed.detail === 'string' && parsed.detail) ||
+              (typeof parsed.error === 'string' && parsed.error) ||
+              (typeof parsed.error === 'object' && parsed.error?.message) ||
+              (typeof parsed.message === 'string' && parsed.message) ||
+              raw;
+          } catch {
+            detail = raw;
+          }
+        }
+      } catch {
+        // ignore body read error
+      }
       if (toolCalls.length > 0) {
-        const msg = lastText || summarizeCompletedTools(toolCalls, `provider returned HTTP ${res.status}`);
+        const msg = lastText || summarizeCompletedTools(toolCalls, `provider returned HTTP ${res.status}: ${detail.slice(0, 180)}`);
         if (!lastText) emit({ type: 'text', delta: msg });
         return buildResult(msg);
       }
+      deps.onError?.({ status: res.status, model: cfg.model, detail: detail.replace(/\s+/g, ' ').trim().slice(0, 240) });
       return null;
     }
 

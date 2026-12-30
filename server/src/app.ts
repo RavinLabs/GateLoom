@@ -343,6 +343,7 @@ app.post('/api/composer/stream', async (req, res) => {
       const githubInstallationId = verifiedForTools
         ? authDb.listGitHubInstallations(verifiedForTools.id)[0]?.installationId
         : undefined;
+      let llmErr: { status?: number; model: string; detail: string } | null = null;
       const agent = await runComposerAgentLoop(message, {
         store,
         providerConfig: cfg,
@@ -357,6 +358,9 @@ app.post('/api/composer/stream', async (req, res) => {
         approvalMode,
         signal: controller.signal,
         onEvent: (ev) => sendEvent(ev.type, ev),
+        onError: (err) => {
+          llmErr = err;
+        },
       });
       if (agent) {
         const verifiedStreamUser = authDb.verifySession(extractSessionToken(req));
@@ -372,6 +376,14 @@ app.post('/api/composer/stream', async (req, res) => {
           usage: agent.usage,
           intent: { kind: agent.scan ? 'scan_repo' : 'agent', via: 'llm' },
         });
+        res.end();
+        return;
+      }
+      if (llmErr) {
+        const e = llmErr as { status?: number; model: string; detail: string };
+        const code = e.status ? `HTTP ${e.status} · ` : '';
+        const errText = `LLM request failed (${code}model \`${e.model}\`): ${e.detail}`;
+        sendEvent('error', { error: errText });
         res.end();
         return;
       }
