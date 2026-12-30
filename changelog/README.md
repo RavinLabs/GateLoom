@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.83.0`** | 2026-12-30 | fix(openui): accept optional 4th tone argument on Card | [v0.83.0.md](./v0.83.0.md) |
 | **`v0.82.2`** | 2026-12-30 | docs,site: sync v0.82.0 metrics (49 tools, 251 server / 91 web tests, 2.8x nested parall | [v0.82.2.md](./v0.82.2.md) |
 | **`v0.82.1`** | 2026-12-30 | fix(composer): pin Agents working bar in fixed-height slot above input with GPU transiti | [v0.82.1.md](./v0.82.1.md) |
 | **`v0.82.0`** | 2026-12-30 | feat(composer): group parallel subagents under collapsible gateloom_spawn_subagents tile | [v0.82.0.md](./v0.82.0.md) |
