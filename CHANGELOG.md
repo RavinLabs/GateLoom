@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.81.0](./changelog/v0.81.0.md)** (2026-12-30) — feat(composer): clean Markdown subagent reports, interleaved timeline parts, and collaps
 - **[v0.80.2](./changelog/v0.80.2.md)** (2026-12-30) — fix(composer): auto-complete leftover in_progress steps and replace aria-hidden with ine
 - **[v0.80.1](./changelog/v0.80.1.md)** (2026-12-30) — fix(openui): accept single-component children and semantic tones on Text
 - **[v0.80.0](./changelog/v0.80.0.md)** (2026-12-30) — test(composer): add mixed parallel/serial and nested subagent parallel tool tests
