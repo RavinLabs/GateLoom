@@ -16,14 +16,15 @@ import { repoUrl } from '../lib/github';
 const references = [
   { title: 'System architecture', description: 'Pipeline, agent roles, rule families, API and security boundaries.', path: 'docs/ARCHITECTURE.md', icon: Braces },
   { title: 'Detailed comparison', description: 'Scope and known limits alongside existing security tools.', path: 'docs/COMPARISON.md', icon: Code2 },
-  { title: 'Universal scanners', description: '8 configuration categories, rule IDs, and up to 20 prioritized files per scan.', path: 'docs/UNIVERSAL_SCANNERS.md', icon: BookOpen },
+  { title: 'Power-user security suite', description: 'Adaptive full-tree scan (60 files), 6-lockfile OSV.dev CVEs, AST taint SAST, image scan, runtime/CSPM probe, SARIF 2.1.0, and Corridor-Audit benchmark.', path: 'docs/POWER_USER_SECURITY_SUITE.md', icon: Code2 },
+  { title: 'Universal scanners', description: '8 configuration categories, rule IDs, **/routes/** coverage, and up to 60 prioritized files per scan.', path: 'docs/UNIVERSAL_SCANNERS.md', icon: BookOpen },
   { title: 'Browser & preview', description: 'Secure Browser (Level 1/2), 7 browser agent tools, and multi-format previews.', path: 'docs/BROWSER_AND_PREVIEW.md', icon: Code2 },
   { title: 'Composer & workspace', description: 'Parallel multi-session tabs, Steer & Queue, 4×4 Loom-Orbit status, encrypted composer_sessions SSE, and exact Context Panel.', path: 'docs/COMPOSER_AND_WORKSPACE.md', icon: Terminal },
   { title: 'Streaming OpenUI Lang', description: 'Official @openuidev/react-lang integration, 28 Zod-typed dark-mode components, architecture diagram, and ready-to-try samples.', path: 'docs/OPENUI_LANG.md', icon: Braces },
   { title: 'GitHub App & SaaS', description: 'GitHub App OAuth, Super Admin scrypt2 + replay-safe TOTP, tenant-scoped SSE, enc:v2: AES-256-GCM, and persistent quotas.', path: 'docs/AUTH_AND_SAAS.md', icon: Braces },
   { title: 'Rule catalog', description: 'All 8 config categories (GH-*, CI-*, DF-*, DC-*, K8S-*, IAC-*, SRV-*, PKG-*, SEC-*, GOV-*).', path: 'server/src/scanner/README.md', icon: BookOpen },
   { title: 'CLI and terminal UI', description: 'Commands, flags, modes, output and exit codes.', path: 'server/src/cli/README.md', icon: Terminal },
-  { title: 'MCP server', description: 'Available scan tools and client connection options.', path: 'server/src/mcp/README.md', icon: Braces },
+  { title: 'MCP server', description: 'All 19 MCP tools (scanning, OSV.dev, posture, SARIF, PR ops, AST SAST, image & runtime probes) over stdio or HTTP /mcp.', path: 'server/src/mcp/README.md', icon: Braces },
   { title: 'Deployment', description: 'Build and run the server and web application.', path: 'site/docs/DEPLOYMENT.md', icon: Download },
   { title: 'Contributing', description: 'Repository workflow and development standards.', path: 'CONTRIBUTING.md', icon: Code2 },
   { title: 'Security policy', description: 'Security boundaries and responsible reporting.', path: 'SECURITY.md', icon: BookOpen },
@@ -146,7 +147,7 @@ export function DocsPage() {
           </div>
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
             {[
-              ['CLI / TUI', 'Run scans, review history, export diffs and interact from a terminal.'],
+              ['CLI / TUI', 'Commands: scan, header-scan, runtime-probe, image-scan, sast, export <diff|audit|sarif>, history, show, apply, undo, login, logout, doctor, serve, tui, and --version.'],
               ['Web dashboard', 'Review scans, findings, graph, diff, audit, GET /api/usage quotas, and POST /api/github-app/create-pr.'],
               ['Desktop', 'Electron shell with GitHub | Local switch, built-in Chromium browser, and local server.'],
               ['MCP & Composer tools', '40 live Composer tools (19 via MCP) including TypeScript AST taint SAST, Trivy-backed container image scan, SSRF-safe runtime surface probe, GitHub posture, 6-lockfile OSV.dev CVEs, SARIF 2.1.0, PR diff/comment, branch/code-search, CVE bump PRs, gateloom_ask_user (MCQ + custom input), Ask/Auto/Full approval modes, and 7 browser tools.'],

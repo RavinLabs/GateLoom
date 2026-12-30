@@ -146,7 +146,7 @@ export function ArchitecturePage() {
             <span className="kicker">Configuration rule families</span>
             <h2>Built around the files that ship and deploy an app.</h2>
             <p>
-              GateLoom scans configuration statically. It does not execute repository code, inspect application source as SAST, or replace image CVE scanners.
+              GateLoom combines static multi-file configuration analysis with TypeScript AST taint SAST, 6-lockfile OSV.dev CVE auditing, optional Trivy-backed container image scanning, and SSRF-safe runtime/CSPM probing — without executing untrusted repository code.
             </p>
           </div>
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">

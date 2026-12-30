@@ -41,9 +41,9 @@ const PRINCIPLES = [
 ];
 
 const FACTS = [
-  { value: 'MIT', label: 'Open-source license' },
-  { value: 'CF-001–003', label: 'Cross-file chains' },
-  { value: '4', label: 'CLI · Web · Desktop · MCP' },
+  { value: 'CF-001–008', label: 'Cross-file chains' },
+  { value: '40 / 19', label: 'Composer / MCP tools' },
+  { value: '60 files', label: 'Adaptive full-tree scan' },
   { value: 'SHA-256', label: 'Hash-chained receipts' },
 ];
 

@@ -20,35 +20,40 @@ const capabilities = [
   {
     icon: GitBranch,
     title: 'Connect evidence across files',
-    body: 'Join CI/CD pipelines, containers, Kubernetes, Terraform/IaC, serverless, packages, secrets hygiene, and governance files together.',
+    body: 'Join CI/CD pipelines, containers, Kubernetes, Terraform/IaC, serverless, packages, secrets hygiene, and governance files together (CF-001–CF-008).',
   },
   {
     icon: FileSearch2,
-    title: 'Point to exact config locations',
-    body: 'Span-aware parsers attach file and line evidence to findings so a developer can inspect the reason immediately.',
+    title: 'Full-tree scan & OSV.dev CVEs',
+    body: 'Adaptive discovery reads up to 60 prioritized files across 8 categories (8× parallel, 2 MB lockfiles) and audits 6 lockfile ecosystems via paginated OSV.dev.',
+  },
+  {
+    icon: TerminalSquare,
+    title: 'AST taint SAST, image & runtime',
+    body: 'Go beyond regex configs with TypeScript Compiler AST taint SAST, Trivy-backed container image CVE scans, SSRF-safe runtime/CSPM probes, and SARIF 2.1.0 export.',
   },
   {
     icon: ShieldCheck,
-    title: 'Check the proposed change again',
-    body: 'Re-parse and re-scan patches in memory. Report whether the target rule cleared and whether new configured rules appeared.',
+    title: 'Verified patches & direct PRs',
+    body: 'Re-parse and re-scan candidate patches in memory, then open gateloom/fix-* or CVE version-bump PRs straight from Verified Patch Diff or Composer.',
   },
   {
     icon: ShieldCheck,
-    title: 'GitHub App & live SSE sync',
-    body: 'One-click OAuth (RS256 JWT + 1-hour tokens, zero PATs), tenant-scoped SSE auto-refreshing Overview & File Explorer on workspace:changed and scan:saved.',
+    title: 'SQLite repo cache & live SSE',
+    body: 'One-click GitHub App OAuth caches your repo list in SQLite for instant refresh, triggers automatic delta rescans on push webhooks, and streams live updates via SSE.',
   },
   {
     icon: Layers3,
     title: 'Leave an inspectable trail',
-    body: 'View risk chains, PR-style unified/split diffs, SHA-256 hash-chained receipts, and client-side Verify chain checks.',
+    body: 'Review Blast-Radius Graphs, PR-style unified/split diffs, SHA-256 hash-chained receipts, and client-side Verify chain checks.',
   },
 ];
 
 const steps = [
-  ['01', 'Collect', 'Read configuration from a GitHub repository, an explicitly enabled local workspace, or pasted files.'],
-  ['02', 'Parse', 'Read up to 20 prioritized files across 8 config categories in memory with zero cloning or code execution.'],
-  ['03', 'Correlate', 'Build cross-file chains such as secret build arguments, broad CI permissions and unsafe container settings.'],
-  ['04', 'Verify + record', 'Re-parse and re-scan candidate patches, build the blast-radius graph, then seal the scan trail.'],
+  ['01', 'Collect', 'Read up to 60 prioritized files across 8 categories (plus 6 lockfiles, routes, and security code) from GitHub, a local workspace, or pasted input.'],
+  ['02', 'Parse & audit', 'Run AST/YAML/JSON parsers, deterministic rules, TypeScript taint SAST, app-security code checks, and live OSV.dev CVE lookups in memory.'],
+  ['03', 'Correlate', 'Connect evidence into cross-file risk chains (CF-001–CF-008) across CI/CD, containers, Kubernetes, IaC, serverless, and supply chain.'],
+  ['04', 'Verify + record', 'Re-parse and re-scan candidate patches, build the blast-radius graph, export git diff / SARIF 2.1.0, and seal the SHA-256 receipt.'],
 ];
 
 const surfaces = [
@@ -83,7 +88,7 @@ export function Home() {
               Single-file linters inspect CI, containers, Kubernetes, or Terraform in isolation. GateLoom adds the relationship across all 8 categories.
             </p>
           </div>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {capabilities.map(({ icon: Icon, title, body }, index) => (
               <article
                 key={title}

@@ -97,6 +97,18 @@ const capabilities = [
     title: 'Real-time generative UI (28 components)',
     text: 'Replaces flat Markdown chat walls with live streaming @openuidev/react-lang dashboards: HeroBanner, StatRing, DonutChart, BarChart, SeverityBar, StepsTimeline, CompareCard (Before vs After), FindingCard, RepoCard, Tabs, Accordion, and interactive Buttons that run real Composer actions — all strictly Zod-typed with zero eval or raw HTML.',
   },
+  {
+    icon: Terminal,
+    label: 'Security Suite',
+    title: 'AST SAST, image scan, runtime & OSV.dev',
+    text: 'Adaptive full-tree discovery (up to 60 files, 8× parallel, 2 MB lockfiles) pairs with 6-lockfile paginated OSV.dev CVEs (500 pkgs), TypeScript Compiler AST taint SAST, Trivy-backed container image scanning (with static fallback), SSRF-safe runtime/CSPM probing, SARIF 2.1.0 export, GitHub power ops (PR diff/comment, branches, search, CVE bump PRs), persistent SQLite repo caching, and automatic push webhook delta rescans.',
+  },
+  {
+    icon: LockKeyhole,
+    label: 'CLI + MCP',
+    title: '40 Composer tools · 19 MCP tools · CLI sync',
+    text: 'Run gateloom login to sync CLI scans directly to your signed-in web tenant (0600 ~/.gateloom/cli-auth.json), use new commands (runtime-probe, image-scan, sast, export sarif, --version), and expose 19 MCP tools over stdio or Streamable HTTP /mcp.',
+  },
 ];
 
 const surfaces = [
@@ -127,11 +139,12 @@ const surfaces = [
 ];
 
 const comparison = [
-  ['Inspect 8 universal config categories (up to 60 files/scan)', 'Per tool or file type', 'Yes · adaptive full-tree, parallel, zero clone'],
+  ['Inspect 8 universal config categories (up to 60 files/scan)', 'Per tool or file type', 'Yes · adaptive full-tree, 8× parallel, zero clone'],
   ['Correlate cross-file risks across 8 config categories', 'Usually separate checks', 'Yes · CF-001–CF-008 + posture checks'],
-  ['Re-check a proposed configuration patch', 'Tool-dependent', 'Yes · configured rules'],
+  ['App-level SAST & taint analysis', 'Separate SAST suite', 'Yes · TypeScript Compiler AST + taint tracking'],
   ['Scan dependency CVEs (lockfiles)', 'Common image-scanner focus', 'Yes · live OSV.dev (6 lockfiles, up to 500 pkgs)'],
-  ['Monitor running workloads or CI network activity', 'Some runtime tools', 'No'],
+  ['Container image & runtime/CSPM probes', 'Separate agent / CLI', 'Yes · Trivy JSON image-scan + SSRF-safe runtime-probe'],
+  ['Kernel eBPF / full cloud IAM crawler', 'Dedicated runtime agents', 'No (static + HTTP/TLS probe by design)'],
   ['Export a SHA-256 hash-chained scan receipt', 'Tool-dependent', 'Yes · audit.json, git diff & SARIF 2.1.0'],
 ];
 

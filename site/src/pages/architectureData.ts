@@ -12,12 +12,12 @@ import {
 } from 'lucide-react';
 
 export const PIPELINE_STAGES = [
-  ['01', 'Collect', 'Read up to 20 prioritized files across 8 configuration categories in memory with zero cloning from GitHub, pasted input, or an enabled local workspace.'],
-  ['02', 'Scan', 'Parse YAML/JSON/config files and apply deterministic per-file rules (GH-*, CI-*, DF-*, DC-*, K8S-*, IAC-*, SRV-*, PKG-*, SEC-*, GOV-*) with line-specific evidence.'],
-  ['03', 'Correlate', 'Connect evidence into cross-file chains across CI/CD, containers, Kubernetes, IaC, serverless, supply chain, and config hygiene.'],
-  ['04', 'Patch + verify', 'Apply deterministic candidate patches, re-parse and re-scan them, and retry within a two-attempt bound.'],
-  ['05', 'Advise', 'When configured, an LLM adds advisory context to chain explanations. It cannot change rule results or suppress findings.'],
-  ['06', 'Graph + receipt', 'Build the blast-radius graph and record typed pipeline events in a SHA-256 hash-chained audit trail.'],
+  ['01', 'Collect', 'Adaptive full-tree discovery reads up to 60 prioritized files across 8 categories (8× parallel fetch, 2 MB lockfiles) in memory with zero cloning, plus persistent SQLite repo caching.'],
+  ['02', 'Scan & CVE audit', 'Parse YAML/JSON/AST and run deterministic rules (GH-*, CI-*, DF-*, DC-*, K8S-*, IAC-*, SRV-*, PKG-*, SEC-*, GOV-*), TypeScript taint SAST, app-security code checks, and 6-lockfile paginated OSV.dev CVEs.'],
+  ['03', 'Correlate', 'Connect evidence into cross-file chains (CF-001–CF-008) across CI/CD, containers, Kubernetes, IaC, serverless, supply chain, and config hygiene.'],
+  ['04', 'Patch + verify', 'Apply deterministic candidate patches, re-parse and re-scan them in memory, retry within a two-attempt bound, or open a gateloom/fix-* PR.'],
+  ['05', 'Advise', 'When configured, an LLM adds advisory context to chain explanations and streams OpenUI Lang dashboards. It cannot change rule results or suppress findings.'],
+  ['06', 'Graph + export', 'Build the blast-radius graph, export git diff / audit.json / SARIF 2.1.0, and seal typed events in a SHA-256 hash-chained audit trail.'],
 ] as const;
 
 export const RULE_GROUPS = [
@@ -87,8 +87,8 @@ export const RULE_GROUPS = [
     tone: 'text-green',
     iconBg: 'border-green/20 bg-green/10',
     items: [
-      'package.json, pyproject.toml, requirements.txt, go.mod, Cargo.toml, pom.xml, Gemfile, composer.json',
-      'Unpinned * / latest dependency versions (PKG-001)',
+      'package.json, package-lock, pnpm-lock, yarn.lock, requirements.txt, go.sum, Cargo.lock',
+      'Live paginated OSV.dev CVE lookup (OSV-CVE, up to 500 pkgs)',
       'Lifecycle scripts executing curl/shell (PKG-002)',
       'Insecure HTTP registry/package URLs (PKG-003)',
     ],
@@ -111,8 +111,8 @@ export const RULE_GROUPS = [
     iconBg: 'border-violet-400/20 bg-violet-400/10',
     items: [
       'SECURITY.md, CODEOWNERS, dependabot.yml, .pre-commit-config.yaml, tsconfig.json',
-      'Disabled TypeScript strict mode (GOV-001)',
-      'Disabled noImplicitAny checks (GOV-002)',
+      'Missing CI workflows & CODEOWNERS (GOV-NO-CI, GOV-NO-CODEOWNERS)',
+      'Disabled TypeScript strict & noImplicitAny checks (GOV-001/002)',
     ],
   },
 ];

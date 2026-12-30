@@ -6,7 +6,7 @@ const questions = [
   {
     question: 'What does GateLoom do?',
     answer:
-      'GateLoom reads up to 20 prioritized files across 8 configuration categories in memory with zero cloning: CI/CD pipelines (GH-*, CI-*), containers & Compose (DF-*, DC-*), Kubernetes & Helm (K8S-*), IaC/Terraform (IAC-*), serverless & edge (SRV-*), package & supply chain (PKG-*), secrets & config hygiene (SEC-*), and repo governance (GOV-*). It produces findings, cross-file chains, candidate patches, a graph, a diff, and a SHA-256 audit receipt.',
+      'GateLoom reads up to 60 prioritized files across 8 configuration categories in memory with zero cloning (plus 6 lockfiles, **/routes/**, and security code): CI/CD pipelines (GH-*, CI-*), containers & Compose (DF-*, DC-*), Kubernetes & Helm (K8S-*), IaC/Terraform (IAC-*), serverless & edge (SRV-*), package & supply chain (PKG-*, OSV-CVE), secrets & config hygiene (SEC-*, APP-*), and repo governance (GOV-*). It also includes TypeScript AST taint SAST, Trivy-backed container image scanning, SSRF-safe runtime/CSPM probing, cross-file chains (CF-001–CF-008), candidate patches, SARIF 2.1.0 export, and a SHA-256 audit receipt.',
   },
   {
     question: 'Who is GateLoom for? Does everyone on a team need to join?',
@@ -36,7 +36,7 @@ const questions = [
   {
     question: 'Can I scan a private repository?',
     answer:
-      'Yes. In SaaS and Web mode, GateLoom connects through the gateloom-security GitHub App using OAuth and short-lived 1-hour installation tokens — zero PATs and no host gh CLI required. In offline Desktop or CLI mode, you can optionally use your own local git / gh CLI credentials on your machine.',
+      'Yes. In SaaS and Web mode, GateLoom connects through the gateloom-security GitHub App using OAuth and short-lived 1-hour installation tokens — zero PATs and no host gh CLI required. Your synced repository list is cached in SQLite for instant refresh (with background updates on push webhooks triggering automatic delta rescans). In offline CLI mode, GateLoom falls back cleanly to your local gh auth token and supports gateloom login to sync scans directly into your signed-in web tenant.',
   },
   {
     question: 'Are native desktop installers available?',
@@ -82,6 +82,11 @@ const questions = [
     question: 'How does human-in-the-loop approval work in Composer?',
     answer:
       'Choose directly in the Composer dock between Ask for approval (confirms every file edit, command, PR, workflow, or browser action), Auto approve (default — runs routine work automatically and only prompts for serious or destructive tasks like create_pr, workflow dispatch, rm -rf, or force-push), and Full access (no prompts; secret-file, SSRF, and linkedRepo guardrails always remain enforced). When requirements are ambiguous, the agent can also pause via gateloom_ask_user to show clickable MCQ choices and a custom answer box.',
+  },
+  {
+    question: 'Does GateLoom include SAST, container image scanning, and runtime checks?',
+    answer:
+      'Yes: TypeScript Compiler AST + taint SAST (gateloom sast / gateloom_ast_sast), container image OS/layer CVE scanning (gateloom image-scan / gateloom_scan_image — parses real Trivy JSON when trivy is installed with an honest static fallback otherwise), and SSRF-safe runtime/CSPM probing (gateloom runtime-probe / gateloom_runtime_probe). It does not run a kernel eBPF daemon or crawl full AWS/GCP/Azure IAM graphs.',
   },
   {
     question: 'How do I report a bug or suggest something?',

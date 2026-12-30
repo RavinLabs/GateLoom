@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, FileDiff, FileText, GitBranch, Globe, Link2, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { Check, FileDiff, FileText, GitBranch, Globe, Link2, LockKeyhole, ShieldCheck, Terminal } from 'lucide-react';
 
 const TABS = [
   { id: 'graph', label: 'Risk Graph', icon: GitBranch },
+  { id: 'suite', label: 'Security Suite', icon: Terminal },
   { id: 'patch', label: 'Patch Re-Check', icon: FileDiff },
   { id: 'browser', label: 'Secure Browser', icon: Globe },
   { id: 'preview', label: 'Universal Preview', icon: FileText },
@@ -67,6 +68,7 @@ export function FeaturesShowcase() {
                 transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
               >
                 {tab === 'graph' && <RiskGraphGraphic />}
+                {tab === 'suite' && <SecuritySuiteGraphic />}
                 {tab === 'patch' && <PatchGraphic />}
                 {tab === 'browser' && <BrowserGraphic />}
                 {tab === 'preview' && <PreviewGraphic />}
@@ -122,6 +124,51 @@ function RiskGraphGraphic() {
         <text x="582" y="120" fill="#eef2f7" fontSize="14" fontWeight="600">api service</text>
         <text x="582" y="142" fill="#9aa6b8" fontFamily="JetBrains Mono, monospace" fontSize="10">image built from DF</text>
       </svg>
+    </div>
+  );
+}
+
+function SecuritySuiteGraphic() {
+  const milestones = [
+    ['Baseline (20-file cap)', '5 / 417', '0 pkgs', '0 (false Clean)'],
+    ['Phase 1 (Adaptive + OSV)', '23 / 417', '120 pkgs', '3 findings'],
+    ['Phase 2 (Paginated + routes)', '57 / 417', '500 pkgs', '6 real findings'],
+  ];
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-faint">Real benchmark · RavinLabs/Corridor-Audit</span>
+        <span className="badge badge-green">0 false positives on GateLoom</span>
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-white/10 bg-bg/55">
+        <table className="w-full min-w-[460px] text-left font-mono text-xs">
+          <thead>
+            <tr className="border-b border-white/[0.08] text-faint">
+              <th className="px-4 py-2.5 font-medium">Milestone</th>
+              <th className="px-4 py-2.5 font-medium">Files</th>
+              <th className="px-4 py-2.5 font-medium">OSV.dev</th>
+              <th className="px-4 py-2.5 font-medium">Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            {milestones.map(([name, files, pkgs, outcome], idx) => (
+              <tr key={name} className="border-b border-white/[0.05] last:border-0">
+                <td className="px-4 py-2.5 text-text">{name}</td>
+                <td className={`px-4 py-2.5 ${idx === 2 ? 'text-accent font-semibold' : 'text-muted'}`}>{files}</td>
+                <td className={`px-4 py-2.5 ${idx === 2 ? 'text-accent font-semibold' : 'text-muted'}`}>{pkgs}</td>
+                <td className="px-4 py-2.5 text-green">{outcome}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {['40 Composer tools', '19 MCP tools', 'TypeScript AST taint SAST', 'Trivy image-scan', 'runtime-probe', 'SARIF 2.1.0'].map((tag) => (
+          <span key={tag} className="inline-flex items-center gap-1.5 rounded-lg border border-accent/25 bg-accent/[0.08] px-2.5 py-1 font-mono text-[11px] text-accent">
+            <Check size={12} /> {tag}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

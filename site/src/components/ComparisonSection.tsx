@@ -1,10 +1,11 @@
 import { repoUrl } from '../lib/github';
 
 const ROWS = [
-  ['Scan one file at a time', 'A common design', 'Scans up to 20 prioritized files across 8 config categories together'],
+  ['Adaptive full-tree repo scan', 'Single file or narrow filter', 'Up to 60 prioritized files across 8 categories (8× parallel, zero clone)'],
   ['Join configuration across files', 'Varies by tool', 'Models configured cross-file risk chains (CF-001–CF-008)'],
-  ['Re-check candidate patches', 'Tool-dependent', 'Re-parse and re-scan against configured rules'],
-  ['Use existing scanners', 'Core workflow', 'Complements them; does not replace CVE or runtime monitoring'],
+  ['Dependency CVEs & SAST', 'Separate CLI per ecosystem', 'Live OSV.dev (6 lockfiles, 500 pkgs) + TypeScript AST taint SAST'],
+  ['Container image & runtime probes', 'Heavy cloud/agent setup', 'Trivy-backed image-scan + SSRF-safe runtime/CSPM probe + SARIF 2.1.0'],
+  ['Re-check candidate patches', 'Tool-dependent', 'Re-parse and re-scan against configured rules + one-click PRs'],
 ];
 
 export function ComparisonSection() {
@@ -45,7 +46,7 @@ export function ComparisonSection() {
           </table>
         </div>
         <p className="mt-4 text-xs leading-6 text-faint">
-          This describes GateLoom’s scope, not a feature-by-feature audit of every security product. It does not scan built images for CVEs or monitor running workloads.{' '}
+          This describes GateLoom’s scope, not a feature-by-feature audit of every security product. GateLoom complements dedicated kernel eBPF agents and full multi-cloud IAM crawlers rather than replacing them.{' '}
           <a
             className="text-accent underline-offset-4 hover:underline"
             href={`${repoUrl}/blob/main/docs/COMPARISON.md`}
