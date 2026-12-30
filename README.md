@@ -110,7 +110,7 @@ Modern pipelines split truth across **independent configuration systems** that n
 | :--- | :--- | :--- |
 | **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **240 / 240 passed** (`0` failures, deterministic `--test-concurrency=1` — includes `authDb.test.ts`, `mcpAuth.test.ts`, `browserLogin.test.ts`, SQLite multi-tenant `RunStore`, `middleware.ts`, `workspaceGuardrail`, SSE streaming agent loop, `47` Composer tools, `26` MCP tools, interactive permissions, auto-compaction, `osvAudit`, `appSecurityCode`, `sarif`, `githubPowerOps`, `prGate`, `reachability`, `supplyChainBehavior`, `polyglotSast`, `customRules`, `ciHardening`, `runtimeCspm`, `containerImageScan`, `astSast`, OS keychain, TUI & E2E CLI/server) |
 | **Playwright Headless Chromium E2E** | `python3 scripts/e2e-playwright.py <url>` | **All checks passed** (`X-Request-Id`, foreign-origin `403`, Composer `GitHub ↔ Local` toggle, lazy-loaded Settings, Overview navigation, split `AuroraCanvas` login screen, `0` console/page errors) |
-| **Web Unit & Component Tests** | `cd web && npx vitest run --coverage` | **69 / 69 passed** across `14` test files (`2.73s`, `0` failures; includes `401` `fetchScans()` regression guard, Markdown streaming renderer, interleaved parts timeline, React Testing Library + jsdom + V8 coverage) |
+| **Web Unit & Component Tests** | `cd web && npm test` | **90 / 90 passed** across `21` test files (`3.21s`, `0` failures; includes `401` `fetchScans()` regression guard, `McpPanel`, `useLiveEvents`, Markdown streaming renderer, interleaved parts timeline, React Testing Library + jsdom) |
 | **Desktop Packaging & IPC Smoke Tests** | `cd desktop && npm test` | **4 / 4 passed** (`package.json`, assets, BMPs, `installer.nsh`, IPC channels & Electron isolation) |
 | **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded (`2.29s`, 0 errors) |
 | **Electron Desktop Package (Linux x64)** | `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --linux AppImage --x64` | **`GateLoom-0.1.0-linux-x86_64.AppImage` (`114 MB`)** built cleanly; unsigned Linux/Windows/macOS (`x64` & `arm64`) CI matrix in `.github/workflows/desktop-release.yml` |
@@ -203,6 +203,8 @@ See [server/src/cli/README.md](./server/src/cli/README.md).
 | `GET /api/scans/:id/audit` | Download SHA-256 hash-chained **`audit.json`** receipt |
 | `GET/POST /mcp` | Stateless Streamable HTTP MCP (`26` tools; per-user SHA-256 hashed `gl_mcp_...` bearer auth when `GATELOOM_REQUIRE_AUTH=1`, `tenant_id` isolation, `60/min` rate limit, metadata-only `mcp_tool_called` audit log; optional shared `GATELOOM_MCP_TOKEN` fallback) |
 | `GET/POST/DELETE /api/auth/mcp-token` | Issue, rotate, inspect, or revoke the signed-in user's personal `gl_mcp_...` token (90-day expiry) |
+| `GET /api/auth/sessions` · `DELETE /api/auth/sessions/:id` | List active devices & sessions (`client`, lightweight browser/OS label, no raw IP) and revoke any individual device |
+| `POST /api/auth/logout-all` | Split sign-out: `{ keepMcp: true }` signs out browsers/apps while keeping MCP tokens alive; default revokes everything (Web, Electron, CLI, MCP) |
 
 ---
 

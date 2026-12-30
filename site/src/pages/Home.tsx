@@ -40,8 +40,8 @@ const capabilities = [
   },
   {
     icon: ShieldCheck,
-    title: 'SQLite repo cache & live SSE',
-    body: 'One-click GitHub App OAuth caches your repo list in SQLite for instant refresh, triggers automatic delta rescans on push webhooks, and streams live updates via SSE.',
+    title: 'Hardened auth & live SSE',
+    body: 'GitHub App OAuth caches your repo list in SQLite, while __Host- cookies, sliding 90d renewal, Active Devices revoke, Electron safeStorage, and split MCP logout keep every session safe.',
   },
   {
     icon: Layers3,

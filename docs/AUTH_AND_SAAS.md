@@ -90,3 +90,26 @@ Unlike GitHub OAuth (used **only** for sign-in), the optional **GitHub App** let
 | `DELETE /api/github-app/installations/:id` | Unlinks an installation from the user's account |
 
 **Local-path lockdown:** `server/src/routes/workspace.ts` enforces `localEnabled = GATELOOM_ALLOW_LOCAL_PATHS === '1' && GATELOOM_REQUIRE_AUTH !== '1'`, so hosted Web/SaaS servers **never** expose the local folder picker.
+
+## 7. Session Hardening, Active Devices & Electron Keychain (`v0.66.0`)
+
+- **Cookie prefix hardening:** On HTTPS production (`NODE_ENV=production` + HTTPS), GateLoom sets **`__Host-gl_session`** (`Path=/; HttpOnly; SameSite=Lax; Secure`, no `Domain` attribute) to block subdomain cookie-injection attacks natively in browsers while remaining backwards-compatible with legacy `gl_session` cookies.
+- **Sliding session renewal:** Active `web` and `electron` sessions start with a **14-day** lifetime and silently extend by another 14 days when `< 7` days remain (**90-day** absolute maximum), refreshing `Set-Cookie` automatically on `/api/auth/me`.
+- **Active Devices & Sessions Manager (`Settings → Profile`):**
+  - `GET /api/auth/sessions` returns lightweight metadata (`id`, `client`, `deviceLabel`, `createdAt`, `lastSeenAt`, `expiresAt`, `isCurrent`) — **never** exposing raw IPs or `token_hash`.
+  - `DELETE /api/auth/sessions/:id` revokes any single device immediately without affecting other sessions.
+- **Split sign-out controls (`POST /api/auth/logout-all`):**
+  - **`Log out this device`** — revokes only the current session.
+  - **`Sign out browsers/apps (keep MCP)`** (`{ keepMcp: true }`) — revokes web/desktop sessions while keeping active VS Code / Cursor `gl_mcp_...` tokens running.
+  - **`Sign out everywhere (incl. MCP)`** (`{ keepMcp: false }`) — revokes every session across Web, Electron, CLI/TUI, and MCP.
+- **Electron OS Keychain (`safeStorage`):** `desktop/main.cjs` exposes `gateloom:secure-token-get`, `gateloom:secure-token-set`, and `gateloom:secure-token-clear`, storing desktop tokens encrypted in `session-token.enc` (`0600`) via Windows DPAPI, macOS Keychain, or Linux Secret Service.
+- **Step-up TOTP guard:** `DELETE /api/admin/users/:id` validates `x-admin-totp` whenever supplied or whenever `GATELOOM_REQUIRE_STEP_UP=1` is set on the server.
+- **Reload persistence:** `web/src/App.tsx` waits for `/api/auth/me` (`credentials: 'include'`) before showing `<WelcomeAuthScreen />`, and strips `?auth=login` from the URL bar once signed in so reloads never log users out or flash the login screen.
+
+## 8. Single-VPS Production Operations (`gateloom.averqel.com`)
+
+- **Process model:** Single-node `Node 22 + SQLite WAL + PM2 (--instances 1) + Caddy` (automatic Let's Encrypt HTTPS).
+- **Serving layout (`GATELOOM_SERVE_SITE=1`):** `/` serves the static marketing site (`site/dist`, `/site-assets/*`); `/app` serves the React web dashboard (`web/dist`, `/assets/*`); `/mcp` serves the authenticated Streamable HTTP MCP server (`26` tools, `60/min` per-tenant rate limit, metadata-only `mcp_tool_called` audit logging).
+- **Security headers:** Caddy sets-if-absent `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
+- **Daily backups:** `/etc/cron.d/gateloom-backup` runs `/usr/local/bin/gateloom-backup.sh` daily at `03:15 UTC` using online `sqlite3.Connection.backup()`, verifies `PRAGMA integrity_check`, sets `0600`, and retains `14` days.
+- **Optional host engines:** Official **Trivy `v0.77.0`** (container image CVE scans) and **Playwright Level 2 Chromium** (`GATELOOM_ENABLE_BROWSER=1`, launched on demand) are supported directly on the host.
