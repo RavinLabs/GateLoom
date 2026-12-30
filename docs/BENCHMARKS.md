@@ -14,8 +14,8 @@
 | Dimension | Measured Result |
 | :--- | :--- |
 | **Live Loopback API Median Latency** | **`2.19 ms – 3.55 ms`** across `6` endpoints (`47` Composer tools, `26` MCP tools, `/api/rules/test`, `401`/`403` gates) |
-| **Zero-Clone Full-Tree GitHub Scan** | **`6.24 s – 6.78 s`** (`Corridor-Audit` `57/417` files, `GateLoom` `36/561` files, `500` OSV.dev pkgs each, `auditChainValid: true`) |
-| **AST CVE Reachability Noise Reduction** | **`75%` immediate triage reduction** on `Corridor-Audit` (`4` CVEs → **`1` reachable** at `src/app/api/profile/route.ts:2`, `3` direct-unreachable) in **`4.69 s`** |
+| **Zero-Clone Full-Tree GitHub Scan** | **`6.24 s – 6.78 s`** (`Sample Next.js/TS app` `57/417` files, `GateLoom` `36/561` files, `500` OSV.dev pkgs each, `auditChainValid: true`) |
+| **AST CVE Reachability Noise Reduction** | **`75%` immediate triage reduction** on sample Next.js/TS app (`4` CVEs → **`1` reachable**, `3` direct-unreachable) in **`4.69 s`** |
 | **In-Memory npm Tarball Inspection** | **`1.07 s – 1.08 s`** per package (`chalk@6.0.1`, `express@5.3.0`), zero execution, zero disk writes |
 | **Container OS/Layer CVE Scan (`Trivy v0.77.0`)** | **`62` real CVEs in `1.07 s`** on cached `node:22-alpine` |
 | **Live Runtime Probes (`github.com`, `owasp.org`, `huggingface.co`)** | **`1.68 s – 2.36 s`**, **`0` false-positive exposed paths** |
@@ -41,7 +41,7 @@
 
 | Repository | Wall Clock | Files Scanned | OSV.dev Audited | Findings | Agents | Audit Chain | Exit |
 | :--- | :---: | :---: | :--- | :---: | :---: | :---: | :---: |
-| `RavinLabs/Corridor-Audit` | **`6,782.8 ms`** | **`57 / 417`** | `500` pkgs (`4` vulnerable) | **`6`** | `119` | `true` | `0` |
+| `Sample Next.js/TS App` (417 files) | **`6,782.8 ms`** | **`57 / 417`** | `500` pkgs (`4` vulnerable) | **`6`** | `119` | `true` | `0` |
 | `RavinLabs/GateLoom` | **`6,236.0 ms`** | **`36 / 561`** | `500 / 918` pkgs (`6` vulnerable) | **`25`** | `77` | `true` | `0` |
 | `facebook/react` *(honest note)* | `9,621.6 ms` | `null` | — | — | — | — | `null` |
 
@@ -54,19 +54,19 @@
 ### A. AST Dependency Reachability (`gateloom reachability`)
 | Target | Time | Source Files | Imports Parsed | CVEs | Reachable | Imported | Unreachable (Direct) | Unknown |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `RavinLabs/Corridor-Audit` | **`4,686.7 ms`** | `50` | `182` | `4` | **`1`** (`zod@3.25.76`) | `0` | **`3`** (`esbuild`, `hono`, `katex`) | `0` |
+| `Sample Next.js/TS App` | **`4,686.7 ms`** | `50` | `182` | `4` | **`1`** (`zod@3.25.76`) | `0` | **`3`** (`esbuild`, `hono`, `katex`) | `0` |
 
 ### B. Pre-Advisory Supply-Chain Behavior (`gateloom supply-chain`)
 | Target | Time | Manifests | Packages | Source Files | Findings | Breakdown |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | GateLoom `server/` (local) | **`669.4 ms`** | `1` | `9` | `118` | **`0`** | `typosquats=0, scripts=0, untrusted=0, obf=0, exfil=0` |
-| `RavinLabs/Corridor-Audit` | **`2,043.5 ms`** | `1` | `27` | `49` | **`1`** | `installScripts=1` |
+| `Sample Next.js/TS App` | **`2,043.5 ms`** | `1` | `27` | `49` | **`1`** | `installScripts=1` |
 
 ### C. Polyglot SAST (`gateloom polyglot-sast`)
 | Target | Time | Files Scanned | Languages | Findings |
 | :--- | :---: | :---: | :--- | :---: |
 | GateLoom `server/src` | **`960.2 ms`** | `103` | `ts/js=103` | **`1`** (`AST-PATH-TRAVERSAL` at `cli/index.ts:151`) |
-| `RavinLabs/Corridor-Audit` | **`2,201.7 ms`** | `50` | `ts/js=50` | **`0`** |
+| `Sample Next.js/TS App` | **`2,201.7 ms`** | `50` | `ts/js=50` | **`0`** |
 
 ### D. CI Runner Hardening & Auto-Patcher (`gateloom ci-harden`)
 | Target | Time | Workflows | Findings | Verified YAML Patches Generated |

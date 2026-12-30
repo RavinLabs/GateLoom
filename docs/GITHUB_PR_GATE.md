@@ -45,7 +45,7 @@ Configure your GitHub App to send **`pull_request`** events to `POST /api/github
 ### 2. CLI (`gateloom pr-gate`)
 ```bash
 # Preview locally without posting to GitHub
-gateloom pr-gate RavinLabs/Corridor-Audit 12 --dry-run
+gateloom pr-gate owner/repo 12 --dry-run
 
 # Post real Check Run + sticky comment (fails with exit code 1 on high/critical PR findings)
 gateloom pr-gate https://github.com/owner/repo 12 --fail-on high

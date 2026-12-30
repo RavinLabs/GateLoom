@@ -137,7 +137,7 @@ function SecuritySuiteGraphic() {
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-faint">Real benchmark · RavinLabs/Corridor-Audit</span>
+        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-faint">Real benchmark · Sample Next.js/TS app (417 files)</span>
         <span className="badge badge-green">0 false positives on GateLoom</span>
       </div>
       <div className="overflow-x-auto rounded-xl border border-white/10 bg-bg/55">

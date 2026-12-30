@@ -2,9 +2,9 @@ import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { repoUrl } from '../lib/github';
 
 const SUITE_ROWS = [
-  ['RavinLabs/Corridor-Audit (scan)', '6.78 s', '57/417 files · 500 OSV pkgs · 6 findings · audit valid'],
+  ['Sample Next.js/TS app (scan)', '6.78 s', '57/417 files · 500 OSV pkgs · 6 findings · audit valid'],
   ['RavinLabs/GateLoom (scan)', '6.24 s', '36/561 files · 500/918 OSV pkgs · 25 findings · audit valid'],
-  ['AST CVE Reachability (Corridor-Audit)', '4.69 s', '4 CVEs → 1 reachable (zod), 3 direct-unreachable (75% noise cut)'],
+  ['AST CVE Reachability (sample app)', '4.69 s', '4 CVEs → 1 reachable (zod), 3 direct-unreachable (75% noise cut)'],
   ['Supply-Chain Behavior (GateLoom server/)', '0.67 s', '118 source files · 0 findings'],
   ['Polyglot SAST (GateLoom server/src)', '0.96 s', '103 TS/JS files · 1 AST finding (cli/index.ts:151)'],
   ['CI Runner Hardening (3 workflows)', '0.66 s', '7 findings · 3 syntax-verified YAML patches'],
@@ -34,7 +34,7 @@ export function BenchmarksSection() {
         <div className="reveal mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ['2.19–3.55 ms', 'Median loopback API latency (47/26 tools, 401/403 gates)'],
-            ['75% cut', 'Corridor-Audit CVEs triaged via AST reachability (4 → 1)'],
+            ['75% cut', 'Sample app CVEs triaged via AST reachability (4 → 1)'],
             ['1.07 s', 'Cached node:22-alpine Trivy scan (62 real CVEs)'],
             ['20 / 20', 'Security module unit tests passing (645.9 ms)'],
           ].map(([value, label]) => (
@@ -87,3 +87,4 @@ export function BenchmarksSection() {
     </section>
   );
 }
+

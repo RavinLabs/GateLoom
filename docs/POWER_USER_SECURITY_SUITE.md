@@ -117,7 +117,7 @@ gateloom --version
 
 ---
 
-## 4. Real Verified Benchmark (`RavinLabs/Corridor-Audit`)
+## 4. Real Verified Benchmark (Sample Next.js/TS App · 417 files)
 
 | Milestone | Files Scanned | OSV.dev Packages | Real Findings | False Positives | Audit Chain |
 |---|---:|---:|---:|---:|---|

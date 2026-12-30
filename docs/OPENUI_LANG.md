@@ -42,7 +42,7 @@ root = Stack([hero, kpis, donut, repos, actions])
 hero = HeroBanner("Connected GitHub Repositories", "Live GitHub App installation view", "LIVE", "info")
 kpis = Grid([KpiCard("Total", "7", "GitHub App", "info"), KpiCard("Public", "5", "open source", "ok"), KpiCard("Private", "2", "protected", "warn")], 3)
 donut = DonutChart("Visibility Breakdown", [{label: "Public", value: 5, tone: "ok"}, {label: "Private", value: 2, tone: "warn"}])
-repos = Grid([RepoCard("RavinLabs/GateLoom", "public", "main", "ready"), RepoCard("RavinLabs/FAIM", "private", "main", "ready")], 2)
+repos = Grid([RepoCard("RavinLabs/GateLoom", "public", "main", "ready"), RepoCard("owner/sample-service", "private", "main", "ready")], 2)
 actions = Stack([Button("Scan GateLoom", "scan https://github.com/RavinLabs/GateLoom", "primary"), Button("List open PRs", "list open prs", "secondary")], "horizontal", 8)
 ```
 
