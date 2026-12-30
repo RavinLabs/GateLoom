@@ -2,6 +2,7 @@
 
 | Document | Purpose |
 |---|---|
+| `BENCHMARKS.md` | Published real-world timed benchmarks (API latency, GitHub scans, AST reachability, npm tarballs, Trivy images, live URL probes, SSRF blocks, commit `cf198b1`) |
 | `UPGRADE_PLAN.md` | Full build plan: agentic backend, LLM providers, frontend shell, milestones M0–M7 |
 | `CUSTOM_RULES_AND_CI_HARDENING.md` | Custom `.gateloom/rules.yml` org policy DSL and CI runner egress/tampering posture audit + Harden-Runner snippet generator |
 | `SUPPLY_CHAIN_AND_POLYGLOT_SAST.md` | Pre-advisory supply-chain behavioral analysis (typosquats, install scripts, obfuscation, exfiltration) and polyglot SAST (TS/JS AST + Python, Go, Java, Rust, C/C++) |

@@ -302,6 +302,7 @@ file/folder, build+test gate before commit): [docs/ENGINEERING.md](./docs/ENGINE
 | [HACKATHON_RULES.md](./HACKATHON_RULES.md) | Official rules, deadlines, judging weights & compliance checklist |
 | [docs/IDEA_AND_VISION.md](./docs/IDEA_AND_VISION.md) | Problem framing, prior-art positioning & v0.1 honest limits |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | System architecture, Mermaid diagram, rules, schema & API |
+| [docs/BENCHMARKS.md](./docs/BENCHMARKS.md) | Real measured benchmarks (`cf198b1`): API `2.19–3.55 ms`, `Corridor-Audit`, reachability `75%` cut, tarballs, Trivy, `huggingface.co`, SSRF |
 | [docs/CUSTOM_RULES_AND_CI_HARDENING.md](./docs/CUSTOM_RULES_AND_CI_HARDENING.md) | Custom `.gateloom/rules.yml` org policy DSL & CI runner hardening / egress generator |
 | [docs/SUPPLY_CHAIN_AND_POLYGLOT_SAST.md](./docs/SUPPLY_CHAIN_AND_POLYGLOT_SAST.md) | Pre-advisory supply-chain behavioral analysis & polyglot SAST (TS/JS, Python, Go, Java, Rust, C/C++) |
 | [docs/DEPENDENCY_REACHABILITY.md](./docs/DEPENDENCY_REACHABILITY.md) | AST-based dependency reachability analysis for `OSV-CVE` findings (JS/TS, Python, Go) |

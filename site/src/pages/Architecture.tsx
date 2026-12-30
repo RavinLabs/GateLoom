@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ArchitectureInfographic } from '../components/ArchitectureInfographic';
+import { BenchmarksSection } from '../components/BenchmarksSection';
 import { PipelineDiagram } from '../components/PipelineDiagram';
 import { repoUrl } from '../lib/github';
 import { ARCHITECTURE_SURFACES, PIPELINE_STAGES, RULE_GROUPS } from './architectureData';
@@ -113,6 +114,8 @@ export function ArchitecturePage() {
       </section>
 
       <ArchitectureInfographic />
+
+      <BenchmarksSection />
 
       <section className="section-band section-muted" id="pipeline">
         <div className="container-site">
