@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.78.1](./changelog/v0.78.1.md)** (2026-12-30) — docs: sync README version badge and POWER_USER_SECURITY_SUITE.md to v0.77.0 and 48 Compo
 - **[v0.77.0](./changelog/v0.77.0.md)** (2026-12-30) — feat(web): sync browser URL with active view (/app/<view>) and support deep links
 - **[v0.76.0](./changelog/v0.76.0.md)** (2026-12-30) — feat(tui): show live parallel subagent progress events in terminal TUI
 - **[v0.75.2](./changelog/v0.75.2.md)** (2026-12-30) — docs: save verified parallel-subagent smoke test results and v6 demo video plan
