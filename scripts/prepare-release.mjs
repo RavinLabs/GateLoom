@@ -144,6 +144,17 @@ function stampHealthVersion(nextVersion) {
   if (!dryRun) fs.writeFileSync(full, updated, 'utf8');
 }
 
+function stampReadmeVersion(nextTag) {
+  const full = path.join(rootDir, 'README.md');
+  if (!fs.existsSync(full)) return;
+  const raw = fs.readFileSync(full, 'utf8');
+  const updated = raw.replace(
+    /img\.shields\.io\/badge\/version-v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?-/g,
+    `img.shields.io/badge/version-${nextTag}-`,
+  );
+  if (updated !== raw && !dryRun) fs.writeFileSync(full, updated, 'utf8');
+}
+
 function updateChangelogIndex(tag, date, summary) {
   const readmePath = path.join(rootDir, 'changelog/README.md');
   if (fs.existsSync(readmePath)) {
@@ -191,6 +202,7 @@ if (!dryRun) {
   stampPackageJson('web/package.json', nextVersion);
   stampPackageJson('desktop/package.json', nextVersion);
   stampHealthVersion(nextVersion);
+  stampReadmeVersion(nextTag);
 }
 
 // Emit machine-readable values for GitHub Actions
