@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.75.1](./changelog/v0.75.1.md)** (2026-12-30) — docs,site: sync to v0.74.0 (48 Composer tools, 6 parallel subagents, agentId Trace/Traje
 - **[v0.75.0](./changelog/v0.75.0.md)** (2026-12-30) — feat(trace): wire unique agentId/parentAgentId across Composer, subagents, DB persistenc
 - **[v0.74.0](./changelog/v0.74.0.md)** (2026-12-30) — feat(composer): cap parallel subagents at 6 per call with full 47-tool access and autono
 - **[v0.73.0](./changelog/v0.73.0.md)** (2026-12-30) — feat(composer): add parallel subagents (gateloom_spawn_subagents) with inline collapsibl
