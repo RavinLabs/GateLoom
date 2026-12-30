@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { clearLocalSessions } from '../composerSessions.ts';
 import {
   BarChart3,
   FileSearch,
@@ -121,6 +122,7 @@ export function Sidebar({
       sessionStorage.removeItem('gateloom-session-token');
     }
     sessionStorage.removeItem('gateloom-github-token');
+    clearLocalSessions();
     setGhUser(null);
     setAvatarFailed(false);
     if (sessionUser) {

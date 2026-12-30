@@ -40,6 +40,13 @@ export function saveSessions(sessions: ComposerSession[]): void {
     // storage full/unavailable — sessions simply won't persist
   }
 }
+export function clearLocalSessions(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
 export function titleFor(messages: ComposerMsg[]): string {
   const firstUser = messages.find((m) => m.role === 'user');
   if (!firstUser) return 'New session';

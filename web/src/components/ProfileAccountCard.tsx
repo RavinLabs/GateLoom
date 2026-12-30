@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { clearLocalSessions } from '../composerSessions.ts';
 import { CheckCircle2, Eye, EyeOff, Github, LogOut, Mail, ShieldCheck, Smartphone } from 'lucide-react';
 
 interface AuthMeUser {
@@ -86,6 +87,7 @@ export function ProfileAccountCard() {
       });
       try {
         sessionStorage.removeItem('gateloom-session-token');
+        clearLocalSessions();
       } catch {
         // ignore storage errors
       }

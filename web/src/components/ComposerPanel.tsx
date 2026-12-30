@@ -229,7 +229,14 @@ export function ComposerPanel({ initialWorkspace,
     if (!existing) return;
     if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
     syncTimerRef.current = window.setTimeout(() => {
-      void saveRemoteSession(existing).catch(() => {});
+      void saveRemoteSession(existing)
+        .then((status) => {
+          if (status === 400) {
+            setSessions((prev) => prev.filter((s) => s.id !== existing.id));
+            setOpenTabIds((prev) => prev.filter((t) => t !== existing.id));
+          }
+        })
+        .catch(() => {});
     }, 400);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages, currentSessionId, busy]);
@@ -675,7 +682,16 @@ export function ComposerPanel({ initialWorkspace,
       abortMapRef.current.delete(sid);
       setSessionBusy(sid, false);
       const finishedSession = sessionsRef.current.find((s) => s.id === sid);
-      if (finishedSession) void saveRemoteSession(finishedSession).catch(() => {});
+      if (finishedSession) {
+        void saveRemoteSession(finishedSession)
+          .then((status) => {
+            if (status === 400) {
+              setSessions((prev) => prev.filter((s) => s.id !== finishedSession.id));
+              setOpenTabIds((prev) => prev.filter((t) => t !== finishedSession.id));
+            }
+          })
+          .catch(() => {});
+      }
       onRefreshHistory();
       drainNext(sid, finishedNormally);
     }

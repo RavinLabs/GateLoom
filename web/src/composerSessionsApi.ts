@@ -39,8 +39,8 @@ export async function fetchRemoteSession(id: string): Promise<ComposerSession | 
   };
 }
 
-export async function saveRemoteSession(session: ComposerSession): Promise<void> {
-  await fetch(`/api/composer/sessions/${encodeURIComponent(session.id)}`, {
+export async function saveRemoteSession(session: ComposerSession): Promise<number> {
+  const res = await fetch(`/api/composer/sessions/${encodeURIComponent(session.id)}`, {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
@@ -51,6 +51,7 @@ export async function saveRemoteSession(session: ComposerSession): Promise<void>
       messages: session.messages,
     }),
   });
+  return res.status;
 }
 
 export async function renameRemoteSession(id: string, title: string): Promise<boolean> {
