@@ -130,8 +130,26 @@
 .ov-legend i { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
 .ov-legend b { color: var(--text); font-family: var(--font-mono); font-size: 11px; }
 /* Scanned Files */
-.ov-files { display: flex; flex-direction: column; gap: 6px; }
+.ov-files {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+}
+.ov-files::-webkit-scrollbar { width: 6px; }
+.ov-files::-webkit-scrollbar-track { background: transparent; }
+.ov-files::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+}
+.ov-files::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
 .ov-file-row {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: 92px minmax(0, 1fr) 82px 110px;
   align-items: center;
