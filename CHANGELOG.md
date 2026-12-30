@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.71.2](./changelog/v0.71.2.md)** (2026-12-30) — fix(composer): anchor Callable Agent Tools popover left to stop sidebar clipping; feat(s
 - **[v0.71.1](./changelog/v0.71.1.md)** (2026-12-30) — docs,site: sync README/Composer docs/Docs/Roadmap to v0.70.3, 240 tests, 47 tools, uncap
 - **[v0.71.0](./changelog/v0.71.0.md)** (2026-12-30) — feat(composer): remove hard timeout/round/output caps; add smart identical-call loop gua
 - **[v0.70.3](./changelog/v0.70.3.md)** (2026-12-30) — fix(composer): raise agent step timeout to 60s, cap tool output, guard SSE read; feat(si
