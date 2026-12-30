@@ -24,37 +24,43 @@ const CHAPTERS: DemoChapter[] = [
   },
   {
     id: 'findings',
-    label: 'Findings',
-    caption: 'Deterministic rules & cross-file risk chains across CI/CD, Docker & IaC',
-    time: 9.1,
+    label: 'Findings & Graph',
+    caption: '25 findings across CI/CD, Docker & IaC + interactive Blast-Radius Graph',
+    time: 5.4,
   },
   {
-    id: 'graph',
-    label: 'Blast-Radius Graph',
-    caption: 'Interactive cross-file blast-radius graph connecting workflows to runtime',
-    time: 14.6,
+    id: 'composer-findings',
+    label: 'Composer · Summary',
+    caption: 'Prompt 1: "What did you find?" — live triage of real scan findings',
+    time: 12.2,
   },
   {
-    id: 'composer',
-    label: 'Composer',
-    caption: '47-tool security Composer — run prompts, inspect findings & stream answers',
-    time: 19.8,
+    id: 'composer-tarball',
+    label: 'Composer · Tarball',
+    caption: 'Prompt 2: Live in-memory supply-chain scan of the chalk npm tarball',
+    time: 38.8,
   },
   {
-    id: 'audit',
-    label: 'Audit Trail',
-    caption: 'SHA-256 hash-chained verification receipts for tamper-evident audits',
-    time: 27.8,
+    id: 'composer-doctor',
+    label: 'Composer · Doctor',
+    caption: 'Prompt 3: "Run system doctor" — live runtime, DB, provider & scanner check',
+    time: 57.8,
   },
   {
-    id: 'mcp',
-    label: 'MCP & Rules',
-    caption: '26 tenant-scoped MCP tools + live Custom Org Rules (.gateloom/rules.yml)',
-    time: 32.1,
+    id: 'composer-tools',
+    label: 'Composer · 47 Tools',
+    caption: 'Opening Available agent tools — 47 deterministic + live security tools',
+    time: 72.4,
+  },
+  {
+    id: 'audit-mcp',
+    label: 'Audit & MCP',
+    caption: 'SHA-256 hash-chained receipts + 26 tenant-scoped MCP tools & Org Rules',
+    time: 77.2,
   },
 ];
 
-const FALLBACK_DURATION = 44.7;
+const FALLBACK_DURATION = 90.4;
 const SPEEDS = [1, 1.25, 1.5, 2] as const;
 
 function formatTime(seconds: number): string {
