@@ -1,6 +1,16 @@
 import { scanUrlSecurityHeaders } from '../browserScanner.js';
 import { collectConfigFiles } from '../cli/collect.js';
 import { resolveProviderConfig } from '../config.js';
+import { getGhToken } from '../ghCli.js';
+import {
+  commentOnPullRequest,
+  createOsvBumpPullRequest,
+  createRepoBranch,
+  getPullRequestDiff,
+  listRepoBranches,
+  parseOwnerRepo,
+  searchRepoCode,
+} from '../githubPowerOps.js';
 import { fetchGitHubRepoSnapshot } from '../github.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
@@ -109,6 +119,36 @@ export const MCP_TOOLS: McpToolDefinition[] = [
       required: ['id'],
       properties: { id: { type: 'string' } },
     },
+  },
+  {
+    name: 'gateloom_github_get_pr_diff',
+    description: 'Fetch the unified diff of a GitHub Pull Request.',
+    inputSchema: { type: 'object', required: ['repoUrl', 'prNumber'], properties: { repoUrl: { type: 'string' }, prNumber: { type: 'number' }, githubToken: { type: 'string' } } },
+  },
+  {
+    name: 'gateloom_github_comment_pr',
+    description: 'Post a security review summary comment on a GitHub Pull Request.',
+    inputSchema: { type: 'object', required: ['repoUrl', 'prNumber', 'body'], properties: { repoUrl: { type: 'string' }, prNumber: { type: 'number' }, body: { type: 'string' }, githubToken: { type: 'string' } } },
+  },
+  {
+    name: 'gateloom_github_list_branches',
+    description: 'List branches and protection status in a GitHub repository.',
+    inputSchema: { type: 'object', required: ['repoUrl'], properties: { repoUrl: { type: 'string' }, githubToken: { type: 'string' } } },
+  },
+  {
+    name: 'gateloom_github_create_branch',
+    description: 'Create a new branch from a base branch in a GitHub repository.',
+    inputSchema: { type: 'object', required: ['repoUrl', 'branchName'], properties: { repoUrl: { type: 'string' }, branchName: { type: 'string' }, fromBranch: { type: 'string' }, githubToken: { type: 'string' } } },
+  },
+  {
+    name: 'gateloom_github_search_code',
+    description: 'Search code inside a GitHub repository for risky patterns.',
+    inputSchema: { type: 'object', required: ['repoUrl', 'query'], properties: { repoUrl: { type: 'string' }, query: { type: 'string' }, githubToken: { type: 'string' } } },
+  },
+  {
+    name: 'gateloom_github_bump_cve_pr',
+    description: 'Open a Dependabot-style single-package bump PR in package.json for an OSV-CVE fix.',
+    inputSchema: { type: 'object', required: ['repoUrl', 'packageName', 'fixedVersion'], properties: { repoUrl: { type: 'string' }, packageName: { type: 'string' }, fixedVersion: { type: 'string' }, manifestPath: { type: 'string' }, githubToken: { type: 'string' } } },
   },
 ];
 function summarizeRun(run: ScanRun): Record<string, unknown> {
@@ -222,6 +262,44 @@ export async function callTool(name: string, rawArgs: unknown): Promise<unknown>
       const matches = run.findings.filter((f) => f.ruleId.toUpperCase() === targetId);
       if (matches.length > 0) return { ruleId: targetId, matches };
       throw new Error(`No chain or rule "${targetId}" found in latest scan ${run.id}.`);
+    }
+    case 'gateloom_github_get_pr_diff': {
+      const { owner, repo } = parseOwnerRepo(argString(args, 'repoUrl'));
+      const token = (typeof args.githubToken === 'string' && args.githubToken) || process.env.GITHUB_TOKEN || getGhToken();
+      if (!token) throw new Error('GitHub token required (GITHUB_TOKEN env or `gh auth login`).');
+      return getPullRequestDiff(owner, repo, Number(args.prNumber), token);
+    }
+    case 'gateloom_github_comment_pr': {
+      const { owner, repo } = parseOwnerRepo(argString(args, 'repoUrl'));
+      const token = (typeof args.githubToken === 'string' && args.githubToken) || process.env.GITHUB_TOKEN || getGhToken();
+      if (!token) throw new Error('GitHub token required (GITHUB_TOKEN env or `gh auth login`).');
+      return commentOnPullRequest(owner, repo, Number(args.prNumber), argString(args, 'body'), token);
+    }
+    case 'gateloom_github_list_branches': {
+      const { owner, repo } = parseOwnerRepo(argString(args, 'repoUrl'));
+      const token = (typeof args.githubToken === 'string' && args.githubToken) || process.env.GITHUB_TOKEN || getGhToken();
+      if (!token) throw new Error('GitHub token required (GITHUB_TOKEN env or `gh auth login`).');
+      return listRepoBranches(owner, repo, token);
+    }
+    case 'gateloom_github_create_branch': {
+      const { owner, repo } = parseOwnerRepo(argString(args, 'repoUrl'));
+      const token = (typeof args.githubToken === 'string' && args.githubToken) || process.env.GITHUB_TOKEN || getGhToken();
+      if (!token) throw new Error('GitHub token required (GITHUB_TOKEN env or `gh auth login`).');
+      const fromBranch = typeof args.fromBranch === 'string' && args.fromBranch.trim() ? args.fromBranch.trim() : 'main';
+      return createRepoBranch(owner, repo, argString(args, 'branchName'), fromBranch, token);
+    }
+    case 'gateloom_github_search_code': {
+      const { owner, repo } = parseOwnerRepo(argString(args, 'repoUrl'));
+      const token = (typeof args.githubToken === 'string' && args.githubToken) || process.env.GITHUB_TOKEN || getGhToken();
+      if (!token) throw new Error('GitHub token required (GITHUB_TOKEN env or `gh auth login`).');
+      return searchRepoCode(owner, repo, argString(args, 'query'), token);
+    }
+    case 'gateloom_github_bump_cve_pr': {
+      const { owner, repo } = parseOwnerRepo(argString(args, 'repoUrl'));
+      const token = (typeof args.githubToken === 'string' && args.githubToken) || process.env.GITHUB_TOKEN || getGhToken();
+      if (!token) throw new Error('GitHub token required (GITHUB_TOKEN env or `gh auth login`).');
+      const manifestPath = typeof args.manifestPath === 'string' && args.manifestPath.trim() ? args.manifestPath.trim() : 'package.json';
+      return createOsvBumpPullRequest(owner, repo, argString(args, 'packageName'), argString(args, 'fixedVersion'), token, manifestPath);
     }
     default:
       throw new Error(`Unknown tool "${name}".`);

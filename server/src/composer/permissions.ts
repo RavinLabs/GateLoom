@@ -14,6 +14,9 @@ const MUTATING_TOOLS = new Set([
   'workspace_write_file',
   'workspace_run_command',
   'gateloom_github_create_pr',
+  'gateloom_github_comment_pr',
+  'gateloom_github_create_branch',
+  'gateloom_github_bump_cve_pr',
   'gateloom_rerun_action',
   'gateloom_dispatch_workflow',
   'gateloom_browser_interact',
@@ -22,6 +25,9 @@ const MUTATING_TOOLS = new Set([
 // High-impact actions that ALWAYS require human confirmation in `auto` mode.
 const SERIOUS_TOOLS = new Set([
   'gateloom_github_create_pr',
+  'gateloom_github_bump_cve_pr',
+  'gateloom_github_comment_pr',
+  'gateloom_github_create_branch',
   'gateloom_dispatch_workflow',
   'gateloom_rerun_action',
 ]);

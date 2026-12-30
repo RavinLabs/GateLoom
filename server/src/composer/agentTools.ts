@@ -24,6 +24,15 @@ import {
   listInstallationRepos,
 } from '../githubApp.js';
 import { fetchGitHubRepoSnapshot } from '../github.js';
+import {
+  commentOnPullRequest,
+  createOsvBumpPullRequest,
+  createRepoBranch,
+  getPullRequestDiff,
+  listRepoBranches,
+  parseOwnerRepo,
+  searchRepoCode,
+} from '../githubPowerOps.js';
 import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
 import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/repoPosture.js';
 import { buildSarifReport } from '../scanner/sarif.js';
@@ -440,6 +449,97 @@ export const AGENT_TOOL_SCHEMAS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_github_get_pr_diff',
+      description: 'Fetch the unified diff of a GitHub Pull Request for security review.',
+      parameters: {
+        type: 'object',
+        required: ['repoUrl', 'prNumber'],
+        properties: {
+          repoUrl: { type: 'string' },
+          prNumber: { type: 'number' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_github_comment_pr',
+      description: 'Post a security review summary comment on a GitHub Pull Request.',
+      parameters: {
+        type: 'object',
+        required: ['repoUrl', 'prNumber', 'body'],
+        properties: {
+          repoUrl: { type: 'string' },
+          prNumber: { type: 'number' },
+          body: { type: 'string' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_github_list_branches',
+      description: 'List branches (and protection status) in a connected GitHub repository.',
+      parameters: {
+        type: 'object',
+        required: ['repoUrl'],
+        properties: { repoUrl: { type: 'string' } },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_github_create_branch',
+      description: 'Create a new branch from a base branch in a connected GitHub repository.',
+      parameters: {
+        type: 'object',
+        required: ['repoUrl', 'branchName'],
+        properties: {
+          repoUrl: { type: 'string' },
+          branchName: { type: 'string' },
+          fromBranch: { type: 'string', description: 'Base branch (default: main).' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_github_search_code',
+      description: 'Search code inside a connected GitHub repository for risky patterns (e.g. eval(, rejectUnauthorized: false, dangerouslySetInnerHTML, 0.0.0.0).',
+      parameters: {
+        type: 'object',
+        required: ['repoUrl', 'query'],
+        properties: {
+          repoUrl: { type: 'string' },
+          query: { type: 'string' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_github_bump_cve_pr',
+      description: 'Open a Dependabot-style one-click version-bump PR updating a single package in package.json for an OSV-CVE fix.',
+      parameters: {
+        type: 'object',
+        required: ['repoUrl', 'packageName', 'fixedVersion'],
+        properties: {
+          repoUrl: { type: 'string' },
+          packageName: { type: 'string' },
+          fixedVersion: { type: 'string' },
+          manifestPath: { type: 'string', description: 'Defaults to package.json.' },
+        },
+      },
+    },
+  },
 ];
 
 function assertLocalAllowed(deps: AgentToolDeps) {
@@ -697,6 +797,57 @@ export async function execAgentTool(
         output: sarif,
         summary: `Generated SARIF 2.1.0 for scan ${target.id} (${target.findings.length} result(s))`,
       };
+    }
+    case 'gateloom_github_get_pr_diff': {
+      const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
+      const prNumber = Number(args.prNumber);
+      const token = deps.githubToken || getGhToken();
+      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const res = await getPullRequestDiff(owner, repo, prNumber, token);
+      return { output: res, summary: `Fetched diff for ${owner}/${repo}#${prNumber} (${res.diff.length} chars)` };
+    }
+    case 'gateloom_github_comment_pr': {
+      const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
+      const prNumber = Number(args.prNumber);
+      const body = String(args.body ?? '').trim();
+      const token = deps.githubToken || getGhToken();
+      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const res = await commentOnPullRequest(owner, repo, prNumber, body, token);
+      return { output: res, summary: `Commented on ${owner}/${repo}#${prNumber}` };
+    }
+    case 'gateloom_github_list_branches': {
+      const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
+      const token = deps.githubToken || getGhToken();
+      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const branches = await listRepoBranches(owner, repo, token);
+      return { output: { owner, repo, branches }, summary: `Listed ${branches.length} branch(es) in ${owner}/${repo}` };
+    }
+    case 'gateloom_github_create_branch': {
+      const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
+      const branchName = String(args.branchName ?? '').trim();
+      const fromBranch = String(args.fromBranch ?? 'main').trim() || 'main';
+      const token = deps.githubToken || getGhToken();
+      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const created = await createRepoBranch(owner, repo, branchName, fromBranch, token);
+      return { output: created, summary: `Created branch ${branchName} in ${owner}/${repo}` };
+    }
+    case 'gateloom_github_search_code': {
+      const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
+      const query = String(args.query ?? '').trim();
+      const token = deps.githubToken || getGhToken();
+      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const items = await searchRepoCode(owner, repo, query, token);
+      return { output: { owner, repo, query, count: items.length, items }, summary: `Found ${items.length} match(es) for "${query}" in ${owner}/${repo}` };
+    }
+    case 'gateloom_github_bump_cve_pr': {
+      const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
+      const packageName = String(args.packageName ?? '').trim();
+      const fixedVersion = String(args.fixedVersion ?? '').trim();
+      const manifestPath = String(args.manifestPath ?? 'package.json').trim() || 'package.json';
+      const token = deps.githubToken || getGhToken();
+      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const pr = await createOsvBumpPullRequest(owner, repo, packageName, fixedVersion, token, manifestPath);
+      return { output: pr, summary: `Opened bump PR #${pr.number} (${packageName} → ${fixedVersion})` };
     }
     case 'gateloom_scan_local': {
       assertLocalAllowed(deps);
