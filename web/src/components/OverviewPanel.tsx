@@ -92,7 +92,14 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
           }
         })
         .catch(() => {});
-      if (!activityBlocked) {
+      const hasGhHeaderToken = (() => {
+        try {
+          return Boolean(typeof sessionStorage !== 'undefined' && sessionStorage.getItem('gateloom-github-token'));
+        } catch {
+          return false;
+        }
+      })();
+      if (hasGhHeaderToken && !activityBlocked) {
         fetchGitHubActivity()
           .then((a) => {
             setActivity(a);
