@@ -1,11 +1,13 @@
 # Universal 8-Category Scanner Engine
 
-GateLoom scans configuration and security files **in memory** (zero repository cloning, zero permanent source-code storage) across **8 categories**, up to **20 prioritized files per scan** (both GitHub App / public URL via `server/src/github.ts` and local CLI/Desktop via `server/src/cli/collect.ts`).
+GateLoom performs **adaptive full-tree discovery** and scans configuration, lockfile, and security-critical files **in memory** (zero repository cloning, zero permanent source-code storage) across **8 categories**, up to **60 prioritized files per scan** fetched with **8 parallel workers** (lockfiles up to **2 MB**). Source: GitHub App / public URL via `server/src/github.ts` (`fetchGitHubRepoSnapshot`) and local CLI/Desktop via `server/src/cli/collect.ts`.
 
 > Source of truth:
 > - Classifier: [`server/src/scanner/categories.ts`](../server/src/scanner/categories.ts)
 > - Core CI/Docker/Compose scanners: [`server/src/scanner/workflow.ts`](../server/src/scanner/workflow.ts), [`dockerfile.ts`](../server/src/scanner/dockerfile.ts), [`compose.ts`](../server/src/scanner/compose.ts)
 > - Universal rules: [`server/src/scanner/universal.ts`](../server/src/scanner/universal.ts)
+> - Real CVE lookup: [`server/src/scanner/osvAudit.ts`](../server/src/scanner/osvAudit.ts)
+> - App-security & posture checks: [`server/src/scanner/appSecurityCode.ts`](../server/src/scanner/appSecurityCode.ts)
 > - Dispatch: [`server/src/scanner/index.ts`](../server/src/scanner/index.ts)
 
 ---
@@ -19,9 +21,9 @@ GateLoom scans configuration and security files **in memory** (zero repository c
 | **Kubernetes & Helm** | `kubernetes` | `k8s/**/*.{yml,yaml}`, `kubernetes/**/*.{yml,yaml}`, `manifests/**/*.{yml,yaml}`, `helm/**/*.{yml,yaml}`, `Chart.yaml`, `kustomization.{yml,yaml}` |
 | **Infrastructure as Code** | `iac` | `*.tf`, `*.tfvars`, `*.bicep`, `Pulumi.yaml`, `template.{yml,yaml}` |
 | **Serverless & Edge** | `serverless` | `serverless.{yml,yaml}`, `vercel.json`, `netlify.toml`, `wrangler.toml`, `fly.toml`, `render.yaml`, `app.yaml` |
-| **Package & Supply Chain** | `supply_chain` | `package.json`, `pyproject.toml`, `requirements.txt`, `go.mod`, `Cargo.toml`, `pom.xml`, `Gemfile`, `composer.json` |
-| **Secrets & Headers** | `secrets_headers` | `.env.example`, `nginx.conf`, `Caddyfile`, `traefik*.{yml,yaml}` |
-| **Repo Governance** | `governance` | `SECURITY.md`, `CODEOWNERS`, `.github/dependabot.{yml,yaml}`, `.pre-commit-config.yaml`, `tsconfig.json` |
+| **Package & Supply Chain** | `supply_chain` | `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `pyproject.toml`, `requirements.txt`, `poetry.lock`, `go.mod`, `go.sum`, `Cargo.toml`, `Cargo.lock`, `pom.xml`, `Gemfile`, `composer.json` |
+| **Secrets, Framework Configs & Headers** | `secrets_headers` | `.env.example`, `nginx.conf`, `Caddyfile`, `traefik*.{yml,yaml}`, `next/vite/nuxt/svelte/astro/webpack.config.*`, `middleware.*`, `**/security/**`, `**/auth/**`, `*crypto*`, `*vault*`, `*webhook*` |
+| **Repo Governance** | `governance` | `SECURITY.md`, `CODEOWNERS`, `.github/dependabot.{yml,yaml}`, `.pre-commit-config.yaml`, `tsconfig.json`, `tsconfig.*.json` |
 
 ---
 
@@ -40,7 +42,15 @@ GateLoom scans configuration and security files **in memory** (zero repository c
 | `SRV-001` | medium | open | Permissive wildcard CORS in serverless/edge config |
 | `SRV-002` | medium | open | Insecure `http://` origin or rewrite (non-localhost) |
 | `SRV-003` | critical | open | Potential hardcoded secret in serverless/edge config |
-| `PKG-001` | medium | manual_review | Unpinned dependency version (`*` or `latest`) |
+| `PKG-001` | medium | manual_review | Unpinned dependency version (`*` or `latest`) — skipped on lockfiles |
+| `OSV-CVE` | medium/high | manual_review | Real CVE reported by `api.osv.dev/v1/querybatch` for locked npm packages (`package-lock.json`, up to `120` packages) |
+| `APP-TLS-DISABLED` | high | manual_review | `rejectUnauthorized: false` in app/middleware code |
+| `APP-CORS-WILDCARD` | medium | manual_review | Wildcard `Access-Control-Allow-Origin: *` in app/middleware code |
+| `APP-EVAL` | high | manual_review | Dynamic code execution (`eval(` / `new Function(`) |
+| `APP-HTML-INJECTION` | medium | manual_review | Direct `dangerouslySetInnerHTML` injection |
+| `APP-SECRET-LITERAL` | critical | manual_review | Potential hardcoded secret literal (snippet redacted) |
+| `GOV-NO-CI` | medium | manual_review | No GitHub Actions workflows detected in repository tree |
+| `GOV-NO-CODEOWNERS` | low | manual_review | Missing `.github/CODEOWNERS` ownership file |
 | `PKG-002` | medium | manual_review | Lifecycle script downloading or executing shell commands |
 | `PKG-003` | high | open | Insecure `http://` registry or package URL |
 | `SEC-001` | critical | open | Potential hardcoded API key, token, or private key |
@@ -73,6 +83,7 @@ All 10 `FileKind` values render as first-class file nodes inside [`BlastRadiusGr
 ## 4. Storage, Encryption & Leak Prevention
 
 - Scans persist solely in SQLite (`server/data/gateloom.db`, WAL mode, `tenant_id` isolated, `summary_json` fast listing) via [`server/src/store.ts`](../server/src/store.ts).
-- When `GATELOOM_DATA_KEY` is set, `scans.payload` is encrypted at rest with **`AES-256-GCM`** via [`server/src/payloadCrypto.ts`](../server/src/payloadCrypto.ts) (backwards-compatible with plaintext rows).
+- When `GATELOOM_DATA_KEY` is set, `scans.payload` and `composer_sessions` are encrypted at rest with **`enc:v2:` `AES-256-GCM`** (per-tenant HMAC-derived keys + `tenantId` AAD binding) via [`server/src/payloadCrypto.ts`](../server/src/payloadCrypto.ts) (backwards-compatible with `enc:v1:` and plaintext rows).
+- Connected GitHub App repositories are cached persistently in SQLite (`github_installations.cached_repos_json` & `repos_synced_at`) so Overview never blanks during GitHub outages or rate limits.
 - Legacy `runs.json` auto-import was permanently removed — starting with an empty database always stays empty until a user triggers a real scan.
 - Private secret files (`.env`, `*.pem`, `*.key`, `id_rsa`, `id_ed25519`) are strictly blocked on GitHub App, PR creation, and local workspace file endpoints.

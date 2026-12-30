@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.1.0-38bdf8?style=for-the-badge" alt="Version" />
+  <img src="https://img.shields.io/badge/version-v0.57.2-38bdf8?style=for-the-badge" alt="Version" />
   <img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React_Flow-12-22d3ee?style=for-the-badge" alt="React Flow" />
@@ -13,7 +13,7 @@
 
 <p align="center">
   <strong>Universal cross-file DevSecOps &amp; cloud-native security verifier — built fresh for the Zyrelyx Global AI Hackathon.</strong><br/>
-  Scans 8 configuration categories in memory (CI/CD, Docker/Compose, Kubernetes, IaC/Terraform, Serverless, Supply Chain, Secrets &amp; Headers, Governance), re-verifies patches deterministically, seals a SHA-256 audit receipt, and streams interactive <strong>OpenUI Lang</strong> dashboards (28 components) in real time. See <a href="./docs/UNIVERSAL_SCANNERS.md"><code>docs/UNIVERSAL_SCANNERS.md</code></a>, <a href="./docs/OPENUI_LANG.md"><code>docs/OPENUI_LANG.md</code></a>, <a href="./docs/BROWSER_AND_PREVIEW.md"><code>docs/BROWSER_AND_PREVIEW.md</code></a>, and <a href="./docs/COMPOSER_AND_WORKSPACE.md"><code>docs/COMPOSER_AND_WORKSPACE.md</code></a>.
+  Scans 8 configuration categories in memory with adaptive full-tree discovery (up to 60 files, parallel fetch, 2 MB lockfiles), real <strong>OSV.dev</strong> npm CVE lookup, app-security code &amp; governance posture checks (<code>GOV-NO-CI</code>, <code>GOV-NO-CODEOWNERS</code>), persistent SQLite GitHub repo caching, deterministic patch re-verification, SHA-256 audit receipts, and real-time <strong>OpenUI Lang</strong> dashboards (28 components). See <a href="./docs/UNIVERSAL_SCANNERS.md"><code>docs/UNIVERSAL_SCANNERS.md</code></a>, <a href="./docs/OPENUI_LANG.md"><code>docs/OPENUI_LANG.md</code></a>, <a href="./docs/BROWSER_AND_PREVIEW.md"><code>docs/BROWSER_AND_PREVIEW.md</code></a>, and <a href="./docs/COMPOSER_AND_WORKSPACE.md"><code>docs/COMPOSER_AND_WORKSPACE.md</code></a>.
 </p>
 
 ---

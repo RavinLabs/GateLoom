@@ -6,16 +6,16 @@ Backend source. One responsibility per file; folders group related tools.
 |---|---|
 | `index.ts` | Entry point: loads `./env.js`, listens on `PORT`, handles graceful `SIGTERM`/`SIGINT` draining (`10s` timeout) |
 | `env.ts` | Zero-dependency `.env` loader (`server/.env` + repo-root `.env`, never overwrites existing env vars) |
-| `authDb.ts` | SQLite auth tables (`users`, SHA-256 `sessions` w/ `60s` throttled `last_seen_at`, `audit_events`, `github_installations`); `WAL`, `foreign_keys = ON`, `secure_delete = ON` |
-| `app.ts` | Express app: `trust proxy`, tiered rate limits (`240/min` API, `30/min` heavy POST), routes, `GET /api/composer/tools` w/ live `contextMeta`, immutable `/assets/*` caching, static web serving |
+| `authDb.ts` | SQLite auth tables (`users`, SHA-256 `sessions` w/ `60s` throttled `last_seen_at`, `audit_events`, `github_installations` w/ persistent `cached_repos_json` & `repos_synced_at`); `WAL`, `foreign_keys = ON`, `secure_delete = ON` |
+| `app.ts` | Express app: `app.disable('x-powered-by')`, `trust proxy`, tiered rate limits (`240/min` API, `30/min` heavy POST), routes, `GET /api/composer/tools` w/ live `contextMeta`, immutable `/assets/*` caching, static web serving |
 | `middleware.ts` | Request ID (`X-Request-Id`), Grade-A security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` on sensitive routes, HTTPS `HSTS`), structured JSON request logger, Origin CSRF guard, and tiered per-IP rate limiter |
 | `pipeline.ts` | Agent pipeline orchestration: scan → correlate → patch/verify → advise → audit |
 | `types.ts` | Shared domain types (files, findings, chains, graph, patches, audit) |
 | `scanner/` | Deterministic rule scanners per file kind (see its README) |
 | `patcher/` | Deterministic patchers + re-verify loop (see its README) |
 | `graph/` | Cross-file chains + blast-radius graph builder (see its README) |
-| `github.ts` | Safe GitHub config fetching across all 8 scanner categories (strict URL validation, `MAX_FILES = 20`, size caps) |
-| `githubApp.ts` | Zero-dependency GitHub App client: RS256 JWT, cached 1-hour installation token, repo tree & binary-safe file reading, one-click Pull Request creation, HMAC-SHA256 webhook verification |
+| `github.ts` | Adaptive full-tree GitHub config & security-code fetcher across all 8 scanner categories (`fetchGitHubRepoSnapshot`, `MAX_FILES = 60`, `8`-worker parallel fetch, `2 MB` lockfiles, stack detection & coverage metadata) |
+| `githubApp.ts` | Zero-dependency GitHub App client: RS256 JWT, cached 1-hour installation token, persistent SQLite repo cache fallback, repo tree & binary-safe file reading, one-click Pull Request creation, HMAC-SHA256 webhook verification |
 | `payloadCrypto.ts` | Optional `enc:v2:` `AES-256-GCM` at-rest envelope encryption (`GATELOOM_DATA_KEY`) with per-tenant HMAC-derived keys + `tenantId` AAD binding (backwards-compatible with `enc:v1:` and plaintext) |
 | `quotas.ts` | Restart-safe SQLite (`monthly_usage`) per-tenant monthly scan & LLM token quota tracker keyed by plan (`free` / `pro` / `team`), exposed via `GET /api/usage` |
 | `fileMime.ts` | Shared MIME type, binary detection, and preview byte caps (`500 KB` text, `8 MB` binary) |
