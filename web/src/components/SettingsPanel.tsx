@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Blocks, CheckCircle2, KeyRound, Loader2, Radar, Trash2, User } from 'lucide-react';
+import { Blocks, CheckCircle2, KeyRound, Loader2, Radar, ShieldCheck, Trash2, User } from 'lucide-react';
 import { discoverLlmModels, testLlmConnection } from '../api.ts';
 import { loadCachedModels, PROVIDER_PRESETS, saveCachedModels, type GateLoomSettings } from '../settings.ts';
 import { McpPanel } from './McpPanel.tsx';
@@ -28,6 +28,8 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
   const [apiKey, setApiKey] = useState(initialApiKey);
   const [models, setModels] = useState<string[]>(() => loadCachedModels(initial.baseUrl));
   const [busy, setBusy] = useState<'discover' | 'test' | null>(null);
+  const [confirmClearHistory, setConfirmClearHistory] = useState(false);
+  const [confirmResetKeys, setConfirmResetKeys] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const preset = PROVIDER_PRESETS.find((p) => p.id === form.providerPreset);
@@ -174,33 +176,118 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
         {section === 'data' && (
           <section className="card">
             <h2><Trash2 size={18} /> Data &amp; Reset</h2>
-            <div className="downloads">
-              <button className="btn" onClick={() => void clearHistory()}>Delete all scan history</button>
-              <button className="btn" onClick={resetAll}>Clear saved settings &amp; keys</button>
+            <div className="settings-safe-banner" role="note">
+              <ShieldCheck size={16} />
+              <span>
+                <strong>App-only reset — your GitHub account is never touched.</strong>{' '}
+                These actions only clear data stored inside GateLoom or this browser. They never modify,
+                delete, or disconnect your GitHub account, repositories, pull requests, branches, or GitHub App installation.
+              </span>
+            </div>
+            <div className="settings-reset-list">
+              <div className="settings-reset-row">
+                <div className="settings-reset-meta">
+                  <span className="settings-reset-title">Delete GateLoom scan history</span>
+                  <span className="settings-reset-desc">
+                    Removes saved scan receipts and audit entries for your GateLoom account on this server only.
+                  </span>
+                </div>
+                <div className="settings-reset-actions">
+                  {confirmClearHistory ? (
+                    <>
+                      <button
+                        className="btn btn-danger-outline"
+                        type="button"
+                        onClick={() => {
+                          setConfirmClearHistory(false);
+                          void clearHistory();
+                        }}
+                      >
+                        Confirm delete
+                      </button>
+                      <button className="btn btn-ghost" type="button" onClick={() => setConfirmClearHistory(false)}>
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      className="btn btn-danger-outline"
+                      type="button"
+                      onClick={() => setConfirmClearHistory(true)}
+                    >
+                      Delete scan history
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="settings-reset-row">
+                <div className="settings-reset-meta">
+                  <span className="settings-reset-title">Clear browser settings &amp; session keys</span>
+                  <span className="settings-reset-desc">
+                    Resets local UI preferences and clears temporary provider/GitHub PAT keys stored in this browser tab.
+                  </span>
+                </div>
+                <div className="settings-reset-actions">
+                  {confirmResetKeys ? (
+                    <>
+                      <button
+                        className="btn btn-danger-outline"
+                        type="button"
+                        onClick={() => {
+                          setConfirmResetKeys(false);
+                          resetAll();
+                        }}
+                      >
+                        Confirm clear
+                      </button>
+                      <button className="btn btn-ghost" type="button" onClick={() => setConfirmResetKeys(false)}>
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      className="btn btn-ghost"
+                      type="button"
+                      onClick={() => setConfirmResetKeys(true)}
+                    >
+                      Clear settings &amp; keys
+                    </button>
+                  )}
+                </div>
+              </div>
+
               {window.gateloomDesktop?.isDesktop && (
-                <>
-                  <button
-                    className="btn"
-                    onClick={() => {
-                      void window.gateloomDesktop?.openDataDir().then((dir) => setNotice(`Opened data folder: ${dir}`));
-                    }}
-                  >
-                    Open data folder
-                  </button>
-                  <button
-                    className="btn"
-                    onClick={() => {
-                      void window.gateloomDesktop?.clearCache().then(() => setNotice('Cleared desktop app cache.'));
-                    }}
-                  >
-                    Clear app cache
-                  </button>
-                </>
+                <div className="settings-reset-row">
+                  <div className="settings-reset-meta">
+                    <span className="settings-reset-title">Desktop app storage</span>
+                    <span className="settings-reset-desc">
+                      Inspect or clear cached files inside the local GateLoom Desktop directory.
+                    </span>
+                  </div>
+                  <div className="settings-reset-actions">
+                    <button
+                      className="btn btn-ghost"
+                      type="button"
+                      onClick={() => {
+                        void window.gateloomDesktop?.openDataDir().then((dir) => setNotice(`Opened data folder: ${dir}`));
+                      }}
+                    >
+                      Open data folder
+                    </button>
+                    <button
+                      className="btn btn-ghost"
+                      type="button"
+                      onClick={() => {
+                        void window.gateloomDesktop?.clearCache().then(() => setNotice('Cleared desktop app cache.'));
+                      }}
+                    >
+                      Clear app cache
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
-            <p className="muted" style={{ marginTop: 8 }}>
-              Scan history lives on the GateLoom server (this deployment). Provider/GitHub keys live only in this browser session.
-            </p>
           </section>
         )}
         <RulesEditorSection />

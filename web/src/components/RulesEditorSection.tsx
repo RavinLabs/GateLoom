@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FileCode2, GitPullRequest, Play } from 'lucide-react';
+import { CheckCircle2, FileCode2, GitPullRequest, Play } from 'lucide-react';
 
 interface RuleFinding {
   ruleId: string;
@@ -18,7 +18,20 @@ interface RuleTestResponse {
   error?: string;
 }
 
-const DEFAULT_YAML = `version: 1
+interface RulePreset {
+  id: string;
+  label: string;
+  yaml: string;
+  path: string;
+  code: string;
+}
+
+const RULE_PRESETS: RulePreset[] = [
+  {
+    id: 'console-log',
+    label: 'No console.log',
+    path: 'src/app.ts',
+    yaml: `version: 1
 rules:
   - id: ORG-NO-CONSOLE-LOG
     severity: medium
@@ -27,25 +40,98 @@ rules:
     exclude: "*.test.ts"
     message: "Use structured logger instead of console.log"
     remediation: "Import logger from your logging utility"
-`;
-
-const DEFAULT_SAMPLE_PATH = 'src/app.ts';
-const DEFAULT_SAMPLE_CODE = `// Sample code to live-test your custom org rules
+`,
+    code: `// Sample code to live-test your custom org rules
 export function greet(name: string) {
   console.log("Hello", name);
   return name;
 }
-`;
+`,
+  },
+  {
+    id: 'no-eval',
+    label: 'No eval() / Function()',
+    path: 'src/utils/calc.ts',
+    yaml: `version: 1
+rules:
+  - id: ORG-NO-EVAL
+    severity: critical
+    pattern: "\\\\beval\\\\(|new Function\\\\("
+    files: "*.ts"
+    exclude: "*.test.ts"
+    message: "Dynamic code execution is banned in production"
+    remediation: "Replace eval/Function with a safe parser or lookup table"
+`,
+    code: `export function runExpression(expr: string) {
+  return eval(expr);
+}
+`,
+  },
+  {
+    id: 'no-http',
+    label: 'Enforce HTTPS URLs',
+    path: 'src/config/endpoints.ts',
+    yaml: `version: 1
+rules:
+  - id: ORG-NO-INSECURE-HTTP
+    severity: high
+    pattern: "http://(?!localhost|127\\\\.0\\\\.0\\\\.1)"
+    files: "*.ts"
+    exclude: "*.test.ts"
+    message: "External API endpoints must use HTTPS"
+    remediation: "Upgrade endpoint URL from http:// to https://"
+`,
+    code: `export const LOCAL_URL = "http://localhost:8787";
+export const PROD_API = "http://api.example.com/v1/users";
+`,
+  },
+  {
+    id: 'no-secrets',
+    label: 'No hardcoded tokens',
+    path: 'src/services/client.ts',
+    yaml: `version: 1
+rules:
+  - id: ORG-NO-HARDCODED-SECRET
+    severity: critical
+    pattern: "(api[_-]?key|secret|token)\\\\s*[:=]\\\\s*['\\"][A-Za-z0-9_\\\\-]{16,}['\\"]"
+    files: "*.ts"
+    exclude: "*.test.ts"
+    message: "Possible hardcoded API key or secret token"
+    remediation: "Load secrets from environment variables or a vault"
+`,
+    code: `export const clientConfig = {
+  baseUrl: "https://api.example.com",
+  apiKey: "EXAMPLE_PLACEHOLDER_TOKEN_123456",
+};
+`,
+  },
+];
+
+function sevClass(severity: string): string {
+  const s = severity.toLowerCase();
+  if (s === 'critical') return 'rules-sev-pill rules-sev-critical';
+  if (s === 'high') return 'rules-sev-pill rules-sev-high';
+  if (s === 'low') return 'rules-sev-pill rules-sev-low';
+  return 'rules-sev-pill rules-sev-medium';
+}
 
 export function RulesEditorSection() {
-  const [rulesYaml, setRulesYaml] = useState(DEFAULT_YAML);
-  const [samplePath, setSamplePath] = useState(DEFAULT_SAMPLE_PATH);
-  const [sampleCode, setSampleCode] = useState(DEFAULT_SAMPLE_CODE);
+  const [rulesYaml, setRulesYaml] = useState(RULE_PRESETS[0].yaml);
+  const [samplePath, setSamplePath] = useState(RULE_PRESETS[0].path);
+  const [sampleCode, setSampleCode] = useState(RULE_PRESETS[0].code);
   const [repoSlug, setRepoSlug] = useState('');
   const [testing, setTesting] = useState(false);
   const [committing, setCommitting] = useState(false);
   const [result, setResult] = useState<RuleTestResponse | null>(null);
-  const [prMessage, setPrMessage] = useState<string | null>(null);
+  const [prStatus, setPrStatus] = useState<{ ok: boolean; text: string } | null>(null);
+
+  function loadPreset(preset: RulePreset) {
+    setRulesYaml(preset.yaml);
+    setSamplePath(preset.path);
+    setSampleCode(preset.code);
+    setResult(null);
+    setPrStatus(null);
+  }
 
   async function handleTest() {
     setTesting(true);
@@ -57,7 +143,7 @@ export function RulesEditorSection() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           rulesYaml,
-          files: [{ path: samplePath || 'src/app.ts', content: sampleCode }],
+          files: [{ path: samplePath.trim() || 'src/app.ts', content: sampleCode }],
         }),
       });
       const data = (await res.json()) as RuleTestResponse;
@@ -72,11 +158,11 @@ export function RulesEditorSection() {
   async function handleCommitPr() {
     const clean = repoSlug.trim();
     if (!clean.includes('/')) {
-      setPrMessage('Enter a repository like owner/repo first.');
+      setPrStatus({ ok: false, text: 'Enter a repository like owner/repo first.' });
       return;
     }
     setCommitting(true);
-    setPrMessage(null);
+    setPrStatus(null);
     try {
       const [owner, repo] = clean.split('/');
       const res = await fetch('/api/github-app/create-pr', {
@@ -93,93 +179,137 @@ export function RulesEditorSection() {
       });
       const data = (await res.json()) as { ok?: boolean; url?: string; number?: number; error?: string };
       if (!res.ok || data.error) {
-        setPrMessage(`PR failed: ${data.error ?? `HTTP ${res.status}`}`);
+        setPrStatus({ ok: false, text: data.error ?? `HTTP ${res.status}` });
       } else {
-        setPrMessage(`Opened PR #${data.number ?? ''}: ${data.url ?? 'created'}`);
+        setPrStatus({ ok: true, text: `Opened PR #${data.number ?? ''}: ${data.url ?? 'created'}` });
       }
     } catch (err) {
-      setPrMessage(`PR failed: ${String(err)}`);
+      setPrStatus({ ok: false, text: String(err) });
     } finally {
       setCommitting(false);
     }
   }
 
   return (
-    <section className="card" style={{ marginTop: 14 }}>
-      <h3 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <FileCode2 size={14} /> Custom Org Rules Editor (<code>.gateloom/rules.yml</code>)
-      </h3>
-      <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-        Write Semgrep-style YAML rules, live-test them against sample code, and commit directly to GitHub as a PR.
-      </p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10, marginTop: 10 }}>
+    <section className="card">
+      <div className="rules-head">
         <div>
-          <label className="muted" style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>
-            .gateloom/rules.yml
-          </label>
+          <h3 className="rules-title">
+            <FileCode2 size={16} style={{ color: 'var(--accent)' }} />
+            Custom Org Rules Editor <code>.gateloom/rules.yml</code>
+          </h3>
+          <p className="muted" style={{ fontSize: 12, marginTop: 4, marginBottom: 0 }}>
+            Write Semgrep-style YAML policy rules, live-test them in memory, and optionally open a PR on a connected repo.
+          </p>
+        </div>
+      </div>
+
+      <div className="rules-presets" aria-label="Rule presets">
+        <span className="rules-preset-label">Presets:</span>
+        {RULE_PRESETS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            className="rules-preset-chip"
+            onClick={() => loadPreset(preset)}
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="rules-editor-grid">
+        <div className="rules-pane">
+          <div className="rules-pane-bar">
+            <span className="rules-pane-label">.gateloom/rules.yml</span>
+          </div>
           <textarea
+            className="rules-code-box"
             value={rulesYaml}
             onChange={(e) => setRulesYaml(e.target.value)}
-            rows={10}
-            style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: 11.5, padding: 8, borderRadius: 8 }}
+            spellCheck={false}
+            aria-label="Custom org rules YAML"
           />
         </div>
-        <div>
-          <div style={{ display: 'flex', gap: 6, marginBottom: 4 }}>
+
+        <div className="rules-pane">
+          <div className="rules-pane-bar">
+            <span className="rules-pane-label">Sample file</span>
             <input
+              className="rules-pane-path"
               value={samplePath}
               onChange={(e) => setSamplePath(e.target.value)}
               placeholder="src/app.ts"
-              style={{ flex: 1, fontFamily: 'var(--font-mono)', fontSize: 11, padding: '4px 8px', borderRadius: 6 }}
+              aria-label="Sample file path"
             />
           </div>
           <textarea
+            className="rules-code-box"
             value={sampleCode}
             onChange={(e) => setSampleCode(e.target.value)}
-            rows={9}
-            style={{ width: '100%', fontFamily: 'var(--font-mono)', fontSize: 11.5, padding: 8, borderRadius: 8 }}
+            spellCheck={false}
+            aria-label="Sample source code"
           />
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10 }}>
-        <button className="btn-primary" type="button" onClick={handleTest} disabled={testing}>
-          <Play size={12} /> {testing ? 'Testing…' : 'Test Rules'}
+      <div className="rules-toolbar">
+        <button className="btn btn-primary" type="button" onClick={handleTest} disabled={testing}>
+          <Play size={13} /> {testing ? 'Testing…' : 'Test Rules'}
         </button>
-        <input
-          value={repoSlug}
-          onChange={(e) => setRepoSlug(e.target.value)}
-          placeholder="owner/repo (for PR commit)"
-          style={{ minWidth: 200, fontFamily: 'var(--font-mono)', fontSize: 11.5, padding: '6px 9px', borderRadius: 6 }}
-        />
-        <button className="btn-ghost" type="button" onClick={handleCommitPr} disabled={committing}>
-          <GitPullRequest size={12} /> {committing ? 'Opening PR…' : 'Commit PR'}
-        </button>
+
+        <div className="rules-pr-group">
+          <input
+            className="rules-repo-input"
+            value={repoSlug}
+            onChange={(e) => setRepoSlug(e.target.value)}
+            placeholder="owner/repo (optional PR)"
+            aria-label="Repository slug for pull request"
+          />
+          <button className="btn btn-ghost" type="button" onClick={handleCommitPr} disabled={committing}>
+            <GitPullRequest size={13} /> {committing ? 'Opening PR…' : 'Commit PR'}
+          </button>
+        </div>
       </div>
 
-      {prMessage && (
-        <p className="muted" style={{ fontSize: 11.5, marginTop: 8, fontFamily: 'var(--font-mono)' }}>
-          {prMessage}
-        </p>
+      {prStatus && (
+        <div
+          className={prStatus.ok ? 'settings-safe-banner' : 'error-box'}
+          style={{ marginTop: 12, marginBottom: 0 }}
+        >
+          {prStatus.ok && <CheckCircle2 size={15} />}
+          <span>{prStatus.text}</span>
+        </div>
       )}
 
       {result && (
-        <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: 'var(--bg)', border: '1px solid var(--border)' }}>
+        <div className="rules-results-panel">
           {result.error ? (
             <p className="red" style={{ margin: 0, fontSize: 12 }}>{result.error}</p>
           ) : (
             <>
-              <p style={{ margin: 0, fontSize: 11.5, fontFamily: 'var(--font-mono)' }}>
-                Loaded <strong>{result.rulesLoaded}</strong> rule(s) · Evaluated <strong>{result.filesEvaluated}</strong> file(s) · Found <strong>{result.findings.length}</strong> match(es)
-              </p>
+              <div className="rules-results-summary">
+                <span>Loaded <strong>{result.rulesLoaded}</strong> rule(s)</span>
+                <span>·</span>
+                <span>Evaluated <strong>{result.filesEvaluated}</strong> file(s)</span>
+                <span>·</span>
+                <span>Found <strong>{result.findings.length}</strong> match(es)</span>
+              </div>
               {result.warnings.map((w) => (
-                <p key={w} className="amber" style={{ margin: '4px 0 0', fontSize: 11.5 }}>[WARN] {w}</p>
+                <p key={w} className="amber" style={{ margin: '6px 0 0', fontSize: 11.5 }}>[WARN] {w}</p>
               ))}
-              {result.findings.map((f, i) => (
-                <p key={`${f.ruleId}-${f.line}-${i}`} style={{ margin: '4px 0 0', fontSize: 11.5, fontFamily: 'var(--font-mono)' }}>
-                  [{f.severity.toUpperCase()}] {f.ruleId} {f.filePath}:{f.line} — {f.title}
-                </p>
-              ))}
+              {result.findings.length > 0 && (
+                <div className="rules-findings-list">
+                  {result.findings.map((f, i) => (
+                    <div key={`${f.ruleId}-${f.line}-${i}`} className="rules-finding-row">
+                      <span className={sevClass(f.severity)}>{f.severity}</span>
+                      <span className="rules-finding-id">{f.ruleId}</span>
+                      <span className="rules-finding-loc">{f.filePath}:{f.line}</span>
+                      <span className="rules-finding-title">— {f.title}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </>
           )}
         </div>
