@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 env:
   GIT_DEFAULT_HASH: sha256
@@ -119,3 +120,11 @@ jobs:
             release-assets/*.tar.gz \
             release-assets/*.zip \
             release-assets/SHA256SUMS.txt
+
+      - name: Trigger automated desktop binary builds for ${{ steps.prep.outputs.NEXT_TAG }}
+        if: steps.guard.outputs.skip != 'true' && steps.prep.outputs.RELEASE_SKIP == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.prep.outputs.NEXT_TAG }}"
+          gh workflow run desktop-release.yml -f tag="$TAG" || echo "::warning::Could not dispatch desktop-release.yml automatically for $TAG."

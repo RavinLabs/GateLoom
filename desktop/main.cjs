@@ -478,6 +478,28 @@ ipcMain.handle('gateloom:pick-folder', async () => {
   return res.filePaths[0];
 });
 
+const { createUpdater } = require('./updater.cjs');
+const desktopPkg = require('./package.json');
+
+const updater = createUpdater({
+  currentVersion: desktopPkg.version,
+  sendEvent: (channel, payload) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(channel, payload);
+    }
+  },
+  quitApp: () => {
+    isQuitting = true;
+    app.quit();
+  },
+});
+
+ipcMain.handle('gateloom:updater-get-state', () => updater.getState());
+ipcMain.handle('gateloom:updater-check', () => updater.check());
+ipcMain.handle('gateloom:updater-download', (_event, opts) => updater.download(opts || {}));
+ipcMain.handle('gateloom:updater-cancel', () => updater.cancel());
+ipcMain.handle('gateloom:updater-install', () => updater.install());
+
 ipcMain.handle('gateloom:open-external', async (_event, url) => {
   if (typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://'))) {
     await shell.openExternal(url);
@@ -488,6 +510,7 @@ app.whenReady().then(() => {
   buildMenu();
   createTray();
   void createWindow();
+  setTimeout(() => { void updater.check(); }, 4000);
 
   app.on('activate', () => {
     if (!mainWindow) {

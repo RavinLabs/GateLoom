@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Blocks, CheckCircle2, KeyRound, Loader2, Radar, ShieldCheck, Trash2, User } from 'lucide-react';
+import { Blocks, CheckCircle2, Download, KeyRound, Loader2, Radar, ShieldCheck, Trash2, User } from 'lucide-react';
 import { discoverLlmModels, testLlmConnection } from '../api.ts';
 import { loadCachedModels, PROVIDER_PRESETS, saveCachedModels, type GateLoomSettings } from '../settings.ts';
 import { McpPanel } from './McpPanel.tsx';
@@ -7,8 +7,9 @@ import { ModelsPreview } from './ModelsPreview.tsx';
 import { ProfileAccountCard } from './ProfileAccountCard.tsx';
 import { ProviderPicker } from './ProviderPicker.tsx';
 import { RulesEditorSection } from './RulesEditorSection';
+import { SettingsUpdatesTab } from './SettingsUpdatesTab.tsx';
 import './settings.css';
-type SettingsSection = 'profile' | 'provider' | 'integrations' | 'data';
+type SettingsSection = 'profile' | 'provider' | 'integrations' | 'updates' | 'data';
 interface SettingsPanelProps {
   initial: GateLoomSettings;
   initialApiKey: string;
@@ -20,6 +21,7 @@ const SECTIONS: Array<{ id: SettingsSection; label: string; desc: string; icon: 
   { id: 'profile', label: 'Profile & General', desc: 'Account, GitHub & workspace defaults', icon: User },
   { id: 'provider', label: 'AI Provider & Models', desc: 'Key, discovery, model selection', icon: KeyRound },
   { id: 'integrations', label: 'Integrations', desc: 'MCP server, CLI and GitHub tools', icon: Blocks },
+  { id: 'updates', label: 'Updates', desc: 'Check, download & install releases', icon: Download },
   { id: 'data', label: 'Data & Reset', desc: 'Delete history and local data', icon: Trash2 },
 ];
 export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, onResetAll }: SettingsPanelProps) {
@@ -173,6 +175,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
           </section>
         )}
         {section === 'integrations' && <McpPanel />}
+        {section === 'updates' && <SettingsUpdatesTab />}
         {section === 'data' && (
           <section className="card">
             <h2><Trash2 size={18} /> Data &amp; Reset</h2>

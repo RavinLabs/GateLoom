@@ -32,6 +32,7 @@ export const SLASH_COMMANDS = [
   { cmd: '/logout', hint: 'clear saved CLI/TUI server session token' },
   { cmd: '/connect github', hint: 'native gh CLI login/status' },
   { cmd: '/doctor', hint: 'runtime, provider and gh status' },
+  { cmd: '/update', hint: 'check, download & install latest GateLoom release' },
   { cmd: '/help', hint: 'show GateLoom commands & shortcuts' },
   { cmd: '/exit', hint: 'quit GateLoom TUI' },
 ];

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Copy, Minus, Square, X } from 'lucide-react';
+import { CheckCircle2, Copy, Download, Loader2, Minus, Square, X } from 'lucide-react';
 
 /**
  * Custom frameless native title bar for the Electron desktop shell.
@@ -8,15 +8,19 @@ import { Copy, Minus, Square, X } from 'lucide-react';
 export function TitleBar() {
   const bridge = typeof window !== 'undefined' ? window.gateloomDesktop : undefined;
   const [maximized, setMaximized] = useState(false);
+  const [upd, setUpd] = useState<DesktopUpdaterState | null>(null);
 
   useEffect(() => {
     if (!bridge?.isDesktop) return;
     document.documentElement.style.setProperty('--titlebar-h', '34px');
     void bridge.isWindowMaximized?.().then(setMaximized).catch(() => {});
     const off = bridge.onWindowMaximized?.(setMaximized);
+    void bridge.updater?.getState().then(setUpd).catch(() => {});
+    const offUpd = bridge.updater?.onState(setUpd);
     return () => {
       document.documentElement.style.removeProperty('--titlebar-h');
       off?.();
+      offUpd?.();
     };
   }, [bridge]);
 
@@ -73,6 +77,62 @@ export function TitleBar() {
           WebkitAppRegion: 'no-drag',
         } as React.CSSProperties}
       >
+        {upd && (upd.updateAvailable || upd.status === 'downloading' || upd.status === 'ready' || upd.status === 'installing') && (
+          <button
+            type="button"
+            aria-label={
+              upd.status === 'downloading'
+                ? `Downloading update ${upd.percent}%`
+                : upd.status === 'ready'
+                  ? `Install cached update ${upd.latestVersion ?? ''}`
+                  : upd.status === 'installing'
+                    ? 'Installing update'
+                    : `Update available: v${upd.latestVersion ?? ''}`
+            }
+            title={
+              upd.status === 'downloading'
+                ? `Downloading v${upd.latestVersion ?? ''} (${upd.percent}%) — Click to cancel`
+                : upd.status === 'ready'
+                  ? `v${upd.latestVersion ?? ''} ready in temp cache — Click to install`
+                  : upd.status === 'installing'
+                    ? `Installing v${upd.latestVersion ?? ''}…`
+                    : `Update available: v${upd.latestVersion ?? ''} — Click to download & install`
+            }
+            style={{
+              ...btnStyle,
+              width: upd.status === 'downloading' ? 58 : 38,
+              gap: 4,
+              color: upd.status === 'ready' ? '#4ade80' : '#38bdf8',
+              fontSize: 10.5,
+              fontFamily: 'var(--font-mono)',
+            }}
+            onClick={() => {
+              if (!bridge.updater) return;
+              if (upd.status === 'downloading') void bridge.updater.cancel();
+              else if (upd.status === 'ready') void bridge.updater.install();
+              else if (upd.status !== 'installing') void bridge.updater.download({ autoInstall: true });
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(56,189,248,0.14)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'transparent';
+            }}
+          >
+            {upd.status === 'downloading' ? (
+              <>
+                <Loader2 size={12} className="spin" />
+                <span>{upd.percent}%</span>
+              </>
+            ) : upd.status === 'installing' ? (
+              <Loader2 size={13} className="spin" />
+            ) : upd.status === 'ready' ? (
+              <CheckCircle2 size={14} />
+            ) : (
+              <Download size={14} />
+            )}
+          </button>
+        )}
         <button
           type="button"
           aria-label="Minimize"

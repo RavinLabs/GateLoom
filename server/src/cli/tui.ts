@@ -373,6 +373,32 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
       draw();
       return;
     }
+    if (lower === '/update') {
+      const idx = messages.length;
+      messages = [...messages, { role: 'assistant', text: 'Checking for GateLoom updates…', ts: Date.now() }];
+      persist();
+      draw();
+      void import('./update.js')
+        .then(({ runTerminalUpdate }) =>
+          runTerminalUpdate((line) => {
+            messages = messages.map((m, i) => (i === idx ? { ...m, text: `${m.text}\n${line}` } : m));
+            draw();
+          }),
+        )
+        .then((summary) => {
+          messages = messages.map((m, i) => (i === idx ? { ...m, text: `${m.text}\n\n${summary}` } : m));
+          persist();
+          draw();
+        })
+        .catch((err) => {
+          messages = messages.map((m, i) =>
+            i === idx ? { ...m, text: `Update failed: ${err instanceof Error ? err.message : String(err)}` } : m,
+          );
+          persist();
+          draw();
+        });
+      return;
+    }
     if (lower === '/help' || lower === '/commands') {
       const list = SLASH_COMMANDS.map((c) => `  ${c.cmd.trim().padEnd(18)} ${c.hint}`).join('\n');
       messages = [

@@ -31,4 +31,16 @@ contextBridge.exposeInMainWorld('gateloomDesktop', {
     ipcRenderer.on('gateloom:auth-callback', handler);
     return () => ipcRenderer.removeListener('gateloom:auth-callback', handler);
   },
+  updater: {
+    getState: () => ipcRenderer.invoke('gateloom:updater-get-state'),
+    check: () => ipcRenderer.invoke('gateloom:updater-check'),
+    download: (opts) => ipcRenderer.invoke('gateloom:updater-download', opts || {}),
+    cancel: () => ipcRenderer.invoke('gateloom:updater-cancel'),
+    install: () => ipcRenderer.invoke('gateloom:updater-install'),
+    onState: (cb) => {
+      const handler = (_event, next) => cb(next);
+      ipcRenderer.on('gateloom:updater-state', handler);
+      return () => ipcRenderer.removeListener('gateloom:updater-state', handler);
+    },
+  },
 });
