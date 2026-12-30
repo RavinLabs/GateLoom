@@ -173,8 +173,42 @@ export function registerIntegrationRoutes(app: Express, authDb?: AuthDb): void {
    * Remote MCP (Streamable HTTP, stateless, multi-tenant).
    * In SaaS mode (`GATELOOM_REQUIRE_AUTH=1`), requires a valid per-user MCP/session
    * token (`Authorization: Bearer gl_mcp_...`) so every user is isolated to their own `tenant_id`.
-   * Optional shared `GATELOOM_MCP_TOKEN` fallback is also supported when configured.
+   * Includes per-tenant sliding-window rate limiting and metadata-only audit logging
+   * (tool name + user ID + duration — never arguments or secrets).
    */
+  const mcpRateBuckets = new Map<string, { count: number; resetAt: number }>();
+  const mcpRateLimit = Math.max(10, Number(process.env.GATELOOM_MCP_RATE_LIMIT_PER_MIN ?? 60) || 60);
+
+  function checkMcpRateLimit(bucketKey: string): { allowed: boolean; retryAfterSec: number } {
+    const now = Date.now();
+    const existing = mcpRateBuckets.get(bucketKey);
+    if (!existing || existing.resetAt <= now) {
+      if (mcpRateBuckets.size > 5000) {
+        for (const [k, v] of mcpRateBuckets) {
+          if (v.resetAt <= now) mcpRateBuckets.delete(k);
+        }
+      }
+      mcpRateBuckets.set(bucketKey, { count: 1, resetAt: now + 60_000 });
+      return { allowed: true, retryAfterSec: 0 };
+    }
+    if (existing.count >= mcpRateLimit) {
+      return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)) };
+    }
+    existing.count += 1;
+    return { allowed: true, retryAfterSec: 0 };
+  }
+
+  function logMcpToolCalls(reqs: RpcRequest[], tenantId: string, durationMs: number): void {
+    if (!authDb) return;
+    const userId = tenantId === 'default' ? null : tenantId;
+    for (const r of reqs) {
+      if (r?.method === 'tools/call') {
+        const toolName = String((r.params as { name?: unknown } | undefined)?.name ?? 'unknown').slice(0, 80);
+        authDb.logEvent('mcp_tool_called', userId, `${toolName}:${durationMs}ms`);
+      }
+    }
+  }
+
   app.all('/mcp', async (req, res) => {
     const requireAuth = process.env.GATELOOM_REQUIRE_AUTH === '1';
     const expectedShared = process.env.GATELOOM_MCP_TOKEN?.trim() || '';
@@ -184,6 +218,7 @@ export function registerIntegrationRoutes(app: Express, authDb?: AuthDb): void {
         endpoint: '/mcp',
         auth: requireAuth || expectedShared ? 'bearer-required' : 'open',
         perUser: Boolean(authDb),
+        rateLimitPerMin: mcpRateLimit,
       });
       return;
     }
@@ -206,14 +241,23 @@ export function registerIntegrationRoutes(app: Express, authDb?: AuthDb): void {
       res.status(401).json({ error: 'Unauthorized: sign in to GateLoom and generate a personal MCP token in Settings → Integrations.' });
       return;
     }
+    const rl = checkMcpRateLimit(tenantId === 'default' ? `shared:${req.ip ?? 'local'}` : `user:${tenantId}`);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({ error: `MCP rate limit exceeded (${mcpRateLimit}/min). Retry in ${rl.retryAfterSec}s.` });
+      return;
+    }
     const body = req.body as RpcRequest | RpcRequest[];
+    const startedAt = Date.now();
     try {
       if (Array.isArray(body)) {
         const responses = (await Promise.all(body.map((r) => handleMcpRpc(r, tenantId)))).filter(Boolean);
+        logMcpToolCalls(body, tenantId, Date.now() - startedAt);
         res.json(responses);
         return;
       }
       const response = await handleMcpRpc(body, tenantId);
+      logMcpToolCalls([body], tenantId, Date.now() - startedAt);
       if (!response) {
         res.status(202).end();
         return;
