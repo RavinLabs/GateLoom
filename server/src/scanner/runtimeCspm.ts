@@ -32,6 +32,37 @@ const SENSITIVE_PROBES: Array<{ path: string; severity: Finding['severity']; lab
 ];
 
 /**
+ * Verifies that an HTTP 200 response actually matches the sensitive artifact's
+ * signature so SPA fallbacks, custom 404s, and HTML pages (e.g. github.com/metrics)
+ * never trigger false-positive RT-EXPOSED-ENDPOINT alerts.
+ */
+export function matchesExposedSignature(probePath: string, contentType: string, bodySample: string): boolean {
+  const ct = contentType.toLowerCase();
+  const sample = bodySample.slice(0, 8192);
+  const trimmed = sample.trimStart();
+  if (!trimmed) return false;
+  if (ct.includes('text/html') || /^<!doctype html|^<html/i.test(trimmed)) return false;
+
+  switch (probePath) {
+    case '/.env':
+      return /^[A-Z_][A-Z0-9_]{1,}\s*=/m.test(sample);
+    case '/.git/HEAD':
+      return /^(ref:\s*refs\/|[0-9a-f]{40}\b)/i.test(trimmed);
+    case '/actuator/env':
+      return (ct.includes('json') || trimmed.startsWith('{')) && /"(propertySources|activeProfiles)"\s*:/.test(sample);
+    case '/metrics':
+      return /^#\s*(HELP|TYPE)\s+[a-zA-Z_:][a-zA-Z0-9_:]*\s/m.test(sample)
+        || /^[a-zA-Z_:][a-zA-Z0-9_:]*(\{[^}]*\})?\s+[-+]?[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?\s*$/m.test(sample);
+    case '/debug/vars':
+      return (ct.includes('json') || trimmed.startsWith('{')) && /"(cmdline|memstats)"\s*:/.test(sample);
+    case '/swagger.json':
+      return (ct.includes('json') || trimmed.startsWith('{')) && /"(openapi|swagger)"\s*:/.test(sample);
+    default:
+      return false;
+  }
+}
+
+/**
  * SSRF-safe live runtime surface probe (HTTP/TLS posture + accidental public exposure checks).
  * Honest scope: agentless HTTP-only check — does NOT run kernel eBPF probes or cloud IAM crawlers.
  */
@@ -51,10 +82,11 @@ export async function runRuntimeSurfaceProbe(rawUrl: string): Promise<RuntimePro
           headers: { 'User-Agent': 'GateLoom-RuntimeProbe/0.57' },
         });
         const ct = (res.headers.get('content-type') ?? '').toLowerCase();
-        // Avoid false positives when SPAs serve index.html (200 text/html) for unknown paths
-        const looksLikeSpaFallback =
-          ct.includes('text/html') && (probe.path === '/.env' || probe.path === '/.git/HEAD' || probe.path === '/swagger.json' || probe.path === '/actuator/env');
-        const exposed = res.status === 200 && !looksLikeSpaFallback;
+        let exposed = false;
+        if (res.status === 200) {
+          const bodySample = (await res.text()).slice(0, 8192);
+          exposed = matchesExposedSignature(probe.path, ct, bodySample);
+        }
         return { path: probe.path, url: target, status: res.status, exposed, severity: probe.severity, label: probe.label };
       } catch {
         return { path: probe.path, url: target, status: null, exposed: false, severity: probe.severity, label: probe.label };

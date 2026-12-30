@@ -278,7 +278,11 @@ export async function callTool(name: string, rawArgs: unknown): Promise<unknown>
       return buildSarifReport(run);
     }
     case 'gateloom_explain': {
-      const targetId = argString(args, 'id').toUpperCase();
+      const rawId = args.id ?? args.ruleId ?? args.rule ?? args.code;
+      if (typeof rawId !== 'string' || rawId.trim().length === 0) {
+        throw new Error('Tool argument "id" (or alias "ruleId" / "rule" / "code") must be a non-empty string.');
+      }
+      const targetId = rawId.trim().toUpperCase();
       const latest = store.list()[0];
       const run = latest ? store.get(latest.id) : null;
       if (!run) throw new Error('No scans stored yet.');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { runRuntimeSurfaceProbe } from '../../src/scanner/runtimeCspm.js';
+import { matchesExposedSignature, runRuntimeSurfaceProbe } from '../../src/scanner/runtimeCspm.js';
 
 test('runRuntimeSurfaceProbe blocks loopback/private targets via SSRF guard', async () => {
   await assert.rejects(() => runRuntimeSurfaceProbe('http://127.0.0.1:8787'), /SSRF/i);
@@ -43,4 +43,16 @@ test('runRuntimeSurfaceProbe flags exposed .env and ignores HTML SPA fallback', 
   } finally {
     globalThis.fetch = origFetch;
   }
+});
+
+test('matchesExposedSignature validates real artifact bodies and rejects HTML/custom 200 pages', () => {
+  assert.equal(matchesExposedSignature('/metrics', 'text/html; charset=utf-8', '<html>Metrics page</html>'), false);
+  assert.equal(matchesExposedSignature('/metrics', 'text/plain', 'not a prometheus scrape'), false);
+  assert.equal(matchesExposedSignature('/metrics', 'text/plain', '# HELP http_requests_total Count\nhttp_requests_total 42\n'), true);
+  assert.equal(matchesExposedSignature('/.env', 'text/plain', 'DB_PASSWORD=secret\n'), true);
+  assert.equal(matchesExposedSignature('/.env', 'text/plain', 'plain text error'), false);
+  assert.equal(matchesExposedSignature('/.git/HEAD', 'text/plain', 'ref: refs/heads/main\n'), true);
+  assert.equal(matchesExposedSignature('/actuator/env', 'application/json', '{"propertySources":[]}'), true);
+  assert.equal(matchesExposedSignature('/debug/vars', 'application/json', '{"cmdline":["app"]}'), true);
+  assert.equal(matchesExposedSignature('/swagger.json', 'application/json', '{"openapi":"3.1.0"}'), true);
 });
