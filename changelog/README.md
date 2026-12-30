@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.71.1`** | 2026-12-30 | docs,site: sync README/Composer docs/Docs/Roadmap to v0.70.3, 240 tests, 47 tools, uncap | [v0.71.1.md](./v0.71.1.md) |
 | **`v0.71.0`** | 2026-12-30 | feat(composer): remove hard timeout/round/output caps; add smart identical-call loop gua | [v0.71.0.md](./v0.71.0.md) |
 | **`v0.70.3`** | 2026-12-30 | fix(composer): raise agent step timeout to 60s, cap tool output, guard SSE read; feat(si | [v0.70.3.md](./v0.70.3.md) |
 | **`v0.70.2`** | 2026-12-30 | fix(site): cache-bust Cloudflare 4h media cache for demo.webm and demo-poster.jpg (?v=3) | [v0.70.2.md](./v0.70.2.md) |
