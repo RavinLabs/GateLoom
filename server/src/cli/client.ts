@@ -1,4 +1,5 @@
 import type { ScanRun, ScannedFileInput } from '../types.js';
+import { loadCliAuth } from './auth.js';
 export interface ScanListItem {
   id: string;
   sourceType: string;
@@ -14,10 +15,16 @@ export class CliClientError extends Error {
     this.name = 'CliClientError';
   }
 }
+function authHeaders(): Record<string, string> {
+  const tok = process.env.GATELOOM_TOKEN?.trim() || loadCliAuth()?.token;
+  return tok ? { Authorization: `Bearer ${tok}` } : {};
+}
 async function request(base: string, pathName: string, init?: RequestInit): Promise<Response> {
   try {
+    const headers = { ...authHeaders(), ...(init?.headers as Record<string, string> | undefined) };
     return await fetch(new URL(pathName, base.replace(/\/$/, '') + '/'), {
       ...init,
+      headers,
       signal: AbortSignal.timeout(30_000),
     });
   } catch (err) {

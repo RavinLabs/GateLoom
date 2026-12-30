@@ -23,7 +23,10 @@ import {
   isSecretRepoPath,
   listInstallationRepos,
 } from '../githubApp.js';
-import { fetchGitHubConfigs } from '../github.js';
+import { fetchGitHubRepoSnapshot } from '../github.js';
+import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
+import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/repoPosture.js';
+import { buildSarifReport } from '../scanner/sarif.js';
 import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun } from '../githubOpsApi.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { ComposerSessionsDb } from '../composerSessionsDb.js';
@@ -108,7 +111,8 @@ export const AGENT_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'gateloom_explain',
-      description: 'Explain a cross-file chain (CF-001..CF-003) or rule ID (GH-*, DF-*, DC-*) from the latest scan.',
+      description:
+        'Explain a cross-file chain (CF-001..CF-008) or rule ID (GH-*, DF-*, DC-*, K8S-*, IAC-*, SRV-*, PKG-*, OSV-CVE, APP-*, SEC-*, GOV-*, CI-*) from the latest scan.',
       parameters: { type: 'object', required: ['id'], properties: { id: { type: 'string' } } },
     },
   },
@@ -398,6 +402,44 @@ export const AGENT_TOOL_SCHEMAS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_github_repo_posture',
+      description: 'Inspect GitHub repository security posture (branch protection, required status checks, Dependabot alerts, secret scanning) using the connected GitHub App token.',
+      parameters: {
+        type: 'object',
+        required: ['repoUrl'],
+        properties: {
+          repoUrl: { type: 'string', description: 'https://github.com/<owner>/<repo>' },
+          defaultBranch: { type: 'string', description: 'Branch name (defaults to main).' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_osv_audit',
+      description: 'Run a live multi-ecosystem OSV.dev CVE lookup across lockfiles (npm, pnpm, yarn, PyPI, Go, crates.io; up to 500 packages) for a GitHub repo.',
+      parameters: {
+        type: 'object',
+        required: ['repoUrl'],
+        properties: { repoUrl: { type: 'string', description: 'https://github.com/<owner>/<repo>' } },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_export_sarif',
+      description: 'Generate a SARIF 2.1.0 JSON report from a scan ID (or latest scan) suitable for GitHub Security → Code Scanning.',
+      parameters: {
+        type: 'object',
+        properties: { scanId: { type: 'string', description: 'Optional scan ID; defaults to latest scan.' } },
+      },
+    },
+  },
 ];
 
 function assertLocalAllowed(deps: AgentToolDeps) {
@@ -611,10 +653,50 @@ export async function execAgentTool(
     }
     case 'gateloom_scan_repo': {
       const repoUrl = String(args.repoUrl ?? '').trim();
-      const inputs = await fetchGitHubConfigs(repoUrl, deps.githubToken);
-      const run = await executeScanPipeline('github', repoUrl, inputs, deps.providerConfig, { sessionId: deps.sessionId });
+      const snapshot = await fetchGitHubRepoSnapshot(repoUrl, deps.githubToken);
+      const run = await executeScanPipeline('github', repoUrl, snapshot.files, deps.providerConfig, {
+        sessionId: deps.sessionId,
+        coverage: snapshot.coverage,
+      });
       store.save(run, deps.tenantId);
       return { output: summarizeScan(run), summary: `Scanned ${repoUrl}: ${run.summary.totalFindings} finding(s)`, scan: run };
+    }
+    case 'gateloom_github_repo_posture': {
+      const repoUrl = String(args.repoUrl ?? '').trim();
+      const m = repoUrl.match(/github\.com\/([^/\s]+)\/([^/\s#?]+)/i);
+      if (!m) throw new Error('Provide a valid https://github.com/<owner>/<repo> URL.');
+      const owner = m[1];
+      const repo = m[2].replace(/\.git$/i, '');
+      const branch = String(args.defaultBranch ?? 'main').trim() || 'main';
+      const posture = await fetchGitHubRepoPosture(owner, repo, branch, deps.githubToken);
+      const findings = postureSnapshotToFindings(posture, branch);
+      return { output: { owner, repo, branch, posture, findings }, summary: `Posture checked for ${owner}/${repo} (${findings.length} gap(s))` };
+    }
+    case 'gateloom_osv_audit': {
+      const repoUrl = String(args.repoUrl ?? '').trim();
+      const snapshot = await fetchGitHubRepoSnapshot(repoUrl, deps.githubToken);
+      const res = await runOsvLockfileAudit(snapshot.files);
+      return {
+        output: {
+          repoUrl,
+          packagesChecked: res.packagesChecked,
+          online: res.online,
+          note: res.note,
+          vulnerableCount: res.findings.length,
+          findings: res.findings,
+        },
+        summary: `OSV.dev checked ${res.packagesChecked} pkg(s): ${res.findings.length} vulnerable`,
+      };
+    }
+    case 'gateloom_export_sarif': {
+      const sid = String(args.scanId ?? '').trim();
+      const target = sid ? store.get(sid, deps.tenantId) : store.list(deps.tenantId)[0] ? store.get(store.list(deps.tenantId)[0].id, deps.tenantId) : null;
+      if (!target) throw new Error(sid ? `Scan not found: ${sid}` : 'No scans found yet.');
+      const sarif = buildSarifReport(target);
+      return {
+        output: sarif,
+        summary: `Generated SARIF 2.1.0 for scan ${target.id} (${target.findings.length} result(s))`,
+      };
     }
     case 'gateloom_scan_local': {
       assertLocalAllowed(deps);

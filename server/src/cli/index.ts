@@ -17,6 +17,7 @@ import { app } from '../app.js';
 import { CliUsageError, defaultServerUrl, parseArgs, USAGE, type CliArgs } from './args.js';
 import { collectConfigFiles } from './collect.js';
 import { applyPatchesToWorkspace, formatApplyResults, undoAppliedPatches } from './apply.js';
+import { clearCliAuth, saveCliAuth } from './auth.js';
 import {
   CliClientError,
   fetchHealth,
@@ -244,6 +245,29 @@ async function main(): Promise<number> {
       }
       case 'doctor':
         return await doDoctor(args);
+      case 'login': {
+        const token = args.token ?? process.env.GATELOOM_TOKEN ?? '';
+        if (!token.trim()) {
+          throw new CliUsageError('login requires --token <session-token> (or GATELOOM_TOKEN env var).');
+        }
+        const serverUrl = defaultServerUrl(args);
+        const meRes = await fetch(new URL('/api/auth/me', serverUrl.replace(/\/$/, '') + '/'), {
+          headers: { Authorization: `Bearer ${token.trim()}` },
+          signal: AbortSignal.timeout(10_000),
+        });
+        const me = (await meRes.json().catch(() => ({}))) as { authenticated?: boolean; user?: { login?: string; role?: string } };
+        if (!meRes.ok || !me.authenticated || !me.user) {
+          throw new CliClientError('Token rejected by server. Verify your session token and --server URL.');
+        }
+        const savedPath = saveCliAuth(serverUrl, token);
+        process.stdout.write(`Logged in to ${serverUrl} as ${me.user.login ?? 'user'} (${me.user.role ?? 'user'}).\nSaved credentials (0600): ${savedPath}\n`);
+        return 0;
+      }
+      case 'logout': {
+        const removed = clearCliAuth();
+        process.stdout.write(removed ? 'Cleared saved CLI session token.\n' : 'No saved CLI session token found.\n');
+        return 0;
+      }
       case 'serve': {
         const portFlag = args.positional.find((p) => p.startsWith('--port='));
         const port = portFlag ? Number(portFlag.slice('--port='.length)) : Number(process.env.PORT ?? 8787);

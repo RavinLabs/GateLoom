@@ -237,11 +237,35 @@ export function OverviewPanel({ run, history, onNavigate, onPreviewFile, onOpenS
           </section>
         );
       })()}
-      {/* Honest scope notice */}
-      <div className="ov-notice">
-        <AlertTriangle size={15} />
-        <span>{s.disclaimer}</span>
-      </div>
+      {/* Honest scope notice + visible Coverage / Blind Spots badge */}
+      {(() => {
+        const covLine = s.checksPerformed.find((c) => c.startsWith('Repository coverage:'));
+        return (
+          <div className="ov-notice" style={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 8, flex: '1 1 280px' }}>
+              <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+              <span>{s.disclaimer}</span>
+            </span>
+            {covLine && (
+              <span
+                title={covLine}
+                style={{
+                  fontSize: 11,
+                  fontFamily: 'var(--font-mono)',
+                  padding: '3px 9px',
+                  borderRadius: 999,
+                  border: '1px solid rgba(56,189,248,0.35)',
+                  background: 'rgba(56,189,248,0.1)',
+                  color: '#7dd3fc',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {covLine.replace(/^Repository coverage:\s*/, '')}
+              </span>
+            )}
+          </div>
+        );
+      })()}
       {/* Always-visible Connected GitHub Repositories switcher */}
       {appRepos.length > 0 && (() => {
         const privateCount = appRepos.filter((r) => r.private).length;

@@ -15,6 +15,7 @@ export class AgentRunner {
     const record: AgentRecord = {
       id: `${name}-${++this.counter}`,
       name,
+      role: name.split(':')[0],
       status: 'running',
       startedAt: new Date().toISOString(),
       summary,
@@ -32,6 +33,7 @@ export class AgentRunner {
     const record: AgentRecord = {
       id: `${name}-${++this.counter}`,
       name,
+      role: name.split(':')[0],
       parentId,
       status: 'running',
       startedAt: new Date().toISOString(),

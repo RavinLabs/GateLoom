@@ -103,6 +103,7 @@ export type AgentStatus = 'running' | 'completed' | 'failed';
 export interface AgentRecord {
   id: string;
   name: string;
+  role?: string;
   parentId?: string;
   status: AgentStatus;
   startedAt: string;

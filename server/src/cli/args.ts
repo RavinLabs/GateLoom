@@ -1,4 +1,4 @@
-export type CliCommand = 'scan' | 'header-scan' | 'tui' | 'history' | 'show' | 'export' | 'apply' | 'undo' | 'doctor' | 'serve' | 'version' | 'help';
+export type CliCommand = 'scan' | 'header-scan' | 'tui' | 'history' | 'show' | 'export' | 'apply' | 'undo' | 'doctor' | 'login' | 'logout' | 'serve' | 'version' | 'help';
 export interface CliArgs {
   command: CliCommand;
   /** Positional arguments after the command (target path/url, scan id, ...). */
@@ -6,6 +6,7 @@ export interface CliArgs {
   json: boolean;
   tui: boolean;
   server?: string;
+  token?: string;
   out?: string;
   path?: string;
   limit: number;
@@ -18,7 +19,7 @@ export class CliUsageError extends Error {
     this.name = 'CliUsageError';
   }
 }
-const COMMANDS: CliCommand[] = ['scan', 'header-scan', 'tui', 'history', 'show', 'export', 'apply', 'undo', 'doctor', 'serve', 'version', 'help'];
+const COMMANDS: CliCommand[] = ['scan', 'header-scan', 'tui', 'history', 'show', 'export', 'apply', 'undo', 'doctor', 'login', 'logout', 'serve', 'version', 'help'];
 export const USAGE = `GateLoom CLI — Universal 8-category DevSecOps & cloud-native security verifier
 Usage:
   gateloom scan <path|github-url> [--server <url>] [--json] [--tui]
@@ -30,6 +31,8 @@ Usage:
   gateloom apply <scan-id> [--path <workspace>]   Apply verified patches (hash-checked, backups kept)
   gateloom undo <scan-id> [--path <workspace>]    Restore originals from apply backups
   gateloom doctor [--json]
+  gateloom login [--server <url>] --token <tok>   Sync CLI scans with your signed-in web account
+  gateloom logout                                 Clear saved CLI server session token
   gateloom serve [--port <n>]
   gateloom --version
 Defaults: local mode runs the full pipeline in-process (no server needed).
@@ -88,6 +91,9 @@ export function parseArgs(argv: string[]): CliArgs {
         break;
       case '--server':
         args.server = argv[++i] ?? throwMissing('--server');
+        break;
+      case '--token':
+        args.token = argv[++i] ?? throwMissing('--token');
         break;
       case '--port': {
         const raw = argv[++i] ?? throwMissing('--port');
