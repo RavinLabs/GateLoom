@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.61.0`** | 2026-12-30 | feat(security): supply-chain behavioral analysis + polyglot SAST (44 Composer / 23 MCP / | [v0.61.0.md](./v0.61.0.md) |
 | **`v0.60.0`** | 2026-12-30 | feat(reachability): AST dependency reachability for OSV-CVE findings (42 Composer / 21 M | [v0.60.0.md](./v0.60.0.md) |
 | **`v0.59.0`** | 2026-12-30 | feat(pr-gate): native GitHub PR Check Runs with inline annotations, delta filtering, sti | [v0.59.0.md](./v0.59.0.md) |
 | **`v0.58.2`** | 2026-12-30 | ui(overview): wrap Repository coverage badge into individual micro-pills to prevent over | [v0.58.2.md](./v0.58.2.md) |
