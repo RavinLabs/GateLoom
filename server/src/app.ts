@@ -573,9 +573,39 @@ app.get('/api/scans/:id/audit', (req, res) => {
 // Serve built React frontend in production single-container or desktop mode
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const webDist = path.resolve(process.env.GATELOOM_STATIC_DIR || path.join(__dirname, '../../../web/dist'));
+const siteDist = path.resolve(process.env.GATELOOM_SITE_DIR || path.join(__dirname, '../../../site/dist'));
+const serveSite = process.env.GATELOOM_SERVE_SITE === '1' && fs.existsSync(siteDist);
+const SITE_PAGE_ROUTES = new Set([
+  '/',
+  '/architecture',
+  '/features',
+  '/faq',
+  '/docs',
+  '/pricing',
+  '/download',
+  '/roadmap',
+  '/about',
+]);
+
+if (serveSite) {
+  app.use(
+    express.static(siteDist, {
+      index: false,
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        } else if (filePath.includes(`${path.sep}site-assets${path.sep}`)) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      },
+    })
+  );
+}
+
 if (fs.existsSync(webDist)) {
   app.use(
     express.static(webDist, {
+      index: serveSite ? false : 'index.html',
       setHeaders: (res, filePath) => {
         if (filePath.endsWith('.html')) {
           res.setHeader('Cache-Control', 'no-cache');
@@ -588,6 +618,22 @@ if (fs.existsSync(webDist)) {
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api/')) {
       next();
+      return;
+    }
+    if (serveSite) {
+      if (req.path === '/' && req.query.auth === 'login') {
+        res.redirect(302, '/app?auth=login');
+        return;
+      }
+      if (req.path === '/app' || req.path.startsWith('/app/')) {
+        res.sendFile(path.join(webDist, 'index.html'));
+        return;
+      }
+      if (SITE_PAGE_ROUTES.has(req.path.replace(/\/+$/, '') || '/')) {
+        res.sendFile(path.join(siteDist, 'index.html'));
+        return;
+      }
+      res.sendFile(path.join(siteDist, 'index.html'));
       return;
     }
     res.sendFile(path.join(webDist, 'index.html'));

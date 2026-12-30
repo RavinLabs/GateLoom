@@ -118,7 +118,10 @@ export function Topbar() {
               <Github size={16} />
             </a>
             <a
-              href={`${((import.meta as unknown as { env?: { VITE_APP_URL?: string } }).env?.VITE_APP_URL)?.replace(/\/$/, '') || 'http://localhost:8787'}/?auth=login`}
+              href={(() => {
+                const base = ((import.meta as unknown as { env?: { VITE_APP_URL?: string } }).env?.VITE_APP_URL)?.replace(/\/$/, '');
+                return base ? `${base}/app?auth=login` : '/app?auth=login';
+              })()}
               className="hidden h-9 items-center gap-1.5 rounded-xl border border-white/[0.14] bg-white/[0.04] px-3.5 text-[13px] font-medium text-text backdrop-blur-md transition hover:border-accent/40 hover:bg-accent/[0.1] sm:inline-flex"
             >
               <LogIn size={14} />

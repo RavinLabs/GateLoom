@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     outDir: 'dist',
+    assetsDir: 'site-assets',
     sourcemap: true,
     rollupOptions: {
       output: {

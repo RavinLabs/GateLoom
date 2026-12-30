@@ -314,7 +314,7 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
         return;
       }
       setSessionCookie(req, res, rawToken);
-      res.redirect(302, '/');
+      res.redirect(302, process.env.GATELOOM_SERVE_SITE === '1' ? '/app' : '/');
     } catch {
       res.status(502).send('OAuth callback failed. Please try again.');
     }
