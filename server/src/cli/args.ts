@@ -1,4 +1,4 @@
-export type CliCommand = 'scan' | 'header-scan' | 'runtime-probe' | 'image-scan' | 'sast' | 'polyglot-sast' | 'supply-chain' | 'reachability' | 'pr-gate' | 'tui' | 'history' | 'show' | 'export' | 'apply' | 'undo' | 'doctor' | 'login' | 'logout' | 'serve' | 'version' | 'help';
+export type CliCommand = 'scan' | 'header-scan' | 'runtime-probe' | 'image-scan' | 'sast' | 'polyglot-sast' | 'supply-chain' | 'reachability' | 'rules' | 'ci-harden' | 'pr-gate' | 'tui' | 'history' | 'show' | 'export' | 'apply' | 'undo' | 'doctor' | 'login' | 'logout' | 'serve' | 'version' | 'help';
 export interface CliArgs {
   command: CliCommand;
   /** Positional arguments after the command (target path/url, scan id, ...). */
@@ -21,7 +21,7 @@ export class CliUsageError extends Error {
     this.name = 'CliUsageError';
   }
 }
-const COMMANDS: CliCommand[] = ['scan', 'header-scan', 'runtime-probe', 'image-scan', 'sast', 'polyglot-sast', 'supply-chain', 'reachability', 'pr-gate', 'tui', 'history', 'show', 'export', 'apply', 'undo', 'doctor', 'login', 'logout', 'serve', 'version', 'help'];
+const COMMANDS: CliCommand[] = ['scan', 'header-scan', 'runtime-probe', 'image-scan', 'sast', 'polyglot-sast', 'supply-chain', 'reachability', 'rules', 'ci-harden', 'pr-gate', 'tui', 'history', 'show', 'export', 'apply', 'undo', 'doctor', 'login', 'logout', 'serve', 'version', 'help'];
 export const USAGE = `GateLoom CLI — Universal 8-category DevSecOps & cloud-native security verifier
 Usage:
   gateloom scan <path|github-url> [--server <url>] [--json] [--tui]
@@ -33,6 +33,8 @@ Usage:
   gateloom supply-chain <path|github-url> [--json]   Pre-advisory typosquat, install-script & behavior analysis
   gateloom reachability <path|github-url> [--json]  AST dependency reachability for OSV-CVE findings
   gateloom pr-gate <repo> <pr#> [--dry-run] [--fail-on <sev>] [--json]  Native GitHub PR Check Run + inline annotations + sticky comment
+  gateloom rules <path|github-url> [--json]      Evaluate custom .gateloom/rules.yml org policy DSL
+  gateloom ci-harden <path|github-url> [--json]  CI runner egress/tampering audit & Harden-Runner generator
   gateloom [--tui]                         Interactive terminal chat (works in VS Code terminal, Windows Terminal, bash)
   gateloom history [--limit <n>] [--server <url>] [--json]
   gateloom show <scan-id> [--server <url>] [--json]

@@ -17,6 +17,8 @@ import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
 import { analyzeDependencyReachability } from '../scanner/reachability.js';
 import { analyzeSupplyChainBehavior } from '../scanner/supplyChainBehavior.js';
 import { runPolyglotSastScan } from '../scanner/polyglotSast.js';
+import { runCustomRulesScan } from '../scanner/customRules.js';
+import { analyzeCiRunnerHardening } from '../scanner/ciHardening.js';
 import { runAstSastScan } from '../scanner/astSast.js';
 import { getGhStatus, getGhToken } from '../ghCli.js';
 import { executeScanPipeline } from '../pipeline.js';
@@ -261,6 +263,23 @@ async function main(): Promise<number> {
         }
         return report.findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
       }
+      case 'ci-harden': {
+        const target = args.positional[0];
+        if (!target) throw new CliUsageError('ci-harden requires a local path or GitHub URL.');
+        const isRemote = /^https:\/\/github\.com\//.test(target);
+        const files = isRemote
+          ? (await fetchGitHubRepoSnapshot(target, process.env.GITHUB_TOKEN?.trim() || getGhToken() || undefined)).files
+          : await collectConfigFiles(target);
+        const report = analyzeCiRunnerHardening(files);
+        if (args.json) {
+          printJson(report);
+        } else {
+          process.stdout.write(`GateLoom CI Runner Hardening: ${target} (${report.workflowsScanned} workflow(s), ${report.findings.length} finding(s))\n`);
+          for (const f of report.findings) process.stdout.write(`  [${f.severity.toUpperCase()}] ${f.ruleId} ${f.filePath}:${f.line} — ${f.title}\n`);
+          process.stdout.write(`\n${report.hardenRunnerSnippet}\n`);
+        }
+        return report.findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
+      }
       case 'sast': {
         const target = args.positional[0];
         if (!target) throw new CliUsageError('sast requires a local path or GitHub URL.');
@@ -381,6 +400,23 @@ async function main(): Promise<number> {
         }
         return report.findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
       }
+      case 'ci-harden': {
+        const target = args.positional[0];
+        if (!target) throw new CliUsageError('ci-harden requires a local path or GitHub URL.');
+        const isRemote = /^https:\/\/github\.com\//.test(target);
+        const files = isRemote
+          ? (await fetchGitHubRepoSnapshot(target, process.env.GITHUB_TOKEN?.trim() || getGhToken() || undefined)).files
+          : await collectConfigFiles(target);
+        const report = analyzeCiRunnerHardening(files);
+        if (args.json) {
+          printJson(report);
+        } else {
+          process.stdout.write(`GateLoom CI Runner Hardening: ${target} (${report.workflowsScanned} workflow(s), ${report.findings.length} finding(s))\n`);
+          for (const f of report.findings) process.stdout.write(`  [${f.severity.toUpperCase()}] ${f.ruleId} ${f.filePath}:${f.line} — ${f.title}\n`);
+          process.stdout.write(`\n${report.hardenRunnerSnippet}\n`);
+        }
+        return report.findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
+      }
       case 'polyglot-sast': {
         const target = args.positional[0];
         if (!target) throw new CliUsageError('polyglot-sast requires a local path or GitHub URL.');
@@ -397,6 +433,46 @@ async function main(): Promise<number> {
           for (const f of report.findings) {
             process.stdout.write(`  [${f.severity.toUpperCase()}] ${f.ruleId} ${f.filePath}:${f.line} — ${f.title}\n`);
           }
+        }
+        return report.findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
+      }
+      case 'rules': {
+        const target = args.positional[0];
+        if (!target) throw new CliUsageError('rules requires a local path or GitHub URL.');
+        const isRemote = /^https:\/\/github\.com\//.test(target);
+        let files;
+        if (isRemote) {
+          const token = process.env.GITHUB_TOKEN?.trim() || getGhToken() || undefined;
+          files = (await fetchGitHubRepoSnapshot(target, token)).files;
+        } else {
+          const manifests = await collectConfigFiles(target).catch(() => []);
+          const sources = await collectSastSourceFiles(target).catch(() => []);
+          files = [...manifests, ...sources];
+        }
+        const report = runCustomRulesScan(files);
+        if (args.json) {
+          printJson(report);
+        } else {
+          process.stdout.write(`GateLoom Custom Rules: ${target} (${report.rulesLoaded} rule(s), ${report.filesEvaluated} file(s), ${report.findings.length} finding(s))\n`);
+          for (const w of report.warnings) process.stdout.write(`  [WARN] ${w}\n`);
+          for (const f of report.findings) process.stdout.write(`  [${f.severity.toUpperCase()}] ${f.ruleId} ${f.filePath}:${f.line} — ${f.title}\n`);
+        }
+        return report.findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
+      }
+      case 'ci-harden': {
+        const target = args.positional[0];
+        if (!target) throw new CliUsageError('ci-harden requires a local path or GitHub URL.');
+        const isRemote = /^https:\/\/github\.com\//.test(target);
+        const files = isRemote
+          ? (await fetchGitHubRepoSnapshot(target, process.env.GITHUB_TOKEN?.trim() || getGhToken() || undefined)).files
+          : await collectConfigFiles(target);
+        const report = analyzeCiRunnerHardening(files);
+        if (args.json) {
+          printJson(report);
+        } else {
+          process.stdout.write(`GateLoom CI Runner Hardening: ${target} (${report.workflowsScanned} workflow(s), ${report.findings.length} finding(s))\n`);
+          for (const f of report.findings) process.stdout.write(`  [${f.severity.toUpperCase()}] ${f.ruleId} ${f.filePath}:${f.line} — ${f.title}\n`);
+          process.stdout.write(`\n${report.hardenRunnerSnippet}\n`);
         }
         return report.findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
       }

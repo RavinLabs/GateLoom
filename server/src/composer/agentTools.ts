@@ -6,6 +6,8 @@ import { collectConfigFiles, collectSastSourceFiles } from '../cli/collect.js';
 import { analyzeDependencyReachability } from '../scanner/reachability.js';
 import { analyzeSupplyChainBehavior } from '../scanner/supplyChainBehavior.js';
 import { runPolyglotSastScan } from '../scanner/polyglotSast.js';
+import { runCustomRulesScan } from '../scanner/customRules.js';
+import { analyzeCiRunnerHardening } from '../scanner/ciHardening.js';
 import type { ProviderConfig } from '../config.js';
 import { getGhToken } from '../ghCli.js';
 import { scanUrlWithOptionalPlaywright, validatePublicHttpUrl } from '../browserScanner.js';
@@ -549,6 +551,35 @@ export const AGENT_TOOL_SCHEMAS = [
   {
     type: 'function',
     function: {
+      name: 'gateloom_custom_rules',
+      description: 'Evaluate user-defined organization policy rules from .gateloom/rules.yml (or inline rulesYaml) across a GitHub repo or local workspace.',
+      parameters: {
+        type: 'object',
+        properties: {
+          repoUrl: { type: 'string' },
+          path: { type: 'string' },
+          rulesYaml: { type: 'string' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_ci_harden',
+      description: 'Audit GitHub Actions workflows for egress/tampering posture (harden-runner, persist-credentials, timeout-minutes, remote exec, GITHUB_ENV injection) and generate a hardened snippet.',
+      parameters: {
+        type: 'object',
+        properties: {
+          repoUrl: { type: 'string' },
+          path: { type: 'string' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'gateloom_github_list_branches',
       description: 'List branches (and protection status) in a connected GitHub repository.',
       parameters: {
@@ -931,6 +962,51 @@ export async function execAgentTool(
       return {
         output: report,
         summary: `Supply-chain behavior: ${report.findings.length} finding(s) (${report.summary.typosquats} typosquats, ${report.summary.installScripts} install scripts, ${report.summary.obfuscation} obfuscation)`,
+      };
+    }
+    case 'gateloom_custom_rules': {
+      const repoUrl = typeof args.repoUrl === 'string' && args.repoUrl.trim() ? args.repoUrl.trim() : '';
+      const localPath = typeof args.path === 'string' && args.path.trim() ? args.path.trim() : '';
+      const rulesYaml = typeof args.rulesYaml === 'string' && args.rulesYaml.trim() ? args.rulesYaml : undefined;
+      let files;
+      if (repoUrl) {
+        const token = deps.githubToken || getGhToken() || undefined;
+        files = (await fetchGitHubRepoSnapshot(repoUrl, token)).files;
+      } else if (localPath) {
+        if (!deps.localPathsAllowed) {
+          throw new Error('Local workspace paths are disabled (set GATELOOM_ALLOW_LOCAL_PATHS=1 or pass repoUrl).');
+        }
+        const manifests = await collectConfigFiles(localPath).catch(() => []);
+        const sources = await collectSastSourceFiles(localPath).catch(() => []);
+        files = [...manifests, ...sources];
+      } else {
+        throw new Error('Provide repoUrl or path.');
+      }
+      const report = runCustomRulesScan(files, rulesYaml);
+      return {
+        output: report,
+        summary: `Custom rules (${report.rulesLoaded} loaded, ${report.filesEvaluated} files): ${report.findings.length} finding(s)`,
+      };
+    }
+    case 'gateloom_ci_harden': {
+      const repoUrl = typeof args.repoUrl === 'string' && args.repoUrl.trim() ? args.repoUrl.trim() : '';
+      const localPath = typeof args.path === 'string' && args.path.trim() ? args.path.trim() : '';
+      let files;
+      if (repoUrl) {
+        const token = deps.githubToken || getGhToken() || undefined;
+        files = (await fetchGitHubRepoSnapshot(repoUrl, token)).files;
+      } else if (localPath) {
+        if (!deps.localPathsAllowed) {
+          throw new Error('Local workspace paths are disabled (set GATELOOM_ALLOW_LOCAL_PATHS=1 or pass repoUrl).');
+        }
+        files = await collectConfigFiles(localPath);
+      } else {
+        throw new Error('Provide repoUrl or path.');
+      }
+      const report = analyzeCiRunnerHardening(files);
+      return {
+        output: report,
+        summary: `CI runner hardening (${report.workflowsScanned} workflow(s)): ${report.findings.length} finding(s)`,
       };
     }
     case 'gateloom_polyglot_sast': {

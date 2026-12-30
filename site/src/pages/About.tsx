@@ -42,7 +42,7 @@ const PRINCIPLES = [
 
 const FACTS = [
   { value: 'CF-001–008', label: 'Cross-file chains' },
-  { value: '44 / 23', label: 'Composer / MCP tools' },
+  { value: '46 / 25', label: 'Composer / MCP tools' },
   { value: '60 files', label: 'Adaptive full-tree scan' },
   { value: 'SHA-256', label: 'Hash-chained receipts' },
 ];

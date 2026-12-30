@@ -19,6 +19,8 @@ import { collectSastSourceFiles } from '../cli/collect.js';
 import { analyzeDependencyReachability } from '../scanner/reachability.js';
 import { analyzeSupplyChainBehavior } from '../scanner/supplyChainBehavior.js';
 import { runPolyglotSastScan } from '../scanner/polyglotSast.js';
+import { runCustomRulesScan } from '../scanner/customRules.js';
+import { analyzeCiRunnerHardening } from '../scanner/ciHardening.js';
 import { runPullRequestGate, type PrGateFailSeverity } from '../githubPrGate.js';
 import { buildSarifReport } from '../scanner/sarif.js';
 import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
@@ -231,6 +233,31 @@ export const MCP_TOOLS: McpToolDefinition[] = [
       },
     },
   },
+  {
+    name: 'gateloom_custom_rules',
+    description: 'Run custom organization policy rules from .gateloom/rules.yml (or inline rulesYaml) across a GitHub repo or local workspace.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        repoUrl: { type: 'string' },
+        path: { type: 'string' },
+        rulesYaml: { type: 'string' },
+        githubToken: { type: 'string' },
+      },
+    },
+  },
+  {
+    name: 'gateloom_ci_harden',
+    description: 'Audit GitHub Actions workflows for egress/tampering posture and generate a ready-to-deploy Harden-Runner policy snippet.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        repoUrl: { type: 'string' },
+        path: { type: 'string' },
+        githubToken: { type: 'string' },
+      },
+    },
+  },
 ];
 function summarizeRun(run: ScanRun): Record<string, unknown> {
   return {
@@ -363,6 +390,37 @@ export async function callTool(name: string, rawArgs: unknown): Promise<unknown>
         throw new Error('Provide repoUrl or path.');
       }
       return analyzeSupplyChainBehavior(files);
+    }
+    case 'gateloom_custom_rules': {
+      const repoUrl = typeof args.repoUrl === 'string' && args.repoUrl.trim() ? args.repoUrl.trim() : '';
+      const localPath = typeof args.path === 'string' && args.path.trim() ? args.path.trim() : '';
+      const rulesYaml = typeof args.rulesYaml === 'string' && args.rulesYaml.trim() ? args.rulesYaml : undefined;
+      let files;
+      if (repoUrl) {
+        const token = (typeof args.githubToken === 'string' && args.githubToken) || process.env.GITHUB_TOKEN || getGhToken() || undefined;
+        files = (await fetchGitHubRepoSnapshot(repoUrl, token)).files;
+      } else if (localPath) {
+        const manifests = await collectConfigFiles(localPath).catch(() => []);
+        const sources = await collectSastSourceFiles(localPath).catch(() => []);
+        files = [...manifests, ...sources];
+      } else {
+        throw new Error('Provide repoUrl or path.');
+      }
+      return runCustomRulesScan(files, rulesYaml);
+    }
+    case 'gateloom_ci_harden': {
+      const repoUrl = typeof args.repoUrl === 'string' && args.repoUrl.trim() ? args.repoUrl.trim() : '';
+      const localPath = typeof args.path === 'string' && args.path.trim() ? args.path.trim() : '';
+      let files;
+      if (repoUrl) {
+        const token = (typeof args.githubToken === 'string' && args.githubToken) || process.env.GITHUB_TOKEN || getGhToken() || undefined;
+        files = (await fetchGitHubRepoSnapshot(repoUrl, token)).files;
+      } else if (localPath) {
+        files = await collectConfigFiles(localPath);
+      } else {
+        throw new Error('Provide repoUrl or path.');
+      }
+      return analyzeCiRunnerHardening(files);
     }
     case 'gateloom_polyglot_sast': {
       const repoUrl = typeof args.repoUrl === 'string' && args.repoUrl.trim() ? args.repoUrl.trim() : '';
