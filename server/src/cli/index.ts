@@ -11,6 +11,8 @@ import type { RepoCoverageSummary } from '../scanner/appSecurityCode.js';
 import { buildSarifReport } from '../scanner/sarif.js';
 import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
 import { scanContainerImage } from '../scanner/containerImageScan.js';
+import { parseOwnerRepo } from '../githubPowerOps.js';
+import { runPullRequestGate } from '../githubPrGate.js';
 import { runAstSastScan } from '../scanner/astSast.js';
 import { getGhStatus, getGhToken } from '../ghCli.js';
 import { executeScanPipeline } from '../pipeline.js';
@@ -277,6 +279,40 @@ async function main(): Promise<number> {
           }
         }
         return findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
+      }
+      case 'pr-gate': {
+        const repoArg = args.positional[0];
+        const prNumRaw = args.positional[1];
+        const prNumber = Number(prNumRaw);
+        if (!repoArg || !Number.isInteger(prNumber) || prNumber < 1) {
+          throw new CliUsageError('pr-gate requires <owner/repo|github-url> and <pr-number>.');
+        }
+        const token = process.env.GITHUB_TOKEN?.trim() || getGhToken();
+        if (!token) throw new Error('GitHub token required (GITHUB_TOKEN env or `gh auth login`).');
+        const { owner, repo } = parseOwnerRepo(repoArg);
+        const result = await runPullRequestGate({
+          owner,
+          repo,
+          prNumber,
+          token,
+          failOn: args.failOn,
+          dryRun: args.dryRun,
+        });
+        if (args.json) {
+          printJson(result);
+        } else {
+          process.stdout.write(
+            `GateLoom PR Gate: ${owner}/${repo}#${prNumber} — ${result.evaluation.conclusion.toUpperCase()}${result.dryRun ? ' (dry-run)' : ''}\n` +
+            `  Scan ID:        ${result.scanId}\n` +
+            `  PR-introduced:  ${result.evaluation.prIntroduced.length}\n` +
+            `  Pre-existing:   ${result.evaluation.preExisting.length}\n` +
+            `  Annotations:    ${result.evaluation.annotations.length}\n` +
+            `  Coverage:       ${result.evaluation.coverageLine}\n` +
+            (result.checkRun ? `  Check Run:      ${result.checkRun.htmlUrl}\n` : '') +
+            (result.comment ? `  PR Comment:     ${result.comment.htmlUrl} (${result.comment.updated ? 'updated' : 'created'})\n` : ''),
+          );
+        }
+        return result.evaluation.conclusion === 'failure' ? 1 : 0;
       }
       case 'history':
         return await doHistory(args);

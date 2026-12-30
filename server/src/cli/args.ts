@@ -1,10 +1,12 @@
-export type CliCommand = 'scan' | 'header-scan' | 'runtime-probe' | 'image-scan' | 'sast' | 'tui' | 'history' | 'show' | 'export' | 'apply' | 'undo' | 'doctor' | 'login' | 'logout' | 'serve' | 'version' | 'help';
+export type CliCommand = 'scan' | 'header-scan' | 'runtime-probe' | 'image-scan' | 'sast' | 'pr-gate' | 'tui' | 'history' | 'show' | 'export' | 'apply' | 'undo' | 'doctor' | 'login' | 'logout' | 'serve' | 'version' | 'help';
 export interface CliArgs {
   command: CliCommand;
   /** Positional arguments after the command (target path/url, scan id, ...). */
   positional: string[];
   json: boolean;
   tui: boolean;
+  dryRun: boolean;
+  failOn: 'critical' | 'high' | 'medium' | 'low';
   server?: string;
   token?: string;
   out?: string;
@@ -19,7 +21,7 @@ export class CliUsageError extends Error {
     this.name = 'CliUsageError';
   }
 }
-const COMMANDS: CliCommand[] = ['scan', 'header-scan', 'runtime-probe', 'image-scan', 'sast', 'tui', 'history', 'show', 'export', 'apply', 'undo', 'doctor', 'login', 'logout', 'serve', 'version', 'help'];
+const COMMANDS: CliCommand[] = ['scan', 'header-scan', 'runtime-probe', 'image-scan', 'sast', 'pr-gate', 'tui', 'history', 'show', 'export', 'apply', 'undo', 'doctor', 'login', 'logout', 'serve', 'version', 'help'];
 export const USAGE = `GateLoom CLI — Universal 8-category DevSecOps & cloud-native security verifier
 Usage:
   gateloom scan <path|github-url> [--server <url>] [--json] [--tui]
@@ -27,6 +29,7 @@ Usage:
   gateloom runtime-probe <url> [--json]    Agentless runtime probe (headers + exposed paths)
   gateloom image-scan <image> [--json]     Container image OS/layer CVE scan (Trivy or static fallback)
   gateloom sast <path|github-url> [--json] TypeScript Compiler AST + taint SAST analysis
+  gateloom pr-gate <repo> <pr#> [--dry-run] [--fail-on <sev>] [--json]  Native GitHub PR Check Run + inline annotations + sticky comment
   gateloom [--tui]                         Interactive terminal chat (works in VS Code terminal, Windows Terminal, bash)
   gateloom history [--limit <n>] [--server <url>] [--json]
   gateloom show <scan-id> [--server <url>] [--json]
@@ -48,6 +51,8 @@ export function parseArgs(argv: string[]): CliArgs {
     positional: [],
     json: false,
     tui: false,
+    dryRun: false,
+    failOn: 'high',
     limit: 20,
     help: false,
   };
@@ -88,6 +93,17 @@ export function parseArgs(argv: string[]): CliArgs {
       case '--tui':
         args.tui = true;
         break;
+      case '--dry-run':
+        args.dryRun = true;
+        break;
+      case '--fail-on': {
+        const raw = (argv[++i] ?? throwMissing('--fail-on')).toLowerCase();
+        if (!['critical', 'high', 'medium', 'low'].includes(raw)) {
+          throw new CliUsageError(`Invalid --fail-on "${raw}". Use critical, high, medium, or low.`);
+        }
+        args.failOn = raw as CliArgs['failOn'];
+        break;
+      }
       case '--help':
       case '-h':
         args.help = true;

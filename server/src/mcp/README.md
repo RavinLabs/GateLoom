@@ -10,7 +10,7 @@ cd server && npm run build && npm run mcp
 Then point your MCP client at: `node /absolute/path/to/Gateloom/server/dist/src/mcp/server.js`
 (with `GITHUB_TOKEN` in env for private repos; never pass tokens as tool arguments if you can avoid it).
 
-## Tools (19)
+## Tools (20)
 | Tool | Purpose |
 |---|---|
 | `gateloom_scan_repo` | Fetch configs from a GitHub repo (public or token/private) and run adaptive full-tree scan |
@@ -31,6 +31,7 @@ Then point your MCP client at: `node /absolute/path/to/Gateloom/server/dist/src/
 | `gateloom_runtime_probe` | Live runtime / TLS / K8s / cloud CSPM posture probe |
 | `gateloom_scan_image` | Container image layer/OS CVE scan (Trivy JSON + honest static fallback) |
 | `gateloom_ast_sast` | TypeScript Compiler AST + taint SAST scan |
+| `gateloom_github_pr_gate` | Native PR Gate: Check Run + inline annotations + sticky PR comment (`dryRun` supported) |
 
 | File | Responsibility |
 |---|---|

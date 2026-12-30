@@ -13,6 +13,7 @@ import {
   runPlaywrightInteractions,
   type BrowserActionStep,
 } from '../browserActions.js';
+import { runPullRequestGate, type PrGateFailSeverity } from '../githubPrGate.js';
 import { broadcastEvent } from '../events.js';
 import { isLevel2BrowserEnabled } from '../routes/browser.js';
 import {
@@ -486,6 +487,23 @@ export const AGENT_TOOL_SCHEMAS = [
   {
     type: 'function',
     function: {
+      name: 'gateloom_github_pr_gate',
+      description: 'Run GateLoom native PR Gate on a GitHub Pull Request: separates PR-introduced vs pre-existing findings, posts a real GitHub Check Run with up to 50 inline annotations, and updates the sticky PR comment (supports dryRun).',
+      parameters: {
+        type: 'object',
+        required: ['repoUrl', 'prNumber'],
+        properties: {
+          repoUrl: { type: 'string' },
+          prNumber: { type: 'number' },
+          failOn: { type: 'string', enum: ['critical', 'high', 'medium', 'low'] },
+          dryRun: { type: 'boolean' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'gateloom_github_list_branches',
       description: 'List branches (and protection status) in a connected GitHub repository.',
       parameters: {
@@ -846,6 +864,28 @@ export async function execAgentTool(
       if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
       const res = await getPullRequestDiff(owner, repo, prNumber, token);
       return { output: res, summary: `Fetched diff for ${owner}/${repo}#${prNumber} (${res.diff.length} chars)` };
+    }
+    case 'gateloom_github_pr_gate': {
+      const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
+      const prNumber = Number(args.prNumber);
+      const token = deps.githubToken || getGhToken();
+      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const failOnRaw = typeof args.failOn === 'string' ? args.failOn.toLowerCase() : 'high';
+      const failOn: PrGateFailSeverity = (['critical', 'high', 'medium', 'low'].includes(failOnRaw) ? failOnRaw : 'high') as PrGateFailSeverity;
+      const dryRun = Boolean(args.dryRun);
+      const res = await runPullRequestGate({ owner, repo, prNumber, token, failOn, dryRun });
+      broadcastEvent('scan:saved', { id: res.scanId, sourceRef: `https://github.com/${owner}/${repo}`, sourceType: 'github' });
+      broadcastEvent('pr_gate:completed', {
+        repo: `${owner}/${repo}`,
+        prNumber,
+        scanId: res.scanId,
+        conclusion: res.evaluation.conclusion,
+        prIntroduced: res.evaluation.prIntroduced.length,
+      });
+      return {
+        output: res,
+        summary: `PR Gate ${res.evaluation.conclusion.toUpperCase()} for ${owner}/${repo}#${prNumber} (${res.evaluation.prIntroduced.length} PR-introduced, ${res.evaluation.preExisting.length} pre-existing${dryRun ? ', dry-run' : ''})`,
+      };
     }
     case 'gateloom_github_comment_pr': {
       const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));

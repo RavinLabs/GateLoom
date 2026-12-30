@@ -7,6 +7,7 @@ export type LiveEventName =
   | 'scan:deleted'
   | 'scans:cleared'
   | 'workspace:changed'
+  | 'pr_gate:completed'
   | 'browser:open'
   | 'composer:sessions:changed';
 

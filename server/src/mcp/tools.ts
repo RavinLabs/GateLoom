@@ -15,6 +15,7 @@ import { fetchGitHubRepoSnapshot } from '../github.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
 import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/repoPosture.js';
+import { runPullRequestGate, type PrGateFailSeverity } from '../githubPrGate.js';
 import { buildSarifReport } from '../scanner/sarif.js';
 import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
 import { scanContainerImage } from '../scanner/containerImageScan.js';
@@ -175,6 +176,21 @@ export const MCP_TOOLS: McpToolDefinition[] = [
       },
     },
   },
+  {
+    name: 'gateloom_github_pr_gate',
+    description: 'Run GateLoom native PR Gate: scans PR, separates PR-introduced vs pre-existing findings, posts GitHub Check Run with inline annotations and updates sticky PR comment (supports dryRun).',
+    inputSchema: {
+      type: 'object',
+      required: ['repoUrl', 'prNumber'],
+      properties: {
+        repoUrl: { type: 'string' },
+        prNumber: { type: 'number' },
+        failOn: { type: 'string', enum: ['critical', 'high', 'medium', 'low'] },
+        dryRun: { type: 'boolean' },
+        githubToken: { type: 'string' },
+      },
+    },
+  },
 ];
 function summarizeRun(run: ScanRun): Record<string, unknown> {
   return {
@@ -291,6 +307,21 @@ export async function callTool(name: string, rawArgs: unknown): Promise<unknown>
       const matches = run.findings.filter((f) => f.ruleId.toUpperCase() === targetId);
       if (matches.length > 0) return { ruleId: targetId, matches };
       throw new Error(`No chain or rule "${targetId}" found in latest scan ${run.id}.`);
+    }
+    case 'gateloom_github_pr_gate': {
+      const { owner, repo } = parseOwnerRepo(argString(args, 'repoUrl'));
+      const token = (typeof args.githubToken === 'string' && args.githubToken) || process.env.GITHUB_TOKEN || getGhToken();
+      if (!token) throw new Error('GitHub token required (GITHUB_TOKEN env or `gh auth login`).');
+      const failOnRaw = typeof args.failOn === 'string' ? args.failOn.toLowerCase() : 'high';
+      const failOn: PrGateFailSeverity = (['critical', 'high', 'medium', 'low'].includes(failOnRaw) ? failOnRaw : 'high') as PrGateFailSeverity;
+      return runPullRequestGate({
+        owner,
+        repo,
+        prNumber: Number(args.prNumber),
+        token,
+        failOn,
+        dryRun: Boolean(args.dryRun),
+      });
     }
     case 'gateloom_github_get_pr_diff': {
       const { owner, repo } = parseOwnerRepo(argString(args, 'repoUrl'));

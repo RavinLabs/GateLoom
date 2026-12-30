@@ -3,6 +3,7 @@
 | Document | Purpose |
 |---|---|
 | `UPGRADE_PLAN.md` | Full build plan: agentic backend, LLM providers, frontend shell, milestones M0–M7 |
+| `GITHUB_PR_GATE.md` | Native GitHub PR Gate / Check Runs with inline diff annotations, `PR-introduced` vs `pre-existing` delta filtering, sticky summary comments, and CLI/Composer/MCP/webhook wiring |
 | `POWER_USER_SECURITY_SUITE.md` | Full-tree adaptive scanner (`MAX_FILES = 60`), 6-lockfile paginated OSV.dev CVE audit, TypeScript AST taint SAST, container image scan, runtime/CSPM probe, SARIF 2.1.0 export, GitHub power ops, and real `RavinLabs/Corridor-Audit` benchmark |
 | `OPENUI_LANG.md` | Real-time OpenUI Lang streaming dashboard renderer (`28` components), Composer integration & interactive prompts |
 | `UNIVERSAL_SCANNERS.md` | 8-category universal scanner engine, file matchers, rule catalog (`K8S-*`, `IAC-*`, `SRV-*`, `PKG-*`, `SEC-*`, `GOV-*`, `CI-*`), and Blast-Radius Graph integration |

@@ -275,6 +275,45 @@ export function registerGitHubAppRoutes(app: Express, authDb: AuthDb): void {
     authDb.logEvent(`github_webhook:${eventName}`, null, String(res.locals.requestId ?? ''));
     broadcastEvent('workspace:changed', { kind: 'github_webhook', event: eventName, repo: repoSlug });
 
+    // Non-blocking PR Gate (Check Run + inline annotations + sticky comment) on pull_request events
+    const prPayload = payload as {
+      action?: string;
+      pull_request?: { number?: number; head?: { sha?: string } };
+    };
+    const prActions = new Set(['opened', 'synchronize', 'reopened', 'ready_for_review']);
+    if (
+      eventName === 'pull_request' &&
+      prPayload.action &&
+      prActions.has(prPayload.action) &&
+      repoSlug &&
+      payload.installation?.id &&
+      prPayload.pull_request?.number
+    ) {
+      const installationId = String(payload.installation.id);
+      const [owner, repo] = repoSlug.split('/');
+      const prNumber = Number(prPayload.pull_request.number);
+      const headSha = prPayload.pull_request.head?.sha;
+      if (owner && repo && prNumber > 0) {
+        void (async () => {
+          try {
+            const { runPullRequestGate } = await import('../githubPrGate.js');
+            const token = await getInstallationAccessToken(installationId);
+            const result = await runPullRequestGate({ owner, repo, prNumber, headSha, token });
+            broadcastEvent('scan:saved', { id: result.scanId, sourceRef: `https://github.com/${repoSlug}`, sourceType: 'github' });
+            broadcastEvent('pr_gate:completed', {
+              repo: repoSlug,
+              prNumber,
+              scanId: result.scanId,
+              conclusion: result.evaluation.conclusion,
+              prIntroduced: result.evaluation.prIntroduced.length,
+            });
+          } catch {
+            // Best-effort webhook execution never breaks HTTP 200 acknowledgement
+          }
+        })();
+      }
+    }
+
     // Non-blocking background rescan on push events for linked installations
     if (eventName === 'push' && repoSlug && payload.installation?.id) {
       const installationId = String(payload.installation.id);
