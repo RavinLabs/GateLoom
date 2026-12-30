@@ -215,12 +215,20 @@ export function Home() {
             <div className="mt-5 flex items-center gap-2 text-sm font-medium text-green">
               <Check size={16} /> No invented external SHAs or image digests
             </div>
-            <Link
-              className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-accent transition hover:text-accent-strong"
-              to="/architecture"
-            >
-              Read the design and limits <ArrowRight size={15} />
-            </Link>
+            <div className="mt-5 flex flex-wrap gap-5">
+              <Link
+                className="inline-flex items-center gap-2 text-sm font-semibold text-accent transition hover:text-accent-strong"
+                to="/architecture"
+              >
+                Read the design and limits <ArrowRight size={15} />
+              </Link>
+              <Link
+                className="inline-flex items-center gap-2 text-sm font-semibold text-green transition hover:opacity-85"
+                to="/architecture#benchmarks"
+              >
+                See real benchmarks <ArrowRight size={15} />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
