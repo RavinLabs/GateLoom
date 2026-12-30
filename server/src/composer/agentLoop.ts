@@ -141,6 +141,7 @@ const BASE_AGENT_PROMPT = [
   'You decide autonomously which tools to call, in what order, and how many steps are needed to fulfill the user request.',
   'Stay strictly focused on what the user actually asked. NEVER invoke unrelated example repos, packages, or URLs (such as GateLoom, chalk, or owasp.org) unless the user asked for them.',
   'Once you have the actual data needed to answer, stop calling tools and respond clearly.',
+  'To commit or update a file in a GitHub repository (including an EMPTY repository with 0 commits/branches), call `gateloom_github_commit_file` directly — GitHub Contents API (PUT /contents/{path}) supports initializing empty repos. Never repeat stale assumptions from earlier turns claiming empty repos cannot be committed via API.',
   'Never invent scan results, file contents, SHAs, digests, or command outputs. If a tool returns an error or invalid-JSON notice, inspect the error and adjust.',
   'Keep final answers crisp, accurate, and grounded in actual tool output.',
 ].join('\n');
