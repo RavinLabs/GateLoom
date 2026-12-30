@@ -113,7 +113,7 @@ describe('useLiveEvents', () => {
     });
     await waitFor(() => expect(result.current).toBe('connected'));
     act(() => {
-      es.emit('scan:saved', { id: 's1', sourceType: 'paste', sourceRef: 'x', llmMode: 'deterministic_fallback', createdAt: '2026-01-01', summary: {} });
+      es.emit('scan:saved', { id: 's1', sourceType: 'paste', sourceRef: 'x', llmMode: 'deterministic_fallback', createdAt: '2026-01-01', summary: { totalFindings: 0, fixedVerified: 0, manualReview: 0, totalFiles: 1, crossFileChains: 0, mitigatedChains: 0 } });
       es.emit('scan:deleted', { id: 's1' });
       es.emit('scan:saved', null as unknown as string);
     });

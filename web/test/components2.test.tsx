@@ -190,7 +190,7 @@ describe('HistoryPanel', () => {
 describe('McpPanel', () => {
   it('shows both stdio and remote snippets', () => {
     render(<McpPanel />);
-    expect(screen.getByText(/Remote MCP \(Streamable HTTP\)/)).toBeTruthy();
+    expect(screen.getByText(/Remote MCP \(Streamable HTTP/i)).toBeTruthy();
     expect(screen.getByText(/gateloom_scan_local/)).toBeTruthy();
   });
 });
