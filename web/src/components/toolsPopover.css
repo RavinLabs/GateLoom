@@ -1,9 +1,10 @@
 .tools-popover {
   position: absolute;
   bottom: calc(100% + 10px);
-  right: 0;
-  left: auto;
+  left: 0;
+  right: auto;
   width: min(390px, calc(100vw - 32px));
+  transform-origin: bottom left;
   max-height: 410px;
   display: flex;
   flex-direction: column;

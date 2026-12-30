@@ -1,5 +1,5 @@
 {
-  "duration": 120.8,
+  "duration": 142.2,
   "width": 1600,
   "height": 900,
   "chapters": [
@@ -7,37 +7,37 @@
       "id": "overview",
       "label": "Overview",
       "caption": "Real zero-clone scan of RavinLabs/GateLoom (36 files, 25 findings, SHA-256 chain valid)",
-      "time": 2.9
+      "time": 2.7
     },
     {
       "id": "composer-setup",
       "label": "Composer · Full Access",
       "caption": "Switch to Full access mode and inspect all 47 live agent tools",
-      "time": 5.7
+      "time": 5.5
     },
     {
       "id": "prompt-triage",
       "label": "Prompt 1 · Triage",
       "caption": "Live OpenUI Lang KPIs, SeverityBar, BarChart & CI/CD findings triage",
-      "time": 13.5
+      "time": 13
     },
     {
       "id": "prompt-tarball",
       "label": "Prompt 2 · Tarball",
       "caption": "Live in-memory inspect_tarball scan of chalk for scripts & obfuscation",
-      "time": 72.4
+      "time": 85.4
     },
     {
       "id": "prompt-runtime",
       "label": "Prompt 3 · Runtime",
       "caption": "Live SSRF-safe runtime header probe on https://owasp.org",
-      "time": 102.9
+      "time": 116
     },
     {
       "id": "trajectory",
       "label": "Trajectory & Trace",
       "caption": "Inspect live tool execution trajectory and SHA-256 trace inside Composer",
-      "time": 120.7
+      "time": 142.2
     }
   ]
 }
