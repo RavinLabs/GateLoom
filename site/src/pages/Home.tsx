@@ -14,6 +14,7 @@ import { CrossFileRadar } from '../components/CrossFileRadar';
 import { DeploymentModesSection } from '../components/DeploymentModesSection';
 import { FeedbackForm } from '../components/FeedbackForm';
 import { Hero } from '../components/Hero';
+import { InteractiveProductDemo } from '../components/InteractiveProductDemo';
 import { McpShowcaseSection } from '../components/McpShowcaseSection';
 import { repoUrl } from '../lib/github';
 
@@ -79,6 +80,8 @@ export function Home() {
   return (
     <>
       <Hero />
+
+      <InteractiveProductDemo />
 
       <section id="why" className="section-band">
         <div className="container-site">
