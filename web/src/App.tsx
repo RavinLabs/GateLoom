@@ -51,6 +51,44 @@ function clearAuthQueryParam() {
   }
 }
 
+const VALID_APP_VIEWS = new Set<AppView>([
+  'overview',
+  'composer',
+  'findings',
+  'graph',
+  'diff',
+  'audit',
+  'history',
+  'integrations',
+  'settings',
+  'admin',
+]);
+
+function readViewFromUrl(): AppView | null {
+  try {
+    if (typeof window === 'undefined' || !/^https?:$/.test(window.location.protocol)) return null;
+    const m = window.location.pathname.match(/^\/app\/([a-z]+)\/?$/i);
+    if (!m) return null;
+    const candidate = m[1].toLowerCase() as AppView;
+    return VALID_APP_VIEWS.has(candidate) ? candidate : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeViewToUrl(view: AppView): void {
+  try {
+    if (typeof window === 'undefined' || !/^https?:$/.test(window.location.protocol)) return;
+    if (!window.location.pathname.startsWith('/app')) return;
+    const nextPath = `/app/${view}`;
+    if (window.location.pathname !== nextPath) {
+      window.history.replaceState(null, '', `${nextPath}${window.location.search}${window.location.hash}`);
+    }
+  } catch {
+    // ignore history errors
+  }
+}
+
 export default function App() {
   const [health, setHealth] = useState<{ ok: boolean; llmMode: string; version?: string } | null>(null);
   const [history, setHistory] = useState<ScanListItem[]>([]);
@@ -59,7 +97,18 @@ export default function App() {
   const [scanError, setScanError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [run, setRun] = useState<ScanRun | null>(null);
-  const [view, setView] = useState<AppView>('overview');
+  const [view, setView] = useState<AppView>(() => readViewFromUrl() ?? 'overview');
+  useEffect(() => {
+    writeViewToUrl(view);
+  }, [view]);
+  useEffect(() => {
+    const onPopState = () => {
+      const next = readViewFromUrl();
+      if (next) setView(next);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
   const [rightOpen, setRightOpen] = useState(true);
   const [rightWidth, setRightWidth] = useState<number>(() => {
