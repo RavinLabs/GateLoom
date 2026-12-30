@@ -453,6 +453,12 @@ export async function runChatTui(opts: ChatTuiOptions): Promise<void> {
               activeTool = `⚙ ${ev.name}…`;
             } else if (ev.type === 'tool_done') {
               activeTool = `✓ ${ev.call.name} (${ev.call.durationMs}ms)`;
+            } else if (ev.type === 'subagent_start') {
+              activeTool = `🤖 ${ev.role} (${ev.subagentId}) spawned…`;
+            } else if (ev.type === 'subagent_tool_done') {
+              activeTool = `↳ ${ev.role}: ${ev.call.ok ? '✓' : '✗'} ${ev.call.name} (${ev.call.durationMs}ms)`;
+            } else if (ev.type === 'subagent_done') {
+              activeTool = `${ev.ok ? '✓' : '✗'} ${ev.role} (${ev.summary})`;
             } else if (ev.type === 'permission_request') {
               pendingPerm = { id: ev.id, tool: ev.tool };
               activeTool = `[Permission: ${ev.tool}] press y allow · a always · n deny`;
