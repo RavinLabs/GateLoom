@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.74.0`** | 2026-12-30 | feat(composer): cap parallel subagents at 6 per call with full 47-tool access and autono | [v0.74.0.md](./v0.74.0.md) |
 | **`v0.73.0`** | 2026-12-30 | feat(composer): add parallel subagents (gateloom_spawn_subagents) with inline collapsibl | [v0.73.0.md](./v0.73.0.md) |
 | **`v0.72.0`** | 2026-12-30 | feat(composer): keep Thinking collapsed with animated single-line live preview | [v0.72.0.md](./v0.72.0.md) |
 | **`v0.71.2`** | 2026-12-30 | fix(composer): anchor Callable Agent Tools popover left to stop sidebar clipping; feat(s | [v0.71.2.md](./v0.71.2.md) |
