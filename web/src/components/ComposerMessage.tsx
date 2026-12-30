@@ -102,10 +102,13 @@ function ToolTile({
   tc: ComposerToolCallRecord;
   output?: string;
 }) {
+  const isTerminal = tc.name === 'workspace_run_command';
+  const cmdText = isTerminal && typeof tc.args?.command === 'string' ? tc.args.command : null;
+  const hasArgs = Boolean(tc.args && Object.keys(tc.args).length > 0 && !cmdText);
   return (
     <AnimatedTile
       mono
-      defaultOpen={Boolean(tc.running && output)}
+      defaultOpen={Boolean(tc.running && (output || cmdText))}
       header={
         <>
           {tc.running ? (
@@ -117,13 +120,40 @@ function ToolTile({
           <span style={{ color: tc.running ? 'var(--accent)' : tc.ok ? '#4ade80' : '#f87171' }}>
             {tc.running ? 'running' : tc.ok ? 'ok' : 'err'}
           </span>
-          {!tc.running && <span className="muted" style={{ marginLeft: 'auto' }}>{tc.durationMs}ms</span>}
+          {cmdText && (
+            <span className="cm-thinking-preview" style={{ fontFamily: 'var(--font-mono)' }}>
+              $ {cmdText}
+            </span>
+          )}
+          {!tc.running && <span className="muted" style={{ marginLeft: 'auto', flexShrink: 0 }}>{tc.durationMs}ms</span>}
         </>
       }
     >
-      {tc.summary && <div className="muted">{tc.summary}</div>}
-      {output && <pre className="cm-tile-pre">{output}</pre>}
-      {!tc.summary && !output && <div className="muted">No additional output.</div>}
+      {cmdText && (
+        <div className="cm-tile-terminal">
+          <div className="cm-tile-terminal-cmd">$ {cmdText}</div>
+          {output && <pre className="cm-tile-pre">{output}</pre>}
+        </div>
+      )}
+      {hasArgs && (
+        <div className="cm-tile-section">
+          <div className="cm-tile-label">Arguments</div>
+          <pre className="cm-tile-args">{JSON.stringify(tc.args, null, 2)}</pre>
+        </div>
+      )}
+      {tc.summary && (
+        <div className="cm-tile-section">
+          <div className="cm-tile-label">Result</div>
+          <div className={tc.ok ? 'muted' : 'cm-tile-err'}>{tc.summary}</div>
+        </div>
+      )}
+      {!cmdText && output && (
+        <div className="cm-tile-section">
+          <div className="cm-tile-label">Output</div>
+          <pre className="cm-tile-pre">{output}</pre>
+        </div>
+      )}
+      {!tc.summary && !output && !hasArgs && !cmdText && <div className="muted">No additional output.</div>}
     </AnimatedTile>
   );
 }
@@ -216,16 +246,25 @@ function SubagentTile({ subagent }: { subagent: SubagentRecord }) {
 
 export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQuestion, onActionPrompt }: ComposerMessageProps) {
   const hasOrderedParts = Array.isArray(msg.parts) && msg.parts.length > 0;
-  const activityParts = hasOrderedParts
-    ? msg.parts!.filter((p) => p.type === 'reasoning' || p.type === 'tool' || p.type === 'subagent')
+  // Keep ONLY the trailing text part (final answer / OpenUI Lang dashboard) outside the activity timeline.
+  // Any earlier text parts stay inline right where the model wrote them so narration never gets glued together
+  // or corrupts OpenUI Lang parsing!
+  const lastPartIdx = hasOrderedParts ? msg.parts!.length - 1 : -1;
+  const trailingTextIdx =
+    hasOrderedParts && msg.parts![lastPartIdx]?.type === 'text' ? lastPartIdx : -1;
+  const timelineParts = hasOrderedParts
+    ? trailingTextIdx >= 0
+      ? msg.parts!.slice(0, trailingTextIdx)
+      : msg.parts!
     : [];
-  const textParts = hasOrderedParts
-    ? msg.parts!.filter((p): p is Extract<ComposerPart, { type: 'text' }> => p.type === 'text')
-    : [];
+  const trailingText =
+    hasOrderedParts && trailingTextIdx >= 0
+      ? (msg.parts![trailingTextIdx] as Extract<ComposerPart, { type: 'text' }>).text
+      : '';
 
   const hasFallbackActivity = !hasOrderedParts && Boolean(msg.reasoning || (msg.toolCalls && msg.toolCalls.length > 0));
   const activityCount = hasOrderedParts
-    ? activityParts.length
+    ? timelineParts.filter((p) => p.type !== 'text').length
     : (msg.reasoning ? 1 : 0) + (msg.toolCalls?.length ?? 0);
 
   // Auto-open while streaming; auto-collapse into a single "Worked for Xs ›" row once finished.
@@ -234,7 +273,7 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
     setGroupOpen(Boolean(msg.streaming));
   }, [msg.streaming]);
 
-  const finalText = hasOrderedParts ? textParts.map((p) => p.text).join('') : msg.text;
+  const finalText = hasOrderedParts ? trailingText || (!msg.streaming && activityCount === 0 ? msg.text : '') : msg.text;
   const showActivityGroup = msg.role === 'assistant' && activityCount > 0;
 
   return (
@@ -269,15 +308,21 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
             <div className="cm-collapse-inner">
               <div className="cm-activity-list">
                 {hasOrderedParts ? (
-                  activityParts.map((p, i) =>
+                  timelineParts.map((p, i) =>
                     p.type === 'reasoning' ? (
                       <ThinkingTile
                         key={`r-${i}`}
                         text={p.text}
-                        active={Boolean(msg.streaming && i === activityParts.length - 1)}
+                        active={Boolean(msg.streaming && i === timelineParts.length - 1)}
                       />
                     ) : p.type === 'subagent' ? (
                       <SubagentTile key={p.subagent.subagentId} subagent={p.subagent} />
+                    ) : p.type === 'text' ? (
+                      p.text.trim() ? (
+                        <div key={`tx-${i}`} className="cm-narration">
+                          {p.text.trim()}
+                        </div>
+                      ) : null
                     ) : (
                       <ToolTile key={p.call.id ?? `t-${i}`} tc={p.call} output={p.output} />
                     ),

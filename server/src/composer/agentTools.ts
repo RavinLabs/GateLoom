@@ -744,11 +744,19 @@ function summarizeScan(run: ScanRun) {
   };
 }
 
+const TOOL_ALIASES: Record<string, string> = {
+  gateloom_github_list_prs: 'gateloom_list_prs',
+  gateloom_github_list_actions: 'gateloom_list_actions',
+  gateloom_github_rerun_action: 'gateloom_rerun_action',
+  gateloom_github_dispatch_workflow: 'gateloom_dispatch_workflow',
+};
+
 export async function execAgentTool(
-  name: string,
+  rawName: string,
   args: Record<string, unknown>,
   deps: AgentToolDeps
 ): Promise<{ output: unknown; summary: string; scan?: ScanRun }> {
+  const name = TOOL_ALIASES[rawName] ?? rawName;
   const { store } = deps;
   switch (name) {
     case 'gateloom_doctor': {

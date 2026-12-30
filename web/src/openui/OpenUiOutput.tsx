@@ -74,7 +74,11 @@ function wrapPlainAsOpenUi(raw: string): string {
  * Uses GateLoom's dark-mode component library for every assistant response — zero Markdown renderer.
  */
 export function OpenUiOutput({ text, streaming = false, onActionPrompt }: OpenUiOutputProps) {
-  const source = extractOpenUiSource(text) ?? wrapPlainAsOpenUi(text);
+  // If narration prose precedes an OpenUI Lang block (e.g. "All data gathered.\nroot = Stack(...)"),
+  // strip the leading prose so @openuidev/react-lang parses cleanly without errors.
+  const rootMatch = text.match(/^[ \t]*root\s*=/m);
+  const cleaned = rootMatch && rootMatch.index !== undefined ? text.slice(rootMatch.index) : text;
+  const source = extractOpenUiSource(cleaned) ?? wrapPlainAsOpenUi(cleaned);
   return (
     <OpenUiActionContext.Provider value={onActionPrompt}>
       <div className="oui-root">
