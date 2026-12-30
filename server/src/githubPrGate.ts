@@ -2,6 +2,11 @@ import { resolveProviderConfig } from './config.js';
 import { fetchGitHubRepoSnapshot } from './github.js';
 import { getPullRequestDiff } from './githubPowerOps.js';
 import { executeScanPipeline } from './pipeline.js';
+import { analyzeCiRunnerHardening } from './scanner/ciHardening.js';
+import { runCustomRulesScan } from './scanner/customRules.js';
+import { runPolyglotSastScan } from './scanner/polyglotSast.js';
+import { analyzeDependencyReachability, type ReachabilityReport } from './scanner/reachability.js';
+import { analyzeSupplyChainBehavior } from './scanner/supplyChainBehavior.js';
 import { RunStore } from './store.js';
 import type { Finding, ScanRun } from './types.js';
 
@@ -39,6 +44,7 @@ export interface PrGateEvaluation {
   commentMarkdown: string;
   auditHash: string;
   coverageLine: string;
+  reachabilitySummary?: string;
 }
 
 export interface PrGateResult {
@@ -130,6 +136,7 @@ export function evaluatePrGate(
   run: ScanRun,
   changedLines: Map<string, Set<number>>,
   failOn: PrGateFailSeverity = 'high',
+  reachability?: ReachabilityReport,
 ): PrGateEvaluation {
   const prIntroduced: Finding[] = [];
   const preExisting: Finding[] = [];
@@ -192,6 +199,9 @@ export function evaluatePrGate(
     `| **Pre-Existing Backlog** | ${preExisting.length} *(non-blocking)* |`,
     `| **Touched Cross-File Chains** | ${touchedChains.length} (${blockingChains.length} blocking) |`,
     `| **Coverage** | \`${coverageLine}\` |`,
+    ...(reachability && reachability.totalCves > 0
+      ? [`| **CVE Reachability** | \`${reachability.reachable} reachable · ${reachability.imported} imported · ${reachability.unreachable} direct-unreachable · ${reachability.unknown} unknown\` |`]
+      : []),
     `| **Audit Receipt** | \`${auditHash.slice(0, 16)}…\` (chain valid: \`${run.auditChainValid}\`) |`,
   ];
 
@@ -231,6 +241,9 @@ export function evaluatePrGate(
     commentMarkdown,
     auditHash,
     coverageLine,
+    reachabilitySummary: reachability && reachability.totalCves > 0
+      ? `${reachability.reachable} reachable, ${reachability.imported} imported, ${reachability.unreachable} direct-unreachable, ${reachability.unknown} unknown`
+      : undefined,
   };
 }
 
@@ -340,9 +353,26 @@ export async function runPullRequestGate(params: {
   const run = await executeScanPipeline('github', repoUrl, snapshot.files, resolveProviderConfig(), {
     coverage: snapshot.coverage,
   });
+
+  // Unified One-Pass PR Gate: merge custom org rules, supply-chain behavior, polyglot SAST, and CI hardening
+  const customReport = runCustomRulesScan(snapshot.files);
+  const supplyReport = analyzeSupplyChainBehavior(snapshot.files);
+  const polyReport = runPolyglotSastScan(snapshot.files);
+  const ciReport = analyzeCiRunnerHardening(snapshot.files);
+  const seenKeys = new Set(run.findings.map((f) => `${f.ruleId}:${f.filePath}:${f.line}`));
+  for (const extra of [...customReport.findings, ...supplyReport.findings, ...polyReport.findings, ...ciReport.findings]) {
+    const key = `${extra.ruleId}:${extra.filePath}:${extra.line}`;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    run.findings.push(extra);
+  }
+  const reachability = analyzeDependencyReachability(snapshot.files, run.findings);
+  run.summary.checksPerformed.push(
+    `Unified PR Gate analyzers: customRules=${customReport.rulesLoaded}, supplyChain=${supplyReport.findings.length}, polyglotSast=${polyReport.findings.length}, ciHarden=${ciReport.findings.length}, reachability=${reachability.reachable}/${reachability.totalCves} reachable`,
+  );
   new RunStore().save(run, tenantId);
 
-  const evaluation = evaluatePrGate(run, changedLines, failOn);
+  const evaluation = evaluatePrGate(run, changedLines, failOn, reachability);
   const result: PrGateResult = {
     owner,
     repo,

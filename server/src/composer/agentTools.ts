@@ -8,6 +8,7 @@ import { analyzeSupplyChainBehavior } from '../scanner/supplyChainBehavior.js';
 import { runPolyglotSastScan } from '../scanner/polyglotSast.js';
 import { runCustomRulesScan } from '../scanner/customRules.js';
 import { analyzeCiRunnerHardening } from '../scanner/ciHardening.js';
+import { inspectNpmTarball } from '../scanner/tarballInspector.js';
 import type { ProviderConfig } from '../config.js';
 import { getGhToken } from '../ghCli.js';
 import { scanUrlWithOptionalPlaywright, validatePublicHttpUrl } from '../browserScanner.js';
@@ -580,6 +581,21 @@ export const AGENT_TOOL_SCHEMAS = [
   {
     type: 'function',
     function: {
+      name: 'gateloom_inspect_tarball',
+      description: 'Fetch a public npm package tarball from registry.npmjs.org in memory (zero execution, zero disk writes) and run pre-advisory supply-chain behavioral analysis on its contents.',
+      parameters: {
+        type: 'object',
+        required: ['packageName'],
+        properties: {
+          packageName: { type: 'string' },
+          version: { type: 'string' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'gateloom_github_list_branches',
       description: 'List branches (and protection status) in a connected GitHub repository.',
       parameters: {
@@ -986,6 +1002,15 @@ export async function execAgentTool(
       return {
         output: report,
         summary: `Custom rules (${report.rulesLoaded} loaded, ${report.filesEvaluated} files): ${report.findings.length} finding(s)`,
+      };
+    }
+    case 'gateloom_inspect_tarball': {
+      const packageName = String(args.packageName ?? '').trim();
+      const version = typeof args.version === 'string' && args.version.trim() ? args.version.trim() : 'latest';
+      const report = await inspectNpmTarball(packageName, version);
+      return {
+        output: report,
+        summary: `Inspected ${report.packageName}@${report.version} tarball (${report.entriesInspected} entries, ${report.compressedBytes} B): ${report.findings.length} finding(s)`,
       };
     }
     case 'gateloom_ci_harden': {

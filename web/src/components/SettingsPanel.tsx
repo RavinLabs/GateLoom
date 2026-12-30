@@ -6,6 +6,7 @@ import { McpPanel } from './McpPanel.tsx';
 import { ModelsPreview } from './ModelsPreview.tsx';
 import { ProfileAccountCard } from './ProfileAccountCard.tsx';
 import { ProviderPicker } from './ProviderPicker.tsx';
+import { RulesEditorSection } from './RulesEditorSection';
 import './settings.css';
 type SettingsSection = 'profile' | 'provider' | 'integrations' | 'data';
 interface SettingsPanelProps {
@@ -202,6 +203,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
             </p>
           </section>
         )}
+        <RulesEditorSection />
         {notice && <div className="disclaimer-banner" style={{ background: 'rgba(74,222,128,0.08)', borderColor: 'rgba(74,222,128,0.3)', color: '#bbf7d0', marginTop: 14 }}>{notice}</div>}
         {error && <div className="error-box" style={{ marginTop: 14 }}>{error}</div>}
         <div className="settings-savebar">

@@ -21,6 +21,7 @@ import { analyzeSupplyChainBehavior } from '../scanner/supplyChainBehavior.js';
 import { runPolyglotSastScan } from '../scanner/polyglotSast.js';
 import { runCustomRulesScan } from '../scanner/customRules.js';
 import { analyzeCiRunnerHardening } from '../scanner/ciHardening.js';
+import { inspectNpmTarball } from '../scanner/tarballInspector.js';
 import { runPullRequestGate, type PrGateFailSeverity } from '../githubPrGate.js';
 import { buildSarifReport } from '../scanner/sarif.js';
 import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
@@ -258,6 +259,18 @@ export const MCP_TOOLS: McpToolDefinition[] = [
       },
     },
   },
+  {
+    name: 'gateloom_inspect_tarball',
+    description: 'Fetch a public npm package tarball from registry.npmjs.org in memory (zero execution) and run pre-advisory supply-chain behavioral analysis.',
+    inputSchema: {
+      type: 'object',
+      required: ['packageName'],
+      properties: {
+        packageName: { type: 'string' },
+        version: { type: 'string' },
+      },
+    },
+  },
 ];
 function summarizeRun(run: ScanRun): Record<string, unknown> {
   return {
@@ -407,6 +420,11 @@ export async function callTool(name: string, rawArgs: unknown): Promise<unknown>
         throw new Error('Provide repoUrl or path.');
       }
       return runCustomRulesScan(files, rulesYaml);
+    }
+    case 'gateloom_inspect_tarball': {
+      const packageName = argString(args, 'packageName');
+      const version = typeof args.version === 'string' && args.version.trim() ? args.version.trim() : 'latest';
+      return inspectNpmTarball(packageName, version);
     }
     case 'gateloom_ci_harden': {
       const repoUrl = typeof args.repoUrl === 'string' && args.repoUrl.trim() ? args.repoUrl.trim() : '';

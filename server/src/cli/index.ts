@@ -19,6 +19,7 @@ import { analyzeSupplyChainBehavior } from '../scanner/supplyChainBehavior.js';
 import { runPolyglotSastScan } from '../scanner/polyglotSast.js';
 import { runCustomRulesScan } from '../scanner/customRules.js';
 import { analyzeCiRunnerHardening } from '../scanner/ciHardening.js';
+import { inspectNpmTarball } from '../scanner/tarballInspector.js';
 import { runAstSastScan } from '../scanner/astSast.js';
 import { getGhStatus, getGhToken } from '../ghCli.js';
 import { executeScanPipeline } from '../pipeline.js';
@@ -473,6 +474,23 @@ async function main(): Promise<number> {
           process.stdout.write(`GateLoom CI Runner Hardening: ${target} (${report.workflowsScanned} workflow(s), ${report.findings.length} finding(s))\n`);
           for (const f of report.findings) process.stdout.write(`  [${f.severity.toUpperCase()}] ${f.ruleId} ${f.filePath}:${f.line} — ${f.title}\n`);
           process.stdout.write(`\n${report.hardenRunnerSnippet}\n`);
+        }
+        return report.findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
+      }
+      case 'inspect-tarball': {
+        const pkg = args.positional[0];
+        const ver = args.positional[1] || 'latest';
+        if (!pkg) throw new CliUsageError('inspect-tarball requires an npm package name.');
+        const report = await inspectNpmTarball(pkg, ver);
+        if (args.json) {
+          printJson(report);
+        } else {
+          process.stdout.write(
+            `GateLoom Tarball Inspection: ${report.packageName}@${report.version}\n` +
+            `  Archive:  ${report.compressedBytes} bytes compressed · ${report.entriesInspected} text entries${report.truncated ? ' (truncated)' : ''}\n` +
+            `  Findings: ${report.findings.length}\n`,
+          );
+          for (const f of report.findings) process.stdout.write(`  [${f.severity.toUpperCase()}] ${f.ruleId} ${f.filePath}:${f.line} — ${f.title}\n`);
         }
         return report.findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
       }

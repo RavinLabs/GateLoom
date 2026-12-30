@@ -10,7 +10,7 @@ cd server && npm run build && npm run mcp
 Then point your MCP client at: `node /absolute/path/to/Gateloom/server/dist/src/mcp/server.js`
 (with `GITHUB_TOKEN` in env for private repos; never pass tokens as tool arguments if you can avoid it).
 
-## Tools (25)
+## Tools (26)
 | Tool | Purpose |
 |---|---|
 | `gateloom_scan_repo` | Fetch configs from a GitHub repo (public or token/private) and run adaptive full-tree scan |
@@ -37,6 +37,7 @@ Then point your MCP client at: `node /absolute/path/to/Gateloom/server/dist/src/
 | `gateloom_polyglot_sast` | Multi-language SAST across TS/JS (AST taint), Python, Go, Java, Rust, and C/C++ |
 | `gateloom_custom_rules` | Evaluate custom `.gateloom/rules.yml` org policy DSL rules |
 | `gateloom_ci_harden` | CI runner egress/tampering audit & Harden-Runner snippet generator |
+| `gateloom_inspect_tarball` | In-memory npm tarball inspection (`registry.npmjs.org` allowlist, zero execution) |
 
 | File | Responsibility |
 |---|---|

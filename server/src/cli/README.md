@@ -12,6 +12,7 @@ gateloom image-scan <image> [--json]     Container image OS/layer CVE scan (Triv
 gateloom sast <path|github-url> [--json] TypeScript Compiler AST + taint SAST analysis
 gateloom polyglot-sast <path|github-url> [--json]  Multi-language SAST (TS/JS, Python, Go, Java, Rust, C/C++)
 gateloom supply-chain <path|github-url> [--json]   Pre-advisory typosquat, install-script & behavior analysis
+gateloom inspect-tarball <pkg> [version] [--json]  In-memory npm tarball inspection (zero execution)
 gateloom reachability <path|github-url> [--json]  AST dependency reachability for OSV-CVE findings
 gateloom pr-gate <repo> <pr#> [--dry-run] [--fail-on <sev>] [--json]  Native GitHub PR Check Run + inline annotations + sticky comment
 gateloom rules <path|github-url> [--json]      Evaluate custom .gateloom/rules.yml org policy DSL
