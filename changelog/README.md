@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.65.0`** | 2026-12-30 | feat(deploy): serve marketing site at / and web app at /app when GATELOOM_SERVE_SITE=1 | [v0.65.0.md](./v0.65.0.md) |
 | **`v0.64.0`** | 2026-12-30 | feat(cli,tui,auth): gh-style browser OAuth login with loopback callback + one-time hando | [v0.64.0.md](./v0.64.0.md) |
 | **`v0.63.0`** | 2026-12-30 | fix(test): preserve TUI slash menu order and isolate Trivy fallback test from host PATH | [v0.63.0.md](./v0.63.0.md) |
 | **`v0.62.0`** | 2026-12-30 | feat(security): custom .gateloom/rules.yml org policy DSL + CI runner hardening generato | [v0.62.0.md](./v0.62.0.md) |
