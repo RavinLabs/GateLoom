@@ -85,6 +85,33 @@ export interface AgentToolDeps {
   onOutput?: (chunk: string) => void;
 }
 
+/**
+ * Single source of truth for resolving a GitHub access token across ALL Composer tools.
+ * Prefers a short-lived, auto-refreshing GitHub App installation token (`deps.githubInstallationId`),
+ * falling back cleanly to an explicit `deps.githubToken` or local `gh` CLI session token.
+ */
+export async function resolveGitHubToken(
+  deps: Pick<AgentToolDeps, 'githubInstallationId' | 'githubToken'>,
+  opts?: { required?: boolean; message?: string },
+): Promise<string | undefined> {
+  if (deps.githubInstallationId) {
+    try {
+      const minted = await getInstallationAccessToken(deps.githubInstallationId);
+      if (minted) return minted;
+    } catch (err) {
+      const fallback = deps.githubToken || getGhToken() || undefined;
+      if (fallback) return fallback;
+      if (opts?.required) throw err;
+      return undefined;
+    }
+  }
+  const token = deps.githubToken || getGhToken() || undefined;
+  if (!token && opts?.required) {
+    throw new Error(opts.message ?? 'Connect the GateLoom GitHub App or run `gh auth login` first.');
+  }
+  return token;
+}
+
 function resolveScopedRepo(rawRepo: unknown, deps: AgentToolDeps): string {
   const requested = typeof rawRepo === 'string' ? rawRepo.trim() : '';
   const linked = deps.workspaceContext?.linkedRepo?.trim();
@@ -917,9 +944,7 @@ export async function execAgentTool(
       const ref = typeof args.ref === 'string' && args.ref.trim() ? args.ref.trim() : 'main';
       if (!owner || !repo || !filePath) throw new Error('Expected repo "owner/repo" and file path.');
       if (isSecretRepoPath(filePath)) throw new Error(`Refusing to read secret file path: ${filePath}`);
-      const token = deps.githubInstallationId
-        ? await getInstallationAccessToken(deps.githubInstallationId)
-        : (deps.githubToken ?? getGhToken() ?? undefined);
+      const token = await resolveGitHubToken(deps);
       const payload = await fetchGitHubRepoFilePayload(owner, repo, filePath, ref, token);
       return {
         output: { repo: slug, path: filePath, ref, mimeType: payload.mimeType, size: payload.size, content: payload.binary ? '[binary omitted]' : payload.content },
@@ -934,10 +959,10 @@ export async function execAgentTool(
         (f): f is { path: string; content: string } => typeof f?.path === 'string' && f.path.trim().length > 0 && typeof f?.content === 'string',
       );
       if (!owner || !repo || files.length === 0) throw new Error('Expected repo "owner/repo" and non-empty files[].');
-      const token = deps.githubInstallationId
-        ? await getInstallationAccessToken(deps.githubInstallationId)
-        : (deps.githubToken ?? getGhToken());
-      if (!token) throw new Error('Connect the GateLoom GitHub App first to open Pull Requests.');
+      const token = (await resolveGitHubToken(deps, {
+        required: true,
+        message: 'Connect the GateLoom GitHub App first to open Pull Requests.',
+      }))!;
       const slugId = Date.now().toString(36);
       const pr = await createGitHubPullRequestFromPatches({
         owner,
@@ -1078,7 +1103,7 @@ export async function execAgentTool(
     }
     case 'gateloom_scan_repo': {
       const repoUrl = String(args.repoUrl ?? '').trim();
-      const snapshot = await fetchGitHubRepoSnapshot(repoUrl, deps.githubToken);
+      const snapshot = await fetchGitHubRepoSnapshot(repoUrl, await resolveGitHubToken(deps));
       const run = await executeScanPipeline('github', repoUrl, snapshot.files, deps.providerConfig, {
         sessionId: deps.sessionId,
         coverage: snapshot.coverage,
@@ -1093,13 +1118,13 @@ export async function execAgentTool(
       const owner = m[1];
       const repo = m[2].replace(/\.git$/i, '');
       const branch = String(args.defaultBranch ?? 'main').trim() || 'main';
-      const posture = await fetchGitHubRepoPosture(owner, repo, branch, deps.githubToken);
+      const posture = await fetchGitHubRepoPosture(owner, repo, branch, await resolveGitHubToken(deps));
       const findings = postureSnapshotToFindings(posture, branch);
       return { output: { owner, repo, branch, posture, findings }, summary: `Posture checked for ${owner}/${repo} (${findings.length} gap(s))` };
     }
     case 'gateloom_osv_audit': {
       const repoUrl = String(args.repoUrl ?? '').trim();
-      const snapshot = await fetchGitHubRepoSnapshot(repoUrl, deps.githubToken);
+      const snapshot = await fetchGitHubRepoSnapshot(repoUrl, await resolveGitHubToken(deps));
       const res = await runOsvLockfileAudit(snapshot.files);
       return {
         output: {
@@ -1126,8 +1151,7 @@ export async function execAgentTool(
     case 'gateloom_github_get_pr_diff': {
       const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
       const prNumber = Number(args.prNumber);
-      const token = deps.githubToken || getGhToken();
-      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const token = (await resolveGitHubToken(deps, { required: true }))!;
       const res = await getPullRequestDiff(owner, repo, prNumber, token);
       return { output: res, summary: `Fetched diff for ${owner}/${repo}#${prNumber} (${res.diff.length} chars)` };
     }
@@ -1136,7 +1160,7 @@ export async function execAgentTool(
       const localPath = typeof args.path === 'string' && args.path.trim() ? args.path.trim() : '';
       let files;
       if (repoUrl) {
-        const token = deps.githubToken || getGhToken() || undefined;
+        const token = await resolveGitHubToken(deps);
         files = (await fetchGitHubRepoSnapshot(repoUrl, token)).files;
       } else if (localPath) {
         if (!deps.localPathsAllowed) {
@@ -1160,7 +1184,7 @@ export async function execAgentTool(
       const rulesYaml = typeof args.rulesYaml === 'string' && args.rulesYaml.trim() ? args.rulesYaml : undefined;
       let files;
       if (repoUrl) {
-        const token = deps.githubToken || getGhToken() || undefined;
+        const token = await resolveGitHubToken(deps);
         files = (await fetchGitHubRepoSnapshot(repoUrl, token)).files;
       } else if (localPath) {
         if (!deps.localPathsAllowed) {
@@ -1192,7 +1216,7 @@ export async function execAgentTool(
       const localPath = typeof args.path === 'string' && args.path.trim() ? args.path.trim() : '';
       let files;
       if (repoUrl) {
-        const token = deps.githubToken || getGhToken() || undefined;
+        const token = await resolveGitHubToken(deps);
         files = (await fetchGitHubRepoSnapshot(repoUrl, token)).files;
       } else if (localPath) {
         if (!deps.localPathsAllowed) {
@@ -1213,7 +1237,7 @@ export async function execAgentTool(
       const localPath = typeof args.path === 'string' && args.path.trim() ? args.path.trim() : '';
       let files;
       if (repoUrl) {
-        const token = deps.githubToken || getGhToken() || undefined;
+        const token = await resolveGitHubToken(deps);
         files = (await fetchGitHubRepoSnapshot(repoUrl, token)).files;
       } else if (localPath) {
         if (!deps.localPathsAllowed) {
@@ -1235,7 +1259,7 @@ export async function execAgentTool(
       let lockFiles;
       let sourceFiles;
       if (repoUrl) {
-        const token = deps.githubToken || getGhToken() || undefined;
+        const token = await resolveGitHubToken(deps);
         const snapshot = await fetchGitHubRepoSnapshot(repoUrl, token);
         lockFiles = snapshot.files;
         sourceFiles = snapshot.files;
@@ -1258,8 +1282,7 @@ export async function execAgentTool(
     case 'gateloom_github_pr_gate': {
       const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
       const prNumber = Number(args.prNumber);
-      const token = deps.githubToken || getGhToken();
-      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const token = (await resolveGitHubToken(deps, { required: true }))!;
       const failOnRaw = typeof args.failOn === 'string' ? args.failOn.toLowerCase() : 'high';
       const failOn: PrGateFailSeverity = (['critical', 'high', 'medium', 'low'].includes(failOnRaw) ? failOnRaw : 'high') as PrGateFailSeverity;
       const dryRun = Boolean(args.dryRun);
@@ -1281,15 +1304,13 @@ export async function execAgentTool(
       const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
       const prNumber = Number(args.prNumber);
       const body = String(args.body ?? '').trim();
-      const token = deps.githubToken || getGhToken();
-      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const token = (await resolveGitHubToken(deps, { required: true }))!;
       const res = await commentOnPullRequest(owner, repo, prNumber, body, token);
       return { output: res, summary: `Commented on ${owner}/${repo}#${prNumber}` };
     }
     case 'gateloom_github_list_branches': {
       const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
-      const token = deps.githubToken || getGhToken();
-      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const token = (await resolveGitHubToken(deps, { required: true }))!;
       const branches = await listRepoBranches(owner, repo, token);
       return { output: { owner, repo, branches }, summary: `Listed ${branches.length} branch(es) in ${owner}/${repo}` };
     }
@@ -1302,10 +1323,7 @@ export async function execAgentTool(
       const content = String(args.content ?? '');
       const message = String(args.message ?? '').trim() || `chore: add ${filePath}`;
       const branch = String(args.branch ?? 'main').trim() || 'main';
-      const token = deps.githubInstallationId
-        ? await getInstallationAccessToken(deps.githubInstallationId)
-        : (deps.githubToken || getGhToken());
-      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const token = (await resolveGitHubToken(deps, { required: true }))!;
       const committed = await commitRepoFile(owner, repo, filePath, content, message, branch, token);
       return {
         output: committed,
@@ -1316,18 +1334,14 @@ export async function execAgentTool(
       const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
       const branchName = String(args.branchName ?? '').trim();
       const fromBranch = String(args.fromBranch ?? 'main').trim() || 'main';
-      const token = deps.githubInstallationId
-        ? await getInstallationAccessToken(deps.githubInstallationId)
-        : (deps.githubToken || getGhToken());
-      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const token = (await resolveGitHubToken(deps, { required: true }))!;
       const created = await createRepoBranch(owner, repo, branchName, fromBranch, token);
       return { output: created, summary: `Created branch ${branchName} in ${owner}/${repo}` };
     }
     case 'gateloom_github_search_code': {
       const { owner, repo } = parseOwnerRepo(String(args.repoUrl ?? ''));
       const query = String(args.query ?? '').trim();
-      const token = deps.githubToken || getGhToken();
-      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const token = (await resolveGitHubToken(deps, { required: true }))!;
       const items = await searchRepoCode(owner, repo, query, token);
       return { output: { owner, repo, query, count: items.length, items }, summary: `Found ${items.length} match(es) for "${query}" in ${owner}/${repo}` };
     }
@@ -1336,8 +1350,7 @@ export async function execAgentTool(
       const packageName = String(args.packageName ?? '').trim();
       const fixedVersion = String(args.fixedVersion ?? '').trim();
       const manifestPath = String(args.manifestPath ?? 'package.json').trim() || 'package.json';
-      const token = deps.githubToken || getGhToken();
-      if (!token) throw new Error('Connect GitHub App or run `gh auth login` first.');
+      const token = (await resolveGitHubToken(deps, { required: true }))!;
       const pr = await createOsvBumpPullRequest(owner, repo, packageName, fixedVersion, token, manifestPath);
       return { output: pr, summary: `Opened bump PR #${pr.number} (${packageName} → ${fixedVersion})` };
     }
@@ -1363,7 +1376,7 @@ export async function execAgentTool(
       const localPath = String(args.localPath ?? '').trim();
       let inputs;
       if (repoUrl) {
-        inputs = (await fetchGitHubRepoSnapshot(repoUrl, deps.githubToken)).files;
+        inputs = (await fetchGitHubRepoSnapshot(repoUrl, await resolveGitHubToken(deps))).files;
       } else if (localPath) {
         assertLocalAllowed(deps);
         inputs = await collectConfigFiles(localPath);
@@ -1385,30 +1398,38 @@ export async function execAgentTool(
       return { output: summarizeScan(run), summary: `Scanned ${target}: ${run.summary.totalFindings} finding(s)`, scan: run };
     }
     case 'gateloom_list_prs': {
-      const token = deps.githubToken || getGhToken();
-      if (!token) throw new Error('Connect GitHub first (Settings → Integrations or `gh auth login`).');
+      const token = (await resolveGitHubToken(deps, {
+        required: true,
+        message: 'Connect GitHub first (Settings → Integrations or `gh auth login`).',
+      }))!;
       const repo = resolveScopedRepo(args.repo, deps);
       const prs = await listPullRequests(token, repo, 'open', 15);
       return { output: prs, summary: `${prs.length} open PR(s) in ${repo}` };
     }
     case 'gateloom_list_actions': {
-      const token = deps.githubToken || getGhToken();
-      if (!token) throw new Error('Connect GitHub first (Settings → Integrations or `gh auth login`).');
+      const token = (await resolveGitHubToken(deps, {
+        required: true,
+        message: 'Connect GitHub first (Settings → Integrations or `gh auth login`).',
+      }))!;
       const repo = resolveScopedRepo(args.repo, deps);
       const runs = await listWorkflowRuns(token, repo, 10);
       return { output: runs, summary: `${runs.length} workflow run(s) in ${repo}` };
     }
     case 'gateloom_rerun_action': {
-      const token = deps.githubToken || getGhToken();
-      if (!token) throw new Error('Connect GitHub first (requires actions:write scope).');
+      const token = (await resolveGitHubToken(deps, {
+        required: true,
+        message: 'Connect GitHub first (requires actions:write scope).',
+      }))!;
       const repo = resolveScopedRepo(args.repo, deps);
       const runId = Number(args.runId);
       await rerunWorkflowRun(token, repo, runId);
       return { output: { ok: true, repo, runId }, summary: `Re-ran run ${runId} in ${repo}` };
     }
     case 'gateloom_dispatch_workflow': {
-      const token = deps.githubToken || getGhToken();
-      if (!token) throw new Error('Connect GitHub first (requires actions:write scope).');
+      const token = (await resolveGitHubToken(deps, {
+        required: true,
+        message: 'Connect GitHub first (requires actions:write scope).',
+      }))!;
       const repo = resolveScopedRepo(args.repo, deps);
       const workflow = String(args.workflow ?? '').trim();
       const ref = typeof args.ref === 'string' && args.ref.trim() ? args.ref.trim() : 'main';
