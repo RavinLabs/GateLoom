@@ -122,6 +122,7 @@ export function Sidebar({
       sessionStorage.removeItem('gateloom-session-token');
       try {
         localStorage.removeItem('gateloom-session-token');
+        void (window.gateloomDesktop as unknown as { clearSecureToken?: () => Promise<boolean> })?.clearSecureToken?.();
       } catch {
         // ignore storage errors
       }

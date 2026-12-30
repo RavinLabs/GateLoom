@@ -35,6 +35,28 @@ test('AuthDb issues, rotates, verifies, and revokes hashed per-user MCP tokens',
     assert.equal(db.revokeMcpToken(user.id), 1);
     assert.equal(db.verifySession(second.rawToken), null);
     assert.equal(db.getMcpTokenStatus(user.id).active, false);
+
+    // Active Devices list, single-device revoke, and split logout (keepMcp: true)
+    const webSess = db.createSession(user.id, 'web', 'Chrome on Linux');
+    const deskSess = db.createSession(user.id, 'electron', 'GateLoom Desktop');
+    const mcpSess = db.issueMcpToken(user.id, 'Cursor MCP');
+    const listed = db.listActiveSessions(user.id, webSess.rawToken);
+    assert.equal(listed.length, 3);
+    assert.equal(listed.find((s) => s.id === webSess.id)?.isCurrent, true);
+    assert.equal(listed.find((s) => s.id === deskSess.id)?.deviceLabel, 'GateLoom Desktop');
+
+    assert.equal(db.revokeSessionById(user.id, deskSess.id), true);
+    assert.equal(db.verifySession(deskSess.rawToken), null);
+    assert.equal(db.verifySession(webSess.rawToken)?.id, user.id);
+
+    // Sign out browsers/apps while keeping MCP tokens alive
+    db.revokeAllSessions(user.id, { keepMcp: true });
+    assert.equal(db.verifySession(webSess.rawToken), null);
+    assert.equal(db.verifySession(mcpSess.rawToken)?.id, user.id);
+
+    // Nuclear sign out everywhere revokes MCP too
+    db.revokeAllSessions(user.id);
+    assert.equal(db.verifySession(mcpSess.rawToken), null);
   } finally {
     if (prevDir === undefined) delete process.env.GATELOOM_DATA_DIR;
     else process.env.GATELOOM_DATA_DIR = prevDir;

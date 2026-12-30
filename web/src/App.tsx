@@ -140,27 +140,34 @@ export default function App() {
   });
   useEffect(() => {
     fetchHealth().then(setHealth).catch(() => { });
-    if (isDesktop) {
-      try {
-        const persisted = localStorage.getItem('gateloom-session-token');
-        if (persisted && !sessionStorage.getItem('gateloom-session-token')) {
-          sessionStorage.setItem('gateloom-session-token', persisted);
+    const desktopBridge = window.gateloomDesktop as unknown as {
+      getSecureToken?: () => Promise<string | null>;
+      setSecureToken?: (t: string) => Promise<boolean>;
+      onAuthCallback?: (cb: (code: string) => void) => () => void;
+    } | undefined;
+    const initAuth = async () => {
+      if (isDesktop) {
+        try {
+          const keychainToken = await desktopBridge?.getSecureToken?.();
+          const persisted = keychainToken || localStorage.getItem('gateloom-session-token');
+          if (persisted && !sessionStorage.getItem('gateloom-session-token')) {
+            sessionStorage.setItem('gateloom-session-token', persisted);
+          }
+        } catch {
+          // ignore storage errors
         }
+      }
+      const meHeaders: Record<string, string> = {};
+      try {
+        const t = sessionStorage.getItem('gateloom-session-token');
+        if (t) meHeaders.Authorization = `Bearer ${t}`;
       } catch {
         // ignore storage errors
       }
-    }
-    const meHeaders: Record<string, string> = {};
-    try {
-      const t = sessionStorage.getItem('gateloom-session-token');
-      if (t) meHeaders.Authorization = `Bearer ${t}`;
-    } catch {
-      // ignore storage errors
-    }
-    Promise.all([
-      fetch('/api/auth/config').then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ oauthConfigured: boolean; emailOtpConfigured?: boolean; authRequired: boolean } | null>,
-      fetch('/api/auth/me', { credentials: 'include', headers: meHeaders }).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ authenticated?: boolean; user?: { id: string; login: string; role: string } | null } | null>,
-    ]).then(([cfg, me]) => {
+      const [cfg, me] = await Promise.all([
+        fetch('/api/auth/config').then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ oauthConfigured: boolean; emailOtpConfigured?: boolean; authRequired: boolean } | null>,
+        fetch('/api/auth/me', { credentials: 'include', headers: meHeaders }).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ authenticated?: boolean; user?: { id: string; login: string; role: string } | null } | null>,
+      ]);
       if (cfg) setAuthConfig(cfg);
       if (me?.authenticated && me.user) {
         setAuthUser(me.user);
@@ -168,9 +175,9 @@ export default function App() {
         clearAuthQueryParam();
       }
       setAuthChecked(true);
-    });
-    const desktopApi = (window as { gateloomDesktop?: { onAuthCallback?: (cb: (code: string) => void) => () => void } }).gateloomDesktop;
-    const unsubAuth = desktopApi?.onAuthCallback?.((code) => {
+    };
+    void initAuth();
+    const unsubAuth = desktopBridge?.onAuthCallback?.((code) => {
       const base = localStorage.getItem('gateloom-cloud-url') || window.location.origin;
       fetch(`${base}/api/auth/exchange`, {
         method: 'POST',
@@ -181,8 +188,10 @@ export default function App() {
         .then((data: { ok?: boolean; token?: string; user?: { id: string; login: string; role: string } }) => {
           if (data.ok && data.token && data.user) {
             localStorage.setItem('gateloom-launch-mode', 'cloud');
-            localStorage.setItem('gateloom-session-token', data.token);
             sessionStorage.setItem('gateloom-session-token', data.token);
+            void desktopBridge?.setSecureToken?.(data.token).then((saved) => {
+              if (!saved) localStorage.setItem('gateloom-session-token', data.token!);
+            });
             setLaunchMode('cloud');
             setAuthUser(data.user);
             setLoginPromptOpen(false);

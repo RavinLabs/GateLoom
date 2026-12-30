@@ -27,6 +27,16 @@ function maskEmail(email: string): string {
   return `${local.slice(0, 2)}••••••@${domain}`;
 }
 
+interface ActiveSessionItem {
+  id: string;
+  client: 'web' | 'electron' | 'mcp';
+  deviceLabel: string;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  isCurrent: boolean;
+}
+
 interface LinkedInstallation {
   installationId: string;
   accountLogin: string;
@@ -42,18 +52,32 @@ interface LinkedInstallation {
 export function ProfileAccountCard() {
   const [user, setUser] = useState<AuthMeUser | null>(null);
   const [activeSessions, setActiveSessions] = useState<number>(0);
+  const [sessions, setSessions] = useState<ActiveSessionItem[]>([]);
   const [linkedApp, setLinkedApp] = useState<{ inst: LinkedInstallation; manageUrl: string; repoCount: number } | null>(null);
   const [revealAdmin, setRevealAdmin] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  function loadSessions() {
+    fetch('/api/auth/sessions', { credentials: 'include', headers: authHeaders() })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { sessions?: ActiveSessionItem[] } | null) => {
+        if (Array.isArray(d?.sessions)) {
+          setSessions(d.sessions);
+          setActiveSessions(d.sessions.length);
+        }
+      })
+      .catch(() => {});
+  }
+
   useEffect(() => {
     const headers = authHeaders();
-    fetch('/api/auth/me', { headers })
+    fetch('/api/auth/me', { credentials: 'include', headers })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { authenticated?: boolean; user?: AuthMeUser | null; activeSessions?: number } | null) => {
         if (d?.authenticated && d.user) {
           setUser(d.user);
           setActiveSessions(Number(d.activeSessions ?? 1));
+          loadSessions();
         }
       })
       .catch(() => {});
@@ -77,22 +101,44 @@ export function ProfileAccountCard() {
       .catch(() => {});
   }, []);
 
-  async function handleLogout(allDevices: boolean) {
-    if (allDevices && !window.confirm('Sign out from all devices and browsers?')) return;
+  async function handleLogout(mode: 'this' | 'browsers' | 'all') {
+    if (mode === 'all' && !window.confirm('Sign out everywhere INCLUDING all VS Code / Cursor MCP tokens and CLI sessions?')) return;
+    if (mode === 'browsers' && !window.confirm('Sign out all browsers and desktop apps? Your MCP tokens will stay active.')) return;
     setBusy(true);
     try {
-      await fetch(allDevices ? '/api/auth/logout-all' : '/api/auth/logout', {
+      const url = mode === 'this' ? '/api/auth/logout' : '/api/auth/logout-all';
+      await fetch(url, {
         method: 'POST',
-        headers: authHeaders(),
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: mode === 'this' ? undefined : JSON.stringify({ keepMcp: mode === 'browsers' }),
       });
       try {
         sessionStorage.removeItem('gateloom-session-token');
         localStorage.removeItem('gateloom-session-token');
         clearLocalSessions();
+        await (window.gateloomDesktop as unknown as { clearSecureToken?: () => Promise<boolean> })?.clearSecureToken?.();
       } catch {
         // ignore storage errors
       }
       window.location.href = '/?auth=login';
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRevokeOne(id: string) {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/auth/sessions/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: authHeaders(),
+      });
+      if (res.ok) {
+        setSessions((prev) => prev.filter((s) => s.id !== id));
+        setActiveSessions((n) => Math.max(0, n - 1));
+      }
     } finally {
       setBusy(false);
     }
@@ -169,10 +215,10 @@ export function ProfileAccountCard() {
                 <Smartphone size={13} /> {activeSessions} active session{activeSessions === 1 ? '' : 's'}
               </span>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="button" className="btn" disabled={busy} onClick={() => void handleLogout(false)}>
+                <button type="button" className="btn" disabled={busy} onClick={() => void handleLogout('this')}>
                   <LogOut size={13} /> Log out
                 </button>
-                <button type="button" className="btn" disabled={busy} onClick={() => void handleLogout(true)}>
+                <button type="button" className="btn" disabled={busy} onClick={() => void handleLogout('all')}>
                   <LogOut size={13} /> Log out from all devices
                 </button>
               </div>
@@ -290,14 +336,73 @@ export function ProfileAccountCard() {
             <span className="muted" style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <Smartphone size={13} /> {activeSessions} active session{activeSessions === 1 ? '' : 's'}
             </span>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" className="btn" disabled={busy} onClick={() => void handleLogout(false)}>
-                <LogOut size={13} /> Log out
-              </button>
-              <button type="button" className="btn" disabled={busy} onClick={() => void handleLogout(true)}>
-                <LogOut size={13} /> Log out from all devices
-              </button>
+          </div>
+        </section>
+      )}
+
+      {user && (
+        <section className="card" style={{ marginTop: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+            <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Smartphone size={17} style={{ color: 'var(--accent)' }} /> Active Devices &amp; Sessions
+            </h2>
+            <span className="mcp-count-pill">{sessions.length || activeSessions} active</span>
+          </div>
+          <p className="muted" style={{ margin: '0 0 12px', fontSize: 12, lineHeight: 1.45 }}>
+            Active sessions auto-renew on use (up to 90 days max). Revoke any single device below without affecting your other sessions.
+          </p>
+          {sessions.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
+              {sessions.map((s) => (
+                <div
+                  key={s.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 10,
+                    padding: '9px 12px',
+                    borderRadius: 9,
+                    background: 'var(--bg)',
+                    border: '1px solid var(--border)',
+                  }}
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text)' }}>{s.deviceLabel}</span>
+                      <span className="mcp-tool-cat">{s.client}</span>
+                      {s.isCurrent && <span className="mcp-transport-badge mcp-transport-http">This device</span>}
+                    </div>
+                    <span className="muted" style={{ fontSize: 11 }}>
+                      Last active {new Date(s.lastSeenAt).toLocaleString()} · Expires {new Date(s.expiresAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  {!s.isCurrent && (
+                    <button
+                      type="button"
+                      className="btn btn-danger-outline"
+                      style={{ height: 28, fontSize: 11 }}
+                      disabled={busy}
+                      onClick={() => void handleRevokeOne(s.id)}
+                    >
+                      Revoke
+                    </button>
+                  )}
+                </div>
+              ))}
             </div>
+          )}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void handleLogout('this')}>
+              <LogOut size={13} /> Log out this device
+            </button>
+            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void handleLogout('browsers')}>
+              <LogOut size={13} /> Sign out browsers/apps (keep MCP)
+            </button>
+            <button type="button" className="btn btn-danger-outline" disabled={busy} onClick={() => void handleLogout('all')}>
+              <LogOut size={13} /> Sign out everywhere (incl. MCP)
+            </button>
           </div>
         </section>
       )}

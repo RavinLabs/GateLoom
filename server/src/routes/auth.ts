@@ -13,9 +13,38 @@ import { findUserAppInstallations, getGitHubAppConfig } from '../githubApp.js';
 import type { RunStore } from '../store.js';
 
 const SESSION_COOKIE = 'gl_session';
+const HOST_SESSION_COOKIE = '__Host-gl_session';
 const STATE_TTL_MS = 1000 * 60 * 10;
 const ADMIN_MAX_FAILS = 5;
 const ADMIN_LOCKOUT_MS = 1000 * 60 * 15;
+
+function parseDeviceLabel(req: Request, client: ClientKind): string {
+  if (client === 'mcp') return 'MCP Client';
+  if (client === 'electron') return 'GateLoom Desktop';
+  const ua = (req.header('user-agent') ?? '').slice(0, 240);
+  if (!ua) return 'Web Browser';
+  const browser = /Edg\//.test(ua)
+    ? 'Edge'
+    : /Chrome\//.test(ua)
+      ? 'Chrome'
+      : /Firefox\//.test(ua)
+        ? 'Firefox'
+        : /Safari\//.test(ua)
+          ? 'Safari'
+          : 'Browser';
+  const os = /Windows/i.test(ua)
+    ? 'Windows'
+    : /Mac OS X|Macintosh/i.test(ua)
+      ? 'macOS'
+      : /Linux/i.test(ua)
+        ? 'Linux'
+        : /Android/i.test(ua)
+          ? 'Android'
+          : /iPhone|iPad/i.test(ua)
+            ? 'iOS'
+            : 'Device';
+  return `${browser} on ${os}`;
+}
 
 function parseCookies(header: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
@@ -37,7 +66,7 @@ export function extractSessionToken(req: Request): string | undefined {
     if (t) return t;
   }
   const cookies = parseCookies(req.header('cookie'));
-  return cookies[SESSION_COOKIE] || undefined;
+  return cookies[HOST_SESSION_COOKIE] || cookies[SESSION_COOKIE] || undefined;
 }
 
 export function isAuthRequired(): boolean {
@@ -89,16 +118,23 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
   }
 
   function setSessionCookie(req: Request, res: { setHeader: (name: string, val: string) => void }, rawToken: string) {
-    const secureFlag = process.env.NODE_ENV === 'production' && isHttpsRequest(req) ? '; Secure' : '';
+    const isSecureProd = process.env.NODE_ENV === 'production' && isHttpsRequest(req);
+    const cookieName = isSecureProd ? HOST_SESSION_COOKIE : SESSION_COOKIE;
+    const secureFlag = isSecureProd ? '; Secure' : '';
     res.setHeader(
       'Set-Cookie',
-      `${SESSION_COOKIE}=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 14}${secureFlag}`,
+      `${cookieName}=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 14}${secureFlag}`,
     );
   }
 
-  function clearSessionCookie(req: Request, res: { setHeader: (name: string, val: string) => void }) {
-    const secureFlag = process.env.NODE_ENV === 'production' && isHttpsRequest(req) ? '; Secure' : '';
-    res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureFlag}`);
+  function clearSessionCookie(req: Request, res: { setHeader: (name: string, val: string | string[]) => void }) {
+    const isSecureProd = process.env.NODE_ENV === 'production' && isHttpsRequest(req);
+    const secureFlag = isSecureProd ? '; Secure' : '';
+    const cookies = [`${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureFlag}`];
+    if (isSecureProd) {
+      cookies.push(`${HOST_SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Secure`);
+    }
+    res.setHeader('Set-Cookie', cookies);
   }
 
   app.get('/api/auth/config', (_req, res) => {
@@ -175,7 +211,7 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
     globalAdminFailCount = 0;
     adminFailures.delete(ip);
     const user = authDb.upsertEmailUser(rawEmail.trim().toLowerCase(), 'super_admin');
-    const { rawToken } = authDb.createSession(user.id, client);
+    const { rawToken } = authDb.createSession(user.id, client, parseDeviceLabel(req, client));
     authDb.logEvent('admin_login', user.id, String(res.locals.requestId ?? ''));
     setSessionCookie(req, res, rawToken);
     res.json({ ok: true, token: rawToken, user });
@@ -183,9 +219,39 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
 
   app.get('/api/auth/me', (req, res) => {
     const token = extractSessionToken(req);
-    const user: AuthUser | null = authDb.verifySession(token);
+    const meta = authDb.verifySessionWithMeta(token);
+    if (meta && token && meta.renewed) {
+      setSessionCookie(req, res, token);
+    }
+    const user: AuthUser | null = meta?.user ?? null;
     const activeSessions = user ? authDb.countActiveSessions(user.id) : 0;
-    res.json({ authenticated: Boolean(user), user, activeSessions });
+    res.json({ authenticated: Boolean(user), user, activeSessions, sessionRenewed: Boolean(meta?.renewed) });
+  });
+
+  app.get('/api/auth/sessions', (req, res) => {
+    const token = extractSessionToken(req);
+    const user = authDb.verifySession(token);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    res.json({ sessions: authDb.listActiveSessions(user.id, token) });
+  });
+
+  app.delete('/api/auth/sessions/:id', (req, res) => {
+    const token = extractSessionToken(req);
+    const user = authDb.verifySession(token);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const ok = authDb.revokeSessionById(user.id, req.params.id);
+    if (!ok) {
+      res.status(404).json({ error: 'Session not found.' });
+      return;
+    }
+    authDb.logEvent('session_revoked', user.id, String(res.locals.requestId ?? ''));
+    res.json({ ok: true, id: req.params.id });
   });
 
   app.get('/api/auth/github/start', (req, res) => {
@@ -301,7 +367,7 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
           }
         })
         .catch(() => {});
-      const { rawToken } = authDb.createSession(user.id, entry.client);
+      const { rawToken } = authDb.createSession(user.id, entry.client, entry.cliCallback ? 'CLI / TUI' : parseDeviceLabel(req, entry.client));
       authDb.logEvent('login', user.id, String(res.locals.requestId ?? ''));
       if (entry.cliCallback) {
         const handoff = authDb.createHandoffCode(rawToken, user);
@@ -350,10 +416,11 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
       res.status(401).json({ error: 'Authentication required.' });
       return;
     }
-    const revoked = authDb.revokeAllSessions(user.id);
-    authDb.logEvent(`logout_all:${revoked}`, user.id, String(res.locals.requestId ?? ''));
+    const keepMcp = Boolean((req.body as { keepMcp?: unknown } | undefined)?.keepMcp);
+    const revoked = authDb.revokeAllSessions(user.id, { keepMcp });
+    authDb.logEvent(keepMcp ? `logout_browsers:${revoked}` : `logout_all:${revoked}`, user.id, String(res.locals.requestId ?? ''));
     clearSessionCookie(req, res);
-    res.json({ ok: true, revoked });
+    res.json({ ok: true, revoked, keptMcp: keepMcp });
   });
 
   app.delete('/api/account', (req, res) => {
@@ -505,6 +572,15 @@ export function registerAuthRoutes(app: Express, authDb: AuthDb, store: RunStore
   app.delete('/api/admin/users/:id', (req, res) => {
     const admin = requireSuperAdmin(req, res);
     if (!admin) return;
+    const stepUpTotp = req.header('x-admin-totp')?.trim();
+    if (process.env.ADMIN_TOTP_SECRET && (process.env.GATELOOM_REQUIRE_STEP_UP === '1' || stepUpTotp !== undefined)) {
+      const matched = verifyTotpStep(process.env.ADMIN_TOTP_SECRET, stepUpTotp ?? '', Date.now(), 1, lastAdminTotpStep);
+      if (matched === null) {
+        res.status(403).json({ error: 'Step-up authenticator code required for this action.' });
+        return;
+      }
+      lastAdminTotpStep = matched;
+    }
     const targetId = req.params.id;
     if (targetId === admin.id) {
       res.status(400).json({ error: 'You cannot delete your own Super Admin account.' });

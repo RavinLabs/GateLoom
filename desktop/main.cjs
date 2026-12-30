@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell, Tray } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, safeStorage, shell, Tray } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -433,6 +433,39 @@ ipcMain.handle('gateloom:clear-cache', async () => {
     await mainWindow.webContents.session.clearCache();
   }
   return true;
+});
+
+function secureTokenPath() {
+  return path.join(app.getPath('userData'), 'session-token.enc');
+}
+ipcMain.handle('gateloom:secure-token-get', () => {
+  try {
+    const file = secureTokenPath();
+    if (!fs.existsSync(file) || !safeStorage?.isEncryptionAvailable?.()) return null;
+    const raw = fs.readFileSync(file);
+    return safeStorage.decryptString(raw);
+  } catch {
+    return null;
+  }
+});
+ipcMain.handle('gateloom:secure-token-set', (_event, token) => {
+  try {
+    if (typeof token !== 'string' || !token.trim() || !safeStorage?.isEncryptionAvailable?.()) return false;
+    const encrypted = safeStorage.encryptString(token.trim());
+    fs.writeFileSync(secureTokenPath(), encrypted, { mode: 0o600 });
+    return true;
+  } catch {
+    return false;
+  }
+});
+ipcMain.handle('gateloom:secure-token-clear', () => {
+  try {
+    const file = secureTokenPath();
+    if (fs.existsSync(file)) fs.unlinkSync(file);
+    return true;
+  } catch {
+    return false;
+  }
 });
 
 ipcMain.handle('gateloom:pick-folder', async () => {

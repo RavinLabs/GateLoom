@@ -6,11 +6,23 @@ import { DatabaseSync } from 'node:sqlite';
 const DATA_DIR = path.resolve(process.env.GATELOOM_DATA_DIR || path.join(process.cwd(), 'data'));
 const DB_FILE = path.join(DATA_DIR, 'gateloom.db');
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 14; // 14 days
+const SESSION_RENEW_THRESHOLD_MS = 1000 * 60 * 60 * 24 * 7; // renew when < 7 days left
+const SESSION_MAX_LIFETIME_MS = 1000 * 60 * 60 * 24 * 90; // 90-day absolute cap
 const HANDOFF_TTL_MS = 1000 * 60 * 2; // 2 minutes
 
 export type UserRole = 'user' | 'super_admin';
 export type UserPlan = 'free' | 'pro' | 'team';
 export type ClientKind = 'web' | 'electron' | 'mcp';
+
+export interface ActiveSessionInfo {
+  id: string;
+  client: ClientKind;
+  deviceLabel: string;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  isCurrent: boolean;
+}
 
 export interface AuthUser {
   id: string;
@@ -114,6 +126,21 @@ export class AuthDb {
       }
       try {
         db.exec('ALTER TABLE github_installations ADD COLUMN cached_repos_json TEXT');
+      } catch {
+        // Column already exists
+      }
+      try {
+        db.exec("ALTER TABLE sessions ADD COLUMN id TEXT NOT NULL DEFAULT ''");
+      } catch {
+        // Column already exists
+      }
+      try {
+        db.exec("ALTER TABLE sessions ADD COLUMN device_label TEXT NOT NULL DEFAULT ''");
+      } catch {
+        // Column already exists
+      }
+      try {
+        db.exec("ALTER TABLE sessions ADD COLUMN created_at TEXT NOT NULL DEFAULT ''");
       } catch {
         // Column already exists
       }
@@ -266,17 +293,22 @@ export class AuthDb {
     return { ok: true };
   }
 
-  createSession(userId: string, client: ClientKind): { rawToken: string; expiresAt: string } {
+  createSession(userId: string, client: ClientKind, deviceLabel = ''): { id: string; rawToken: string; expiresAt: string } {
+    const id = `sid_${crypto.randomBytes(9).toString('base64url')}`;
     const rawToken = crypto.randomBytes(32).toString('base64url');
     const tokenHash = hashToken(rawToken);
     const now = new Date();
+    const nowIso = now.toISOString();
     const expiresAt = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
+    const safeLabel = deviceLabel.trim().slice(0, 80);
     if (this.db) {
       this.db
-        .prepare('INSERT INTO sessions (token_hash, user_id, client, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)')
-        .run(tokenHash, userId, client, expiresAt, now.toISOString());
+        .prepare(
+          'INSERT INTO sessions (id, token_hash, user_id, client, device_label, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        )
+        .run(id, tokenHash, userId, client, safeLabel, nowIso, expiresAt, nowIso);
     }
-    return { rawToken, expiresAt };
+    return { id, rawToken, expiresAt };
   }
 
   getMcpTokenStatus(userId: string): { active: boolean; expiresAt: string | null; lastSeenAt: string | null } {
@@ -293,16 +325,20 @@ export class AuthDb {
     return { active: true, expiresAt: row.expires_at, lastSeenAt: row.last_seen_at };
   }
 
-  issueMcpToken(userId: string): { rawToken: string; expiresAt: string } {
+  issueMcpToken(userId: string, deviceLabel = 'MCP Client'): { rawToken: string; expiresAt: string } {
+    const id = `sid_${crypto.randomBytes(9).toString('base64url')}`;
     const rawToken = `gl_mcp_${crypto.randomBytes(24).toString('base64url')}`;
     const tokenHash = hashToken(rawToken);
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString();
+    const nowIso = now.toISOString();
+    const expiresAt = new Date(now.getTime() + SESSION_MAX_LIFETIME_MS).toISOString();
     if (this.db) {
       this.db.prepare("DELETE FROM sessions WHERE user_id = ? AND client = 'mcp'").run(userId);
       this.db
-        .prepare('INSERT INTO sessions (token_hash, user_id, client, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)')
-        .run(tokenHash, userId, 'mcp', expiresAt, now.toISOString());
+        .prepare(
+          'INSERT INTO sessions (id, token_hash, user_id, client, device_label, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        )
+        .run(id, tokenHash, userId, 'mcp', deviceLabel.trim().slice(0, 80), nowIso, expiresAt, nowIso);
     }
     return { rawToken, expiresAt };
   }
@@ -313,12 +349,13 @@ export class AuthDb {
     return Number(res.changes ?? 0);
   }
 
-  verifySession(rawToken: string | undefined): AuthUser | null {
+  verifySessionWithMeta(rawToken: string | undefined): { user: AuthUser; renewed: boolean; expiresAt: string } | null {
     if (!rawToken || !this.db) return null;
     const tokenHash = hashToken(rawToken);
     const row = this.db
       .prepare(
-        `SELECT u.id, u.login, u.display_name, u.email, u.avatar_url, u.role, u.plan, u.suspended, u.created_at, u.last_login_at, s.expires_at, s.last_seen_at
+        `SELECT u.id, u.login, u.display_name, u.email, u.avatar_url, u.role, u.plan, u.suspended, u.created_at, u.last_login_at,
+                s.client, s.created_at AS session_created_at, s.expires_at, s.last_seen_at
          FROM sessions s JOIN users u ON u.id = s.user_id
          WHERE s.token_hash = ?`,
       )
@@ -334,33 +371,97 @@ export class AuthDb {
           suspended: number;
           created_at: string;
           last_login_at: string;
+          client: ClientKind;
+          session_created_at: string;
           expires_at: string;
           last_seen_at: string;
         }
       | undefined;
     if (!row || row.suspended) return null;
-    if (Date.parse(row.expires_at) <= Date.now()) {
+    const nowMs = Date.now();
+    const expiresMs = Date.parse(row.expires_at);
+    if (!Number.isFinite(expiresMs) || expiresMs <= nowMs) {
       this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
       return null;
     }
-    // Throttle session last_seen_at writes to once per 60s so read endpoints avoid a SQLite write lock.
-    const nowMs = Date.now();
-    const lastSeenMs = Date.parse(row.last_seen_at || '');
-    if (!Number.isFinite(lastSeenMs) || nowMs - lastSeenMs >= 60_000) {
-      this.db.prepare('UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?').run(new Date(nowMs).toISOString(), tokenHash);
+    let nextExpiresAt = row.expires_at;
+    let renewed = false;
+    // Sliding session renewal: extend active web/electron sessions when < 7 days left (90-day max lifetime).
+    if (row.client !== 'mcp' && expiresMs - nowMs < SESSION_RENEW_THRESHOLD_MS) {
+      const createdMs = Date.parse(row.session_created_at || '') || nowMs;
+      const maxExpiresMs = createdMs + SESSION_MAX_LIFETIME_MS;
+      const candidateMs = Math.min(nowMs + SESSION_TTL_MS, maxExpiresMs);
+      if (candidateMs > expiresMs + 60_000) {
+        nextExpiresAt = new Date(candidateMs).toISOString();
+        renewed = true;
+        this.db
+          .prepare('UPDATE sessions SET expires_at = ?, last_seen_at = ? WHERE token_hash = ?')
+          .run(nextExpiresAt, new Date(nowMs).toISOString(), tokenHash);
+      }
+    }
+    if (!renewed) {
+      // Throttle session last_seen_at writes to once per 60s so read endpoints avoid a SQLite write lock.
+      const lastSeenMs = Date.parse(row.last_seen_at || '');
+      if (!Number.isFinite(lastSeenMs) || nowMs - lastSeenMs >= 60_000) {
+        this.db.prepare('UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?').run(new Date(nowMs).toISOString(), tokenHash);
+      }
     }
     return {
-      id: row.id,
-      login: row.login,
-      displayName: row.display_name || undefined,
-      email: row.email || undefined,
-      avatarUrl: row.avatar_url,
-      role: row.role,
-      plan: row.plan,
-      suspended: Boolean(row.suspended),
-      createdAt: row.created_at,
-      lastLoginAt: row.last_login_at,
+      user: {
+        id: row.id,
+        login: row.login,
+        displayName: row.display_name || undefined,
+        email: row.email || undefined,
+        avatarUrl: row.avatar_url,
+        role: row.role,
+        plan: row.plan,
+        suspended: Boolean(row.suspended),
+        createdAt: row.created_at,
+        lastLoginAt: row.last_login_at,
+      },
+      renewed,
+      expiresAt: nextExpiresAt,
     };
+  }
+
+  verifySession(rawToken: string | undefined): AuthUser | null {
+    return this.verifySessionWithMeta(rawToken)?.user ?? null;
+  }
+
+  listActiveSessions(userId: string, currentRawToken?: string): ActiveSessionInfo[] {
+    if (!this.db) return [];
+    const currentHash = currentRawToken ? hashToken(currentRawToken) : '';
+    const rows = this.db
+      .prepare(
+        `SELECT id, token_hash, client, device_label, created_at, last_seen_at, expires_at
+         FROM sessions WHERE user_id = ? AND expires_at > ?
+         ORDER BY last_seen_at DESC`,
+      )
+      .all(userId, new Date().toISOString()) as Array<{
+      id: string;
+      token_hash: string;
+      client: ClientKind;
+      device_label: string;
+      created_at: string;
+      last_seen_at: string;
+      expires_at: string;
+    }>;
+    return rows.map((r) => ({
+      id: r.id || r.token_hash.slice(0, 12),
+      client: r.client,
+      deviceLabel: r.device_label || (r.client === 'mcp' ? 'MCP Client' : r.client === 'electron' ? 'GateLoom Desktop' : 'Web Browser'),
+      createdAt: r.created_at || r.last_seen_at,
+      lastSeenAt: r.last_seen_at,
+      expiresAt: r.expires_at,
+      isCurrent: Boolean(currentHash && r.token_hash === currentHash),
+    }));
+  }
+
+  revokeSessionById(userId: string, sessionId: string): boolean {
+    if (!this.db || !sessionId.trim()) return false;
+    const sid = sessionId.trim();
+    const res = this.db.prepare('DELETE FROM sessions WHERE user_id = ? AND (id = ? OR substr(token_hash, 1, 12) = ?)').run(userId, sid, sid);
+    return Number(res.changes ?? 0) > 0;
   }
 
   revokeSession(rawToken: string | undefined): void {
@@ -368,9 +469,11 @@ export class AuthDb {
     this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(rawToken));
   }
 
-  revokeAllSessions(userId: string): number {
+  revokeAllSessions(userId: string, options?: { keepMcp?: boolean }): number {
     if (!this.db) return 0;
-    const res = this.db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+    const res = options?.keepMcp
+      ? this.db.prepare("DELETE FROM sessions WHERE user_id = ? AND client != 'mcp'").run(userId)
+      : this.db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
     return Number(res.changes ?? 0);
   }
 
