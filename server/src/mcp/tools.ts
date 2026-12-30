@@ -18,6 +18,7 @@ import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/re
 import { buildSarifReport } from '../scanner/sarif.js';
 import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
 import { scanContainerImage } from '../scanner/containerImageScan.js';
+import { runAstSastScan } from '../scanner/astSast.js';
 import { RunStore } from '../store.js';
 import type { ScanRun, ScannedFileInput } from '../types.js';
 const store = new RunStore();
@@ -161,6 +162,18 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     name: 'gateloom_scan_image',
     description: 'Scan a container image for OS & layer CVEs via local Trivy CLI when installed, or static tag/digest/EOL checks otherwise.',
     inputSchema: { type: 'object', required: ['image'], properties: { image: { type: 'string' } } },
+  },
+  {
+    name: 'gateloom_ast_sast',
+    description: 'Run real TypeScript Compiler AST + taint analysis (SQLi, CMDi, path traversal, SSRF, eval/Function) on a GitHub repo or local path.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        repoUrl: { type: 'string' },
+        path: { type: 'string' },
+        githubToken: { type: 'string' },
+      },
+    },
   },
 ];
 function summarizeRun(run: ScanRun): Record<string, unknown> {
@@ -318,6 +331,20 @@ export async function callTool(name: string, rawArgs: unknown): Promise<unknown>
     }
     case 'gateloom_scan_image': {
       return scanContainerImage(argString(args, 'image'));
+    }
+    case 'gateloom_ast_sast': {
+      const repoUrl = typeof args.repoUrl === 'string' ? args.repoUrl.trim() : '';
+      const localPath = typeof args.path === 'string' ? args.path.trim() : '';
+      const token = (typeof args.githubToken === 'string' && args.githubToken) || process.env.GITHUB_TOKEN || getGhToken() || undefined;
+      const inputs = repoUrl
+        ? (await fetchGitHubRepoSnapshot(repoUrl, token)).files
+        : localPath
+          ? await collectConfigFiles(localPath)
+          : (() => {
+              throw new Error('Provide repoUrl or path.');
+            })();
+      const findings = runAstSastScan(inputs);
+      return { target: repoUrl || localPath, filesScanned: inputs.length, findingsCount: findings.length, findings };
     }
     default:
       throw new Error(`Unknown tool "${name}".`);

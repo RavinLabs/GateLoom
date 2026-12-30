@@ -38,6 +38,7 @@ import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/re
 import { buildSarifReport } from '../scanner/sarif.js';
 import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
 import { scanContainerImage } from '../scanner/containerImageScan.js';
+import { runAstSastScan } from '../scanner/astSast.js';
 import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun } from '../githubOpsApi.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { ComposerSessionsDb } from '../composerSessionsDb.js';
@@ -566,6 +567,20 @@ export const AGENT_TOOL_SCHEMAS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'gateloom_ast_sast',
+      description: 'Run real TypeScript Compiler AST + intra-procedural taint analysis (SQLi, CMDi, path traversal, SSRF, eval/Function) on a GitHub repo or local path.',
+      parameters: {
+        type: 'object',
+        properties: {
+          repoUrl: { type: 'string', description: 'Optional https://github.com/<owner>/<repo> URL.' },
+          localPath: { type: 'string', description: 'Optional local directory or file path (requires local access).' },
+        },
+      },
+    },
+  },
 ];
 
 function assertLocalAllowed(deps: AgentToolDeps) {
@@ -890,6 +905,24 @@ export async function execAgentTool(
       return {
         output: report,
         summary: `Image scan ${report.image} (${report.engine}): ${report.findings.length} finding(s)`,
+      };
+    }
+    case 'gateloom_ast_sast': {
+      const repoUrl = String(args.repoUrl ?? '').trim();
+      const localPath = String(args.localPath ?? '').trim();
+      let inputs;
+      if (repoUrl) {
+        inputs = (await fetchGitHubRepoSnapshot(repoUrl, deps.githubToken)).files;
+      } else if (localPath) {
+        assertLocalAllowed(deps);
+        inputs = await collectConfigFiles(localPath);
+      } else {
+        throw new Error('Provide either repoUrl or localPath.');
+      }
+      const findings = runAstSastScan(inputs);
+      return {
+        output: { target: repoUrl || localPath, filesScanned: inputs.length, findingsCount: findings.length, findings },
+        summary: `AST SAST scanned ${inputs.length} file(s): ${findings.length} taint/AST finding(s)`,
       };
     }
     case 'gateloom_scan_local': {

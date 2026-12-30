@@ -11,6 +11,7 @@ import type { RepoCoverageSummary } from '../scanner/appSecurityCode.js';
 import { buildSarifReport } from '../scanner/sarif.js';
 import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
 import { scanContainerImage } from '../scanner/containerImageScan.js';
+import { runAstSastScan } from '../scanner/astSast.js';
 import { getGhStatus, getGhToken } from '../ghCli.js';
 import { executeScanPipeline } from '../pipeline.js';
 import { RunStore } from '../store.js';
@@ -253,6 +254,25 @@ async function main(): Promise<number> {
           }
         }
         return report.findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
+      }
+      case 'sast': {
+        const target = args.positional[0];
+        if (!target) throw new CliUsageError('sast requires a local path or GitHub URL.');
+        const { inputs, sourceRef } = await resolveLocalInputs(target);
+        const findings = runAstSastScan(inputs);
+        if (args.json) {
+          printJson({ target: sourceRef, filesScanned: inputs.length, findingsCount: findings.length, findings });
+        } else {
+          process.stdout.write(`GateLoom AST SAST: ${sourceRef} (${inputs.length} file(s) scanned)\n`);
+          if (findings.length === 0) {
+            process.stdout.write('  No AST/taint findings reported.\n');
+          } else {
+            for (const f of findings) {
+              process.stdout.write(`  [${f.severity.toUpperCase()}] ${f.ruleId} ${f.filePath}:${f.line} — ${f.title}\n`);
+            }
+          }
+        }
+        return findings.some((f) => f.severity === 'critical' || f.severity === 'high') ? 1 : 0;
       }
       case 'history':
         return await doHistory(args);
