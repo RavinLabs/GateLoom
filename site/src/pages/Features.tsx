@@ -106,8 +106,8 @@ const capabilities = [
   {
     icon: LockKeyhole,
     label: 'CLI + MCP',
-    title: '47 Composer tools · 26 MCP tools · CLI & TUI sync',
-    text: 'Run gateloom login to sync CLI scans directly to your signed-in web tenant, use Unified PR Gate, AST reachability, npm tarball inspection, supply-chain behavior, polyglot-sast, Web Rule Editor (.gateloom/rules.yml), CI hardening auto-patches, runtime-probe, image-scan, export sarif, and expose 26 MCP tools over stdio or HTTP /mcp.',
+    title: '49 Composer tools · 26 MCP tools · CLI & TUI sync',
+    text: 'Run gateloom login to sync CLI scans directly to your signed-in web tenant, gateloom update (or /update in TUI) for SHA-256-verified updates, Unified PR Gate, AST reachability, npm tarball inspection, supply-chain behavior, polyglot-sast, Web Rule Editor (.gateloom/rules.yml), CI hardening auto-patches, runtime-probe, image-scan, export sarif, nested parallel subagents + parallel tools, and 26 MCP tools over stdio or HTTP /mcp.',
   },
 ];
 
@@ -127,8 +127,8 @@ const surfaces = [
   {
     icon: Box,
     title: 'Desktop app',
-    detail: 'Use the Electron shell with the same web interface and a local GateLoom server. Installers depend on the current release.',
-    tag: 'Electron',
+    detail: 'Electron shell with the same web interface, OS Keychain persistence, built-in SHA-256-verified auto-updater (TitleBar download button + Settings → Updates changelog), and native OS permission prompts for .exe, .deb, .rpm, .AppImage, and .dmg.',
+    tag: 'Electron · Auto-Update',
   },
   {
     icon: Braces,

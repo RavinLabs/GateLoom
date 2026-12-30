@@ -150,10 +150,10 @@ export function DocsPage() {
           </div>
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
             {[
-              ['CLI / TUI', 'Commands: scan, header-scan, runtime-probe, image-scan, sast, export <diff|audit|sarif>, history, show, apply, undo, login, logout, doctor, serve, tui, and --version.'],
-              ['Web dashboard', 'Review scans, findings, graph, diff, audit, GET /api/usage quotas, and POST /api/github-app/create-pr.'],
-              ['Desktop', 'Electron shell with GitHub | Local switch, built-in Chromium browser, and local server.'],
-              ['MCP & Composer tools', '47 live Composer tools (26 via MCP) including Unified One-Pass PR Gate Check Runs, AST dependency reachability, in-memory npm tarball inspection, pre-advisory supply-chain behavior, polyglot SAST (TS/JS, Python, Go, Java, Rust, C/C++), Web Rule Editor (.gateloom/rules.yml), CI hardening auto-patcher, Trivy-backed image scan, SSRF-safe runtime probe, 6-lockfile OSV.dev CVEs, SARIF 2.1.0, and 7 browser tools.'],
+              ['CLI / TUI', 'Commands: scan, header-scan, runtime-probe, image-scan, sast, export <diff|audit|sarif>, history, show, apply, undo, login, logout, update (/update in TUI), doctor, serve, tui, and --version.'],
+              ['Web dashboard', 'Review scans, findings, graph, diff, audit, unified Composer diffs ([Review]), GET /api/usage quotas, and POST /api/github-app/create-pr.'],
+              ['Desktop', 'Electron shell with GitHub | Local switch, built-in Chromium browser, OS Keychain (safeStorage), and SHA-256-verified in-app auto-updater (TitleBar icon + Settings → Updates).'],
+              ['MCP & Composer tools', '49 live Composer tools (26 via MCP) including gateloom_spawn_subagents (max 6 parallel + nested parallel tools), gateloom_update_steps, Unified One-Pass PR Gate Check Runs, AST dependency reachability, in-memory npm tarball inspection, pre-advisory supply-chain behavior, polyglot SAST, Web Rule Editor (.gateloom/rules.yml), CI hardening auto-patcher, Trivy-backed image scan, SSRF-safe runtime probe, 6-lockfile OSV.dev CVEs, SARIF 2.1.0, and 7 browser tools.'],
             ].map(([title, body]) => (
               <article key={title} className="reveal card">
                 <h3 className="font-semibold text-text">{title}</h3>
