@@ -26,7 +26,7 @@ export interface ComposerIntent {
 }
 const GITHUB_URL_RE = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+/;
 const WIN_PATH_RE = /[A-Za-z]:\\[^\s"']+/;
-const POSIX_PATH_RE = /(?:\/[\w.\-]+)+\/?|~\//;
+const POSIX_PATH_RE = /(?<![\w.-])(?:\/[\w.\-]+)+\/?|~\/[\w.\-/]*/;
 const SCAN_ID_RE = /\b(scan\s+)?([a-f0-9]{8})\b/;
 const CHAIN_OR_RULE_RE = /\b(CF-\d{3}|GH-\d{3}|DF-\d{3}|DC-\d{3})\b/i;
 function extractLocalPath(message: string): string | undefined {
@@ -49,8 +49,11 @@ export function parseIntentDeterministic(message: string): ComposerIntent {
     return { kind: 'help', via: 'rules' };
   }
   const repoUrl = text.match(GITHUB_URL_RE)?.[0];
-  const repoSlug = repoUrl ?? text.match(/\b([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\b/)?.[1];
+  const rawSlug = repoUrl ? undefined : text.match(/(?<![/\\\w.-])([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(?![/\w.-])/)?.[1];
+  const repoSlug = repoUrl ?? rawSlug;
   const localPath = repoUrl ? undefined : extractLocalPath(text);
+  const effectiveRepoSlug = localPath ? undefined : repoSlug;
+  const effectiveRepoUrl = repoUrl ?? (effectiveRepoSlug ? `https://github.com/${effectiveRepoSlug}` : undefined);
   const wantsScan = /\b(scan|check|run|analyze|analyse|inspect|test)\b/i.test(text);
   if (/\b(rerun|re-run)\b/i.test(text) && /\b(action|run|workflow)\b/i.test(text)) {
     const runId = text.match(/\b(\d{6,})\b/)?.[1];
@@ -66,7 +69,7 @@ export function parseIntentDeterministic(message: string): ComposerIntent {
   if (/\b(action|actions|workflow runs?|ci runs?)\b/i.test(text) && /\b(list|show|get|check|status|read|all|recent)\b/i.test(text)) {
     return { kind: 'list_actions', repoUrl: repoSlug, via: 'rules' };
   }
-  if (wantsScan && repoUrl) return { kind: 'scan_repo', repoUrl, via: 'rules' };
+  if (wantsScan && effectiveRepoUrl) return { kind: 'scan_repo', repoUrl: effectiveRepoUrl, via: 'rules' };
   if (wantsScan && localPath) return { kind: 'scan_local', localPath, via: 'rules' };
   if (/\bexport\b.*\b(diff|audit)\b/i.test(text) || /\bdownload\b.*\b(diff|audit)\b/i.test(text)) {
     const scanId = text.match(SCAN_ID_RE)?.[2];
@@ -98,7 +101,7 @@ export function parseIntentDeterministic(message: string): ComposerIntent {
   }
   if (wantsScan) {
     // Scan verb but no target found — workspace context from the UI fills this in.
-    return { kind: repoUrl ? 'scan_repo' : 'scan_local', repoUrl, localPath, via: 'rules' };
+    return { kind: effectiveRepoUrl ? 'scan_repo' : 'scan_local', repoUrl: effectiveRepoUrl, localPath, via: 'rules' };
   }
   return { kind: 'unknown', via: 'rules' };
 }

@@ -44,6 +44,16 @@ test('parser: unknown text stays unknown (no hallucinated action)', () => {
   assert.equal(parseIntentDeterministic('tell me a joke').kind, 'unknown');
 });
 
+test('parser: owner/repo slugs are never misparsed as local POSIX paths', () => {
+  const faim = parseIntentDeterministic('Check RavinLabs/FAIM for any obvious security mistakes');
+  assert.notEqual(faim.kind, 'scan_local');
+  assert.equal(faim.localPath, undefined);
+
+  const ca = parseIntentDeterministic('Audit RavinLabs/Corridor-Audit dependencies and CI workflows');
+  assert.notEqual(ca.kind, 'scan_local');
+  assert.equal(ca.localPath, undefined);
+});
+
 test('parseGhAuthStatus parses authenticated and unauthenticated output', () => {
   const ok = parseGhAuthStatus('✓ Logged in to github.com account someuser (keyring)\n', 0);
   assert.equal(ok.authenticated, true);
