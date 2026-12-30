@@ -531,6 +531,93 @@ function SubagentTile({ subagent }: { subagent: SubagentRecord }) {
   );
 }
 
+function SubagentGroupTile({
+  subagents,
+  wallMs,
+}: {
+  subagents: SubagentRecord[];
+  wallMs?: number;
+}) {
+  const anyRunning = subagents.some((s) => s.status === 'running');
+  const okCount = subagents.filter((s) => s.status === 'completed').length;
+  const maxChildMs = subagents.reduce((max, s) => Math.max(max, s.durationMs ?? 0), 0);
+  const totalMs = wallMs && wallMs > 0 ? wallMs : maxChildMs;
+  const statusColor = anyRunning
+    ? 'var(--accent)'
+    : okCount === subagents.length
+      ? '#4ade80'
+      : okCount > 0
+        ? '#fbbf24'
+        : '#f87171';
+  const statusLabel = anyRunning ? `${okCount}/${subagents.length} done` : `${okCount}/${subagents.length} done`;
+  const timeLabel = totalMs >= 1000 ? `${(totalMs / 1000).toFixed(1)}s` : totalMs > 0 ? `${totalMs}ms` : '';
+
+  return (
+    <div className="cm-subagent-group">
+      <AnimatedTile
+        mono
+        defaultOpen={anyRunning}
+        header={
+          <>
+            {anyRunning ? (
+              <Loader2 size={11} className="spin" style={{ color: 'var(--accent)', flexShrink: 0 }} />
+            ) : (
+              <Bot size={12} style={{ color: statusColor, flexShrink: 0 }} />
+            )}
+            <span style={{ color: 'var(--text)', fontWeight: 600, flexShrink: 0 }}>gateloom_spawn_subagents</span>
+            <span className="muted" style={{ fontSize: 10.5, flexShrink: 0 }}>
+              · {subagents.length} subagent{subagents.length === 1 ? '' : 's'}
+            </span>
+            <span style={{ color: statusColor, fontSize: 10.5, flexShrink: 0 }}>· {statusLabel}</span>
+            {timeLabel && (
+              <span className="muted" style={{ marginLeft: 'auto', flexShrink: 0 }}>{timeLabel}</span>
+            )}
+          </>
+        }
+      >
+        <div className="cm-subagent-group-body">
+          {subagents.map((sa) => (
+            <SubagentTile key={sa.subagentId} subagent={sa} />
+          ))}
+        </div>
+      </AnimatedTile>
+    </div>
+  );
+}
+
+type TimelineRenderItem =
+  | { kind: 'part'; part: ComposerPart; idx: number }
+  | { kind: 'subagent_group'; key: string; subagents: SubagentRecord[]; wallMs?: number };
+
+function groupTimelineParts(parts: ComposerPart[]): TimelineRenderItem[] {
+  const items: TimelineRenderItem[] = [];
+  let i = 0;
+  while (i < parts.length) {
+    const p = parts[i];
+    if (p.type === 'subagent') {
+      const subagents: SubagentRecord[] = [];
+      const firstKey = p.subagent.subagentId;
+      while (i < parts.length && parts[i].type === 'subagent') {
+        subagents.push((parts[i] as Extract<ComposerPart, { type: 'subagent' }>).subagent);
+        i += 1;
+      }
+      let wallMs: number | undefined;
+      if (i < parts.length && parts[i].type === 'tool') {
+        const nextTool = (parts[i] as Extract<ComposerPart, { type: 'tool' }>).call;
+        if (nextTool.name === 'gateloom_spawn_subagents') {
+          wallMs = nextTool.durationMs || undefined;
+          i += 1;
+        }
+      }
+      items.push({ kind: 'subagent_group', key: `sg-${firstKey}`, subagents, wallMs });
+      continue;
+    }
+    items.push({ kind: 'part', part: p, idx: i });
+    i += 1;
+  }
+  return items;
+}
+
 export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQuestion, onActionPrompt }: ComposerMessageProps) {
   const hasOrderedParts = Array.isArray(msg.parts) && msg.parts.length > 0;
   // Keep ONLY the trailing text part (final answer / OpenUI Lang dashboard) outside the activity timeline.
@@ -619,8 +706,19 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
           <CollapseRegion open={groupOpen}>
             <div className="cm-activity-list">
                 {hasOrderedParts ? (
-                  timelineParts.map((p, i) =>
-                    p.type === 'reasoning' ? (
+                  groupTimelineParts(timelineParts).map((item) => {
+                    if (item.kind === 'subagent_group') {
+                      return (
+                        <SubagentGroupTile
+                          key={item.key}
+                          subagents={item.subagents}
+                          wallMs={item.wallMs}
+                        />
+                      );
+                    }
+                    const p = item.part;
+                    const i = item.idx;
+                    return p.type === 'reasoning' ? (
                       <ThinkingTile
                         key={`r-${i}`}
                         text={p.text}
@@ -636,8 +734,8 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
                       ) : null
                     ) : (
                       <ToolTile key={p.call.id ?? `t-${i}`} tc={p.call} output={p.output} />
-                    ),
-                  )
+                    );
+                  })
                 ) : (
                   <>
                     {msg.reasoning && (

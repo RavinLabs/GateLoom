@@ -212,6 +212,18 @@
   word-break: break-word;
 }
 
+.cm-subagent-group > .cm-tile {
+  border-color: rgba(56, 189, 248, 0.35);
+  background: rgba(15, 23, 42, 0.65);
+}
+
+.cm-subagent-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 4px;
+}
+
 .cm-subagent .cm-tile {
   border-color: rgba(56, 189, 248, 0.28);
   background: rgba(15, 23, 42, 0.5);
