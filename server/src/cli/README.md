@@ -32,7 +32,7 @@ Exit codes: `0` ok · `1` high/critical open findings or runtime error · `2` us
 | :--- | :--- |
 | `index.ts` | Entry point + command dispatch (`--version`, `.env` auto-load, `gh auth token` fallback, SQLite warning silence, exit codes) |
 | `args.ts` | Argument parsing, usage text, server URL resolution |
-| `collect.ts` | Local directory/file discovery with the same caps as the GitHub fetcher |
+| `collect.ts` | Local config discovery (`collectConfigFiles`) + recursive JS/TS source walker for `sast` (`collectSastSourceFiles`, up to `300` files, skips `node_modules`/`dist`/tests/secrets) |
 | `apply.ts` | Hash-guarded patch apply/undo with automatic backups |
 | `client.ts` | HTTP client for server mode (health/scan/history/show/downloads) |
 | `render.ts` | Non-interactive terminal rendering (summary table, severity colors) |

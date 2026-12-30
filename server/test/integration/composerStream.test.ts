@@ -59,6 +59,7 @@ test('POST /api/composer/permission validates payload, returns 404 for unknown i
       sessionId: 'http-test',
       tool: 'workspace_run_command',
       toolArgs: { command: 'echo ok' },
+      approvalMode: 'ask',
       onRequest: (ev) => {
         promptId = ev.id;
       },

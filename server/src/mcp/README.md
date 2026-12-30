@@ -34,7 +34,8 @@ Then point your MCP client at: `node /absolute/path/to/Gateloom/server/dist/src/
 
 | File | Responsibility |
 |---|---|
-| `server.ts` | Entry point: stdio transport, JSON-RPC dispatch (initialize/ping/tools/list/tools/call) |
+| `server.ts` | Entry point: stdio transport (SQLite warning silenced for clean JSON-RPC stderr), JSON-RPC dispatch (`initialize`/`ping`/`tools/list`/`tools/call`) |
+| `protocol.ts` | Shared JSON-RPC handler (`serverInfo.version` read dynamically from `package.json`) |
 | `tools.ts` | Tool definitions + handlers; reuses the same pipeline/store as web and CLI |
 
 ## Remote MCP (Streamable HTTP)

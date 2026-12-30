@@ -1,4 +1,15 @@
+import fs from 'node:fs';
 import { callTool, MCP_TOOLS } from './tools.js';
+
+function readServerVersion(): string {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')) as { version?: string };
+    return pkg.version ?? '0.57.2';
+  } catch {
+    return '0.57.2';
+  }
+}
+const SERVER_VERSION = readServerVersion();
 export interface RpcRequest {
   jsonrpc: string;
   id?: number | string;
@@ -31,7 +42,7 @@ export async function handleMcpRpc(req: RpcRequest): Promise<RpcResponse | null>
         result: {
           protocolVersion: params.protocolVersion ?? '2024-11-05',
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: 'gateloom', version: '0.1.0' },
+          serverInfo: { name: 'gateloom', version: SERVER_VERSION },
           instructions: INSTRUCTIONS,
         },
       };

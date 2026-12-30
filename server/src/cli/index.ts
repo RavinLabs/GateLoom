@@ -18,7 +18,7 @@ import { RunStore } from '../store.js';
 import type { ScannedFileInput, ScanRun } from '../types.js';
 import { app } from '../app.js';
 import { CliUsageError, defaultServerUrl, parseArgs, USAGE, type CliArgs } from './args.js';
-import { collectConfigFiles } from './collect.js';
+import { collectConfigFiles, collectSastSourceFiles } from './collect.js';
 import { applyPatchesToWorkspace, formatApplyResults, undoAppliedPatches } from './apply.js';
 import { clearCliAuth, saveCliAuth } from './auth.js';
 import {
@@ -258,7 +258,11 @@ async function main(): Promise<number> {
       case 'sast': {
         const target = args.positional[0];
         if (!target) throw new CliUsageError('sast requires a local path or GitHub URL.');
-        const { inputs, sourceRef } = await resolveLocalInputs(target);
+        const isRemote = /^https:\/\/github\.com\//.test(target);
+        const inputs = isRemote
+          ? (await resolveLocalInputs(target)).inputs
+          : await collectSastSourceFiles(target);
+        const sourceRef = target;
         const findings = runAstSastScan(inputs);
         if (args.json) {
           printJson({ target: sourceRef, filesScanned: inputs.length, findingsCount: findings.length, findings });

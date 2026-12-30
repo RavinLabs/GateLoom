@@ -4,6 +4,7 @@
  * All logging goes to stderr so stdout stays protocol-clean.
  * The same handler serves Streamable HTTP at POST /mcp (see ../app.ts).
  */
+import '../cli/silenceSqliteWarning.js';
 import readline from 'node:readline';
 import { handleMcpRpc, type RpcRequest } from './protocol.js';
 const rl = readline.createInterface({ input: process.stdin, terminal: false });
