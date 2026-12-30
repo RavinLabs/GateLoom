@@ -912,7 +912,13 @@ export async function execAgentTool(
       const fullPage = Boolean(args.fullPage);
       const shot = await capturePublicPageScreenshot(url, fullPage);
       return {
-        output: shot,
+        output: {
+          ok: true,
+          url: shot.url,
+          bytes: shot.bytes,
+          fullPage,
+          note: 'Screenshot captured cleanly (raw base64 image omitted from text context to prevent token overflow).',
+        },
         summary: `Captured ${fullPage ? 'full-page ' : ''}screenshot of ${shot.url} (${shot.bytes} B)`,
       };
     }

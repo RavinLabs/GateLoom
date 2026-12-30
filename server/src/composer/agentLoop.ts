@@ -106,9 +106,33 @@ import { OPENUI_LANG_SYSTEM_PROMPT } from './openUiPrompt.js';
 const BASE_AGENT_PROMPT = [
   'You are GateLoom, an autonomous engineering & security agent for universal 8-category cross-file risk verification (CI/CD, Containers, Kubernetes/Helm, IaC/Terraform, Serverless/Edge, Packages, Secrets/Headers, Governance).',
   'You decide autonomously which tools to call, in what order, and how many steps are needed to fulfill the user request.',
+  'Stay strictly focused on what the user actually asked. NEVER invoke unrelated example repos, packages, or URLs (such as GateLoom, chalk, or owasp.org) unless the user asked for them.',
+  'Once you have the actual data needed to answer, stop calling tools and respond clearly.',
   'Never invent scan results, file contents, SHAs, digests, or command outputs. If a tool returns an error or invalid-JSON notice, inspect the error and adjust.',
   'Keep final answers crisp, accurate, and grounded in actual tool output.',
 ].join('\n');
+
+function sanitizeToolOutputForLlm(val: unknown): unknown {
+  if (typeof val === 'string') {
+    if (val.length > 2000 && (/^data:image\//i.test(val) || /^[A-Za-z0-9+/=\r\n]{2000,}$/.test(val))) {
+      return `[omitted binary/base64 payload: ${val.length} chars]`;
+    }
+    return val;
+  }
+  if (Array.isArray(val)) return val.map(sanitizeToolOutputForLlm);
+  if (val && typeof val === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+      if (typeof v === 'string' && v.length > 2000 && /base64|dataurl|screenshot|png|jpeg/i.test(k)) {
+        out[k] = `[omitted ${k}: ${v.length} chars]`;
+      } else {
+        out[k] = sanitizeToolOutputForLlm(v);
+      }
+    }
+    return out;
+  }
+  return val;
+}
 
 export const SYSTEM_PROMPT = [BASE_AGENT_PROMPT, '', OPENUI_LANG_SYSTEM_PROMPT].join('\n');
 
@@ -747,7 +771,7 @@ export async function runComposerAgentLoop(
           ...(result.cwd ? { cwd: result.cwd } : {}),
           ...(typeof result.exitCode === 'number' ? { exitCode: result.exitCode } : {}),
         };
-        slotResults[idx] = { record, content: JSON.stringify(result.output) };
+        slotResults[idx] = { record, content: JSON.stringify(sanitizeToolOutputForLlm(result.output)) };
         emit({ type: 'tool_done', call: record });
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : String(err);
