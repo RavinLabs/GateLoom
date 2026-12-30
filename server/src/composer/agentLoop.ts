@@ -237,7 +237,7 @@ export async function runComposerAgentLoop(
     : AGENT_TOOL_SCHEMAS;
 
   const baseSystemPrompt = isSubagent
-    ? `${SYSTEM_PROMPT}\n\nYou are an autonomous delegated subagent (depth=${depth}). Focus strictly on your assigned task, call whatever tools you need, and return a concise, factual Markdown report grounded in actual tool output so the main agent can synthesize the final dashboard. Do not use OpenUI Lang unless explicitly requested.`
+    ? `${SYSTEM_PROMPT}\n\nYou are an autonomous delegated subagent (depth=${depth}) working independently in parallel with sibling subagents. You have full access to all 47 GateLoom tools and no artificial round/time cap — take the steps needed to complete your assigned task thoroughly. If you detect you are stuck repeating the same step or hit an error, stop that dead end, adapt, and clearly report what worked and any issues encountered to the main agent so it can inform the user. Return a concise, factual Markdown report grounded in actual tool output.`
     : `${SYSTEM_PROMPT}\n\nCRITICAL: Ignore any Markdown style from earlier messages. Start your final reply with \`root = Stack([...])\` using ONLY OpenUI Lang statements.`;
 
   const systemPrompt =
@@ -413,13 +413,15 @@ export async function runComposerAgentLoop(
           continue;
         }
         const rawTasks = Array.isArray(args.tasks) ? args.tasks : [];
+        const MAX_SUBAGENTS = 6;
         const tasks = rawTasks
           .filter((item): item is { role?: unknown; task?: unknown } => Boolean(item && typeof item === 'object'))
           .map((item, idx) => ({
             role: typeof item.role === 'string' && item.role.trim() ? item.role.trim() : `Subagent ${idx + 1}`,
             task: typeof item.task === 'string' ? item.task.trim() : '',
           }))
-          .filter((item) => item.task.length > 0);
+          .filter((item) => item.task.length > 0)
+          .slice(0, MAX_SUBAGENTS);
         if (tasks.length === 0) {
           const errMsg = 'gateloom_spawn_subagents requires a non-empty tasks array with { role, task }.';
           const record: ComposerToolCallRecord = {

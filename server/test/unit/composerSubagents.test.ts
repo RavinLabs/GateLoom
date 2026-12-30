@@ -219,3 +219,41 @@ test('gateloom_spawn_subagents propagates AbortSignal to child subagents', async
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('gateloom_spawn_subagents enforces maximum of 6 parallel subagents per call', async () => {
+  const { dir, store } = makeTempStore();
+  const restore = makeFakeFetch(
+    {
+      tasks: Array.from({ length: 8 }, (_, i) => ({
+        role: `Worker ${i + 1}`,
+        task: `task-${i + 1}`,
+      })),
+    },
+    'Capped at 6.',
+  );
+  const events: AgentStreamEvent[] = [];
+  let spawned = 0;
+  try {
+    const res = await runComposerAgentLoop('Spawn 8 workers', {
+      store,
+      providerConfig: fakeCfg,
+      onEvent: (ev) => events.push(ev),
+      subagentRunner: async (task) => {
+        spawned += 1;
+        return {
+          reply: `OK ${task}`,
+          reasoning: '',
+          toolCalls: [],
+          usage: { promptTokens: 1, completionTokens: 1, reasoningTokens: 0, totalTokens: 2, steps: 1 },
+        };
+      },
+    });
+    assert.ok(res);
+    assert.equal(spawned, 6);
+    assert.equal(events.filter((e) => e.type === 'subagent_start').length, 6);
+    assert.match(res.toolCalls[0]?.summary ?? '', /6\/6 subagent\(s\) completed in parallel/);
+  } finally {
+    restore();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

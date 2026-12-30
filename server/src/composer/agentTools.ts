@@ -695,13 +695,15 @@ export const AGENT_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'gateloom_spawn_subagents',
-      description: 'Spawn multiple independent child subagents in parallel to investigate separate angles of a large security or engineering task (e.g., CI/CD audit, supply-chain tarball check, runtime header probe). Each subagent runs its own tool-calling loop with its own thinking trace and reports back to you so you can synthesize one unified OpenUI Lang dashboard.',
+      description: 'Spawn 1 to 6 independent child subagents in parallel (you decide how many — e.g. 2, 3, 4, 5, or 6 based on the task). Each subagent gets full access to all 47 GateLoom tools, runs its own uncapped autonomous loop with zero interference from sibling subagents, and reports back to you so you can synthesize one unified OpenUI Lang dashboard.',
       parameters: {
         type: 'object',
         properties: {
           tasks: {
             type: 'array',
-            description: 'Independent parallel tasks to delegate.',
+            description: 'Independent parallel tasks to delegate (maximum 6 per call).',
+            minItems: 1,
+            maxItems: 6,
             items: {
               type: 'object',
               properties: {
