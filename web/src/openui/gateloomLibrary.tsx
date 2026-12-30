@@ -6,6 +6,14 @@ import './gateloomOpenUi.css';
 export const OpenUiActionContext = createContext<((prompt: string) => void) | undefined>(undefined);
 
 const Tone = z.enum(['neutral', 'info', 'ok', 'warn', 'critical']).optional();
+const TextTone = z.enum(['default', 'muted', 'faint', 'neutral', 'info', 'ok', 'warn', 'critical']).optional();
+const FlexChildren = z.any().optional();
+
+function toChildrenArray(children: unknown): unknown[] {
+  if (Array.isArray(children)) return children;
+  if (children === null || children === undefined) return [];
+  return [children];
+}
 
 function toneClass(tone?: string) {
   if (tone === 'ok') return 'oui-tone-ok';
@@ -27,7 +35,7 @@ const Stack = defineComponent({
   name: 'Stack',
   description: 'Vertical or horizontal flex container holding child components.',
   props: z.object({
-    children: z.array(z.any()),
+    children: FlexChildren,
     direction: z.enum(['vertical', 'horizontal']).optional(),
     gap: z.number().optional(),
   }),
@@ -36,7 +44,7 @@ const Stack = defineComponent({
       className={`oui-stack ${props.direction === 'horizontal' ? 'oui-stack-h' : 'oui-stack-v'}`}
       style={{ gap: props.gap ?? 8 }}
     >
-      {(props.children ?? []).map((child, i) => (
+      {toChildrenArray(props.children).map((child, i) => (
         <div key={i} style={{ minWidth: 0 }}>{renderNode(child)}</div>
       ))}
     </div>
@@ -47,14 +55,14 @@ const Grid = defineComponent({
   name: 'Grid',
   description: 'Responsive grid container (1 to 4 columns).',
   props: z.object({
-    children: z.array(z.any()),
+    children: FlexChildren,
     columns: z.number().optional(),
   }),
   component: ({ props, renderNode }) => {
     const cols = Math.max(1, Math.min(4, Math.round(props.columns ?? 2)));
     return (
       <div className="oui-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-        {(props.children ?? []).map((child, i) => (
+        {toChildrenArray(props.children).map((child, i) => (
           <div key={i} style={{ minWidth: 0 }}>{renderNode(child)}</div>
         ))}
       </div>
@@ -68,21 +76,24 @@ const Card = defineComponent({
   props: z.object({
     title: z.string().optional(),
     subtitle: z.string().optional(),
-    children: z.array(z.any()).optional(),
+    children: FlexChildren,
   }),
-  component: ({ props, renderNode }) => (
-    <div className="oui-card">
-      {props.title && <div className="oui-card-title">{props.title}</div>}
-      {props.subtitle && <div className="oui-card-sub">{props.subtitle}</div>}
-      {props.children && props.children.length > 0 && (
-        <div className="oui-stack oui-stack-v" style={{ gap: 6 }}>
-          {props.children.map((c, i) => (
-            <div key={i}>{renderNode(c)}</div>
-          ))}
-        </div>
-      )}
-    </div>
-  ),
+  component: ({ props, renderNode }) => {
+    const kids = toChildrenArray(props.children);
+    return (
+      <div className="oui-card">
+        {props.title && <div className="oui-card-title">{props.title}</div>}
+        {props.subtitle && <div className="oui-card-sub">{props.subtitle}</div>}
+        {kids.length > 0 && (
+          <div className="oui-stack oui-stack-v" style={{ gap: 6 }}>
+            {kids.map((c, i) => (
+              <div key={i}>{renderNode(c)}</div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  },
 });
 
 const Section = defineComponent({
@@ -90,12 +101,12 @@ const Section = defineComponent({
   description: 'Titled section grouping child elements.',
   props: z.object({
     title: z.string(),
-    children: z.array(z.any()),
+    children: FlexChildren,
   }),
   component: ({ props, renderNode }) => (
     <div className="oui-section">
       <div className="oui-section-head">{props.title}</div>
-      {(props.children ?? []).map((c, i) => (
+      {toChildrenArray(props.children).map((c, i) => (
         <div key={i}>{renderNode(c)}</div>
       ))}
     </div>
@@ -125,16 +136,23 @@ const Heading = defineComponent({
 
 const Text = defineComponent({
   name: 'Text',
-  description: 'Body paragraph text with optional tone (default, muted, faint).',
+  description: 'Body paragraph text with optional tone (default, muted, faint, neutral, info, ok, warn, critical).',
   props: z.object({
     text: z.string(),
-    tone: z.enum(['default', 'muted', 'faint']).optional(),
+    tone: TextTone,
   }),
-  component: ({ props }) => (
-    <p className={`oui-text ${props.tone === 'muted' ? 'oui-text-muted' : props.tone === 'faint' ? 'oui-text-faint' : ''}`}>
-      {props.text}
-    </p>
-  ),
+  component: ({ props }) => {
+    const t = props.tone;
+    const isSemantic = t === 'ok' || t === 'info' || t === 'warn' || t === 'critical';
+    return (
+      <p
+        className={`oui-text ${t === 'muted' || t === 'neutral' ? 'oui-text-muted' : t === 'faint' ? 'oui-text-faint' : ''}`}
+        style={isSemantic ? { color: toneHex(t) } : undefined}
+      >
+        {props.text}
+      </p>
+    );
+  },
 });
 
 const Badge = defineComponent({

@@ -18,7 +18,8 @@ Layout:
 
 Typography:
 - Heading(text: string, level?: number)   // 1..4
-- Text(text: string, tone?: "default"|"muted"|"faint")
+- Text(text: string, tone?: "default"|"muted"|"faint"|"neutral"|"info"|"ok"|"warn"|"critical")
+- Always wrap \`children\` arguments in square brackets \`[...]\` (e.g. \`Card("Title", "Sub", [child])\`).
 - Badge(label: string, tone?: "neutral"|"info"|"ok"|"warn"|"critical")
 - Callout(title: string, text: string, tone?: "neutral"|"info"|"ok"|"warn"|"critical")
 - CodeBlock(code: string, language?: string)

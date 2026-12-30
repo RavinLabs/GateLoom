@@ -62,4 +62,31 @@ describe('OpenUI Lang rendering in GateLoom Composer', () => {
     expect(container.querySelector('.oui-steps')).toBeTruthy();
     expect(screen.getByText('USER node')).toBeTruthy();
   });
+
+  it('tolerates single-component children and semantic tones on Text without parser errors', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const program = [
+      'root = Stack(Card("Summary", "Live", kv))',
+      'kv = KeyValue([{key: "Status", value: "OK"}])',
+    ].join('\n');
+    const programWithTone = [
+      'root = Stack([Text("All checks green", "ok"), Section("Details", Grid([Text("Nested", "info")], 1))])',
+    ].join('\n');
+    try {
+      render(<OpenUiOutput text={program} />);
+      expect(screen.getByText('Summary')).toBeTruthy();
+      expect(screen.getByText('OK')).toBeTruthy();
+      render(<OpenUiOutput text={programWithTone} />);
+      expect(screen.getByText('All checks green')).toBeTruthy();
+      expect(screen.getByText('Nested')).toBeTruthy();
+      const openuiErrs = [...warnSpy.mock.calls, ...errSpy.mock.calls]
+        .map((c) => c.join(' '))
+        .filter((s) => s.includes('type-mismatch'));
+      expect(openuiErrs).toEqual([]);
+    } finally {
+      warnSpy.mockRestore();
+      errSpy.mockRestore();
+    }
+  });
 });
