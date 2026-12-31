@@ -3,6 +3,18 @@ import type { ScanListItem } from './api.ts';
 
 export type LiveStatus = 'connecting' | 'connected' | 'reconnecting';
 
+export interface LlmMetadataEvent {
+  kind: 'runtime-learned' | 'catalog-synced';
+  baseUrl?: string;
+  model?: string;
+  contextWindowTokens?: number;
+  contextWindowSource?: 'runtime-learned';
+  providerCount?: number;
+  modelCount?: number;
+  fetchedAt?: number;
+  ts?: number;
+}
+
 interface LiveHandlers {
   enabled?: boolean;
   onScanSaved?: (item: ScanListItem) => void;
@@ -10,6 +22,7 @@ interface LiveHandlers {
   onScansCleared?: () => void;
   onWorkspaceChanged?: () => void;
   onComposerSessionsChanged?: (payload: { action?: string; id?: string; title?: string }) => void;
+  onLlmMetadata?: (payload: LlmMetadataEvent) => void;
 }
 
 /**
@@ -73,6 +86,17 @@ export function useLiveEvents(handlers: LiveHandlers): LiveStatus {
       try {
         const data = JSON.parse((ev as MessageEvent).data) as { action?: string; id?: string; title?: string };
         handlers.onComposerSessionsChanged?.(data ?? {});
+      } catch {
+        // ignore malformed event
+      }
+    });
+
+    es.addEventListener('llm:metadata', (ev) => {
+      try {
+        const data = JSON.parse((ev as MessageEvent).data) as LlmMetadataEvent;
+        if (data && typeof data === 'object' && data.kind) {
+          handlers.onLlmMetadata?.(data);
+        }
       } catch {
         // ignore malformed event
       }

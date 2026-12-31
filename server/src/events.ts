@@ -9,7 +9,8 @@ export type LiveEventName =
   | 'workspace:changed'
   | 'pr_gate:completed'
   | 'browser:open'
-  | 'composer:sessions:changed';
+  | 'composer:sessions:changed'
+  | 'llm:metadata';
 
 const clients = new Map<Response, string>();
 let heartbeatTimer: NodeJS.Timeout | null = null;

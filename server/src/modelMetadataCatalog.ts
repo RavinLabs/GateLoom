@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { broadcastEvent } from './events.js';
 import type { DiscoveredModel } from './llmDiscovery.js';
 
 export type ContextMetadataSource = 'provider-reported' | 'runtime-learned' | 'catalog';
@@ -29,9 +32,50 @@ const CATALOG_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 
 let cachedCatalog: CatalogSnapshot | null = null;
 let inflightFetch: Promise<CatalogSnapshot | null> | null = null;
+let autoSyncTimer: NodeJS.Timeout | null = null;
 
 /** Exact runtime limits learned from real provider HTTP overflow errors (`baseUrl|model` -> tokens). */
 const learnedRuntimeLimits = new Map<string, { tokens: number; learnedAt: number }>();
+let learnedLimitsLoaded = false;
+
+function learnedLimitsFilePath(): string {
+  const dataDir = process.env.GATELOOM_DATA_DIR?.trim() || path.resolve(process.cwd(), 'data');
+  return path.join(dataDir, 'learned-runtime-limits.json');
+}
+
+function loadLearnedRuntimeLimits(): void {
+  if (learnedLimitsLoaded) return;
+  learnedLimitsLoaded = true;
+  try {
+    const file = learnedLimitsFilePath();
+    if (!fs.existsSync(file)) return;
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, { tokens?: unknown; learnedAt?: unknown }>;
+    if (!raw || typeof raw !== 'object') return;
+    for (const [k, v] of Object.entries(raw)) {
+      const tokens = typeof v?.tokens === 'number' ? v.tokens : NaN;
+      if (Number.isInteger(tokens) && tokens >= 1_024 && tokens <= 10_000_000) {
+        learnedRuntimeLimits.set(k, {
+          tokens,
+          learnedAt: typeof v?.learnedAt === 'number' ? v.learnedAt : Date.now(),
+        });
+      }
+    }
+  } catch {
+    // ignore corrupt/unreadable cache file safely
+  }
+}
+
+function persistLearnedRuntimeLimits(): void {
+  try {
+    const file = learnedLimitsFilePath();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const obj: Record<string, { tokens: number; learnedAt: number }> = {};
+    for (const [k, v] of learnedRuntimeLimits.entries()) obj[k] = v;
+    fs.writeFileSync(file, JSON.stringify(obj, null, 2), 'utf8');
+  } catch {
+    // best-effort persistence; never crash request path
+  }
+}
 
 function normBaseUrl(baseUrl: string): string {
   return baseUrl.trim().replace(/\/$/, '').toLowerCase();
@@ -95,15 +139,28 @@ export function parseRuntimeContextLimitFromError(detail: string): number | unde
 
 export function recordLearnedRuntimeLimit(baseUrl: string, modelId: string, tokens: number): void {
   if (!baseUrl.trim() || !modelId.trim() || !Number.isInteger(tokens) || tokens < 1_024 || tokens > 10_000_000) return;
+  loadLearnedRuntimeLimits();
   learnedRuntimeLimits.set(runtimeKey(baseUrl, modelId), { tokens, learnedAt: Date.now() });
+  persistLearnedRuntimeLimits();
+  broadcastEvent('llm:metadata', {
+    kind: 'runtime-learned',
+    baseUrl: normBaseUrl(baseUrl),
+    model: modelId,
+    contextWindowTokens: tokens,
+    contextWindowSource: 'runtime-learned',
+    ts: Date.now(),
+  });
 }
 
 export function getLearnedRuntimeLimit(baseUrl: string, modelId: string): number | undefined {
+  loadLearnedRuntimeLimits();
   return learnedRuntimeLimits.get(runtimeKey(baseUrl, modelId))?.tokens;
 }
 
 export function clearLearnedRuntimeLimits(): void {
+  learnedLimitsLoaded = true;
   learnedRuntimeLimits.clear();
+  persistLearnedRuntimeLimits();
 }
 
 function asPositiveInt(v: unknown): number | undefined {
@@ -198,6 +255,12 @@ export async function getModelsDevCatalog(forceRefresh = false): Promise<Catalog
       const parsed = parseModelsDevCatalog(json);
       if (parsed.providerCount > 0) {
         cachedCatalog = parsed;
+        broadcastEvent('llm:metadata', {
+          kind: 'catalog-synced',
+          providerCount: parsed.providerCount,
+          modelCount: parsed.modelCount,
+          fetchedAt: parsed.fetchedAt,
+        });
       }
       return cachedCatalog;
     } catch {
@@ -276,6 +339,7 @@ export async function enrichDiscoveredModels(baseUrl: string, models: Discovered
 }
 
 export function getCatalogStatus() {
+  loadLearnedRuntimeLimits();
   return {
     loaded: Boolean(cachedCatalog),
     providerCount: cachedCatalog?.providerCount ?? 0,
@@ -283,4 +347,18 @@ export function getCatalogStatus() {
     fetchedAt: cachedCatalog?.fetchedAt ?? null,
     learnedRuntimeLimitCount: learnedRuntimeLimits.size,
   };
+}
+
+/**
+ * Automatically warms `models.dev` metadata on server boot and keeps it fresh in the background
+ * every 6 hours — zero manual Refresh button needed.
+ */
+export function startAutoCatalogSync(): void {
+  loadLearnedRuntimeLimits();
+  void getModelsDevCatalog(false);
+  if (autoSyncTimer) return;
+  autoSyncTimer = setInterval(() => {
+    void getModelsDevCatalog(true);
+  }, CATALOG_TTL_MS);
+  autoSyncTimer.unref?.();
 }
