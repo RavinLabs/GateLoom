@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.93.0](./changelog/v0.93.0.md)** (2026-12-31) — feat(site): auto-detect OS/arch and show recommended + all desktop builds
 - **[v0.92.3](./changelog/v0.92.3.md)** (2026-12-31) — fix(site): bump demo video cache-bust query string from v=5 to v=6
 - **[v0.92.1](./changelog/v0.92.1.md)** (2026-12-31) — fix(ui): align Agents working dock directly above Composer input box
 - **[v0.92.0](./changelog/v0.92.0.md)** (2026-12-31) — feat(ui): add copy button to user prompt bubbles
