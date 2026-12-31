@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { spawn, type ChildProcess } from 'node:child_process';
+import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -24,9 +26,10 @@ async function waitForHealth(base: string, timeoutMs = 15_000): Promise<void> {
 }
 
 test('E2E server process: boot, scan via HTTP, diff contains verified permissions patch', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gateloom-e2e-server-'));
   const child: ChildProcess = spawn(process.execPath, [serverJs], {
     cwd: serverDir,
-    env: { ...process.env, PORT: String(PORT), GATELOOM_REQUIRE_AUTH: '0' },
+    env: { ...process.env, PORT: String(PORT), GATELOOM_REQUIRE_AUTH: '0', GATELOOM_DATA_DIR: dataDir },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const base = `http://127.0.0.1:${PORT}`;
@@ -61,5 +64,6 @@ test('E2E server process: boot, scan via HTTP, diff contains verified permission
     }
     child.kill('SIGTERM');
     await new Promise((resolve) => child.once('exit', resolve));
+    fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });

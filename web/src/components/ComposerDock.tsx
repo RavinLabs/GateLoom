@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, ChevronDown, FileText, Info, ListPlus, Paperclip, Plus, Search, Shield, ShieldCheck, Wrench, X, Zap } from 'lucide-react';
-import type { ApprovalMode } from '../apiTypes.ts';
+import type { ApprovalMode, DiscoveredModel } from '../apiTypes.ts';
 import { ModelPicker } from './ModelPicker.tsx';
 import { SessionStatusGrid } from './SessionStatusGrid.tsx';
 import './sessionStatusGrid.css';
@@ -24,6 +24,7 @@ interface ComposerDockProps {
   providerLabel: string;
   effort: Effort;
   models: string[];
+  modelMetadata?: Record<string, DiscoveredModel>;
   discovering: boolean;
   pickerOpen: boolean;
   onTogglePicker: () => void;
@@ -511,6 +512,7 @@ export function ComposerDock(props: ComposerDockProps) {
         providerLabel={props.providerLabel}
         open={props.pickerOpen}
         models={props.models}
+        modelMetadata={props.modelMetadata}
         currentModel={props.modelLabel}
         effort={props.effort}
         discovering={props.discovering}

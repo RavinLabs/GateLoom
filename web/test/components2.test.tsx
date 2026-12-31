@@ -263,6 +263,18 @@ describe('ProviderPicker + ModelsPreview + ModelPicker', () => {
     const high = screen.getByRole('button', { name: 'High' }) as HTMLButtonElement;
     expect(high.disabled).toBe(true);
   });
+
+  it('shows Nemotron Nano Omni model context as an estimate and marks its documented modalities', () => {
+    const model = 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning';
+    render(
+      <ModelPicker open models={[model]} currentModel={model} effort="medium" discovering={false} providerLabel="NVIDIA NIM" onClose={vi.fn()} onSelect={vi.fn()} onEffort={vi.fn()} onDiscover={vi.fn()} />
+    );
+    fireEvent.mouseEnter(screen.getByRole('button', { name: model }));
+    expect(screen.getByText('262,144 (model estimate)')).toBeTruthy();
+    expect(screen.getByText('Audio')).toBeTruthy();
+    expect(screen.getByText('Video')).toBeTruthy();
+    expect(screen.getByText('Reasoning · model catalog')).toBeTruthy();
+  });
 });
 
 describe('ComposerDock', () => {

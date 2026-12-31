@@ -25,6 +25,7 @@ import {
   readAnthropicSseStep,
 } from './anthropicAdapter.js';
 import { truncateToolOutput } from './toolOutput.js';
+import { withReasoningParams } from './reasoningParams.js';
 import { requestPermission, shouldRequestPermission, type ApprovalMode, type PermissionRequestEvent } from './permissions.js';
 import { requestUserQuestion, type QuestionRequestEvent } from './userQuestions.js';
 
@@ -492,11 +493,11 @@ export async function runComposerAgentLoop(
           temperature: 0.2,
           ...(useStream ? { stream: true, stream_options: { include_usage: true } } : {}),
         };
-    if (!useAnthropic && cfg.reasoningEffort) body.reasoning_effort = cfg.reasoningEffort;
+    const requestBody = withReasoningParams(body, cfg.reasoningControl, cfg.reasoningEffort, useAnthropic);
 
     let res: Response;
     try {
-      res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal: deps.signal });
+      res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(requestBody), signal: deps.signal });
     } catch (err) {
       if (deps.signal?.aborted) {
         return buildResult(lastText || 'Stopped by user.');

@@ -178,7 +178,7 @@ test('remote MCP HTTP: info, batch requests, notification 202, unknown method er
 test('llm routes: models discovery success + test connection via stubbed provider', async () => {
   const restore = stubExternalFetch((url) => {
     if (url === 'https://provider.test/v1/models') {
-      return jsonRes({ data: [{ id: 'model-a' }, { id: 'model-b' }] });
+      return jsonRes({ data: [{ id: 'model-a', context_length: 65_536, supported_parameters: ['tools'] }, { id: 'model-b' }] });
     }
     return null;
   });
@@ -190,8 +190,10 @@ test('llm routes: models discovery success + test connection via stubbed provide
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ baseUrl: 'https://provider.test/v1', apiKey: 'sk-x' }),
         })
-      ).json()) as { models: Array<{ id: string }> };
+      ).json()) as { models: Array<{ id: string; contextWindowTokens?: number; supportedParameters?: string[] }> };
       assert.deepEqual(models.models.map((m) => m.id), ['model-a', 'model-b']);
+      assert.equal(models.models[0].contextWindowTokens, 65_536);
+      assert.deepEqual(models.models[0].supportedParameters, ['tools']);
 
       const testRes = (await (
         await fetch(`${base}/api/llm/test`, {

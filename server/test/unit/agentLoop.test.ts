@@ -104,6 +104,40 @@ test('runComposerAgentLoop returns null in deterministic mode and on HTTP error'
   }
 });
 
+test('agent loop sends Nano Omni thinking controls and uses its selected model context window', async () => {
+  const originalFetch = globalThis.fetch;
+  let requestBody: Record<string, unknown> | undefined;
+  let contextWindow: number | undefined;
+  globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+    requestBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+    return new Response(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Done.' } }] }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as typeof fetch;
+  try {
+    const result = await runComposerAgentLoop('Check context wiring', {
+      store: fakeStore(),
+      providerConfig: {
+        ...liveCfg,
+        model: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+        reasoningEffort: 'high',
+        reasoningControl: 'thinking_toggle',
+        contextWindowTokens: 262_144,
+      },
+      onEvent: (event) => {
+        if (event.type === 'context') contextWindow = event.snapshot.contextWindowTokens;
+      },
+    });
+    assert.equal(result?.reply, 'Done.');
+    assert.deepEqual(requestBody?.chat_template_kwargs, { enable_thinking: true });
+    assert.equal(requestBody?.thinking_token_budget, 2_048);
+    assert.equal(contextWindow, 262_144);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('executeComposerMessage greeting never returns "I understood that as unknown"', async () => {
   const res = await executeComposerMessage('hi', { store: fakeStore(), providerConfig: detCfg });
   assert.doesNotMatch(res.reply, /I understood that as/i);

@@ -30,6 +30,7 @@ import { Sidebar, type AppView } from './components/Sidebar.tsx';
 import type { RsTab } from './rightSidebarUtils.ts';
 import { useLiveEvents } from './useLiveEvents.ts';
 import type { ComposerContextState } from './apiTypes.ts';
+import { inferModelContextBudget } from './contextStats.ts';
 import {
   buildLlmOverride,
   clearSavedSettings,
@@ -96,6 +97,7 @@ export default function App() {
     llmMode: string;
     llmModel?: string;
     llmContextWindowTokens?: number;
+    llmContextWindowSource?: 'server-configured' | 'not-reported';
     version?: string;
   } | null>(null);
   const [history, setHistory] = useState<ScanListItem[]>([]);
@@ -413,6 +415,7 @@ export default function App() {
               llmKey={llmKey}
               serverModel={health?.llmModel}
               serverContextWindowTokens={health?.llmContextWindowTokens}
+              serverContextWindowSource={health?.llmContextWindowSource}
               onSelectModel={(model) => handleSaveSettings({ ...settings, model }, llmKey)}
               onRunLoaded={(r) => {
                 setRun(r);
@@ -629,8 +632,12 @@ export default function App() {
           model: health?.llmModel ?? settings.model,
           messageCount: 0,
           messageChars: 0,
-          modelContextWindowTokens: health?.llmContextWindowTokens ?? 128_000,
-          modelContextWindowSource: health?.llmContextWindowTokens ? 'server setting' : 'fallback',
+          modelContextWindowTokens: health?.llmContextWindowTokens ?? inferModelContextBudget(health?.llmModel ?? settings.model),
+          modelContextWindowSource: health?.llmContextWindowSource === 'server-configured'
+            ? 'server setting'
+            : health?.llmModel || settings.model
+              ? 'model catalog'
+              : 'fallback',
           snapshots: [],
         }}
         onSelectFile={setPreviewPath}

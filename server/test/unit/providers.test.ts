@@ -28,7 +28,7 @@ test('context window settings are validated and applied consistently to request 
   const configured = resolveProviderConfig({ LLM_MODEL: 'custom-model', LLM_CONTEXT_WINDOW_TOKENS: '64000' });
   assert.equal(configured.contextWindowTokens, 64_000);
   assert.throws(() => resolveProviderConfig({ LLM_CONTEXT_WINDOW_TOKENS: '7000' }), ConfigError);
-  assert.throws(() => resolveProviderConfig({ LLM_CONTEXT_WINDOW_TOKENS: '2000001' }), ConfigError);
+  assert.throws(() => resolveProviderConfig({ LLM_CONTEXT_WINDOW_TOKENS: '10000001' }), ConfigError);
 
   const base = resolveProviderConfig({ LLM_API_KEY: 'test-key', LLM_MODEL: 'gpt-5', LLM_CONTEXT_WINDOW_TOKENS: '250000' });
   const selectedModel = buildProviderConfigOverride(base, { model: 'deepseek-chat', contextWindowTokens: 96_000 });

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AudioLines, Brain, Check, FileText, Image as ImageIcon, Loader2, Radar, Search, Video, Wrench } from 'lucide-react';
-import { clampEffort, detectCapability, EFFORT_ORDER } from '../modelCatalog.ts';
+import { clampEffort, resolveModelCapability, EFFORT_ORDER } from '../modelCatalog.ts';
+import type { DiscoveredModel } from '../apiTypes.ts';
 import { EFFORTS, type Effort } from '../settings.ts';
 interface ModelPickerProps {
   open: boolean;
   models: string[];
+  modelMetadata?: Record<string, DiscoveredModel>;
   currentModel: string;
   effort: Effort;
   discovering: boolean;
@@ -15,6 +17,7 @@ interface ModelPickerProps {
   onDiscover: () => void;
 }
 const EFFORT_LABEL: Record<Effort, string> = {
+  none: 'Off',
   minimal: 'Minimal',
   low: 'Low',
   medium: 'Medium',
@@ -34,6 +37,7 @@ function CapRow({ icon: Icon, label, supported }: { icon: typeof Brain; label: s
 export function ModelPicker({
   open,
   models,
+  modelMetadata,
   currentModel,
   effort,
   discovering,
@@ -68,9 +72,9 @@ export function ModelPicker({
     const q = query.trim().toLowerCase();
     return q ? models.filter((m) => m.toLowerCase().includes(q)) : models;
   }, [models, query]);
-  const hoveredCap = hoveredId ? detectCapability(hoveredId) : null;
-  const effectiveEffort = clampEffort(currentModel, effort);
-  const currentCap = detectCapability(currentModel);
+  const hoveredCap = hoveredId ? resolveModelCapability(hoveredId, modelMetadata?.[hoveredId]) : null;
+  const currentCap = resolveModelCapability(currentModel, modelMetadata?.[currentModel]);
+  const effectiveEffort = currentCap.efforts.length ? clampEffort(currentModel, effort, modelMetadata?.[currentModel]) : undefined;
   if (!open) return null;
   return (
     <div
@@ -123,15 +127,22 @@ export function ModelPicker({
           <div className="mp-detail-row"><span>Provider</span><strong>{providerLabel}</strong></div>
           <div className="mp-detail-row">
             <span>Context</span>
-            <strong>{hoveredCap.context ? hoveredCap.context.toLocaleString() : '—'}</strong>
+            <strong>
+              {hoveredCap.context
+                ? `${hoveredCap.context.toLocaleString()} (${hoveredCap.contextSource === 'provider-reported' ? 'provider' : 'model estimate'})`
+                : 'Not reported'}
+            </strong>
           </div>
+          {hoveredCap.maxOutputTokens && (
+            <div className="mp-detail-row"><span>Output limit</span><strong>{hoveredCap.maxOutputTokens.toLocaleString()} tokens</strong></div>
+          )}
           <div className="mp-caps">
             <CapRow icon={ImageIcon} label="Image" supported={hoveredCap.image} />
             <CapRow icon={FileText} label="PDF" supported={hoveredCap.pdf} />
             <CapRow icon={AudioLines} label="Audio" supported={hoveredCap.audio} />
             <CapRow icon={Video} label="Video" supported={hoveredCap.video} />
-            <CapRow icon={Brain} label="Reasoning" supported={hoveredCap.reasoning} />
-            <CapRow icon={Wrench} label="Tools" supported={hoveredCap.tools} />
+            <CapRow icon={Brain} label={`Reasoning · ${hoveredCap.reasoningSource}`} supported={hoveredCap.reasoning} />
+            <CapRow icon={Wrench} label={`Tools · ${hoveredCap.toolsSource}`} supported={hoveredCap.tools} />
           </div>
         </div>
       )}
@@ -146,7 +157,9 @@ export function ModelPicker({
               title={
                 supported
                   ? `Thinking effort: ${EFFORT_LABEL[e]}`
-                  : `${currentModel} does not support ${EFFORT_LABEL[e]} thinking — auto-detected from catalog`
+                  : currentCap.reasoning && (!currentCap.reasoningControl || currentCap.efforts.length === 0)
+                    ? `${currentModel} controls reasoning internally; this provider does not expose an effort setting`
+                    : `${currentModel} does not support ${EFFORT_LABEL[e]} thinking`
               }
               onClick={() => onEffort(e)}
               aria-pressed={effectiveEffort === e}
@@ -160,7 +173,9 @@ export function ModelPicker({
         {!currentModel
           ? 'Select a model to configure thinking effort.'
           : currentCap.reasoning
-            ? `Thinking: ${EFFORT_LABEL[effectiveEffort]} (auto-clamped to what ${currentModel} supports; sent as reasoning_effort).`
+            ? currentCap.reasoningControl && currentCap.efforts.length > 0
+              ? `Thinking: ${effectiveEffort ? EFFORT_LABEL[effectiveEffort] : 'not set'} · ${currentCap.reasoningSource} · request uses ${currentCap.reasoningControl}.`
+              : `Reasoning is available, but this provider does not expose a configurable effort for ${currentModel}.`
             : `${currentModel} has no reasoning modes — effort is disabled and nothing extra is sent.`}
       </p>
     </div>

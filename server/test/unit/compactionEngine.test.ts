@@ -109,7 +109,8 @@ test('detectModelContextWindow and provider endpoint matchers cover all major pr
   assert.equal(detectModelContextWindow('xai/grok-3'), 131_072);
   assert.equal(detectModelContextWindow('xai/grok-4'), 131_072);
   assert.equal(detectModelContextWindow('deepseek-chat'), 128_000);
-  assert.equal(detectModelContextWindow('nvidia/nemotron-3-ultra-550b-a55b'), 128_000);
+  assert.equal(detectModelContextWindow('nvidia/nemotron-3-ultra-550b-a55b'), 1_000_000);
+  assert.equal(detectModelContextWindow('nvidia/nemotron-3-nano-omni-30b-a3b-reasoning'), 262_144);
   assert.equal(detectModelContextWindow('moonshotai/kimi-k2'), 262_144);
   assert.equal(isAnthropicEndpoint('https://api.anthropic.com/v1/messages'), true);
   assert.equal(isOpenAIEndpoint('https://api.openai.com/v1/chat/completions'), true);

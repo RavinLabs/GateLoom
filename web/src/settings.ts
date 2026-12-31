@@ -1,4 +1,5 @@
-import { apiReasoningEffort, detectCapability, slotModelForEffort } from './modelCatalog.ts';
+import type { DiscoveredModel, ReasoningControl } from './apiTypes.ts';
+import { apiReasoningEffort, resolveModelCapability, slotModelForEffort } from './modelCatalog.ts';
 export type DefaultWorkspace = 'github' | 'mine' | 'local' | 'paste';
 export type ThemeId = 'midnight' | 'graphite' | 'forest' | 'slate';
 export interface GateLoomSettings {
@@ -71,25 +72,57 @@ export const DEFAULT_SETTINGS: GateLoomSettings = {
 };
 const SETTINGS_KEY = 'gateloom.settings.v1';
 const API_KEY_KEY = 'gateloom-llm-key';
-const MODELS_CACHE_KEY = 'gateloom.models.v1';
-export function loadCachedModels(baseUrl: string): string[] {
+const MODELS_CACHE_KEY = 'gateloom.models.v2';
+const LEGACY_MODELS_CACHE_KEY = 'gateloom.models.v1';
+type CachedModels = Record<string, { models: DiscoveredModel[]; updatedAt: number }>;
+function normalizedBaseUrl(baseUrl: string): string {
+  return baseUrl.trim().replace(/\/$/, '');
+}
+function readModelCache(): CachedModels {
   try {
     const raw = localStorage.getItem(MODELS_CACHE_KEY);
-    if (!raw) return [];
-    const map = JSON.parse(raw) as Record<string, string[]>;
-    const key = baseUrl.trim().replace(/\/$/, '');
-    return Array.isArray(map[key]) ? map[key] : [];
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const cache: CachedModels = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (!value || typeof value !== 'object' || !Array.isArray((value as { models?: unknown }).models)) continue;
+      const models = (value as { models: unknown[] }).models.filter(
+        (model): model is DiscoveredModel => Boolean(model && typeof model === 'object' && typeof (model as DiscoveredModel).id === 'string'),
+      );
+      cache[key] = { models, updatedAt: Number((value as { updatedAt?: unknown }).updatedAt) || 0 };
+    }
+    return cache;
+  } catch {
+    return {};
+  }
+}
+export function loadCachedModels(baseUrl: string): string[] {
+  try {
+    const key = normalizedBaseUrl(baseUrl);
+    const saved = readModelCache()[key]?.models.map((model) => model.id);
+    if (saved?.length) return saved;
+    const legacy = localStorage.getItem(LEGACY_MODELS_CACHE_KEY);
+    const map = legacy ? (JSON.parse(legacy) as Record<string, unknown>) : {};
+    return Array.isArray(map[key]) ? map[key].filter((id): id is string => typeof id === 'string') : [];
   } catch {
     return [];
   }
 }
-export function saveCachedModels(baseUrl: string, ids: string[]): void {
+export function loadCachedModelMetadata(baseUrl: string): Record<string, DiscoveredModel> {
+  const saved = readModelCache()[normalizedBaseUrl(baseUrl)]?.models ?? [];
+  return Object.fromEntries(saved.map((model) => [model.id, model]));
+}
+export function saveCachedModels(baseUrl: string, discovered: Array<string | DiscoveredModel>): void {
   try {
-    const key = baseUrl.trim().replace(/\/$/, '');
+    const key = normalizedBaseUrl(baseUrl);
     if (!key) return;
-    const raw = localStorage.getItem(MODELS_CACHE_KEY);
-    const map = raw ? (JSON.parse(raw) as Record<string, string[]>) : {};
-    map[key] = [...new Set(ids.filter(Boolean))];
+    const map = readModelCache();
+    const byId = new Map<string, DiscoveredModel>();
+    for (const model of discovered) {
+      const normalized = typeof model === 'string' ? { id: model } : model;
+      if (normalized.id) byId.set(normalized.id, normalized);
+    }
+    map[key] = { models: [...byId.values()], updatedAt: Date.now() };
     localStorage.setItem(MODELS_CACHE_KEY, JSON.stringify(map));
   } catch {
     // ignore storage quota errors
@@ -117,6 +150,7 @@ export function saveApiKey(key: string): void {
 export function clearSavedSettings(): void {
   localStorage.removeItem(SETTINGS_KEY);
   localStorage.removeItem(MODELS_CACHE_KEY);
+  localStorage.removeItem(LEGACY_MODELS_CACHE_KEY);
   sessionStorage.removeItem(API_KEY_KEY);
 }
 export interface LlmOverride {
@@ -126,29 +160,40 @@ export interface LlmOverride {
   strongModel?: string;
   apiKey?: string;
   reasoningEffort?: string;
+  reasoningControl?: ReasoningControl;
   contextWindowTokens?: number;
 }
-export type Effort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
-export const EFFORTS: Effort[] = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+export type Effort = 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+export const EFFORTS: Effort[] = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 export function resolveContextWindow(
   settings: GateLoomSettings,
   model: string,
-  serverContext?: { model?: string; contextWindowTokens?: number },
-): { tokens?: number; source: 'per-model override' | 'model catalog' | 'model-family estimate' | 'server setting' | 'fallback' } {
+  serverContext?: { model?: string; contextWindowTokens?: number; source?: 'server-configured' | 'not-reported' },
+  discovered?: DiscoveredModel,
+): { tokens?: number; source: 'per-model override' | 'provider-reported' | 'model catalog' | 'model-family estimate' | 'server setting' | 'fallback' } {
   const configured = settings.contextWindows?.[model];
-  if (Number.isInteger(configured) && configured! >= 8_000 && configured! <= 2_000_000) {
+  if (Number.isInteger(configured) && configured! >= 8_000 && configured! <= 10_000_000) {
     return { tokens: configured, source: 'per-model override' };
   }
   if (
+    discovered?.id === model &&
+    Number.isInteger(discovered.contextWindowTokens) &&
+    discovered.contextWindowTokens! >= 8_000 &&
+    discovered.contextWindowTokens! <= 10_000_000
+  ) {
+    return { tokens: discovered.contextWindowTokens, source: 'provider-reported' };
+  }
+  if (
     serverContext?.model === model &&
+    serverContext.source !== 'not-reported' &&
     Number.isInteger(serverContext.contextWindowTokens) &&
     serverContext.contextWindowTokens! >= 8_000 &&
-    serverContext.contextWindowTokens! <= 2_000_000
+    serverContext.contextWindowTokens! <= 10_000_000
   ) {
     return { tokens: serverContext.contextWindowTokens, source: 'server setting' };
   }
-  const catalog = detectCapability(model).context;
+  const catalog = resolveModelCapability(model, discovered).context;
   if (catalog) return { tokens: catalog, source: 'model catalog' };
   if (model) return { source: 'model-family estimate' };
   return { source: 'fallback' };
@@ -162,7 +207,8 @@ export function buildLlmOverride(
   settings: GateLoomSettings,
   apiKey: string,
   effort: Effort = 'medium',
-  serverContext?: { model?: string; contextWindowTokens?: number },
+  serverContext?: { model?: string; contextWindowTokens?: number; source?: 'server-configured' | 'not-reported' },
+  discovered?: DiscoveredModel,
 ): LlmOverride | undefined {
   const key = apiKey.trim();
   const configured = key.length > 0 || settings.baseUrl.trim().length > 0;
@@ -172,14 +218,16 @@ export function buildLlmOverride(
   const strong = settings.strongModel.trim() || base;
   const model = slotModelForEffort(settings, effort);
   if (!model) return undefined;
-  const contextWindowTokens = resolveContextWindow(settings, model, serverContext).tokens;
+  const contextWindowTokens = resolveContextWindow(settings, model, serverContext, discovered).tokens;
+  const capability = resolveModelCapability(model, discovered);
   return {
     baseUrl: settings.baseUrl.trim(),
     model,
     fastModel: fast,
     strongModel: strong,
     apiKey: key || undefined,
-    reasoningEffort: apiReasoningEffort(model, effort),
+    reasoningEffort: apiReasoningEffort(model, effort, discovered),
+    reasoningControl: capability.reasoningControl,
     contextWindowTokens,
   };
 }

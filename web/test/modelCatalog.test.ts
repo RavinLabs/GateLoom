@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apiReasoningEffort, clampEffort, detectCapability, slotModelForEffort } from '../src/modelCatalog.ts';
+import { apiReasoningEffort, clampEffort, detectCapability, resolveModelCapability, slotModelForEffort } from '../src/modelCatalog.ts';
 
 describe('detectCapability', () => {
   it('recognizes gpt-5 as a full reasoning model', () => {
@@ -7,7 +7,8 @@ describe('detectCapability', () => {
     expect(cap.reasoning).toBe(true);
     expect(cap.tools).toBe(true);
     expect(cap.image).toBe(true);
-    expect(cap.efforts).toContain('max');
+    expect(cap.efforts).toContain('xhigh');
+    expect(cap.efforts).not.toContain('max');
     expect(cap.context).toBeGreaterThan(0);
   });
 
@@ -29,6 +30,37 @@ describe('detectCapability', () => {
     expect(detectCapability('moonshotai/kimi-k2').context).toBe(262_144);
   });
 
+  it('uses the 256K context window and toggle control for Nemotron 3 Nano Omni', () => {
+    const cap = detectCapability('nvidia/nemotron-3-nano-omni-30b-a3b-reasoning');
+    expect(cap.context).toBe(262_144);
+    expect(cap.reasoningControl).toBe('thinking_toggle');
+    expect(cap.efforts).toContain('none');
+    expect(cap.image).toBe(true);
+    expect(cap.audio).toBe(true);
+    expect(cap.video).toBe(true);
+  });
+
+  it('uses the documented 1M maximum for Nemotron 3 Ultra when discovery omits runtime context', () => {
+    expect(detectCapability('nvidia/nemotron-3-ultra-550b-a55b').context).toBe(1_000_000);
+  });
+
+  it('uses provider metadata over catalog estimates and limits effort choices to reported levels', () => {
+    const model = 'qwen/qwen3-custom';
+    const metadata = {
+      id: model,
+      contextWindowTokens: 65_536,
+      supportedParameters: ['reasoning'],
+      reasoning: { supportedEfforts: ['low', 'high'], mandatory: true },
+    };
+    const cap = resolveModelCapability(model, metadata);
+    expect(cap.context).toBe(65_536);
+    expect(cap.contextSource).toBe('provider-reported');
+    expect(cap.reasoningSource).toBe('provider-reported');
+    expect(cap.efforts).toEqual(['low', 'high']);
+    expect(clampEffort(model, 'none', metadata)).toBe('low');
+    expect(apiReasoningEffort(model, 'medium', metadata)).toBe('low');
+  });
+
   it('unknown models report unknown capabilities honestly', () => {
     const cap = detectCapability('some-obscure-model-9000');
     expect(cap.context).toBeUndefined();
@@ -41,8 +73,8 @@ describe('detectCapability', () => {
 describe('clampEffort + apiReasoningEffort', () => {
   it('clamps unsupported efforts to the nearest supported level', () => {
     expect(clampEffort('gpt-4o-mini', 'high')).toBe('medium');
-    expect(clampEffort('gpt-5', 'max')).toBe('max');
-    expect(clampEffort('claude-opus-4', 'xhigh')).toBe('high');
+    expect(clampEffort('gpt-5', 'max')).toBe('xhigh');
+    expect(clampEffort('claude-opus-4-5', 'xhigh')).toBe('xhigh');
   });
 
   it('maps UI effort to API reasoning_effort only for reasoning models', () => {

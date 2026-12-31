@@ -42,7 +42,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
   function setModelContextWindow(modelId: string, rawValue: string) {
     setContextWindowDrafts((drafts) => ({ ...drafts, [modelId]: rawValue }));
     const value = rawValue === '' ? undefined : Number(rawValue);
-    if (value !== undefined && (!Number.isInteger(value) || value < 8_000 || value > 2_000_000)) return;
+    if (value !== undefined && (!Number.isInteger(value) || value < 8_000 || value > 10_000_000)) return;
     setForm((f) => {
       const next = { ...(f.contextWindows ?? {}) };
       if (value === undefined) delete next[modelId];
@@ -55,7 +55,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
     const raw = contextWindowDrafts[modelId];
     if (raw === undefined || raw === '') return false;
     const value = Number(raw);
-    return !Number.isInteger(value) || value < 8_000 || value > 2_000_000;
+    return !Number.isInteger(value) || value < 8_000 || value > 10_000_000;
   });
   async function discover() {
     setBusy('discover');
@@ -63,7 +63,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
     setNotice(null);
     try {
       const list = await discoverLlmModels(form.baseUrl, apiKey);
-      setModels(list);
+      setModels(list.map((model) => model.id));
       saveCachedModels(form.baseUrl, list);
       setNotice(`Discovered ${list.length} model(s) — click one in the models preview to select it.`);
     } catch (e) {
@@ -203,7 +203,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
                   <input
                     type="number"
                     min={8000}
-                    max={2000000}
+                    max={10000000}
                     step={1000}
                     value={contextWindowDrafts[modelId] ?? form.contextWindows?.[modelId] ?? ''}
                     placeholder="Use model default"

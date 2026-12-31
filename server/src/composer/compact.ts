@@ -119,6 +119,9 @@ export function detectModelContextWindow(model: string | undefined): number {
   if (/(^|\/)(o1|o3|o4)/.test(m)) return 200_000;
   if (/claude/.test(m)) return 200_000;
   if (/llama[-_]?4/.test(m)) return 1_000_000;
+  if (/nemotron-3-nano-omni/.test(m)) return 262_144;
+  if (/nemotron-3-nano-30b/.test(m)) return 262_144;
+  if (/nemotron-3-(?:ultra|super)|nemotron-3\.5-(?:lightning|super)/.test(m)) return 1_000_000;
   if (/grok/.test(m)) return 131_072;
   if (/kimi[-_]?k2|moonshot.*k2/.test(m)) return 262_144;
   if (/kimi|moonshot/.test(m)) return 131_072;

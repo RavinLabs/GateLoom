@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   discoverLlmModels,
   fetchWorkspaceGitRemote,
@@ -20,10 +20,11 @@ import type {
   PermissionDecision,
   ComposerContextSnapshot,
   ComposerContextState,
+  DiscoveredModel,
   UserQuestionAnswer,
 } from '../apiTypes.ts';
 import { formatTokens, inferModelContextBudget } from '../contextStats.ts';
-import { buildLlmOverride, loadCachedModels, PROVIDER_PRESETS, resolveContextWindow, saveCachedModels, type Effort, type GateLoomSettings } from '../settings.ts';
+import { buildLlmOverride, loadCachedModelMetadata, loadCachedModels, PROVIDER_PRESETS, resolveContextWindow, saveCachedModels, type Effort, type GateLoomSettings } from '../settings.ts';
 import { slotModelForEffort } from '../modelCatalog.ts';
 import { ComposerDock, type Attachment } from './ComposerDock.tsx';
 import { ComposerMessage, type ComposerMsg } from './ComposerMessage.tsx';
@@ -53,6 +54,7 @@ interface ComposerPanelProps {
   llmKey: string;
   serverModel?: string;
   serverContextWindowTokens?: number;
+  serverContextWindowSource?: 'server-configured' | 'not-reported';
   onSelectModel: (model: string) => void;
   onRunLoaded: (run: ScanRun) => void;
   onOpenScan: (id: string) => void;
@@ -70,6 +72,7 @@ export function ComposerPanel({ initialWorkspace,
   llmKey,
   serverModel,
   serverContextWindowTokens,
+  serverContextWindowSource,
   onSelectModel,
   onRunLoaded,
   onOpenScan,
@@ -191,12 +194,16 @@ export function ComposerPanel({ initialWorkspace,
   const [models, setModels] = useState<string[]>(() =>
     [...new Set([settings.model, settings.fastModel, settings.strongModel, ...loadCachedModels(settings.baseUrl)].filter(Boolean))]
   );
+  const [modelMetadata, setModelMetadata] = useState<Record<string, DiscoveredModel>>(() => loadCachedModelMetadata(settings.baseUrl));
   useEffect(() => {
+    setModelMetadata(loadCachedModelMetadata(settings.baseUrl));
     setModels((prev) =>
       [...new Set([settings.model, settings.fastModel, settings.strongModel, ...loadCachedModels(settings.baseUrl), ...prev].filter(Boolean))]
     );
   }, [settings.baseUrl, settings.model, settings.fastModel, settings.strongModel]);
   const [discovering, setDiscovering] = useState(false);
+  const lastModelDiscoveryAtRef = useRef(0);
+  const modelDiscoveryGenerationRef = useRef(0);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -427,19 +434,37 @@ export function ComposerPanel({ initialWorkspace,
     if (wsKind === 'local' && wsValue.trim()) return wsValue.trim();
     return null;
   }
-  async function discoverModels() {
+  const discoverModels = useCallback(async () => {
+    const generation = ++modelDiscoveryGenerationRef.current;
+    lastModelDiscoveryAtRef.current = Date.now();
     setDiscovering(true);
     try {
       const list = await discoverLlmModels(settings.baseUrl, llmKey);
+      if (generation !== modelDiscoveryGenerationRef.current) return;
       saveCachedModels(settings.baseUrl, list);
-      setModels([...new Set([settings.model, ...list].filter(Boolean))]);
+      setModelMetadata(Object.fromEntries(list.map((model) => [model.id, model])));
+      setModels((previous) => [...new Set([...previous, ...list.map((model) => model.id)].filter(Boolean))]);
       appendLog(`discovered ${list.length} model(s)`, 'ok');
     } catch (e) {
-      appendLog(`discover failed: ${e instanceof Error ? e.message : 'error'}`, 'err');
+      if (generation === modelDiscoveryGenerationRef.current) appendLog(`discover failed: ${e instanceof Error ? e.message : 'error'}`, 'err');
     } finally {
-      setDiscovering(false);
+      if (generation === modelDiscoveryGenerationRef.current) setDiscovering(false);
     }
-  }
+  }, [settings.baseUrl, llmKey]);
+  useEffect(() => {
+    if (settings.baseUrl.trim() && (llmKey.trim() || (serverModel && !serverModel.startsWith('none ')))) void discoverModels();
+  }, [settings.baseUrl, llmKey, serverModel, discoverModels]);
+  useEffect(() => {
+    if (
+      pickerOpen &&
+      !discovering &&
+      settings.baseUrl.trim() &&
+      (llmKey.trim() || (serverModel && !serverModel.startsWith('none '))) &&
+      Date.now() - lastModelDiscoveryAtRef.current > 60_000
+    ) {
+      void discoverModels();
+    }
+  }, [pickerOpen, discovering, settings.baseUrl, llmKey, serverModel, discoverModels]);
   function applyRun(sid: string, run: ScanRun, intent: string, started: number, toolCalls?: ComposerMsg['toolCalls']) {
     const secs = ((performance.now() - started) / 1000).toFixed(1);
     const meta = `${intent} · ${run.agents.length} agents · ${secs}s`;
@@ -590,7 +615,8 @@ export function ComposerPanel({ initialWorkspace,
           llm: buildLlmOverride(settings, llmKey, effort, {
             model: serverModel,
             contextWindowTokens: serverContextWindowTokens,
-          }),
+            source: serverContextWindowSource,
+          }, modelMetadata[slotModelForEffort(settings, effort).trim()]),
           sessionId: sid,
           history,
           workspaceContext,
@@ -1009,11 +1035,13 @@ export function ComposerPanel({ initialWorkspace,
   const windowResolution = resolveContextWindow(settings, activeModel, {
     model: serverModel,
     contextWindowTokens: serverContextWindowTokens,
-  });
+    source: serverContextWindowSource,
+  }, modelMetadata[activeModel]);
   const activeSnapshots = contextSnapshotsBySession[currentSessionId] ?? [];
   const latestContextSnapshot = activeSnapshots.at(-1) ?? null;
   const modelContextWindowTokens =
-    latestContextSnapshot?.model === activeModel
+    latestContextSnapshot?.model === activeModel &&
+    (windowResolution.tokens === undefined || latestContextSnapshot.contextWindowTokens === windowResolution.tokens)
       ? latestContextSnapshot.contextWindowTokens
       : windowResolution.tokens ?? (activeModel ? inferModelContextBudget(activeModel) : serverContextWindowTokens ?? 128_000);
   const modelContextWindowSource = windowResolution.tokens
@@ -1197,22 +1225,10 @@ export function ComposerPanel({ initialWorkspace,
           providerLabel={PROVIDER_PRESETS.find((p) => p.id === settings.providerPreset)?.label ?? 'Custom'}
           effort={effort}
           models={models}
+          modelMetadata={modelMetadata}
           discovering={discovering}
           pickerOpen={pickerOpen}
-          onTogglePicker={() => {
-            setPickerOpen((v) => {
-              const next = !v;
-              if (next) {
-                const cached = loadCachedModels(settings.baseUrl);
-                if (cached.length > 0) {
-                  setModels((prev) => [...new Set([settings.model, settings.fastModel, settings.strongModel, ...cached, ...prev].filter(Boolean))]);
-                } else if (!discovering && settings.baseUrl.trim() && llmKey.trim()) {
-                  void discoverModels();
-                }
-              }
-              return next;
-            });
-          }}
+          onTogglePicker={() => setPickerOpen((open) => !open)}
           onClosePicker={() => setPickerOpen(false)}
           onSelectModel={onSelectModel}
           onEffort={setEffort}

@@ -132,7 +132,7 @@ describe('ContextPanel', () => {
   it('renders the active chat estimate without counting the app scan record', () => {
     render(<ContextPanel context={composerContext()} messageCount={2} messageChars={40} />);
     expect(screen.getByText('gpt-5')).toBeTruthy();
-    expect(screen.getByText('model catalog')).toBeTruthy();
+    expect(screen.getByText('model estimate')).toBeTruthy();
     expect(screen.queryByText('Config files')).toBeNull();
   });
 

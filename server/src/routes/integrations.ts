@@ -1,5 +1,6 @@
 import type { Express, Request } from 'express';
 import type { AuthDb } from '../authDb.js';
+import type { ProviderConfig } from '../config.js';
 import { getGhStatus, getGhToken, listGhRepos, startGhLogin } from '../ghCli.js';
 import { GitHubApiError } from '../githubApi.js';
 import {
@@ -11,7 +12,7 @@ import {
   listWorkflows,
   rerunWorkflowRun,
 } from '../githubOpsApi.js';
-import { LlmDiscoveryError, discoverModels, testProviderConnection } from '../llmDiscovery.js';
+import { LlmDiscoveryError, discoverModels, resolveApiKeyForBaseUrl, testProviderConnection } from '../llmDiscovery.js';
 import { handleMcpRpc, type RpcRequest } from '../mcp/protocol.js';
 function isHostGhAllowed(): boolean {
   return process.env.GATELOOM_REQUIRE_AUTH !== '1';
@@ -25,7 +26,7 @@ function resolveGithubToken(req: Request): string | null {
  * Integration routes: LLM model discovery/test, remote MCP (Streamable HTTP, stateless),
  * and GitHub operations (host `gh` CLI strictly disabled when `GATELOOM_REQUIRE_AUTH=1`).
  */
-export function registerIntegrationRoutes(app: Express, authDb?: AuthDb): void {
+export function registerIntegrationRoutes(app: Express, authDb?: AuthDb, providerConfig?: ProviderConfig): void {
   app.get('/api/github/gh-status', (_req, res) => {
     if (!isHostGhAllowed()) {
       res.json({
@@ -275,7 +276,8 @@ export function registerIntegrationRoutes(app: Express, authDb?: AuthDb): void {
     try {
       const body = (req.body ?? {}) as { baseUrl?: unknown; apiKey?: unknown };
       const baseUrl = String(body.baseUrl ?? '');
-      const apiKey = typeof body.apiKey === 'string' && body.apiKey ? body.apiKey : undefined;
+      const requestKey = typeof body.apiKey === 'string' ? body.apiKey : undefined;
+      const apiKey = resolveApiKeyForBaseUrl(baseUrl, requestKey, providerConfig);
       const models = await discoverModels(baseUrl, apiKey);
       res.json({ models });
     } catch (err) {
@@ -287,7 +289,8 @@ export function registerIntegrationRoutes(app: Express, authDb?: AuthDb): void {
     try {
       const body = (req.body ?? {}) as { baseUrl?: unknown; apiKey?: unknown };
       const baseUrl = String(body.baseUrl ?? '');
-      const apiKey = typeof body.apiKey === 'string' && body.apiKey ? body.apiKey : undefined;
+      const requestKey = typeof body.apiKey === 'string' ? body.apiKey : undefined;
+      const apiKey = resolveApiKeyForBaseUrl(baseUrl, requestKey, providerConfig);
       const result = await testProviderConnection(baseUrl, apiKey);
       res.json(result);
     } catch (err) {

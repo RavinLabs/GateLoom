@@ -11,6 +11,7 @@ Autonomous agent loop and deterministic command router behind `POST /api/compose
 | `permissions.ts` | Session-scoped interactive permission prompts (`allow` / `always` / `deny`, 60s safe-deny timeout) for mutating tools (`Ask` / `Auto approve` / `Full access`) |
 | `userQuestions.ts` | Interactive multi-choice user clarification cards (`gateloom_ask_user`), auto-picks recommended option in `full` mode |
 | `compact.ts` | OpenCode-style context compaction engine: 75–98% auto-threshold, in-loop compaction, progressive transcript shrinking, `<conversation-checkpoint>` + `<subagents>` metadata, overflow retry (`[0.85, 0.7, 0.5, 0.35]`), and `clipToolOutputString` |
+| `reasoningParams.ts` | Maps selected model effort to OpenAI, OpenRouter, Anthropic Messages, and NVIDIA Nano Omni request fields |
 | `parse.ts` | Deterministic natural-language intent parser + optional LLM classification fallback |
 | `service.ts` | Deterministic intent executor + clean greeting/no-LLM fallback when no API key is configured |
 

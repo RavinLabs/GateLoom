@@ -181,9 +181,9 @@ export function ContextPanel({
         <span className={`ctx-budget-fill ${stats.pct >= 100 ? 'ctx-budget-over' : ''}`} style={{ width: `${Math.min(100, Math.max(0, stats.pct))}%` }} />
         <span className="ctx-budget-threshold" style={{ left: `${thresholdPct}%` }} title={`Automatic compaction target: ${formatTokens(threshold)} tokens`} />
       </div>
-      <div className="ctx-model-line" title={`${context.modelContextWindowSource} · ${context.model || 'no active model'}`}>
+      <div className="ctx-model-line" title={`${context.modelContextWindowSource === 'model catalog' ? 'model estimate' : context.modelContextWindowSource} · ${context.model || 'no active model'}`}>
         <span>{context.model || 'No active model'}</span>
-        <span>{context.modelContextWindowSource}</span>
+        <span>{context.modelContextWindowSource === 'model catalog' ? 'model estimate' : context.modelContextWindowSource}</span>
       </div>
 
       {context.compaction && (

@@ -1,4 +1,20 @@
 /* Shared API wire types for the GateLoom web client (imported by api.ts and components). */
+export type ReasoningControl = 'reasoning_effort' | 'reasoning' | 'thinking_toggle';
+export interface DiscoveredModel {
+  id: string;
+  contextWindowTokens?: number;
+  maxOutputTokens?: number;
+  inputModalities?: string[];
+  outputModalities?: string[];
+  supportedParameters?: string[];
+  reasoning?: {
+    enabled?: boolean;
+    supportedEfforts?: string[];
+    mandatory?: boolean;
+    defaultEnabled?: boolean;
+  };
+  tools?: boolean;
+}
 export interface Finding {
   id: string;
   ruleId: string;
@@ -217,7 +233,7 @@ export interface ComposerContextState {
   messageCount: number;
   messageChars: number;
   modelContextWindowTokens: number;
-  modelContextWindowSource: 'per-model override' | 'model catalog' | 'model-family estimate' | 'server setting' | 'fallback';
+  modelContextWindowSource: 'per-model override' | 'provider-reported' | 'model catalog' | 'model-family estimate' | 'server setting' | 'fallback';
   snapshots: ComposerContextSnapshot[];
   compaction?: {
     status: 'running' | 'completed' | 'failed';

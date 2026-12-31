@@ -9,6 +9,7 @@ export interface ServerConfig {
   port: number;
 }
 export type LlmMode = 'live_llm' | 'deterministic_fallback';
+export type ReasoningControl = 'reasoning_effort' | 'reasoning' | 'thinking_toggle';
 export interface ProviderConfig {
   mode: LlmMode;
   baseUrl: string;
@@ -23,6 +24,8 @@ export interface ProviderConfig {
   maxCallsPerScan: number;
   /** OpenAI-compatible reasoning_effort sent when the selected model supports it. */
   reasoningEffort?: string;
+  /** Request shape selected from provider model metadata or a documented model adapter. */
+  reasoningControl?: ReasoningControl;
   /** Model context window resolved by the UI model catalog for this request, when known. */
   contextWindowTokens?: number;
 }
@@ -52,8 +55,8 @@ function parsePositiveInt(raw: string | undefined, name: string, fallback: numbe
 function parseContextWindow(raw: string | undefined): number | undefined {
   if (!raw) return undefined;
   const value = Number(raw);
-  if (!Number.isInteger(value) || value < 8_000 || value > 2_000_000) {
-    throw new ConfigError('Invalid LLM_CONTEXT_WINDOW_TOKENS: expected an integer between 8000 and 2000000.');
+  if (!Number.isInteger(value) || value < 8_000 || value > 10_000_000) {
+    throw new ConfigError('Invalid LLM_CONTEXT_WINDOW_TOKENS: expected an integer between 8000 and 10000000.');
   }
   return value;
 }
@@ -97,17 +100,22 @@ export function buildProviderConfigOverride(base: ProviderConfig, llm: unknown):
     throw new Error('Private or loopback LLM base URLs are blocked in SaaS mode (SSRF protection).');
   }
   const apiKey = typeof body.apiKey === 'string' && body.apiKey.trim() ? body.apiKey.trim() : base.apiKey;
-  const allowedEfforts = ['minimal', 'low', 'medium', 'high', 'xhigh'];
+  const allowedEfforts = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
   const reasoningEffort =
     typeof body.reasoningEffort === 'string' && allowedEfforts.includes(body.reasoningEffort)
       ? body.reasoningEffort
+      : undefined;
+  const allowedReasoningControls: ReasoningControl[] = ['reasoning_effort', 'reasoning', 'thinking_toggle'];
+  const reasoningControl =
+    typeof body.reasoningControl === 'string' && allowedReasoningControls.includes(body.reasoningControl as ReasoningControl)
+      ? (body.reasoningControl as ReasoningControl)
       : undefined;
   const model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : base.model;
   const suppliedContextWindow =
     typeof body.contextWindowTokens === 'number' &&
     Number.isInteger(body.contextWindowTokens) &&
     body.contextWindowTokens >= 8_000 &&
-    body.contextWindowTokens <= 2_000_000
+    body.contextWindowTokens <= 10_000_000
       ? body.contextWindowTokens
       : undefined;
   const fastModel = typeof body.fastModel === 'string' && body.fastModel.trim() ? body.fastModel.trim() : model;
@@ -115,6 +123,7 @@ export function buildProviderConfigOverride(base: ProviderConfig, llm: unknown):
   return {
     ...base,
     reasoningEffort,
+    reasoningControl,
     baseUrl: baseUrl.replace(/\/$/, ''),
     apiKey,
     model,

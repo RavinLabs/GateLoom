@@ -2,9 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   buildLlmOverride,
   clearSavedSettings,
+  loadCachedModelMetadata,
+  loadCachedModels,
   loadApiKey,
   loadSettings,
+  resolveContextWindow,
   saveApiKey,
+  saveCachedModels,
   saveSettings,
   type GateLoomSettings,
 } from '../src/settings.ts';
@@ -90,5 +94,29 @@ describe('buildLlmOverride effort routing', () => {
       contextWindowTokens: 48_000,
     });
     expect(out?.contextWindowTokens).toBe(48_000);
+  });
+
+  it('prefers discovered provider context over the model-family estimate', () => {
+    const model = 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning';
+    const discovered = { id: model, contextWindowTokens: 196_608, supportedParameters: ['reasoning'] };
+    const out = buildLlmOverride({ ...base, model }, 'sk-x', 'medium', undefined, discovered);
+    expect(out?.contextWindowTokens).toBe(196_608);
+    expect(out?.reasoningControl).toBe('reasoning');
+  });
+
+  it('persists discovered metadata per provider URL without persisting an API key', () => {
+    const discovered = [{ id: 'm1', contextWindowTokens: 65_536, supportedParameters: ['tools'] }];
+    saveCachedModels('https://provider.test/v1/', discovered);
+    expect(loadCachedModels('https://provider.test/v1')).toEqual(['m1']);
+    expect(loadCachedModelMetadata('https://provider.test/v1').m1.contextWindowTokens).toBe(65_536);
+    expect(localStorage.getItem('gateloom.models.v2')).not.toContain('sk-secret');
+  });
+
+  it('does not treat an unreported server fallback as a runtime context limit', () => {
+    expect(resolveContextWindow({ ...base, model: 'private-model' }, 'private-model', {
+      model: 'private-model',
+      contextWindowTokens: 128_000,
+      source: 'not-reported',
+    })).toEqual({ source: 'model-family estimate' });
   });
 });

@@ -64,15 +64,18 @@ describe('api client success paths', () => {
     expect(res.reply).toBe('hi');
   });
 
-  it('discoverLlmModels maps ids; validate + gh repos parse', async () => {
+  it('discoverLlmModels preserves model metadata; validate + gh repos parse', async () => {
     stubFetch((url) => {
-      if (url.includes('/api/llm/models')) return json({ models: [{ id: 'm-a' }, { id: 'm-b' }] });
+      if (url.includes('/api/llm/models')) return json({ models: [{ id: 'm-a', contextWindowTokens: 65_536 }, { id: 'm-b' }] });
       if (url.includes('/api/github/validate')) return json({ user: { login: 'octocat', id: 1 } });
       if (url.includes('/api/github/gh-repos')) return json({ repos: [{ fullName: 'o/r' }] });
       if (url.includes('/api/github/gh-status')) return json({ available: true, authenticated: true, login: 'octocat', detail: 'ok' });
       return json({}, 404);
     });
-    expect(await discoverLlmModels('https://api.openai.com/v1', 'k')).toEqual(['m-a', 'm-b']);
+    expect(await discoverLlmModels('https://api.openai.com/v1', 'k')).toEqual([
+      { id: 'm-a', contextWindowTokens: 65_536 },
+      { id: 'm-b' },
+    ]);
     expect((await validateGitHubToken('tok')).login).toBe('octocat');
     expect((await fetchGhRepos())[0].fullName).toBe('o/r');
     expect((await fetchGhStatus()).authenticated).toBe(true);

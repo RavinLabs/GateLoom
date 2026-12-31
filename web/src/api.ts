@@ -1,5 +1,5 @@
-import type { Finding, CrossFileChain, GraphNodeData, GraphEdgeData, PatchAttempt, AuditEvent, AgentRecord, ScanRun, ScanListItem, GitHubUser, GitHubRepoSummary, ComposerResponse, WorkspaceTreeNode, SavedWorkspace, GhRepoSummary, GitHubPullRequest, GitHubWorkflow, GitHubWorkflowRun, GitHubContributionDay, GitHubActivity, OverviewTrendPoint, OverviewStats } from './apiTypes.ts';
-export type { Finding, CrossFileChain, GraphNodeData, GraphEdgeData, PatchAttempt, AuditEvent, AgentRecord, ScanRun, ScanListItem, GitHubUser, GitHubRepoSummary, ComposerResponse, WorkspaceTreeNode, SavedWorkspace, GhRepoSummary, GitHubPullRequest, GitHubWorkflow, GitHubWorkflowRun, GitHubContributionDay, GitHubActivity, OverviewTrendPoint, OverviewStats } from './apiTypes.ts';
+import type { Finding, CrossFileChain, GraphNodeData, GraphEdgeData, PatchAttempt, AuditEvent, AgentRecord, ScanRun, ScanListItem, GitHubUser, GitHubRepoSummary, ComposerResponse, WorkspaceTreeNode, SavedWorkspace, GhRepoSummary, GitHubPullRequest, GitHubWorkflow, GitHubWorkflowRun, GitHubContributionDay, GitHubActivity, OverviewTrendPoint, OverviewStats, DiscoveredModel } from './apiTypes.ts';
+export type { Finding, CrossFileChain, GraphNodeData, GraphEdgeData, PatchAttempt, AuditEvent, AgentRecord, ScanRun, ScanListItem, GitHubUser, GitHubRepoSummary, ComposerResponse, WorkspaceTreeNode, SavedWorkspace, GhRepoSummary, GitHubPullRequest, GitHubWorkflow, GitHubWorkflowRun, GitHubContributionDay, GitHubActivity, OverviewTrendPoint, OverviewStats, DiscoveredModel } from './apiTypes.ts';
 function authHeaders(): Record<string, string> {
   try {
     const token = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('gateloom-session-token') : null;
@@ -13,6 +13,7 @@ export async function fetchHealth(): Promise<{
   llmMode: string;
   llmModel?: string;
   llmContextWindowTokens?: number;
+  llmContextWindowSource?: 'server-configured' | 'not-reported';
   version?: string;
 }> {
   const res = await fetch('/api/health');
@@ -48,7 +49,7 @@ export async function listGitHubRepos(token: string): Promise<GitHubRepoSummary[
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
   return data.repos as GitHubRepoSummary[];
 }
-export async function discoverLlmModels(baseUrl: string, apiKey: string): Promise<string[]> {
+export async function discoverLlmModels(baseUrl: string, apiKey: string): Promise<DiscoveredModel[]> {
   const res = await fetch('/api/llm/models', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -56,7 +57,7 @@ export async function discoverLlmModels(baseUrl: string, apiKey: string): Promis
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
-  return (data.models as Array<{ id: string }>).map((m) => m.id);
+  return Array.isArray(data.models) ? (data.models as DiscoveredModel[]) : [];
 }
 export async function testLlmConnection(baseUrl: string, apiKey: string): Promise<{ modelCount: number }> {
   const res = await fetch('/api/llm/test', {
