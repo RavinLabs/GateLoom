@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.89.0](./changelog/v0.89.0.md)** (2026-12-31) — feat(llm): add cached models.dev metadata catalog and runtime serving-limit learning
 - **[v0.88.1](./changelog/v0.88.1.md)** (2026-12-31) — fix: preserve provider model context and reasoning metadata
 - **[v0.88.0](./changelog/v0.88.0.md)** (2026-12-31) — fix: scope and optimize composer context accounting
 - **[v0.87.0](./changelog/v0.87.0.md)** (2026-12-30) — feat(browser): add headless web search/fetch/crawl tools and drop base64 screenshots fro
