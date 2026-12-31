@@ -232,8 +232,8 @@ export function InteractiveProductDemo() {
           <div className="relative aspect-video w-full bg-black">
             <video
               ref={videoRef}
-              src="/media/demo.webm?v=6"
-              poster="/media/demo-poster.jpg?v=6"
+              src="/media/demo.webm?v=7"
+              poster="/media/demo-poster.jpg?v=7"
               muted={isMuted}
               loop
               playsInline
