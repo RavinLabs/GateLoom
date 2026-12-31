@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.92.1](./changelog/v0.92.1.md)** (2026-12-31) — fix(ui): align Agents working dock directly above Composer input box
 - **[v0.92.0](./changelog/v0.92.0.md)** (2026-12-31) — feat(ui): add copy button to user prompt bubbles
 - **[v0.90.4](./changelog/v0.90.4.md)** (2026-12-31) — fix(agent): run tool-free final synthesis on loop guard and add JS-SPA hint in web_fetch
 - **[v0.90.3](./changelog/v0.90.3.md)** (2026-12-31) — fix(ui): add /compact to web slash menu and render Markdown tables cleanly in subagent r
