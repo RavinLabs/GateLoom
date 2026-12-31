@@ -13,10 +13,10 @@ export function DownloadPage() {
             <Terminal size={14} /> Download GateLoom
           </span>
           <h1 className="mt-4 text-4xl font-semibold tracking-[-0.045em] text-text sm:text-6xl">
-            Start with the files GitHub has published.
+            Get the right build for your machine.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-muted sm:text-lg sm:leading-8">
-            The list below reads the latest public GitHub release and links to its actual assets. No account is needed for public downloads.
+            Automatically detects your OS and architecture to recommend the best installer for Linux (<code>.deb</code>, <code>.rpm</code>, <code>.AppImage</code>), Windows (<code>.exe</code>), and macOS (<code>.dmg</code>, <code>.zip</code>) — with every published build available below.
           </p>
         </div>
       </section>

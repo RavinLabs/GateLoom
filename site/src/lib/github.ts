@@ -29,8 +29,10 @@ const TTL_MS = 5 * 60 * 1000;
 
 let repoCache: { data: GitHubRepo; ts: number } | null = null;
 let releaseCache: { data: GitHubRelease; ts: number } | null = null;
+let releasesCache: { data: GitHubRelease[]; ts: number } | null = null;
 let repoRequest: Promise<GitHubRepo | null> | null = null;
 let releaseRequest: Promise<GitHubRelease | null> | null = null;
+let releasesRequest: Promise<GitHubRelease[] | null> | null = null;
 
 export async function fetchJson<T>(url: string): Promise<T> {
   const controller = new AbortController();
@@ -71,6 +73,31 @@ export async function getLatestRelease(): Promise<GitHubRelease | null> {
     .catch(() => null)
     .finally(() => { releaseRequest = null; });
   return releaseRequest;
+}
+
+export async function getRecentReleases(): Promise<GitHubRelease[] | null> {
+  if (releasesCache && Date.now() - releasesCache.ts < TTL_MS) return releasesCache.data;
+  if (releasesRequest) return releasesRequest;
+  releasesRequest = fetchJson<GitHubRelease[]>(`${API}/releases?per_page=10`)
+    .then((data) => {
+      const list = Array.isArray(data) ? data : [];
+      releasesCache = { data: list, ts: Date.now() };
+      return list;
+    })
+    .catch(() => null)
+    .finally(() => { releasesRequest = null; });
+  return releasesRequest;
+}
+
+export async function getLatestDesktopRelease(): Promise<GitHubRelease | null> {
+  const releases = await getRecentReleases();
+  if (releases && releases.length > 0) {
+    const withDesktop = releases.find((rel) =>
+      rel.assets.some((asset) => /\.(exe|dmg|appimage|deb|rpm)$/i.test(asset.name)),
+    );
+    if (withDesktop) return withDesktop;
+  }
+  return getLatestRelease();
 }
 
 export const repoUrl = `https://github.com/${REPO}`;
