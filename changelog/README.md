@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.92.3`** | 2026-12-31 | fix(site): bump demo video cache-bust query string from v=5 to v=6 | [v0.92.3.md](./v0.92.3.md) |
 | **`v0.92.1`** | 2026-12-31 | fix(ui): align Agents working dock directly above Composer input box | [v0.92.1.md](./v0.92.1.md) |
 | **`v0.92.0`** | 2026-12-31 | feat(ui): add copy button to user prompt bubbles | [v0.92.0.md](./v0.92.0.md) |
 | **`v0.90.4`** | 2026-12-31 | fix(agent): run tool-free final synthesis on loop guard and add JS-SPA hint in web_fetch | [v0.90.4.md](./v0.90.4.md) |

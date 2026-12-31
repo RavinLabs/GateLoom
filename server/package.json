@@ -1,6 +1,6 @@
 {
   "name": "gateloom-server",
-  "version": "0.92.1",
+  "version": "0.92.3",
   "private": true,
   "type": "module",
   "bin": {
