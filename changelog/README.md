@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.91.0`** | 2026-12-31 | feat(ui): copy messages as Markdown and add MD/PDF visual export buttons | [v0.91.0.md](./v0.91.0.md) |
 | **`v0.90.4`** | 2026-12-31 | fix(agent): run tool-free final synthesis on loop guard and add JS-SPA hint in web_fetch | [v0.90.4.md](./v0.90.4.md) |
 | **`v0.90.3`** | 2026-12-31 | fix(ui): add /compact to web slash menu and render Markdown tables cleanly in subagent r | [v0.90.3.md](./v0.90.3.md) |
 | **`v0.90.2`** | 2026-12-31 | fix(composer): return clean ok/0-findings for empty or README-only repos in scan tools | [v0.90.2.md](./v0.90.2.md) |
