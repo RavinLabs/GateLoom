@@ -55,6 +55,23 @@ export interface AgentUsage {
   steps: number;
 }
 
+export interface AgentContextSnapshot {
+  requestId: string;
+  sessionId?: string;
+  model: string;
+  contextWindowTokens: number;
+  compactionThresholdTokens: number;
+  estimatedPromptTokens: number;
+  systemTokens: number;
+  conversationTokens: number;
+  toolSchemaTokens: number;
+  toolOutputTokens: number;
+  providerPromptTokens?: number;
+  providerCompletionTokens?: number;
+  usage: AgentUsage;
+  status: 'estimated' | 'measured';
+}
+
 export type AgentStreamEvent =
   | { type: 'agent_start'; agentId: string; parentAgentId?: string; depth: number }
   | { type: 'reasoning'; delta: string }
@@ -79,6 +96,7 @@ export type AgentStreamEvent =
   | { type: 'steps'; steps: ComposerStepItem[] }
   | { type: 'scan'; scan: ScanRun }
   | { type: 'usage'; usage: AgentUsage }
+  | { type: 'context'; snapshot: AgentContextSnapshot }
   | { type: 'subagent_start'; subagentId: string; parentAgentId?: string; role: string; task: string }
   | { type: 'subagent_reasoning'; subagentId: string; role: string; delta: string }
   | { type: 'subagent_tool_start'; subagentId: string; role: string; id: string; name: string; args: Record<string, unknown> }
@@ -368,7 +386,7 @@ export async function runComposerAgentLoop(
 
   const compactionCfg: CompactionSettings = {
     ...COMPACTION_DEFAULTS,
-    contextWindowTokens: detectModelContextWindow(cfg.model),
+    contextWindowTokens: cfg.contextWindowTokens ?? detectModelContextWindow(cfg.model),
     ...(deps.compaction ?? {}),
   };
   const compactionThreshold = computeCompactionThreshold(compactionCfg.contextWindowTokens, compactionCfg.triggerRatio);
@@ -389,17 +407,17 @@ export async function runComposerAgentLoop(
       });
       if (result.compacted) {
         messages = result.messages as ChatMessage[];
-        emit({
-          type: 'compaction_ended',
-          reason,
-          count: result.count,
-          beforeTokens: result.beforeTokens,
-          afterTokens: result.afterTokens,
-          summary: result.summary,
-          mode: result.mode,
-        });
         emit({ type: 'compacted', count: result.count });
       }
+      emit({
+        type: 'compaction_ended',
+        reason,
+        count: result.count,
+        beforeTokens: result.beforeTokens,
+        afterTokens: result.afterTokens,
+        summary: result.summary,
+        mode: result.mode,
+      });
       return result;
     } catch (err) {
       const error = err instanceof Error ? err.message : String(err);
@@ -410,6 +428,34 @@ export async function runComposerAgentLoop(
 
   const toolCalls: ComposerToolCallRecord[] = [];
   const usage: AgentUsage = { promptTokens: 0, completionTokens: 0, reasoningTokens: 0, totalTokens: 0, steps: 0 };
+  let contextRequestSequence = 0;
+  const contextSnapshot = (
+    requestId: string,
+    status: AgentContextSnapshot['status'],
+    measured?: { promptTokens: number; completionTokens: number },
+  ): AgentContextSnapshot => {
+    const systemTokens = estimateMessagesTokens(messages.filter((m) => m.role === 'system'));
+    const toolOutputTokens = estimateMessagesTokens(messages.filter((m) => m.role === 'tool'));
+    const conversationTokens = estimateMessagesTokens(messages.filter((m) => m.role !== 'system' && m.role !== 'tool'));
+    return {
+      requestId,
+      ...(deps.sessionId ? { sessionId: deps.sessionId } : {}),
+      model: cfg.model,
+      contextWindowTokens: compactionCfg.contextWindowTokens,
+      compactionThresholdTokens: compactionThreshold,
+      estimatedPromptTokens: systemTokens + conversationTokens + toolSchemasTokens + toolOutputTokens,
+      systemTokens,
+      conversationTokens,
+      toolSchemaTokens: toolSchemasTokens,
+      toolOutputTokens,
+      ...(measured ? {
+        providerPromptTokens: measured.promptTokens,
+        providerCompletionTokens: measured.completionTokens,
+      } : {}),
+      usage: { ...usage },
+      status,
+    };
+  };
   let totalReasoning = '';
   let lastText = '';
   let lastScan: ScanRun | undefined;
@@ -430,9 +476,11 @@ export async function runComposerAgentLoop(
     if (deps.signal?.aborted) {
       return buildResult(lastText || 'Stopped by user.');
     }
-    if (compactionCfg.auto && round > 0 && estimateMessagesTokens(messages) + toolSchemasTokens >= compactionThreshold) {
+    if (compactionCfg.auto && estimateMessagesTokens(messages) + toolSchemasTokens >= compactionThreshold) {
       await runCompaction('auto');
     }
+    const requestId = `${agentId}-request-${++contextRequestSequence}`;
+    emit({ type: 'context', snapshot: contextSnapshot(requestId, 'estimated') });
     const useStream = Boolean(deps.onEvent);
     const body: Record<string, unknown> = useAnthropic
       ? buildAnthropicPayload(cfg.model, messages, availableTools, 4096, useStream)
@@ -569,6 +617,15 @@ export async function runComposerAgentLoop(
     if (stepContent) lastText = stepContent;
     addUsage(usage, stepUsage);
     emit({ type: 'usage', usage: { ...usage } });
+    if (stepUsage?.prompt_tokens !== undefined && stepUsage.prompt_tokens > 0) {
+      emit({
+        type: 'context',
+        snapshot: contextSnapshot(requestId, 'measured', {
+          promptTokens: stepUsage.prompt_tokens,
+          completionTokens: stepUsage.completion_tokens ?? 0,
+        }),
+      });
+    }
 
     if (stepToolCalls.length === 0) {
       const reply = stepContent.trim();

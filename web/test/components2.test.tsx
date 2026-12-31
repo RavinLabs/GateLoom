@@ -306,6 +306,22 @@ describe('SettingsPanel', () => {
     expect(screen.getAllByText(/AI Provider & Models/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByText('Save settings'));
   });
+
+  it('lets a per-model context window be typed and blocks invalid values until corrected', () => {
+    const onSave = vi.fn();
+    render(<SettingsPanel initial={{ ...DEFAULT_SETTINGS, model: 'gpt-5' }} initialApiKey="" onSave={onSave} onClearHistory={async () => 0} onResetAll={vi.fn()} />);
+    fireEvent.click(screen.getByText('AI Provider & Models'));
+    const input = screen.getByLabelText(/Default model context window \(tokens\)/) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '1' } });
+    expect(input.value).toBe('1');
+    expect(screen.getByRole('alert').textContent).toMatch(/8,000 to 2,000,000/);
+    expect(screen.getByText('Save settings').hasAttribute('disabled')).toBe(true);
+
+    fireEvent.change(input, { target: { value: '420000' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByText('Save settings'));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ contextWindows: { 'gpt-5': 420_000 } }), '');
+  });
 });
 
 describe('OverviewPanel', () => {

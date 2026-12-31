@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
+
+afterEach(cleanup);
 
 const mocks = vi.hoisted(() => ({
   postComposer: vi.fn(async () => ({ reply: 'Node v22 · deterministic fallback', intent: { kind: 'doctor' } })),
@@ -62,6 +64,7 @@ import { TrajectoryView } from '../src/components/TrajectoryView.tsx';
 import { ComposerPanel } from '../src/components/ComposerPanel.tsx';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import type { ScanRun } from '../src/api.ts';
+import type { ComposerContextState } from '../src/apiTypes.ts';
 
 function fakeRun(partial: Partial<ScanRun> = {}): ScanRun {
   return {
@@ -96,6 +99,19 @@ function fakeRun(partial: Partial<ScanRun> = {}): ScanRun {
   } as ScanRun;
 }
 
+function composerContext(overrides: Partial<ComposerContextState> = {}): ComposerContextState {
+  return {
+    sessionId: 'session-new',
+    model: 'gpt-5',
+    messageCount: 0,
+    messageChars: 0,
+    modelContextWindowTokens: 400_000,
+    modelContextWindowSource: 'model catalog',
+    snapshots: [],
+    ...overrides,
+  };
+}
+
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
 
 beforeEach(() => {
@@ -113,14 +129,41 @@ describe('BottomDock', () => {
 });
 
 describe('ContextPanel', () => {
-  it('renders estimated usage for a run', () => {
-    render(<ContextPanel run={fakeRun()} messageCount={2} messageChars={40} />);
-    expect(screen.getAllByText(/Config files|context/i).length).toBeGreaterThan(0);
+  it('renders the active chat estimate without counting the app scan record', () => {
+    render(<ContextPanel context={composerContext()} messageCount={2} messageChars={40} />);
+    expect(screen.getByText('gpt-5')).toBeTruthy();
+    expect(screen.getByText('model catalog')).toBeTruthy();
+    expect(screen.queryByText('Config files')).toBeNull();
   });
 
-  it('renders empty state with null run', () => {
-    render(<ContextPanel run={null} />);
-    expect(screen.getAllByText(/context/i).length).toBeGreaterThan(0);
+  it('uses provider-measured tokens for the current model request', () => {
+    const view = render(<ContextPanel context={composerContext({
+      snapshots: [{
+        requestId: 'agent-a-request-1',
+        sessionId: 'session-new',
+        model: 'gpt-5',
+        contextWindowTokens: 400_000,
+        compactionThresholdTokens: 312_000,
+        estimatedPromptTokens: 1_900,
+        systemTokens: 700,
+        conversationTokens: 800,
+        toolSchemaTokens: 400,
+        toolOutputTokens: 0,
+        providerPromptTokens: 1_234,
+        providerCompletionTokens: 56,
+        usage: { promptTokens: 1_234, completionTokens: 56, reasoningTokens: 0, totalTokens: 1_290, steps: 1 },
+        status: 'measured',
+      }],
+    })} />);
+    expect(view.getByText(/1\.2k \/ 400k · provider measured/)).toBeTruthy();
+    fireEvent.click(view.getByRole('tab', { name: 'Usage' }));
+    expect(view.getByText(/Current agent turn usage/)).toBeTruthy();
+  });
+
+  it('renders a fresh session without carrying old usage', () => {
+    const view = render(<ContextPanel context={composerContext({ sessionId: 'session-new', snapshots: [] })} />);
+    expect(view.getAllByText('draft').length).toBeGreaterThan(0);
+    expect(view.queryByText(/provider measured/)).toBeNull();
   });
 });
 

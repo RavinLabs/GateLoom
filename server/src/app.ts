@@ -10,6 +10,7 @@ import { fetchGitHubRepoSnapshot } from './github.js';
 import type { RepoCoverageSummary } from './scanner/appSecurityCode.js';
 import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.js';
 import { runComposerAgentLoop, SYSTEM_PROMPT } from './composer/agentLoop.js';
+import { detectModelContextWindow } from './composer/compact.js';
 import { AGENT_TOOL_SCHEMAS } from './composer/agentTools.js';
 import { resolvePermission, type ApprovalMode, type PermissionDecision } from './composer/permissions.js';
 import { resolveUserQuestion, type UserQuestionAnswer } from './composer/userQuestions.js';
@@ -100,6 +101,7 @@ app.get('/api/health', (_req, res) => {
     version: '0.87.0',
     llmMode: providerConfig.mode,
     llmModel: providerConfig.mode === 'live_llm' ? providerConfig.model : 'none (deterministic fallback)',
+    llmContextWindowTokens: providerConfig.contextWindowTokens ?? detectModelContextWindow(providerConfig.model),
     liveClients: liveClientCount(),
     storageBackend: store.backend(),
     payloadEncryption: isPayloadEncryptionEnabled(),

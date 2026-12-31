@@ -27,6 +27,7 @@ import {
   type WorkspaceTreeNode,
 } from '../api.ts';
 import type { AppView } from './Sidebar.tsx';
+import type { ComposerContextState } from '../apiTypes.ts';
 import {
   findingCountByFile,
   findingLinesByFile,
@@ -50,10 +51,7 @@ interface RightSidebarProps {
   previewPath: string | null;
   requestedTab?: RsTab | null;
   onRequestedTabHandled?: () => void;
-  messageCount?: number;
-  messageChars?: number;
-  model?: string | null;
-  liveUsage?: import('../apiTypes.ts').AgentUsage | null;
+  composerContext: ComposerContextState;
   onSelectFile: (path: string) => void;
   onOpenScan: (id: string) => void;
   onRefreshHistory: () => void;
@@ -87,10 +85,7 @@ export function RightSidebar({
   previewPath,
   requestedTab,
   onRequestedTabHandled,
-  messageCount = 0,
-  messageChars = 0,
-  model = null,
-  liveUsage = null,
+  composerContext,
   onSelectFile,
   onOpenScan,
   onRefreshHistory,
@@ -249,7 +244,11 @@ export function RightSidebar({
           <div className="rs-body" key={activeTab}>
             {activeTab === 'start' && <RsStartPage run={run} onOpenSurface={openSurface} onOpenView={onOpenView} />}
             {activeTab === 'context' && (
-              <ContextPanel run={run} messageCount={messageCount} messageChars={messageChars} model={model} liveUsage={liveUsage} />
+              <ContextPanel
+                context={composerContext}
+                messageCount={composerContext.messageCount}
+                messageChars={composerContext.messageChars}
+              />
             )}
             {activeTab === 'files' && (
               <RsFilesTab

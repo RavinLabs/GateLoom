@@ -18,10 +18,12 @@ import type {
   PendingPermission,
   PendingQuestion,
   PermissionDecision,
+  ComposerContextSnapshot,
+  ComposerContextState,
   UserQuestionAnswer,
 } from '../apiTypes.ts';
-import { computeContextStats, formatTokens } from '../contextStats.ts';
-import { buildLlmOverride, loadCachedModels, PROVIDER_PRESETS, saveCachedModels, type Effort, type GateLoomSettings } from '../settings.ts';
+import { formatTokens, inferModelContextBudget } from '../contextStats.ts';
+import { buildLlmOverride, loadCachedModels, PROVIDER_PRESETS, resolveContextWindow, saveCachedModels, type Effort, type GateLoomSettings } from '../settings.ts';
 import { slotModelForEffort } from '../modelCatalog.ts';
 import { ComposerDock, type Attachment } from './ComposerDock.tsx';
 import { ComposerMessage, type ComposerMsg } from './ComposerMessage.tsx';
@@ -49,15 +51,16 @@ interface ComposerPanelProps {
   history: ScanListItem[];
   settings: GateLoomSettings;
   llmKey: string;
+  serverModel?: string;
+  serverContextWindowTokens?: number;
   onSelectModel: (model: string) => void;
   onRunLoaded: (run: ScanRun) => void;
   onOpenScan: (id: string) => void;
   onRefreshHistory: () => void;
   onScanFiles: (files: Array<{ path: string; content: string }>, sessionId?: string) => Promise<ScanRun>;
   onOpenContext?: () => void;
-  onMessageStats?: (count: number, chars: number) => void;
+  onContextUpdate?: (context: ComposerContextState) => void;
   onTraceMessages?: (messages: ComposerMsg[]) => void;
-  onLiveUsage?: (usage: AgentUsage | null) => void;
   sessionSyncTick?: number;
 }
 export function ComposerPanel({ initialWorkspace,
@@ -65,15 +68,16 @@ export function ComposerPanel({ initialWorkspace,
   history,
   settings,
   llmKey,
+  serverModel,
+  serverContextWindowTokens,
   onSelectModel,
   onRunLoaded,
   onOpenScan,
   onRefreshHistory,
   onScanFiles,
   onOpenContext,
-  onMessageStats,
+  onContextUpdate,
   onTraceMessages,
-  onLiveUsage,
   sessionSyncTick = 0,
 }: ComposerPanelProps) {
   const [sessions, setSessions] = useState<ComposerSession[]>(() => loadSessions());
@@ -81,6 +85,8 @@ export function ComposerPanel({ initialWorkspace,
   const [openTabIds, setOpenTabIds] = useState<string[]>(() => [sessions[0]?.id ?? currentSessionId]);
   const [busyMap, setBusyMap] = useState<Record<string, boolean>>({});
   const [statusMap, setStatusMap] = useState<Record<string, SessionRunStatus>>({});
+  const [contextSnapshotsBySession, setContextSnapshotsBySession] = useState<Record<string, ComposerContextSnapshot[]>>({});
+  const [compactionBySession, setCompactionBySession] = useState<Record<string, ComposerContextState['compaction']>>({});
   const busy = Boolean(busyMap[currentSessionId]);
   const messages = useMemo(
     () => sessions.find((s) => s.id === currentSessionId)?.messages ?? [],
@@ -326,6 +332,16 @@ export function ComposerPanel({ initialWorkspace,
       delete next[id];
       return next;
     });
+    setContextSnapshotsBySession((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setCompactionBySession((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
     setSessions((prev) => {
       const next = prev.filter((s) => s.id !== id);
       saveSessions(next);
@@ -380,6 +396,30 @@ export function ComposerPanel({ initialWorkspace,
   }, [messages, currentSessionId]);
   function appendLog(line: string, cls?: string) {
     setLog((l) => [...l.slice(-60), cls ? `\u0001${cls}\u0001${line}` : line]);
+  }
+  function recordContextSnapshot(sid: string, snapshot: ComposerContextSnapshot) {
+    if (snapshot.sessionId && snapshot.sessionId !== sid) return;
+    setContextSnapshotsBySession((prev) => {
+      const current = prev[sid] ?? [];
+      const index = current.findIndex((item) => item.requestId === snapshot.requestId);
+      const next = index < 0
+        ? [...current, snapshot]
+        : current.map((item, i) => (i === index ? snapshot : item));
+      return { ...prev, [sid]: next.slice(-42) };
+    });
+  }
+  function recordCompaction(
+    sid: string,
+    status: NonNullable<ComposerContextState['compaction']>['status'],
+    reason: NonNullable<ComposerContextState['compaction']>['reason'],
+    beforeTokens?: number,
+    afterTokens?: number,
+    error?: string,
+  ) {
+    setCompactionBySession((prev) => ({
+      ...prev,
+      [sid]: { status, reason, beforeTokens, afterTokens, error },
+    }));
   }
   function workspaceTarget(): string | null {
     if (wsKind === 'github' && wsValue.trim()) return wsValue.trim();
@@ -461,6 +501,11 @@ export function ComposerPanel({ initialWorkspace,
     if (busyMap[sid]) return;
     if (!targetSid) setInput('');
     const started = performance.now();
+    setCompactionBySession((prev) => {
+      const next = { ...prev };
+      delete next[sid];
+      return next;
+    });
     // Attached config files: scan them directly through the composer pipeline path.
     const textFiles = activeAttachments.filter((a) => !a.isImage && a.content.trim().length > 0);
     if (activeAttachments.length > 0) {
@@ -542,7 +587,10 @@ export function ComposerPanel({ initialWorkspace,
         effective,
         {
           githubToken: token,
-          llm: buildLlmOverride(settings, llmKey, effort),
+          llm: buildLlmOverride(settings, llmKey, effort, {
+            model: serverModel,
+            contextWindowTokens: serverContextWindowTokens,
+          }),
           sessionId: sid,
           history,
           workspaceContext,
@@ -550,10 +598,13 @@ export function ComposerPanel({ initialWorkspace,
           signal: controller.signal,
         },
         ({ event, data }) => {
-          if (event === 'compacted' && typeof data.count === 'number') {
+          if (event === 'context' && data.snapshot && typeof data.snapshot === 'object') {
+            recordContextSnapshot(sid, data.snapshot as ComposerContextSnapshot);
+          } else if (event === 'compacted' && typeof data.count === 'number') {
             setTargetMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, compactedCount: data.count as number } : m)));
           } else if (event === 'compaction_started') {
             const reason = (data.reason as 'auto' | 'overflow' | 'manual') || 'auto';
+            recordCompaction(sid, 'running', reason, typeof data.beforeTokens === 'number' ? data.beforeTokens : undefined);
             setTargetMessages((prev) =>
               prev.map((m) =>
                 m.id === streamId
@@ -563,6 +614,13 @@ export function ComposerPanel({ initialWorkspace,
             );
           } else if (event === 'compaction_ended') {
             const reason = (data.reason as 'auto' | 'overflow' | 'manual') || 'auto';
+            recordCompaction(
+              sid,
+              'completed',
+              reason,
+              typeof data.beforeTokens === 'number' ? data.beforeTokens : undefined,
+              typeof data.afterTokens === 'number' ? data.afterTokens : undefined,
+            );
             setTargetMessages((prev) =>
               prev.map((m) =>
                 m.id === streamId
@@ -584,6 +642,7 @@ export function ComposerPanel({ initialWorkspace,
             );
           } else if (event === 'compaction_failed') {
             const reason = (data.reason as 'auto' | 'overflow' | 'manual') || 'auto';
+            recordCompaction(sid, 'failed', reason, undefined, undefined, typeof data.error === 'string' ? data.error : 'Compaction failed');
             setTargetMessages((prev) =>
               prev.map((m) =>
                 m.id === streamId
@@ -865,7 +924,6 @@ export function ComposerPanel({ initialWorkspace,
             onRunLoaded(data.scan as ScanRun);
           } else if (event === 'usage' && data.usage) {
             finalUsage = data.usage as AgentUsage;
-            onLiveUsage?.(finalUsage);
             setTargetMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, usage: finalUsage } : m)));
           } else if (event === 'done') {
             if (typeof data.reply === 'string' && data.reply) finalReply = data.reply;
@@ -873,7 +931,6 @@ export function ComposerPanel({ initialWorkspace,
             if (Array.isArray(data.toolCalls)) finalToolCalls = data.toolCalls as ComposerToolCallRecord[];
             if (data.usage) {
               finalUsage = data.usage as AgentUsage;
-              onLiveUsage?.(finalUsage);
             }
             const intentObj = data.intent as { kind?: string } | undefined;
             if (intentObj?.kind) finalIntent = intentObj.kind;
@@ -947,14 +1004,48 @@ export function ComposerPanel({ initialWorkspace,
   const files = run?.files ?? [];
   const empty = messages.length === 0;
   const messageChars = useMemo(() => messages.reduce((sum, m) => sum + m.text.length, 0), [messages]);
-  const ctxStats = useMemo(
-    () => computeContextStats(run, messages.length, messageChars, { model: settings.model }),
-    [run, messages.length, messageChars, settings.model],
-  );
+  const activeModelSlot = slotModelForEffort(settings, effort).trim();
+  const activeModel = activeModelSlot || (serverModel && !serverModel.startsWith('none ') ? serverModel : '');
+  const windowResolution = resolveContextWindow(settings, activeModel, {
+    model: serverModel,
+    contextWindowTokens: serverContextWindowTokens,
+  });
+  const activeSnapshots = contextSnapshotsBySession[currentSessionId] ?? [];
+  const latestContextSnapshot = activeSnapshots.at(-1) ?? null;
+  const modelContextWindowTokens =
+    latestContextSnapshot?.model === activeModel
+      ? latestContextSnapshot.contextWindowTokens
+      : windowResolution.tokens ?? (activeModel ? inferModelContextBudget(activeModel) : serverContextWindowTokens ?? 128_000);
+  const modelContextWindowSource = windowResolution.tokens
+    ? windowResolution.source
+    : activeModel
+      ? 'model-family estimate'
+      : 'fallback';
+  const contextState = useMemo<ComposerContextState>(() => ({
+    sessionId: currentSessionId,
+    model: activeModel,
+    messageCount: messages.length,
+    messageChars,
+    modelContextWindowTokens,
+    modelContextWindowSource,
+    snapshots: activeSnapshots,
+    ...(compactionBySession[currentSessionId] ? { compaction: compactionBySession[currentSessionId] } : {}),
+  }), [
+    activeModel,
+    activeSnapshots,
+    compactionBySession,
+    currentSessionId,
+    messageChars,
+    messages.length,
+    modelContextWindowSource,
+    modelContextWindowTokens,
+  ]);
+  const topContextTokens = latestContextSnapshot?.providerPromptTokens ?? latestContextSnapshot?.estimatedPromptTokens ?? 0;
+  const topContextPct = (topContextTokens / Math.max(1, modelContextWindowTokens)) * 100;
   useEffect(() => {
-    onMessageStats?.(messages.length, messageChars);
+    onContextUpdate?.(contextState);
     onTraceMessages?.(messages);
-  }, [messages, messageChars, onMessageStats, onTraceMessages]);
+  }, [contextState, messages, onContextUpdate, onTraceMessages]);
   const sessionTitle = run ? `${run.sourceRef.replace(/^https:\/\/github\.com\//, '').replace(/^local:/, '')}` : 'New session';
   return (
     <div className="composer-layout">
@@ -979,11 +1070,13 @@ export function ComposerPanel({ initialWorkspace,
         <button
           type="button"
           className="composer-ctx-trigger"
-          title={`Estimated context used: ${formatTokens(ctxStats.used)} / ${formatTokens(ctxStats.budget)} — click to open Context panel`}
+          title={latestContextSnapshot
+            ? `${latestContextSnapshot.status === 'measured' ? 'Provider-measured' : 'Estimated'} latest request: ${formatTokens(topContextTokens)} / ${formatTokens(latestContextSnapshot.contextWindowTokens)} tokens for ${latestContextSnapshot.model}`
+            : `No model request in this session yet · ${activeModel || 'no active model'} · click to open Context panel`}
           onClick={() => onOpenContext?.()}
         >
-          <ContextRing pct={ctxStats.pct} size={15} />
-          <span>{formatTokens(ctxStats.used)}</span>
+          <ContextRing pct={topContextPct} size={15} />
+          <span>{latestContextSnapshot ? `${latestContextSnapshot.status === 'measured' ? '' : '~'}${formatTokens(topContextTokens)}` : 'Context'}</span>
         </button>
       </div>
       <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>

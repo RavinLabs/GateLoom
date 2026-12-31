@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { resolveProviderConfig, resolveServerConfig, ConfigError } from '../../src/config.js';
+import { buildProviderConfigOverride, resolveProviderConfig, resolveServerConfig, ConfigError } from '../../src/config.js';
 import { enrichChainExplanations, createDeterministicProvider } from '../../src/providers/index.js';
 import type { CrossFileChain } from '../../src/types.js';
 
@@ -22,6 +22,19 @@ test('resolveProviderConfig routes fast/strong models and live mode with a key',
   assert.equal(cfg.mode, 'live_llm');
   assert.equal(cfg.fastModel, 'fast-model');
   assert.equal(cfg.strongModel, 'strong-model');
+});
+
+test('context window settings are validated and applied consistently to request overrides', () => {
+  const configured = resolveProviderConfig({ LLM_MODEL: 'custom-model', LLM_CONTEXT_WINDOW_TOKENS: '64000' });
+  assert.equal(configured.contextWindowTokens, 64_000);
+  assert.throws(() => resolveProviderConfig({ LLM_CONTEXT_WINDOW_TOKENS: '7000' }), ConfigError);
+  assert.throws(() => resolveProviderConfig({ LLM_CONTEXT_WINDOW_TOKENS: '2000001' }), ConfigError);
+
+  const base = resolveProviderConfig({ LLM_API_KEY: 'test-key', LLM_MODEL: 'gpt-5', LLM_CONTEXT_WINDOW_TOKENS: '250000' });
+  const selectedModel = buildProviderConfigOverride(base, { model: 'deepseek-chat', contextWindowTokens: 96_000 });
+  assert.equal(selectedModel.contextWindowTokens, 96_000);
+  const invalidWindow = buildProviderConfigOverride(base, { model: 'gpt-5', contextWindowTokens: 7_000 });
+  assert.equal(invalidWindow.contextWindowTokens, 250_000);
 });
 
 test('resolveServerConfig rejects invalid PORT with a typed ConfigError', () => {

@@ -36,10 +36,10 @@ One component per file, props in, JSX out. No fetching inside components.
 | `OverviewSideCards.tsx` | Overview artifacts/storage, this-month/services, and activity/recent-scans row |
 | `overviewUtils.ts` | Overview formatting helpers (relative time, bytes, month range, heatmap palette) |
 | `CustomSelect.tsx` | Styled single-select dropdown used across settings/forms |
-| `ContextPanel.tsx` | Context usage breakdown panel + ring: OpenCode-style 2D squarified treemap, `Added \| Total \| Cache` timeline (exact sum invariant `lastCumulative === used`), live `/api/composer/tools` `contextMeta`, dynamic model budget, and `liveUsage` (`live` pill + provider usage tab) |
+| `ContextPanel.tsx` | Session-scoped model context meter: provider-measured latest prompt size, estimated prompt composition, per-request timeline, turn usage, model-window/compaction threshold, and live compaction status |
 | `BottomDock.tsx` | Bottom dock: terminal, trace/agent activity, history panels under the center column |
 | `TrajectoryView.tsx` | Agent trajectory visualization (bottom dock) |
-| `ComposerPanel.tsx` | Composer chat orchestration: multi-session top tabs, isolated per-session `busyMap`/`abortMapRef`/`queueMap`, Steer & Queue, SQLite session sync via SSE (`composer:sessions:changed`), `liveUsage` emitter, attachments & effort/model state |
+| `ComposerPanel.tsx` | Composer chat orchestration: multi-session top tabs, isolated per-session run/context/compaction state, Steer & Queue, SQLite session sync via SSE (`composer:sessions:changed`), attachments & effort/model state |
 | `ComposerQueueBar.tsx` | Per-session Steer & Queue bar docked above the input: HTML5 drag-and-drop reorder with `before`/`after` drop lines, monochrome `↑ Steer` / `Run`, `Undo` to composer input, inline edit, remove, and clear |
 | `ComposerSessionHistory.tsx` | Docked vertical Session History side drawer with smooth slide transition, search, rename, delete, and time groups (`Current`, `Today`, `Yesterday`, `Last 7 days`, `Older`) |
 | `SessionStatusGrid.tsx` | Bespoke 4×4 GateLoom Loom-Orbit matrix indicator (dual opposing perimeter probes + diagonal 2×2 core cross-stitch) for running sessions, plus green/amber/red status dots |

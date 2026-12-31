@@ -89,6 +89,17 @@
   gap: 12px;
   width: 100%;
 }
+.settings-context-window-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
+}
+.settings-context-window-help { display: block; font-size: 10.5px; line-height: 1.4; }
 .settings-content label.small-label,
 .settings-content div.small-label {
   display: flex;

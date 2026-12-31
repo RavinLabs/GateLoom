@@ -60,6 +60,57 @@
   cursor: pointer;
   transition: opacity 0.14s ease;
 }
+.ctx-budget-track {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  overflow: visible;
+  background: rgba(255, 255, 255, 0.08);
+}
+.ctx-budget-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #4ade80;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.ctx-budget-fill:not(.ctx-budget-over) { background: linear-gradient(90deg, #4ade80, #fbbf24); }
+.ctx-budget-over { background: #f87171; }
+.ctx-budget-threshold {
+  position: absolute;
+  top: -3px;
+  height: 13px;
+  width: 1px;
+  background: #f8fafc;
+  opacity: 0.85;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.7);
+}
+.ctx-model-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  color: var(--faint);
+  font: 10px var(--font-mono);
+}
+.ctx-model-line span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctx-model-line span:last-child { flex-shrink: 0; }
+.ctx-compaction {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-left: 2px solid #60a5fa;
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 10.5px;
+}
+.ctx-compaction strong { color: var(--text); font-size: 11px; }
+.ctx-compaction-running { border-left-color: #fbbf24; }
+.ctx-compaction-completed { border-left-color: #4ade80; }
+.ctx-compaction-failed { border-left-color: #f87171; }
 .ctx-section-label {
   display: flex;
   align-items: center;
@@ -185,6 +236,19 @@
   color: var(--faint);
   padding: 0 12px;
 }
+.ctx-usage-grid {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 5px 8px;
+  color: var(--faint);
+  font-size: 10.5px;
+}
+.ctx-usage-grid span { white-space: nowrap; }
+.ctx-usage-grid strong { color: var(--text); font: 600 11px var(--font-mono); }
 .ctx-bars-foot {
   display: flex;
   align-items: center;
@@ -253,4 +317,9 @@
   color: #a1a1aa;
   max-height: 360px;
   overflow: auto;
+}
+@media (max-width: 380px) {
+  .ctx-row { grid-template-columns: 16px minmax(0, 1fr) 42px 32px; }
+  .ctx-row-detail, .ctx-row-pct { display: none; }
+  .ctx-bars-foot span:last-child { display: none; }
 }

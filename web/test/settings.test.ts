@@ -77,4 +77,18 @@ describe('buildLlmOverride effort routing', () => {
     const out = buildLlmOverride({ ...base, fastModel: 'fast-one' }, '', 'minimal');
     expect(out?.model).toBe('fast-one');
   });
+
+  it('passes the matching model window and honors a per-deployment override', () => {
+    expect(buildLlmOverride({ ...base, model: 'gpt-5' }, 'sk-x')?.contextWindowTokens).toBe(400_000);
+    const customized = buildLlmOverride({ ...base, model: 'custom-model', contextWindows: { 'custom-model': 96_000 } }, 'sk-x');
+    expect(customized?.contextWindowTokens).toBe(96_000);
+  });
+
+  it('uses the server model window when the selected model matches the server default', () => {
+    const out = buildLlmOverride({ ...base, model: 'custom-server-model' }, 'sk-x', 'medium', {
+      model: 'custom-server-model',
+      contextWindowTokens: 48_000,
+    });
+    expect(out?.contextWindowTokens).toBe(48_000);
+  });
 });

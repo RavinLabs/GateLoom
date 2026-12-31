@@ -113,18 +113,22 @@ export function estimateMessagesTokens(messages: CompactableMessage[]): number {
 export function detectModelContextWindow(model: string | undefined): number {
   const m = (model ?? '').trim().toLowerCase();
   if (!m) return COMPACTION_DEFAULTS.contextWindowTokens;
-  if (/1m|1000k/i.test(m)) return 1_000_000;
-  if (/gemini[-_]?1\.5[-_]?pro/.test(m)) return 2_000_000;
-  if (/gemini/.test(m)) return 1_000_000;
-  if (/gpt[-_]?4\.1/.test(m)) return 1_000_000;
+  if (/gemini|1m|1000k/i.test(m)) return 1_048_576;
+  if (/gpt[-_]?4\.1/.test(m)) return 1_047_576;
   if (/gpt[-_]?5/.test(m)) return 400_000;
   if (/(^|\/)(o1|o3|o4)/.test(m)) return 200_000;
   if (/claude/.test(m)) return 200_000;
   if (/llama[-_]?4/.test(m)) return 1_000_000;
-  if (/grok[-_]?4/.test(m)) return 256_000;
   if (/grok/.test(m)) return 131_072;
-  if (/kimi[-_]?k2/.test(m)) return 256_000;
-  if (/kimi|moonshot|deepseek|nemotron|qwen|gpt[-_]?4o|llama[-_]?3/.test(m)) return 128_000;
+  if (/kimi[-_]?k2|moonshot.*k2/.test(m)) return 262_144;
+  if (/kimi|moonshot/.test(m)) return 131_072;
+  if (/deepseek|nemotron|gpt[-_]?4o|mistral|mixtral|codestral|devstral|pixtral|ministral|gemma|phi|glm/.test(m)) return 128_000;
+  if (/llama[-_]?3/.test(m)) return 131_072;
+  if (/qwen/.test(m)) {
+    if (/qwen3/.test(m)) return 262_144;
+    return 131_072;
+  }
+  if (/command-a|command-r/.test(m)) return 256_000;
   return COMPACTION_DEFAULTS.contextWindowTokens;
 }
 
@@ -600,7 +604,7 @@ export function compactHistory(
     messages: [
       {
         role: 'system',
-        content: wrapCheckpoint(`## Objective\n- Earlier conversation summary (${older.length} turn(s) compacted)\n\n## Important Context\n${body}`),
+        content: wrapCheckpoint(`## Objective\n- Earlier conversation summary (${older.length} turn(s) auto-compacted)\n\n## Important Context\n${body}`),
       },
       ...recent,
     ],

@@ -101,16 +101,16 @@ test('compactHistory remains backward compatible and wraps checkpoint tag', () =
 });
 
 test('detectModelContextWindow and provider endpoint matchers cover all major providers', () => {
-  assert.equal(detectModelContextWindow('google/gemini-2.5-pro'), 1_000_000);
-  assert.equal(detectModelContextWindow('gemini-1.5-pro'), 2_000_000);
+  assert.equal(detectModelContextWindow('google/gemini-2.5-pro'), 1_048_576);
+  assert.equal(detectModelContextWindow('gemini-1.5-pro'), 1_048_576);
   assert.equal(detectModelContextWindow('gpt-5'), 400_000);
-  assert.equal(detectModelContextWindow('gpt-4.1'), 1_000_000);
+  assert.equal(detectModelContextWindow('gpt-4.1'), 1_047_576);
   assert.equal(detectModelContextWindow('claude-sonnet-4-20250514'), 200_000);
   assert.equal(detectModelContextWindow('xai/grok-3'), 131_072);
-  assert.equal(detectModelContextWindow('xai/grok-4'), 256_000);
+  assert.equal(detectModelContextWindow('xai/grok-4'), 131_072);
   assert.equal(detectModelContextWindow('deepseek-chat'), 128_000);
   assert.equal(detectModelContextWindow('nvidia/nemotron-3-ultra-550b-a55b'), 128_000);
-  assert.equal(detectModelContextWindow('moonshotai/kimi-k2'), 256_000);
+  assert.equal(detectModelContextWindow('moonshotai/kimi-k2'), 262_144);
   assert.equal(isAnthropicEndpoint('https://api.anthropic.com/v1/messages'), true);
   assert.equal(isOpenAIEndpoint('https://api.openai.com/v1/chat/completions'), true);
   assert.equal(isOpenAIEndpoint('https://integrate.api.nvidia.com/v1/chat/completions'), false);

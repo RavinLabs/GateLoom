@@ -29,6 +29,7 @@ const AdminPanel = lazy(() => import('./components/AdminPanel.tsx').then((m) => 
 import { Sidebar, type AppView } from './components/Sidebar.tsx';
 import type { RsTab } from './rightSidebarUtils.ts';
 import { useLiveEvents } from './useLiveEvents.ts';
+import type { ComposerContextState } from './apiTypes.ts';
 import {
   buildLlmOverride,
   clearSavedSettings,
@@ -90,7 +91,13 @@ function writeViewToUrl(view: AppView): void {
 }
 
 export default function App() {
-  const [health, setHealth] = useState<{ ok: boolean; llmMode: string; version?: string } | null>(null);
+  const [health, setHealth] = useState<{
+    ok: boolean;
+    llmMode: string;
+    llmModel?: string;
+    llmContextWindowTokens?: number;
+    version?: string;
+  } | null>(null);
   const [history, setHistory] = useState<ScanListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [scanningRepo, setScanningRepo] = useState<string | null>(null);
@@ -118,9 +125,8 @@ export default function App() {
   const [resizing, setResizing] = useState(false);
   const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [requestedRsTab, setRequestedRsTab] = useState<RsTab | null>(null);
-  const [composerMsgStats, setComposerMsgStats] = useState<{ count: number; chars: number }>({ count: 0, chars: 0 });
   const [composerTraceMsgs, setComposerTraceMsgs] = useState<Array<import('./components/ComposerMessage.tsx').ComposerMsg>>([]);
-  const [composerLiveUsage, setComposerLiveUsage] = useState<import('./apiTypes.ts').AgentUsage | null>(null);
+  const [composerContext, setComposerContext] = useState<ComposerContextState | null>(null);
   const [sessionSyncTick, setSessionSyncTick] = useState(0);
   const [settings, setSettings] = useState<GateLoomSettings>(() => loadSettings());
   const [llmKey, setLlmKey] = useState<string>(() => loadApiKey());
@@ -275,7 +281,13 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
-      const result = await runScan({ ...payload, llm: buildLlmOverride(settings, llmKey) });
+      const result = await runScan({
+        ...payload,
+        llm: buildLlmOverride(settings, llmKey, 'medium', {
+          model: health?.llmModel,
+          contextWindowTokens: health?.llmContextWindowTokens,
+        }),
+      });
       setRun(result);
       setSelectedFindingId(null);
       setView('overview');
@@ -399,6 +411,8 @@ export default function App() {
               history={history}
               settings={settings}
               llmKey={llmKey}
+              serverModel={health?.llmModel}
+              serverContextWindowTokens={health?.llmContextWindowTokens}
               onSelectModel={(model) => handleSaveSettings({ ...settings, model }, llmKey)}
               onRunLoaded={(r) => {
                 setRun(r);
@@ -409,14 +423,20 @@ export default function App() {
                 void openHistoryRun(scanId, true);
               }}
               onRefreshHistory={refreshHistory}
-              onScanFiles={(files, sessionId) => runScan({ files, sessionId, llm: buildLlmOverride(settings, llmKey) })}
+              onScanFiles={(files, sessionId) => runScan({
+                files,
+                sessionId,
+                llm: buildLlmOverride(settings, llmKey, 'medium', {
+                  model: health?.llmModel,
+                  contextWindowTokens: health?.llmContextWindowTokens,
+                }),
+              })}
               onOpenContext={() => {
                 setRightOpen(true);
                 setRequestedRsTab('context');
               }}
-              onMessageStats={(count, chars) => setComposerMsgStats({ count, chars })}
+              onContextUpdate={setComposerContext}
               onTraceMessages={setComposerTraceMsgs}
-              onLiveUsage={setComposerLiveUsage}
               sessionSyncTick={sessionSyncTick}
             />
           </div>
@@ -447,7 +467,13 @@ export default function App() {
                 setScanError(null);
                 setScanningRepo(repoUrl);
                 try {
-                  const r = await runScan({ repoUrl, llm: buildLlmOverride(settings, llmKey) });
+                  const r = await runScan({
+                    repoUrl,
+                    llm: buildLlmOverride(settings, llmKey, 'medium', {
+                      model: health?.llmModel,
+                      contextWindowTokens: health?.llmContextWindowTokens,
+                    }),
+                  });
                   setRun(r);
                   setSelectedFindingId(null);
                   refreshHistory();
@@ -574,7 +600,10 @@ export default function App() {
         <BottomDock
           run={run}
           composerMessages={composerTraceMsgs}
-          llmOverride={buildLlmOverride(settings, llmKey)}
+          llmOverride={buildLlmOverride(settings, llmKey, 'medium', {
+            model: health?.llmModel,
+            contextWindowTokens: health?.llmContextWindowTokens,
+          })}
           onRunLoaded={(r) => {
             setRun(r);
             setSelectedFindingId(null);
@@ -595,10 +624,15 @@ export default function App() {
         previewPath={previewPath}
         requestedTab={requestedRsTab}
         onRequestedTabHandled={() => setRequestedRsTab(null)}
-        messageCount={composerMsgStats.count}
-        messageChars={composerMsgStats.chars}
-        model={settings.model}
-        liveUsage={composerLiveUsage}
+        composerContext={composerContext ?? {
+          sessionId: '',
+          model: health?.llmModel ?? settings.model,
+          messageCount: 0,
+          messageChars: 0,
+          modelContextWindowTokens: health?.llmContextWindowTokens ?? 128_000,
+          modelContextWindowSource: health?.llmContextWindowTokens ? 'server setting' : 'fallback',
+          snapshots: [],
+        }}
         onSelectFile={setPreviewPath}
         onOpenScan={(scanId) => {
           void openHistoryRun(scanId, false);

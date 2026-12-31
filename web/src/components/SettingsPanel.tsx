@@ -27,6 +27,7 @@ const SECTIONS: Array<{ id: SettingsSection; label: string; desc: string; icon: 
 export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, onResetAll }: SettingsPanelProps) {
   const [section, setSection] = useState<SettingsSection>('profile');
   const [form, setForm] = useState<GateLoomSettings>(initial);
+  const [contextWindowDrafts, setContextWindowDrafts] = useState<Record<string, string>>({});
   const [apiKey, setApiKey] = useState(initialApiKey);
   const [models, setModels] = useState<string[]>(() => loadCachedModels(initial.baseUrl));
   const [busy, setBusy] = useState<'discover' | 'test' | null>(null);
@@ -38,6 +39,24 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
   function set<K extends keyof GateLoomSettings>(key: K, value: GateLoomSettings[K]) {
     setForm((f) => ({ ...f, [key]: value }));
   }
+  function setModelContextWindow(modelId: string, rawValue: string) {
+    setContextWindowDrafts((drafts) => ({ ...drafts, [modelId]: rawValue }));
+    const value = rawValue === '' ? undefined : Number(rawValue);
+    if (value !== undefined && (!Number.isInteger(value) || value < 8_000 || value > 2_000_000)) return;
+    setForm((f) => {
+      const next = { ...(f.contextWindows ?? {}) };
+      if (value === undefined) delete next[modelId];
+      else next[modelId] = value;
+      return { ...f, contextWindows: next };
+    });
+  }
+  const activeContextModelIds = [form.model, form.fastModel || form.model, form.strongModel || form.model].filter(Boolean);
+  const invalidContextWindowDraft = activeContextModelIds.some((modelId) => {
+    const raw = contextWindowDrafts[modelId];
+    if (raw === undefined || raw === '') return false;
+    const value = Number(raw);
+    return !Number.isInteger(value) || value < 8_000 || value > 2_000_000;
+  });
   async function discover() {
     setBusy('discover');
     setError(null);
@@ -80,6 +99,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
     if (!window.confirm('Reset all GateLoom settings and stored API keys in this browser?')) return;
     onResetAll();
     setForm({ theme: 'midnight', profileName: '', defaultWorkspace: 'github', providerPreset: 'openai', baseUrl: 'https://api.openai.com/v1', model: '', fastModel: '', strongModel: '' });
+    setContextWindowDrafts({});
     setApiKey('');
     setModels([]);
     setNotice('All local settings cleared. Reloaded defaults.');
@@ -172,6 +192,33 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
                 onSelectStrong={(id) => set('strongModel', id)}
               />
             </div>
+            <div className="settings-context-window-grid">
+              {[
+                ['Default model', form.model],
+                ['Fast model', form.fastModel || form.model],
+                ['Strong model', form.strongModel || form.model],
+              ].map(([label, modelId]) => (
+                <label className="small-label" key={`${label}:${modelId}`}>
+                  {label} context window (tokens)
+                  <input
+                    type="number"
+                    min={8000}
+                    max={2000000}
+                    step={1000}
+                    value={contextWindowDrafts[modelId] ?? form.contextWindows?.[modelId] ?? ''}
+                    placeholder="Use model default"
+                    disabled={!modelId}
+                    onChange={(event) => setModelContextWindow(modelId, event.target.value)}
+                  />
+                  <span className="muted settings-context-window-help">
+                    Optional override for this exact model ID and provider deployment.
+                  </span>
+                </label>
+              ))}
+            </div>
+            {invalidContextWindowDraft && (
+              <p className="error" role="alert">Context windows must be whole numbers from 8,000 to 2,000,000 tokens.</p>
+            )}
           </section>
         )}
         {section === 'integrations' && <McpPanel />}
@@ -299,6 +346,7 @@ export function SettingsPanel({ initial, initialApiKey, onSave, onClearHistory, 
         <div className="settings-savebar">
           <button
             className="btn btn-primary"
+            disabled={invalidContextWindowDraft}
             onClick={() => {
               onSave(form, apiKey);
               setNotice('Settings saved.');

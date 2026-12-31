@@ -23,6 +23,8 @@ export interface ProviderConfig {
   maxCallsPerScan: number;
   /** OpenAI-compatible reasoning_effort sent when the selected model supports it. */
   reasoningEffort?: string;
+  /** Model context window resolved by the UI model catalog for this request, when known. */
+  contextWindowTokens?: number;
 }
 export class ConfigError extends Error {
   readonly code = 'CONFIG_INVALID';
@@ -47,6 +49,14 @@ function parsePositiveInt(raw: string | undefined, name: string, fallback: numbe
   }
   return value;
 }
+function parseContextWindow(raw: string | undefined): number | undefined {
+  if (!raw) return undefined;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 8_000 || value > 2_000_000) {
+    throw new ConfigError('Invalid LLM_CONTEXT_WINDOW_TOKENS: expected an integer between 8000 and 2000000.');
+  }
+  return value;
+}
 export function resolveServerConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   return { port: parsePort(env.PORT) };
 }
@@ -61,6 +71,7 @@ export function resolveProviderConfig(env: NodeJS.ProcessEnv = process.env): Pro
     model,
     fastModel: env.LLM_MODEL_FAST?.trim() || model,
     strongModel: env.LLM_MODEL_STRONG?.trim() || model,
+    contextWindowTokens: parseContextWindow(env.LLM_CONTEXT_WINDOW_TOKENS),
     timeoutMs: parsePositiveInt(env.LLM_TIMEOUT_MS, 'LLM_TIMEOUT_MS', 12000),
     maxCallsPerScan: parsePositiveInt(env.LLM_MAX_CALLS_PER_SCAN, 'LLM_MAX_CALLS_PER_SCAN', 4),
   };
@@ -92,6 +103,13 @@ export function buildProviderConfigOverride(base: ProviderConfig, llm: unknown):
       ? body.reasoningEffort
       : undefined;
   const model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : base.model;
+  const suppliedContextWindow =
+    typeof body.contextWindowTokens === 'number' &&
+    Number.isInteger(body.contextWindowTokens) &&
+    body.contextWindowTokens >= 8_000 &&
+    body.contextWindowTokens <= 2_000_000
+      ? body.contextWindowTokens
+      : undefined;
   const fastModel = typeof body.fastModel === 'string' && body.fastModel.trim() ? body.fastModel.trim() : model;
   const strongModel = typeof body.strongModel === 'string' && body.strongModel.trim() ? body.strongModel.trim() : model;
   return {
@@ -102,6 +120,7 @@ export function buildProviderConfigOverride(base: ProviderConfig, llm: unknown):
     model,
     fastModel,
     strongModel,
+    contextWindowTokens: suppliedContextWindow ?? (model === base.model ? base.contextWindowTokens : undefined),
     mode:
       apiKey || parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'
         ? 'live_llm'

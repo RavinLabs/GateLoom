@@ -1,4 +1,4 @@
-import { apiReasoningEffort, slotModelForEffort } from './modelCatalog.ts';
+import { apiReasoningEffort, detectCapability, slotModelForEffort } from './modelCatalog.ts';
 export type DefaultWorkspace = 'github' | 'mine' | 'local' | 'paste';
 export type ThemeId = 'midnight' | 'graphite' | 'forest' | 'slate';
 export interface GateLoomSettings {
@@ -10,6 +10,8 @@ export interface GateLoomSettings {
   model: string;
   fastModel: string;
   strongModel: string;
+  /** Optional per-model context limits for providers with custom or restricted deployments. */
+  contextWindows?: Record<string, number>;
 }
 export interface ProviderPreset {
   id: string;
@@ -124,9 +126,33 @@ export interface LlmOverride {
   strongModel?: string;
   apiKey?: string;
   reasoningEffort?: string;
+  contextWindowTokens?: number;
 }
 export type Effort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 export const EFFORTS: Effort[] = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+
+export function resolveContextWindow(
+  settings: GateLoomSettings,
+  model: string,
+  serverContext?: { model?: string; contextWindowTokens?: number },
+): { tokens?: number; source: 'per-model override' | 'model catalog' | 'model-family estimate' | 'server setting' | 'fallback' } {
+  const configured = settings.contextWindows?.[model];
+  if (Number.isInteger(configured) && configured! >= 8_000 && configured! <= 2_000_000) {
+    return { tokens: configured, source: 'per-model override' };
+  }
+  if (
+    serverContext?.model === model &&
+    Number.isInteger(serverContext.contextWindowTokens) &&
+    serverContext.contextWindowTokens! >= 8_000 &&
+    serverContext.contextWindowTokens! <= 2_000_000
+  ) {
+    return { tokens: serverContext.contextWindowTokens, source: 'server setting' };
+  }
+  const catalog = detectCapability(model).context;
+  if (catalog) return { tokens: catalog, source: 'model catalog' };
+  if (model) return { source: 'model-family estimate' };
+  return { source: 'fallback' };
+}
 /**
  * Builds the per-scan provider override sent to the server (never persisted server-side).
  * Effort selects which configured model slot leads: minimal/low → fast,
@@ -135,7 +161,8 @@ export const EFFORTS: Effort[] = ['minimal', 'low', 'medium', 'high', 'xhigh', '
 export function buildLlmOverride(
   settings: GateLoomSettings,
   apiKey: string,
-  effort: Effort = 'medium'
+  effort: Effort = 'medium',
+  serverContext?: { model?: string; contextWindowTokens?: number },
 ): LlmOverride | undefined {
   const key = apiKey.trim();
   const configured = key.length > 0 || settings.baseUrl.trim().length > 0;
@@ -145,6 +172,7 @@ export function buildLlmOverride(
   const strong = settings.strongModel.trim() || base;
   const model = slotModelForEffort(settings, effort);
   if (!model) return undefined;
+  const contextWindowTokens = resolveContextWindow(settings, model, serverContext).tokens;
   return {
     baseUrl: settings.baseUrl.trim(),
     model,
@@ -152,5 +180,6 @@ export function buildLlmOverride(
     strongModel: strong,
     apiKey: key || undefined,
     reasoningEffort: apiReasoningEffort(model, effort),
+    contextWindowTokens,
   };
 }

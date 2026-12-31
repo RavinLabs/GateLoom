@@ -195,6 +195,38 @@ export interface AgentUsage {
   totalTokens: number;
   steps: number;
 }
+export interface ComposerContextSnapshot {
+  requestId: string;
+  sessionId?: string;
+  model: string;
+  contextWindowTokens: number;
+  compactionThresholdTokens: number;
+  estimatedPromptTokens: number;
+  systemTokens: number;
+  conversationTokens: number;
+  toolSchemaTokens: number;
+  toolOutputTokens: number;
+  providerPromptTokens?: number;
+  providerCompletionTokens?: number;
+  usage: AgentUsage;
+  status: 'estimated' | 'measured';
+}
+export interface ComposerContextState {
+  sessionId: string;
+  model: string;
+  messageCount: number;
+  messageChars: number;
+  modelContextWindowTokens: number;
+  modelContextWindowSource: 'per-model override' | 'model catalog' | 'model-family estimate' | 'server setting' | 'fallback';
+  snapshots: ComposerContextSnapshot[];
+  compaction?: {
+    status: 'running' | 'completed' | 'failed';
+    reason: 'auto' | 'overflow' | 'manual';
+    beforeTokens?: number;
+    afterTokens?: number;
+    error?: string;
+  };
+}
 export interface ComposerResponse {
   reply: string;
   intent: { kind: string; via?: string };

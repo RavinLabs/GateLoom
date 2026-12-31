@@ -1,15 +1,7 @@
-import type { ScanRun } from './api.ts';
-import type { AgentUsage } from './apiTypes.ts';
+import type { AgentUsage, ComposerContextSnapshot } from './apiTypes.ts';
+import { detectCapability } from './modelCatalog.ts';
 
-export type ContextCategoryId =
-  | 'configs'
-  | 'findings'
-  | 'diffs'
-  | 'audit'
-  | 'messages'
-  | 'tools'
-  | 'rules'
-  | 'system';
+export type ContextCategoryId = 'system' | 'messages' | 'tools' | 'tool_outputs';
 
 export interface ContextCategory {
   id: ContextCategoryId;
@@ -18,15 +10,16 @@ export interface ContextCategory {
   tokens: number;
   pct: number;
   detail: string;
-  section: 'session' | 'setup';
 }
 
 export interface ContextBarPoint {
   step: number;
   category: ContextCategoryId;
   tokens: number;
-  cumulative: number;
+  pct: number;
   label: string;
+  measured: boolean;
+  model: string;
 }
 
 export interface ContextToolMeta {
@@ -38,22 +31,22 @@ export interface ContextToolMeta {
 }
 
 export interface ContextStatsOptions {
+  sessionId?: string;
   model?: string | null;
+  modelContextWindowTokens?: number | null;
   toolMeta?: ContextToolMeta | null;
-  liveUsage?: AgentUsage | null;
+  snapshots?: ComposerContextSnapshot[];
 }
 
 export interface ContextStats {
   budget: number;
   used: number;
+  estimatedUsed: number;
   pct: number;
-  sessionTokens: number;
-  setupTokens: number;
-  peakStepTokens: number;
-  firstCumulative: number;
-  lastCumulative: number;
-  isLiveUsage: boolean;
-  liveUsage: AgentUsage | null;
+  isMeasured: boolean;
+  model: string;
+  snapshot: ComposerContextSnapshot | null;
+  usage: AgentUsage | null;
   categories: ContextCategory[];
   timeline: ContextBarPoint[];
   rawPayload: unknown;
@@ -75,24 +68,11 @@ export interface TreemapBox {
 const DEFAULT_CONTEXT_BUDGET = 128_000;
 
 export function inferModelContextBudget(model?: string | null): number {
-  const m = (model ?? '').trim().toLowerCase();
-  if (!m) return DEFAULT_CONTEXT_BUDGET;
-  if (m.includes('gemini-2.5') || m.includes('gemini-2.0') || m.includes('gemini-1.5') || m.includes('gpt-4.1')) {
-    return 1_000_000;
-  }
-  if (m.includes('claude') || m.includes('o1-') || m.includes('o3-') || m.includes('o4-') || m === 'o1' || m === 'o3') {
-    return 200_000;
-  }
-  if (m.includes('deepseek')) return 64_000;
-  if (m.includes('llama') || m.includes('qwen') || m.includes('mistral') || m.includes('gemma') || m.includes('phi')) {
-    return 32_000;
-  }
-  return DEFAULT_CONTEXT_BUDGET;
+  return detectCapability((model ?? '').trim()).context ?? DEFAULT_CONTEXT_BUDGET;
 }
 
-function estTokens(text: string): number {
-  if (!text) return 0;
-  return Math.max(1, Math.ceil(text.length / 4));
+function estimateCharTokens(chars: number): number {
+  return chars > 0 ? Math.max(1, Math.ceil(chars / 4)) : 0;
 }
 
 export function formatTokens(n: number): string {
@@ -108,10 +88,7 @@ export function formatPct(pct: number): string {
   return `${Math.round(pct)}%`;
 }
 
-/**
- * Bruls-Huizing-van Wijk squarified treemap returning exact `[0..100]` percentage boxes
- * so tiles pack naturally into a 2D tray like OpenCode's Context Map.
- */
+/** Squarified treemap with exact percentage boxes for the estimated prompt breakdown. */
 export function layoutSquarifiedTreemap(
   items: Array<{ id: ContextCategoryId; label: string; color: string; tokens: number; pct: number }>,
   w0 = 480,
@@ -128,8 +105,8 @@ export function layoutSquarifiedTreemap(
     let worst = 0;
     for (const it of row) {
       const len = ((it.tokens / remSum) * remArea) / thickness;
-      const r = len > thickness ? len / thickness : thickness / Math.max(0.0001, len);
-      if (r > worst) worst = r;
+      const ratio = len > thickness ? len / thickness : thickness / Math.max(0.0001, len);
+      if (ratio > worst) worst = ratio;
     }
     return worst;
   };
@@ -141,54 +118,41 @@ export function layoutSquarifiedTreemap(
   let h = h0;
   let remSum = total;
   let idx = 0;
-
   while (idx < list.length) {
-    const horiz = w >= h;
-    const side = horiz ? h : w;
+    const horizontal = w >= h;
+    const side = horizontal ? h : w;
     const remArea = w * h;
     const row: typeof list = [list[idx]];
     let rowSum = list[idx++].tokens;
     while (idx < list.length) {
-      const cand = list[idx];
-      const curWorst = worstAspect(row, rowSum, side, remSum, remArea);
-      row.push(cand);
-      if (worstAspect(row, rowSum + cand.tokens, side, remSum, remArea) <= curWorst) {
-        rowSum += cand.tokens;
+      const before = worstAspect(row, rowSum, side, remSum, remArea);
+      const next = list[idx];
+      row.push(next);
+      if (worstAspect(row, rowSum + next.tokens, side, remSum, remArea) <= before) {
+        rowSum += next.tokens;
         idx++;
       } else {
         row.pop();
         break;
       }
     }
-    const stripFrac = rowSum / remSum;
-    if (horiz) {
-      const stripW = w * stripFrac;
+    const stripFraction = rowSum / remSum;
+    if (horizontal) {
+      const stripW = w * stripFraction;
       let cy = y;
-      for (const it of row) {
-        const ch = h * (it.tokens / rowSum);
-        out.push({
-          ...it,
-          x: (x / w0) * 100,
-          y: (cy / h0) * 100,
-          w: (stripW / w0) * 100,
-          h: (ch / h0) * 100,
-        });
+      for (const item of row) {
+        const ch = h * (item.tokens / rowSum);
+        out.push({ ...item, x: (x / w0) * 100, y: (cy / h0) * 100, w: (stripW / w0) * 100, h: (ch / h0) * 100 });
         cy += ch;
       }
       x += stripW;
       w -= stripW;
     } else {
-      const stripH = h * stripFrac;
+      const stripH = h * stripFraction;
       let cx = x;
-      for (const it of row) {
-        const cw = w * (it.tokens / rowSum);
-        out.push({
-          ...it,
-          x: (cx / w0) * 100,
-          y: (y / h0) * 100,
-          w: (cw / w0) * 100,
-          h: (stripH / h0) * 100,
-        });
+      for (const item of row) {
+        const cw = w * (item.tokens / rowSum);
+        out.push({ ...item, x: (cx / w0) * 100, y: (y / h0) * 100, w: (cw / w0) * 100, h: (stripH / h0) * 100 });
         cx += cw;
       }
       y += stripH;
@@ -199,229 +163,94 @@ export function layoutSquarifiedTreemap(
   return out;
 }
 
-function bucketSteps(
-  steps: Array<{ category: ContextCategoryId; tokens: number; label: string }>,
-  maxBars = 42,
-): Array<{ category: ContextCategoryId; tokens: number; label: string }> {
-  if (steps.length <= maxBars) return steps;
-  const setup = steps[0];
-  const rest = steps.slice(1);
-  const buckets = maxBars - 1;
-  const per = Math.ceil(rest.length / buckets);
-  const out: Array<{ category: ContextCategoryId; tokens: number; label: string }> = [setup];
-  for (let i = 0; i < rest.length; i += per) {
-    const chunk = rest.slice(i, i + per);
-    const tokens = chunk.reduce((s, c) => s + c.tokens, 0);
-    // Pick the dominant category in the bucket so bar color matches token mass.
-    const dominant = [...chunk].sort((a, b) => b.tokens - a.tokens)[0];
-    const label = chunk.length === 1 ? chunk[0].label : `${chunk.length} events (${dominant.category})`;
-    out.push({ category: dominant.category, tokens, label });
-  }
-  return out;
-}
-
 /**
- * Computes exact, consistent context token usage from the active GateLoom scan,
- * live tool/prompt metadata from `/api/composer/tools`, active model context window,
- * and optional live LLM provider usage stats.
- *
- * Invariant: `timeline.at(-1)?.cumulative === used` always holds with zero drift.
+ * Uses provider-reported prompt tokens for the current model request when available.
+ * The categorized breakdown stays an estimate because providers do not expose per-role token counts.
  */
 export function computeContextStats(
-  run: ScanRun | null,
   messageCount: number,
   messageChars: number,
   options?: ContextStatsOptions,
 ): ContextStats {
-  const budget = inferModelContextBudget(options?.model);
   const meta = options?.toolMeta;
-  const liveUsage = options?.liveUsage && options.liveUsage.totalTokens > 0 ? options.liveUsage : null;
-
-  const fallbackPrompt =
-    'You are GateLoom, an autonomous engineering & security agent for universal 8-category cross-file risk verification.';
-  const fallbackRules =
-    '8 universal categories: CI/CD, Containers, Kubernetes/Helm, IaC/Terraform, Serverless/Edge, Packages, Secrets/Headers, Governance.';
-
-  // Measure every item individually so category totals and timeline steps match exactly.
-  const fileSteps = (run?.files ?? []).map((f) => ({
-    category: 'configs' as const,
-    tokens: estTokens(f.content),
-    label: f.path,
-  }));
-  const configTokens = fileSteps.reduce((s, f) => s + f.tokens, 0);
-
-  const hasFindings = Boolean(run && (run.findings.length > 0 || run.chains.length > 0));
-  const findingSteps = hasFindings && run
-    ? [
-        ...run.findings.map((f) => ({
-          category: 'findings' as const,
-          tokens: estTokens(JSON.stringify(f)),
-          label: `${f.ruleId}: ${f.filePath}`,
-        })),
-        ...run.chains.map((c) => ({
-          category: 'findings' as const,
-          tokens: estTokens(JSON.stringify(c)),
-          label: `chain ${c.id}`,
-        })),
-      ]
-    : [];
-  const findingsTokens = findingSteps.reduce((s, x) => s + x.tokens, 0);
-
-  const diffTokens = run && run.combinedDiff.length > 0 ? estTokens(run.combinedDiff) : 0;
-
-  const auditSteps = (run?.auditTrail ?? []).map((ev) => ({
-    category: 'audit' as const,
-    tokens: estTokens(JSON.stringify(ev)),
-    label: `${ev.stage}: ${ev.message.slice(0, 44)}`,
-  }));
-  const auditTokens = auditSteps.reduce((s, x) => s + x.tokens, 0);
-
-  const messageTokens = messageChars > 0 ? Math.max(1, Math.ceil(messageChars / 4)) : 0;
-  const toolsTokens = meta ? Math.max(1, Math.ceil(meta.toolSchemaChars / 4)) : 0;
-  const rulesTokens = meta ? Math.max(1, Math.ceil(meta.rulesChars / 4)) : estTokens(fallbackRules);
-  const systemTokens = meta ? Math.max(1, Math.ceil(meta.systemPromptChars / 4)) : estTokens(fallbackPrompt);
-
-  const counts: Record<ContextCategoryId, { label: string; color: string; tokens: number; detail: string; section: 'session' | 'setup' }> = {
-    configs: {
-      label: 'Config files',
-      color: '#4ade80',
-      tokens: configTokens,
-      detail: run ? `${run.files.length} file${run.files.length === 1 ? '' : 's'}` : '0 files',
-      section: 'session',
-    },
-    findings: {
-      label: 'Findings & chains',
-      color: '#fbbf24',
-      tokens: findingsTokens,
-      detail: run ? `${run.findings.length}f · ${run.chains.length}c` : '0f · 0c',
-      section: 'session',
-    },
-    diffs: {
-      label: 'Patch diffs',
-      color: '#a78bfa',
-      tokens: diffTokens,
-      detail: run ? `${run.patchAttempts.length} attempt${run.patchAttempts.length === 1 ? '' : 's'}` : '0 attempts',
-      section: 'session',
-    },
-    audit: {
-      label: 'Audit trail',
-      color: '#60a5fa',
-      tokens: auditTokens,
-      detail: run ? `${run.auditTrail.length} event${run.auditTrail.length === 1 ? '' : 's'}` : '0 events',
-      section: 'session',
-    },
-    messages: {
-      label: 'Messages',
-      color: '#cbd5e1',
-      tokens: messageTokens,
-      detail: `${messageCount} msg${messageCount === 1 ? '' : 's'}`,
-      section: 'session',
-    },
-    tools: {
-      label: 'Tool catalog',
-      color: '#818cf8',
-      tokens: toolsTokens,
-      detail: meta ? `${meta.toolCount} tools` : 'loading…',
-      section: 'setup',
-    },
-    rules: {
-      label: 'Category rules',
-      color: '#2dd4bf',
-      tokens: rulesTokens,
-      detail: `${meta?.categoryCount ?? 8} categories`,
-      section: 'setup',
-    },
-    system: {
-      label: 'System prompt',
-      color: '#64748b',
-      tokens: systemTokens,
-      detail: 'Core policy',
-      section: 'setup',
-    },
-  };
-
-  const used = Object.values(counts).reduce((sum, c) => sum + c.tokens, 0);
-  const denom = Math.max(1, used);
-  const categories: ContextCategory[] = (Object.entries(counts) as Array<[ContextCategoryId, typeof counts.configs]>)
-    .map(([id, c]) => ({
-      id,
-      label: c.label,
-      color: c.color,
-      tokens: c.tokens,
-      pct: c.tokens > 0 ? (c.tokens / denom) * 100 : 0,
-      detail: c.detail,
-      section: c.section,
-    }))
-    .sort((a, b) => b.tokens - a.tokens);
-
-  const sessionTokens = categories.filter((c) => c.section === 'session').reduce((s, c) => s + c.tokens, 0);
-  const setupTokens = categories.filter((c) => c.section === 'setup').reduce((s, c) => s + c.tokens, 0);
-
-  // Build exact chronological steps summing strictly to `used`.
-  const msgSteps: Array<{ category: ContextCategoryId; tokens: number; label: string }> = [];
-  if (messageTokens > 0) {
-    const slots = Math.max(1, Math.min(messageCount, 12));
-    const base = Math.floor(messageTokens / slots);
-    let rem = messageTokens - base * slots;
-    for (let i = 0; i < slots; i++) {
-      const t = base + (rem > 0 ? 1 : 0);
-      if (rem > 0) rem -= 1;
-      if (t > 0) msgSteps.push({ category: 'messages', tokens: t, label: `Message #${i + 1}` });
-    }
-  }
-
-  const allSteps: Array<{ category: ContextCategoryId; tokens: number; label: string }> = [
-    { category: 'system', tokens: setupTokens, label: 'Setup & rules (tools, categories, system)' },
-    ...fileSteps,
-    ...findingSteps,
-    ...(diffTokens > 0 ? [{ category: 'diffs' as const, tokens: diffTokens, label: 'Combined patch diff' }] : []),
-    ...auditSteps,
-    ...msgSteps,
+  const snapshots = (options?.snapshots ?? []).filter(
+    (item) => !options?.sessionId || !item.sessionId || item.sessionId === options.sessionId,
+  );
+  const requestedModel = (options?.model ?? '').trim();
+  const snapshot = [...snapshots].reverse().find((item) => !requestedModel || item.model === requestedModel) ?? null;
+  const model = requestedModel || snapshot?.model || '';
+  const budget = snapshot?.contextWindowTokens ?? options?.modelContextWindowTokens ?? inferModelContextBudget(model);
+  const systemTokens = snapshot?.systemTokens ?? (meta ? estimateCharTokens(meta.systemPromptChars) : 0);
+  const messageTokens = snapshot?.conversationTokens ?? estimateCharTokens(messageChars);
+  const toolTokens = snapshot?.toolSchemaTokens ?? (meta ? estimateCharTokens(meta.toolSchemaChars) : 0);
+  const toolOutputTokens = snapshot?.toolOutputTokens ?? 0;
+  const estimatedUsed = snapshot?.estimatedPromptTokens ?? systemTokens + messageTokens + toolTokens + toolOutputTokens;
+  const isMeasured = snapshot?.status === 'measured' && snapshot.providerPromptTokens !== undefined;
+  const used = isMeasured ? snapshot.providerPromptTokens! : snapshot?.estimatedPromptTokens ?? estimatedUsed;
+  const denom = Math.max(1, estimatedUsed);
+  const categoryRows: Array<Omit<ContextCategory, 'pct'>> = [
+    { id: 'system', label: 'System & workspace', color: '#64748b', tokens: systemTokens, detail: 'System prompt' },
+    { id: 'messages', label: 'Chat messages', color: '#cbd5e1', tokens: messageTokens, detail: `${messageCount} msg${messageCount === 1 ? '' : 's'}` },
+    { id: 'tools', label: 'Tool schemas', color: '#818cf8', tokens: toolTokens, detail: meta ? `${meta.toolCount} tools` : 'Tool catalog' },
+    { id: 'tool_outputs', label: 'Tool results', color: '#60a5fa', tokens: toolOutputTokens, detail: snapshot ? 'Current request' : 'No tool results yet' },
   ];
-
-  const compactSteps = bucketSteps(allSteps, 42);
-  let running = 0;
-  let peakStepTokens = 0;
-  const timeline: ContextBarPoint[] = compactSteps.map((st, idx) => {
-    running += st.tokens;
-    if (idx > 0 && st.tokens > peakStepTokens) peakStepTokens = st.tokens;
+  const categories: ContextCategory[] = categoryRows
+    .map((item) => ({ ...item, pct: item.tokens > 0 ? (item.tokens / denom) * 100 : 0 }))
+    .sort((a, b) => b.tokens - a.tokens);
+  const timeline: ContextBarPoint[] = snapshots.slice(-42).map((item, index) => {
+    const dominant = categories.reduce((best, category) => {
+      const amount = category.id === 'system' ? item.systemTokens
+        : category.id === 'messages' ? item.conversationTokens
+          : category.id === 'tools' ? item.toolSchemaTokens
+            : item.toolOutputTokens;
+      return amount > best.tokens ? { category, tokens: amount } : best;
+    }, { category: categories[0], tokens: -1 }).category;
+    const requestTokens = item.providerPromptTokens ?? item.estimatedPromptTokens;
     return {
-      step: idx + 1,
-      category: st.category,
-      tokens: st.tokens,
-      cumulative: running,
-      label: st.label,
+      step: index + 1,
+      category: dominant?.id ?? 'messages',
+      tokens: requestTokens,
+      pct: (requestTokens / Math.max(1, item.contextWindowTokens)) * 100,
+      label: `${item.model} · ${item.requestId}`,
+      measured: item.providerPromptTokens !== undefined,
+      model: item.model,
     };
   });
-  if (peakStepTokens === 0 && timeline.length > 0) peakStepTokens = timeline[0].tokens;
+  if (timeline.length === 0 && estimatedUsed > 0) {
+    timeline.push({
+      step: 1,
+      category: categories[0]?.id ?? 'messages',
+      tokens: estimatedUsed,
+      pct: (estimatedUsed / Math.max(1, budget)) * 100,
+      label: `${model || 'Selected model'} · draft estimate`,
+      measured: false,
+      model,
+    });
+  }
 
   return {
     budget,
     used,
-    pct: Math.min(100, (used / budget) * 100),
-    sessionTokens,
-    setupTokens,
-    peakStepTokens,
-    firstCumulative: timeline[0]?.cumulative ?? 0,
-    lastCumulative: timeline[timeline.length - 1]?.cumulative ?? 0,
-    isLiveUsage: Boolean(liveUsage),
-    liveUsage,
+    estimatedUsed,
+    pct: (used / Math.max(1, budget)) * 100,
+    isMeasured,
+    model,
+    snapshot,
+    usage: snapshot?.usage ?? null,
     categories,
     timeline,
     rawPayload: {
-      note: meta
-        ? 'Exact serialized sizes (~4 chars/token) with live /api/composer/tools schema metadata.'
-        : 'Estimated token counts (~4 chars/token) from active GateLoom session data.',
-      budget,
-      model: options?.model ?? null,
-      usedEstTokens: used,
-      sessionTokens,
-      setupTokens,
-      timelineLastCumulative: timeline[timeline.length - 1]?.cumulative ?? 0,
-      liveUsage,
-      scanId: run?.id ?? null,
+      note: isMeasured
+        ? 'Provider-reported prompt token count for the latest request; component breakdown is estimated.'
+        : 'Estimated from the active Composer transcript, system prompt, and tool schemas. Scan history is excluded.',
+      sessionId: snapshot?.sessionId ?? null,
+      model: model || null,
+      contextWindowTokens: budget,
+      promptTokens: used,
+      estimatedPromptTokens: snapshot?.estimatedPromptTokens ?? estimatedUsed,
+      providerPromptTokens: snapshot?.providerPromptTokens ?? null,
       categories,
-      steps: timeline.length,
+      requests: snapshots,
     },
   };
 }

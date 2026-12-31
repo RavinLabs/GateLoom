@@ -110,7 +110,7 @@ function detect(modelId: string): ModelCapability | null {
     });
   }
   if (/kimi|moonshot/.test(id)) {
-    return from({ context: 131_072, reasoning: hasReasoning || /thinking|k2/.test(id), tools: true, image: hasVision, efforts: hasReasoning || /thinking|k2/.test(id) ? ['low', 'medium', 'high'] : [] });
+    return from({ context: /kimi[-_]?k2|moonshot.*k2/.test(id) ? 262_144 : 131_072, reasoning: hasReasoning || /thinking|k2/.test(id), tools: true, image: hasVision, efforts: hasReasoning || /thinking|k2/.test(id) ? ['low', 'medium', 'high'] : [] });
   }
   if (/glm/.test(id)) {
     const isThink = /glm-4\.[567]|z1|thinking/.test(id);

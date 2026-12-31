@@ -25,6 +25,10 @@ describe('detectCapability', () => {
     expect(detectCapability('deepseek-chat').reasoning).toBe(false);
   });
 
+  it('uses the 256K Kimi K2 window in both model and provider routing', () => {
+    expect(detectCapability('moonshotai/kimi-k2').context).toBe(262_144);
+  });
+
   it('unknown models report unknown capabilities honestly', () => {
     const cap = detectCapability('some-obscure-model-9000');
     expect(cap.context).toBeUndefined();
