@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.94.0`** | 2026-12-31 | feat(site): publish 1080p v8 full-product demo (4-subagent swarm + default 2x/2.5x/3x) | [v0.94.0.md](./v0.94.0.md) |
 | **`v0.93.1`** | 2026-12-31 | chore(site): publish full 1080p v7 demo video covering all GateLoom views (no stuck wait | [v0.93.1.md](./v0.93.1.md) |
 | **`v0.93.0`** | 2026-12-31 | feat(site): auto-detect OS/arch and show recommended + all desktop builds | [v0.93.0.md](./v0.93.0.md) |
 | **`v0.92.3`** | 2026-12-31 | fix(site): bump demo video cache-bust query string from v=5 to v=6 | [v0.92.3.md](./v0.92.3.md) |
