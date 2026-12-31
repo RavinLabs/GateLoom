@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bot, Brain, Check, CheckCircle2, ChevronRight, Circle, Copy, FileDiff, Loader2, Minus, ShieldAlert, Wrench, XCircle } from 'lucide-react';
+import { Bot, Brain, Check, CheckCircle2, ChevronRight, Circle, Copy, FileDiff, FileDown, FileText, Loader2, Minus, ShieldAlert, Wrench, XCircle } from 'lucide-react';
 import { OpenUiOutput } from '../openui/OpenUiOutput.tsx';
+import { domToMarkdown, downloadMarkdownFile, exportElementAsPdf } from '../messageExport.ts';
 import { ComposerQuestionCard } from './ComposerQuestionCard.tsx';
 import type {
   AgentUsage,
@@ -702,6 +703,8 @@ function CompactionDivider({ compaction, fallbackCount }: { compaction?: Compose
 }
 
 export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQuestion, onActionPrompt }: ComposerMessageProps) {
+  const outputRef = useRef<HTMLDivElement>(null);
+  const [localCopied, setLocalCopied] = useState(false);
   const hasOrderedParts = Array.isArray(msg.parts) && msg.parts.length > 0;
   // Keep ONLY the trailing text part (final answer / OpenUI Lang dashboard) outside the activity timeline.
   // Any earlier text parts stay inline right where the model wrote them so narration never gets glued together
@@ -835,7 +838,9 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
 
       {msg.role === 'assistant' ? (
         finalText ? (
-          <OpenUiOutput text={finalText} streaming={msg.streaming} onActionPrompt={onActionPrompt} />
+          <div ref={outputRef} className="cm-final-output">
+            <OpenUiOutput text={finalText} streaming={msg.streaming} onActionPrompt={onActionPrompt} />
+          </div>
         ) : null
       ) : (
         <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
@@ -894,8 +899,49 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
 
       {msg.role === 'assistant' && !msg.streaming && (
         <div className="composer-meta">
-          <button className="composer-copy-btn" onClick={onCopy} aria-label="Copy message">
-            {copied ? <Check size={12} /> : <Copy size={12} />}
+          <button
+            type="button"
+            className="composer-copy-btn"
+            onClick={() => {
+              const md = domToMarkdown(outputRef.current, finalText || msg.text);
+              if (md && navigator.clipboard?.writeText) {
+                void navigator.clipboard.writeText(md).then(() => {
+                  setLocalCopied(true);
+                  setTimeout(() => setLocalCopied(false), 1600);
+                });
+              } else {
+                onCopy();
+              }
+            }}
+            title="Copy as Markdown"
+            aria-label="Copy message"
+          >
+            {copied || localCopied ? <Check size={12} /> : <Copy size={12} />}
+          </button>
+          <button
+            type="button"
+            className="composer-copy-btn"
+            onClick={() => {
+              const md = domToMarkdown(outputRef.current, finalText || msg.text);
+              if (md) downloadMarkdownFile(md, `gateloom-${(msg.id ?? 'report').slice(0, 8)}.md`);
+            }}
+            title="Export as Markdown (.md)"
+            aria-label="Export as Markdown"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10 }}
+          >
+            <FileText size={11} /> MD
+          </button>
+          <button
+            type="button"
+            className="composer-copy-btn"
+            onClick={() => {
+              exportElementAsPdf(outputRef.current, `GateLoom Report ${(msg.id ?? '').slice(0, 8)}`.trim());
+            }}
+            title="Export exact visual layout as PDF"
+            aria-label="Export as PDF"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10 }}
+          >
+            <FileDown size={11} /> PDF
           </button>
           {msg.meta && <span>{msg.meta}</span>}
           {msg.usage && msg.usage.totalTokens > 0 && (
