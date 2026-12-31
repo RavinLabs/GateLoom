@@ -1,9 +1,10 @@
 {
-  "duration": 83,
+  "duration": 154.5,
   "width": 1920,
   "height": 1080,
-  "version": "0.93.0",
+  "version": "0.93.1",
   "defaultSpeed": 2,
+  "live": true,
   "chapters": [
     {
       "id": "overview",
@@ -14,50 +15,56 @@
     {
       "id": "blast-radius",
       "label": "Blast-Radius Graph",
-      "caption": "Cross-file graph zoomed in with node Inspector panel open",
-      "time": 7.9
+      "caption": "Cross-file attack-chain graph zoomed in",
+      "time": 4.7
     },
     {
       "id": "findings",
       "label": "Findings & Details",
-      "caption": "Click HIGH finding (electron/tar CVE) to inspect evidence & remediation",
-      "time": 15.5
+      "caption": "Click finding to inspect remediation & syntax-highlighted ci.yml",
+      "time": 10.7
     },
     {
       "id": "verified-diff",
       "label": "Verified Diff",
-      "caption": "36 parsed files, 8 verified checks, and patch verification attempts",
-      "time": 20.8
+      "caption": "36 parsed files, 8 verified checks, patch verification attempts",
+      "time": 15.7
     },
     {
       "id": "audit-trail",
       "label": "Audit Trail",
-      "caption": "Tamper-evident SHA-256 hash chain over every scan event",
-      "time": 25.7
+      "caption": "SHA-256 hash chain over every scan event",
+      "time": 18.6
     },
     {
       "id": "files-details",
       "label": "Files & Scan Runs",
-      "caption": "Browse scanned files, preview, scan history, and details",
-      "time": 30.2
+      "caption": "Right sidebar Files, Preview, Scan Runs, and Details",
+      "time": 21.5
     },
     {
-      "id": "composer-swarm",
-      "label": "Composer · 4-Subagent Swarm",
-      "caption": "4 parallel subagents, parallel repo audit, OWASP crawl + /compact & coding",
-      "time": 36.6
+      "id": "composer-live-swarm",
+      "label": "Composer Live · 4-Subagent Swarm",
+      "caption": "Typed live: 4 parallel subagents + checklist + OpenUI Lang dashboard",
+      "time": 27.6
     },
     {
-      "id": "terminal",
-      "label": "Terminal",
-      "caption": "Built-in console running live GateLoom diagnostics",
-      "time": 71.9
+      "id": "composer-live-coding",
+      "label": "Composer Live · Coding & Diff",
+      "caption": "Typed live: create greet.mjs + test, run node --test, expand [Review]",
+      "time": 100.6
     },
     {
-      "id": "trajectory-trace",
-      "label": "Trajectory & Trace",
-      "caption": "Inspect agentId / parentAgentId tree and live tool spans",
-      "time": 75.5
+      "id": "composer-live-compact",
+      "label": "Composer Live · /compact",
+      "caption": "Typed live: /compact context checkpoint divider",
+      "time": 130.6
+    },
+    {
+      "id": "terminal-trajectory-trace",
+      "label": "Terminal · Trajectory · Trace",
+      "caption": "Type doctor live, then inspect Trajectory tree & Trace spans",
+      "time": 145
     }
   ]
 }
