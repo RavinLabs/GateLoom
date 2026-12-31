@@ -900,6 +900,23 @@ const TOOL_ALIASES: Record<string, string> = {
   gateloom_github_dispatch_workflow: 'gateloom_dispatch_workflow',
 };
 
+function emptyOrNoConfigResult(target: string, err: unknown) {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (/no scannable configuration files found/i.test(msg)) {
+    return {
+      output: { ok: true, target, status: 'no_config_files', filesScanned: 0, totalFindings: 0, note: msg },
+      summary: `Scanned ${target}: 0 findings (no scannable config files yet)`,
+    };
+  }
+  if (/repository .+ is empty/i.test(msg)) {
+    return {
+      output: { ok: true, target, status: 'empty_repo', filesScanned: 0, totalFindings: 0, note: msg },
+      summary: `Scanned ${target}: empty repo (0 commits / 0 files yet)`,
+    };
+  }
+  return null;
+}
+
 export async function execAgentTool(
   rawName: string,
   args: Record<string, unknown>,
@@ -1130,7 +1147,14 @@ export async function execAgentTool(
     }
     case 'gateloom_scan_repo': {
       const repoUrl = String(args.repoUrl ?? '').trim();
-      const snapshot = await fetchGitHubRepoSnapshot(repoUrl, await resolveGitHubToken(deps));
+      let snapshot;
+      try {
+        snapshot = await fetchGitHubRepoSnapshot(repoUrl, await resolveGitHubToken(deps));
+      } catch (err) {
+        const clean = emptyOrNoConfigResult(repoUrl, err);
+        if (clean) return clean;
+        throw err;
+      }
       const run = await executeScanPipeline('github', repoUrl, snapshot.files, deps.providerConfig, {
         sessionId: deps.sessionId,
         coverage: snapshot.coverage,
@@ -1432,7 +1456,14 @@ export async function execAgentTool(
     case 'gateloom_scan_local': {
       assertLocalAllowed(deps);
       const target = String(args.path ?? '').trim();
-      const inputs = await collectConfigFiles(target);
+      let inputs;
+      try {
+        inputs = await collectConfigFiles(target);
+      } catch (err) {
+        const clean = emptyOrNoConfigResult(target, err);
+        if (clean) return clean;
+        throw err;
+      }
       const run = await executeScanPipeline('local', `local:${target}`, inputs, deps.providerConfig, { sessionId: deps.sessionId });
       store.save(run, deps.tenantId);
       return { output: summarizeScan(run), summary: `Scanned ${target}: ${run.summary.totalFindings} finding(s)`, scan: run };
