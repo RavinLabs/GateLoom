@@ -1,43 +1,44 @@
 {
-  "duration": 142.2,
-  "width": 1600,
-  "height": 900,
+  "duration": 120.2,
+  "width": 1920,
+  "height": 1080,
+  "version": "0.92.0",
   "chapters": [
-    {
-      "id": "overview",
-      "label": "Overview",
-      "caption": "Real zero-clone scan of RavinLabs/GateLoom (36 files, 25 findings, SHA-256 chain valid)",
-      "time": 2.7
-    },
     {
       "id": "composer-setup",
       "label": "Composer · Full Access",
-      "caption": "Switch to Full access mode and inspect all 47 live agent tools",
-      "time": 5.5
+      "caption": "Switch to Full access mode and inspect all 54 live agent tools",
+      "time": 2.4
     },
     {
-      "id": "prompt-triage",
-      "label": "Prompt 1 · Triage",
-      "caption": "Live OpenUI Lang KPIs, SeverityBar, BarChart & CI/CD findings triage",
-      "time": 13
+      "id": "senior-swarm",
+      "label": "Parallel Subagent Swarm",
+      "caption": "3 parallel subagents with live checklist and unified OpenUI Lang dashboard",
+      "time": 5.1
     },
     {
-      "id": "prompt-tarball",
-      "label": "Prompt 2 · Tarball",
-      "caption": "Live in-memory inspect_tarball scan of chalk for scripts & obfuscation",
-      "time": 85.4
+      "id": "headless-web",
+      "label": "Headless Web Search",
+      "caption": "Live gateloom_web_search + gateloom_web_fetch on GitHub Trending TypeScript",
+      "time": 39.9
     },
     {
-      "id": "prompt-runtime",
-      "label": "Prompt 3 · Runtime",
-      "caption": "Live SSRF-safe runtime header probe on https://owasp.org",
-      "time": 116
+      "id": "local-coding",
+      "label": "Coding · Diff & Terminal",
+      "caption": "Create greet.mjs + greet.test.mjs, show unified diff, and run node --test",
+      "time": 88
+    },
+    {
+      "id": "compaction",
+      "label": "In-Loop Compaction",
+      "caption": "Run /compact and inspect expandable OpenCode-style checkpoint divider",
+      "time": 107.4
     },
     {
       "id": "trajectory",
       "label": "Trajectory & Trace",
-      "caption": "Inspect live tool execution trajectory and SHA-256 trace inside Composer",
-      "time": 142.2
+      "caption": "Inspect live agentId / parentAgentId execution tree",
+      "time": 120.2
     }
   ]
 }
