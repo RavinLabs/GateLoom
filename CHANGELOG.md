@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.95.1](./changelog/v0.95.1.md)** (2026-12-31) — refactor: organize web/src, web/test, server/src, cli, and scanner with READMEs, sync do
 - **[v0.95.0](./changelog/v0.95.0.md)** (2026-12-31) — feat(site): publish 100% live 1080p v9 product demo video
 - **[v0.94.0](./changelog/v0.94.0.md)** (2026-12-31) — feat(site): publish 1080p v8 full-product demo (4-subagent swarm + default 2x/2.5x/3x)
 - **[v0.93.1](./changelog/v0.93.1.md)** (2026-12-31) — chore(site): publish full 1080p v7 demo video covering all GateLoom views (no stuck wait
