@@ -79,8 +79,8 @@ jobs:
         if: steps.guard.outputs.skip != 'true' && steps.prep.outputs.RELEASE_SKIP == 'false'
         run: |
           TAG="${{ steps.prep.outputs.NEXT_TAG }}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "GateLoom Release"
+          git config user.email "release@gateloom.averqel.com"
           git add changelog/ CHANGELOG.md README.md server/package.json web/package.json desktop/package.json server/src/app.ts
           git commit -m "chore(release): ${TAG} [skip ci]"
           git tag -a "$TAG" -m "GateLoom ${TAG}"
