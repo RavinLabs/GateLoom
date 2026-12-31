@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.88.0](./changelog/v0.88.0.md)** (2026-12-31) — fix: scope and optimize composer context accounting
 - **[v0.87.0](./changelog/v0.87.0.md)** (2026-12-30) — feat(browser): add headless web search/fetch/crawl tools and drop base64 screenshots fro
 - **[v0.86.0](./changelog/v0.86.0.md)** (2026-12-30) — feat(github): add gateloom_github_commit_file (works on empty repos) and fix App token r
 - **[v0.85.3](./changelog/v0.85.3.md)** (2026-12-30) — fix(composer): remove fake greeting fallback and surface real upstream LLM errors
