@@ -1,62 +1,63 @@
 {
-  "duration": 69.1,
+  "duration": 83,
   "width": 1920,
   "height": 1080,
-  "version": "0.92.3",
+  "version": "0.93.0",
+  "defaultSpeed": 2,
   "chapters": [
     {
       "id": "overview",
       "label": "Overview & Scan",
-      "caption": "Real zero-clone scan of RavinLabs/GateLoom across 8 config categories",
-      "time": 2.4
+      "caption": "Real zero-clone scan of RavinLabs/GateLoom (36 files, 25 findings)",
+      "time": 2.5
     },
     {
       "id": "blast-radius",
       "label": "Blast-Radius Graph",
-      "caption": "Interactive cross-file attack-chain graph with file & finding inspector",
-      "time": 7.5
+      "caption": "Cross-file graph zoomed in with node Inspector panel open",
+      "time": 7.9
     },
     {
       "id": "findings",
       "label": "Findings & Details",
-      "caption": "Severity-ranked findings with rule evidence, file paths, and remediation",
-      "time": 14.7
+      "caption": "Click HIGH finding (electron/tar CVE) to inspect evidence & remediation",
+      "time": 15.5
     },
     {
       "id": "verified-diff",
       "label": "Verified Diff",
-      "caption": "Re-checked candidate patch diffs with regression verification",
-      "time": 18.8
+      "caption": "36 parsed files, 8 verified checks, and patch verification attempts",
+      "time": 20.8
     },
     {
       "id": "audit-trail",
       "label": "Audit Trail",
       "caption": "Tamper-evident SHA-256 hash chain over every scan event",
-      "time": 23.5
+      "time": 25.7
     },
     {
       "id": "files-details",
       "label": "Files & Scan Runs",
-      "caption": "Browse scanned files, inline preview, run history, and scan details",
-      "time": 28.2
+      "caption": "Browse scanned files, preview, scan history, and details",
+      "time": 30.2
     },
     {
       "id": "composer-swarm",
-      "label": "Composer · Multi-Agent Swarm",
-      "caption": "Parallel subagent swarm, OpenUI Lang dashboard, trending search & /compact",
-      "time": 35.1
+      "label": "Composer · 4-Subagent Swarm",
+      "caption": "4 parallel subagents, parallel repo audit, OWASP crawl + /compact & coding",
+      "time": 36.6
     },
     {
       "id": "terminal",
       "label": "Terminal",
       "caption": "Built-in console running live GateLoom diagnostics",
-      "time": 58
+      "time": 71.9
     },
     {
       "id": "trajectory-trace",
       "label": "Trajectory & Trace",
-      "caption": "Inspect agentId / parentAgentId execution tree and tool spans",
-      "time": 62
+      "caption": "Inspect agentId / parentAgentId tree and live tool spans",
+      "time": 75.5
     }
   ]
 }

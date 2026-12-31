@@ -55,7 +55,8 @@ const CHAPTERS: DemoChapter[] = [
 ];
 
 const FALLBACK_DURATION = 142.2;
-const SPEEDS = [1, 1.25, 1.5, 2] as const;
+const SPEEDS = [1, 1.25, 1.5, 2, 2.5, 3] as const;
+const DEFAULT_SPEED_INDEX = 3; // 2x default
 
 function formatTime(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
@@ -72,7 +73,7 @@ export function InteractiveProductDemo() {
   const [isMuted, setIsMuted] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(FALLBACK_DURATION);
-  const [speedIndex, setSpeedIndex] = useState(0);
+  const [speedIndex, setSpeedIndex] = useState(DEFAULT_SPEED_INDEX);
 
   const activeChapterIndex = useMemo(() => {
     let idx = 0;
@@ -95,6 +96,7 @@ export function InteractiveProductDemo() {
       if (Number.isFinite(video.duration) && video.duration > 0) {
         setDuration(video.duration);
       }
+      video.playbackRate = SPEEDS[speedIndex];
     };
     const handleTime = () => setCurrentTime(video.currentTime);
     const handlePlay = () => setIsPlaying(true);
@@ -136,6 +138,13 @@ export function InteractiveProductDemo() {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video) {
+      video.playbackRate = SPEEDS[speedIndex];
+    }
+  }, [speedIndex]);
 
   const togglePlay = () => {
     const video = videoRef.current;
@@ -232,8 +241,8 @@ export function InteractiveProductDemo() {
           <div className="relative aspect-video w-full bg-black">
             <video
               ref={videoRef}
-              src="/media/demo.webm?v=7"
-              poster="/media/demo-poster.jpg?v=7"
+              src="/media/demo.webm?v=8"
+              poster="/media/demo-poster.jpg?v=8"
               muted={isMuted}
               loop
               playsInline
