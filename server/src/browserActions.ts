@@ -233,6 +233,8 @@ export async function fetchCleanWebPage(rawUrl: string, maxChars = 10_000) {
   const isHtml = /html/i.test(contentType) || /<html[\s>]/i.test(raw.slice(0, 512));
   const title = isHtml ? stripTags(raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '') : '';
   const body = isHtml ? stripTags(raw) : raw.trim();
+  const links = isHtml ? extractLinks(raw, finalUrl, 25) : [];
+  const likelySpa = isHtml && body.length < 1500 && links.length === 0;
   const cap = Math.min(16_000, Math.max(500, Math.floor(maxChars)));
   return {
     url: finalUrl,
@@ -242,7 +244,12 @@ export async function fetchCleanWebPage(rawUrl: string, maxChars = 10_000) {
     length: body.length,
     truncated: body.length > cap,
     text: body.slice(0, cap),
-    links: isHtml ? extractLinks(raw, finalUrl, 25) : [],
+    links,
+    ...(likelySpa
+      ? {
+          note: 'Page returned minimal static HTML with no links (likely JS-rendered SPA or bot check). Do NOT re-fetch this exact URL; use another source or summarize from available data.',
+        }
+      : {}),
   };
 }
 

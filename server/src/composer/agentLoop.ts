@@ -657,11 +657,66 @@ export async function runComposerAgentLoop(
       return buildResult(reply);
     }
 
-    // Autonomous loop guard: stop if ANY identical tool-call signature repeats 3 times (catches A→A→A and A→B→A→B oscillations).
+    // Autonomous loop guard: stop if ANY identical tool-call signature repeats 3 times (catches A→A→A and A→B→A→B oscillations),
+    // then run ONE tool-free final synthesis call so the user still receives a complete answer instead of a raw bullet list.
     const roundSig = toolSignature(stepToolCalls);
     const seenCount = (seenRoundSigs.get(roundSig) ?? 0) + 1;
     seenRoundSigs.set(roundSig, seenCount);
     if (seenCount >= 3) {
+      if (!deps.signal?.aborted && toolCalls.length > 0) {
+        try {
+          const synthMessages: ChatMessage[] = [
+            ...messages,
+            {
+              role: 'system',
+              content:
+                'You repeated the same tool call. Do NOT call any more tools. Synthesize your final answer now using ONLY the tool results already collected above. Follow the required output format.',
+            },
+          ];
+          const synthBody: Record<string, unknown> = useAnthropic
+            ? buildAnthropicPayload(cfg.model, synthMessages, [], 4096, useStream)
+            : {
+                model: cfg.model,
+                messages: synthMessages,
+                temperature: 0.2,
+                ...(useStream ? { stream: true, stream_options: { include_usage: true } } : {}),
+              };
+          const synthRes = await fetch(endpoint, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(withReasoningParams(synthBody, cfg.reasoningControl, cfg.reasoningEffort, useAnthropic)),
+            signal: deps.signal,
+          });
+          if (synthRes.ok) {
+            const synthType = synthRes.headers.get('content-type') ?? '';
+            let synthContent = '';
+            let synthUsage: RawUsage | undefined;
+            if (synthType.includes('text/event-stream')) {
+              const parsed = useAnthropic ? await readAnthropicSseStep(synthRes, emit) : await readSseStep(synthRes, emit);
+              synthContent = parsed.content;
+              synthUsage = parsed.usage;
+            } else if (useAnthropic) {
+              const data = (await synthRes.json()) as Parameters<typeof parseAnthropicResponse>[0];
+              const parsed = parseAnthropicResponse(data);
+              synthContent = parsed.content;
+              synthUsage = parsed.usage;
+              if (synthContent) emit({ type: 'text', delta: synthContent });
+            } else {
+              const data = (await synthRes.json()) as { usage?: RawUsage; choices?: Array<{ message?: { content?: string | null } }> };
+              synthContent = data.choices?.[0]?.message?.content ?? '';
+              synthUsage = data.usage;
+              if (synthContent) emit({ type: 'text', delta: synthContent });
+            }
+            addUsage(usage, synthUsage);
+            emit({ type: 'usage', usage: { ...usage } });
+            if (synthContent.trim()) {
+              return buildResult(synthContent.trim());
+            }
+          }
+        } catch {
+          // fall through to deterministic summary if synthesis call fails
+        }
+      }
       const msg = lastText || summarizeCompletedTools(toolCalls, 'detected repeated identical tool calls');
       if (!lastText) emit({ type: 'text', delta: msg });
       return buildResult(msg);
