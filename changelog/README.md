@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.95.2`** | 2026-12-31 | docs,site: add end-to-end Web/Desktop/CLI/TUI install guide and Home getting-started sec | [v0.95.2.md](./v0.95.2.md) |
 | **`v0.95.1`** | 2026-12-31 | refactor: organize web/src, web/test, server/src, cli, and scanner with READMEs, sync do | [v0.95.1.md](./v0.95.1.md) |
 | **`v0.95.0`** | 2026-12-31 | feat(site): publish 100% live 1080p v9 product demo video | [v0.95.0.md](./v0.95.0.md) |
 | **`v0.94.0`** | 2026-12-31 | feat(site): publish 1080p v8 full-product demo (4-subagent swarm + default 2x/2.5x/3x) | [v0.94.0.md](./v0.94.0.md) |
