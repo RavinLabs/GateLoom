@@ -843,7 +843,29 @@ export function ComposerMessage({ msg, copied, onCopy, onPermission, onAnswerQue
           </div>
         ) : null
       ) : (
-        <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
+        <>
+          <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
+          <div className="composer-meta" style={{ justifyContent: 'flex-end', marginTop: 4 }}>
+            <button
+              type="button"
+              className="composer-copy-btn"
+              onClick={() => {
+                if (navigator.clipboard?.writeText) {
+                  void navigator.clipboard.writeText(msg.text).then(() => {
+                    setLocalCopied(true);
+                    setTimeout(() => setLocalCopied(false), 1600);
+                  });
+                } else {
+                  onCopy();
+                }
+              }}
+              title="Copy prompt"
+              aria-label="Copy prompt"
+            >
+              {copied || localCopied ? <Check size={12} /> : <Copy size={12} />}
+            </button>
+          </div>
+        </>
       )}
 
       {msg.role === 'assistant' && fileChanges.length > 0 && (
