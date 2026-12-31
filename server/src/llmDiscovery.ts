@@ -1,4 +1,5 @@
 import { isPrivateOrBlockedHost } from './browserScanner.js';
+import { enrichDiscoveredModels, type ContextMetadataSource } from './modelMetadataCatalog.js';
 
 /**
  * LLM provider discovery + connection test.
@@ -8,6 +9,7 @@ import { isPrivateOrBlockedHost } from './browserScanner.js';
 export interface DiscoveredModel {
   id: string;
   contextWindowTokens?: number;
+  contextWindowSource?: ContextMetadataSource;
   maxOutputTokens?: number;
   inputModalities?: string[];
   outputModalities?: string[];
@@ -18,6 +20,7 @@ export interface DiscoveredModel {
     mandatory?: boolean;
     defaultEnabled?: boolean;
   };
+  reasoningSource?: 'provider-reported' | 'catalog';
   tools?: boolean;
 }
 export class LlmDiscoveryError extends Error {
@@ -194,7 +197,7 @@ export async function discoverModels(baseUrl: string, apiKey?: string): Promise<
   try {
     const data = await fetchJson(`${base}/models`, apiKey);
     const models = parseModelsResponse(data);
-    if (models.length > 0) return models;
+    if (models.length > 0) return enrichDiscoveredModels(base, models);
   } catch (err) {
     if (err instanceof LlmDiscoveryError && /rejected the API key/.test(err.message)) throw err;
     // fall through to Ollama shape
@@ -202,7 +205,7 @@ export async function discoverModels(baseUrl: string, apiKey?: string): Promise<
   const tags = await fetchJson(`${base}/api/tags`, apiKey).catch(() => null);
   if (tags) {
     const models = parseModelsResponse(tags);
-    if (models.length > 0) return models;
+    if (models.length > 0) return enrichDiscoveredModels(base, models);
   }
   throw new LlmDiscoveryError(
     'No models endpoint responded at this base URL. Check the URL (OpenAI-compatible: .../v1) and API key.'

@@ -3,6 +3,7 @@ export type ReasoningControl = 'reasoning_effort' | 'reasoning' | 'thinking_togg
 export interface DiscoveredModel {
   id: string;
   contextWindowTokens?: number;
+  contextWindowSource?: 'provider-reported' | 'runtime-learned' | 'catalog';
   maxOutputTokens?: number;
   inputModalities?: string[];
   outputModalities?: string[];
@@ -13,6 +14,7 @@ export interface DiscoveredModel {
     mandatory?: boolean;
     defaultEnabled?: boolean;
   };
+  reasoningSource?: 'provider-reported' | 'catalog';
   tools?: boolean;
 }
 export interface Finding {

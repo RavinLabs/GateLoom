@@ -13,6 +13,7 @@ import {
   rerunWorkflowRun,
 } from '../githubOpsApi.js';
 import { LlmDiscoveryError, discoverModels, resolveApiKeyForBaseUrl, testProviderConnection } from '../llmDiscovery.js';
+import { getCatalogStatus, getModelsDevCatalog } from '../modelMetadataCatalog.js';
 import { handleMcpRpc, type RpcRequest } from '../mcp/protocol.js';
 function isHostGhAllowed(): boolean {
   return process.env.GATELOOM_REQUIRE_AUTH !== '1';
@@ -271,6 +272,13 @@ export function registerIntegrationRoutes(app: Express, authDb?: AuthDb, provide
         error: { code: -32603, message: err instanceof Error ? err.message : 'Internal error' },
       });
     }
+  });
+  app.get('/api/llm/catalog/status', (_req, res) => {
+    res.json(getCatalogStatus());
+  });
+  app.post('/api/llm/catalog/refresh', async (_req, res) => {
+    const snap = await getModelsDevCatalog(true);
+    res.json({ ok: Boolean(snap), ...getCatalogStatus() });
   });
   app.post('/api/llm/models', async (req, res) => {
     try {

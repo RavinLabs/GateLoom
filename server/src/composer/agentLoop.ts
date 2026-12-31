@@ -26,6 +26,11 @@ import {
 } from './anthropicAdapter.js';
 import { truncateToolOutput } from './toolOutput.js';
 import { withReasoningParams } from './reasoningParams.js';
+import {
+  getLearnedRuntimeLimit,
+  parseRuntimeContextLimitFromError,
+  recordLearnedRuntimeLimit,
+} from '../modelMetadataCatalog.js';
 import { requestPermission, shouldRequestPermission, type ApprovalMode, type PermissionRequestEvent } from './permissions.js';
 import { requestUserQuestion, type QuestionRequestEvent } from './userQuestions.js';
 
@@ -385,12 +390,13 @@ export async function runComposerAgentLoop(
     { role: 'user', content: userMessage },
   ];
 
+  const learnedWindow = getLearnedRuntimeLimit(cfg.baseUrl, cfg.model);
   const compactionCfg: CompactionSettings = {
     ...COMPACTION_DEFAULTS,
-    contextWindowTokens: cfg.contextWindowTokens ?? detectModelContextWindow(cfg.model),
+    contextWindowTokens: learnedWindow ?? cfg.contextWindowTokens ?? detectModelContextWindow(cfg.model),
     ...(deps.compaction ?? {}),
   };
-  const compactionThreshold = computeCompactionThreshold(compactionCfg.contextWindowTokens, compactionCfg.triggerRatio);
+  let compactionThreshold = computeCompactionThreshold(compactionCfg.contextWindowTokens, compactionCfg.triggerRatio);
   const toolSchemasTokens = estimateTokens(JSON.stringify(availableTools));
   const subagentSnapshots = new Map<string, SubagentSnapshot>();
   let overflowRetries = 0;
@@ -532,10 +538,20 @@ export async function runComposerAgentLoop(
         // ignore body read error
       }
       if (isContextOverflowError(res.status, detail) && compactionCfg.auto && overflowRetries < SHRINK_STEPS.length) {
+        const learnedLimit = parseRuntimeContextLimitFromError(detail);
+        if (learnedLimit !== undefined) {
+          recordLearnedRuntimeLimit(cfg.baseUrl, cfg.model, learnedLimit);
+          compactionCfg.contextWindowTokens = learnedLimit;
+          compactionThreshold = computeCompactionThreshold(learnedLimit, compactionCfg.triggerRatio);
+        }
         const beforeTokens = estimateMessagesTokens(messages);
         const step = SHRINK_STEPS[overflowRetries];
         overflowRetries += 1;
-        const shrunk = await runCompaction('overflow', Math.floor(beforeTokens * step));
+        const targetBudget =
+          learnedLimit !== undefined
+            ? Math.min(Math.floor(beforeTokens * step), Math.floor(learnedLimit * step))
+            : Math.floor(beforeTokens * step);
+        const shrunk = await runCompaction('overflow', targetBudget);
         if (shrunk?.compacted) {
           continue;
         }

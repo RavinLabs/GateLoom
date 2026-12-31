@@ -15,7 +15,7 @@ export interface ModelCapability {
   video: boolean;
 }
 export interface ResolvedModelCapability extends ModelCapability {
-  contextSource: 'provider-reported' | 'model catalog' | 'undisclosed';
+  contextSource: 'provider-reported' | 'runtime-learned' | 'model catalog' | 'undisclosed';
   reasoningSource: 'provider-reported' | 'model catalog' | 'undisclosed';
   toolsSource: 'provider-reported' | 'model catalog' | 'undisclosed';
 }
@@ -197,8 +197,24 @@ export function resolveModelCapability(modelId: string, metadata?: DiscoveredMod
         }
       : {}),
     ...(providerTools !== undefined ? { tools: providerTools } : {}),
-    contextSource: matching?.contextWindowTokens ? 'provider-reported' : catalog.context ? 'model catalog' : 'undisclosed',
-    reasoningSource: providerReasoning ? 'provider-reported' : catalog.reasoning ? 'model catalog' : 'undisclosed',
+    contextSource:
+      matching?.contextWindowSource === 'runtime-learned'
+        ? 'runtime-learned'
+        : matching?.contextWindowSource === 'catalog'
+          ? 'model catalog'
+          : matching?.contextWindowTokens
+            ? 'provider-reported'
+            : catalog.context
+              ? 'model catalog'
+              : 'undisclosed',
+    reasoningSource:
+      matching?.reasoningSource === 'catalog'
+        ? 'model catalog'
+        : providerReasoning
+          ? 'provider-reported'
+          : catalog.reasoning
+            ? 'model catalog'
+            : 'undisclosed',
     toolsSource: providerTools !== undefined ? 'provider-reported' : catalog.tools ? 'model catalog' : 'undisclosed',
   };
 }
