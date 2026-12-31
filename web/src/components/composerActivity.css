@@ -732,3 +732,56 @@
   0%, 100% { opacity: 0.35; }
   50% { opacity: 1; }
 }
+
+/* Clean GFM Markdown tables and formatting inside subagent "Report to main agent" */
+.cm-sub-report-raw {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 11px;
+  color: rgba(216, 228, 244, 0.88);
+}
+.cm-sub-report-md {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(226, 234, 246, 0.92);
+}
+.cm-sub-report-md h1,
+.cm-sub-report-md h2,
+.cm-sub-report-md h3 {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #f1f5f9;
+}
+.cm-sub-report-md p { margin: 4px 0; }
+.cm-sub-report-md ul,
+.cm-sub-report-md ol { margin: 4px 0 6px 18px; padding: 0; }
+.cm-sub-report-md li { margin: 2px 0; }
+.cm-sub-report-md code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.14);
+}
+.cm-sub-report-md table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0;
+  font-size: 11px;
+}
+.cm-sub-report-md th,
+.cm-sub-report-md td {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 5px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.cm-sub-report-md th {
+  background: rgba(30, 41, 59, 0.72);
+  color: #cbd5e1;
+  font-weight: 600;
+}
+.cm-sub-report-md tr:nth-child(even) td {
+  background: rgba(15, 23, 42, 0.35);
+}

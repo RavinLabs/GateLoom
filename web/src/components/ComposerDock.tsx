@@ -48,6 +48,7 @@ const SLASH_COMMANDS = [
   { cmd: '/explain ', hint: 'Explain a chain/rule, e.g. /explain CF-001' },
   { cmd: '/history', hint: 'List previous scans' },
   { cmd: '/doctor', hint: 'Runtime, provider and gh status' },
+  { cmd: '/compact', hint: 'Compact conversation context into a structured checkpoint' },
   { cmd: '/export diff', hint: 'Download verified diff of last scan' },
   { cmd: '/help', hint: 'List what composer can do' },
 ];

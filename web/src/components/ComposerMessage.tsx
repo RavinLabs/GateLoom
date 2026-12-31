@@ -534,7 +534,7 @@ function SubagentTile({ subagent }: { subagent: SubagentRecord }) {
                 </>
               }
             >
-              <OpenUiOutput text={subagent.report} />
+              <SubagentReportBody text={subagent.report} />
             </AnimatedTile>
           )}
         </div>
@@ -633,6 +633,33 @@ function groupTimelineParts(parts: ComposerPart[]): TimelineRenderItem[] {
 function formatCompactTok(n?: number): string {
   if (!n || n <= 0) return '0';
   return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+}
+
+function SubagentMarkdownReport({ text }: { text: string }) {
+  const [html, setHtml] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    void Promise.all([import('marked'), import('dompurify')]).then(async ([{ marked }, domp]) => {
+      marked.setOptions({ gfm: true, breaks: false });
+      const raw = await marked.parse(text);
+      const clean = domp.default.sanitize(raw);
+      if (active) setHtml(clean);
+    });
+    return () => {
+      active = false;
+    };
+  }, [text]);
+  if (html === null) {
+    return <pre className="cm-sub-report-raw">{text}</pre>;
+  }
+  return <div className="cm-sub-report-md" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+function SubagentReportBody({ text }: { text: string }) {
+  if (/^\s*root\s*=\s*Stack\s*\(/.test(text)) {
+    return <OpenUiOutput text={text} />;
+  }
+  return <SubagentMarkdownReport text={text} />;
 }
 
 function CompactionDivider({ compaction, fallbackCount }: { compaction?: ComposerCompaction; fallbackCount?: number }) {
