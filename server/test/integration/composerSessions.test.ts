@@ -13,7 +13,7 @@ test('ComposerSessionsDb: CRUD, enc:v2 at-rest encryption, and strict multi-tena
   process.env.GATELOOM_DATA_KEY = 'composer-session-test-secret-key';
 
   try {
-    const { ComposerSessionsDb } = await import('../../src/composerSessionsDb.js');
+    const { ComposerSessionsDb } = await import('../../src/core/composerSessionsDb.js');
     const db = new ComposerSessionsDb();
 
     const saved = db.upsert('tenant-a', {

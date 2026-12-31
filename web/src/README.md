@@ -4,18 +4,12 @@
 |---|---|
 | `main.tsx` | Entry point only: mount `App` |
 | `App.tsx` | Shell only: state (health, history, loading, run, view) + layout composition + `React.lazy()` code-splitting |
-| `api.ts` | API client + response types (`fetch` to relative `/api/*`) |
-| `settings.ts` | Persisted UI settings, provider presets, API-key storage (session only), per-scan LLM override builder |
-| `apiTypes.ts` | Shared API wire types (findings, chains, graph, runs, GitHub, workspace) |
-| `modelCatalog.ts` | Per-model capability auto-detection (context, reasoning, tools) + effort clamping — estimates, labelled in UI |
-| `composerSessions.ts` | Composer session persistence (localStorage): load/save/normalize/export transcripts |
-| `contextStats.ts` | Composer context-usage estimation (tokens by category) for the context ring/panel |
-| `rightSidebarUtils.ts` | Right-sidebar helpers: file grouping, finding-line maps, GitHub blob URLs |
-| `useWorkspaceFiles.ts` | Hook: local workspace browsing state (status, tree, saved projects, binary-safe preview metadata) |
-| `usePanelResize.ts` | Hook: right-panel drag-resize pointer handling |
-| `useLiveEvents.ts` | Hook: SSE `/api/events` subscription for real-time scan/workspace updates |
-| `styles.css` | Global styles (kept within the ≤ 1,000-line ceiling) |
-| `components/` | One component per file (see its README) |
+| `desktop.d.ts` | TypeScript declarations for `window.gateloomDesktop` Electron preload API |
+| `api/` | API client, shared wire types, and Composer session API helpers (see `api/README.md`) |
+| `hooks/` | Reusable React hooks for SSE events, queues, resizing, and workspace files (see `hooks/README.md`) |
+| `lib/` | Pure domain/utility modules: sessions, context stats, export, catalog, settings (see `lib/README.md`) |
+| `styles/` | Global stylesheets (`styles.css`, `results.css`) (see `styles/README.md`) |
+| `openui/` | Official `@openuidev/react-lang` integration: dark-mode Zod-typed components and `<Renderer />` wrapper |
+| `components/` | Feature-grouped UI components, each with its own `README.md` (see `components/README.md`) |
 
-Rules: components are dumb/pure from props; all fetching lives in `App.tsx`/`api.ts`;
-status→CSS mapping lives in `components/statusClass.ts`, not inline in JSX.
+Rules: keep components pure from props where practical; keep API calls inside `api/` or top-level shells; keep shared status→CSS mapping in `components/security/statusClass.ts`.

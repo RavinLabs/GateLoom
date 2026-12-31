@@ -4,7 +4,7 @@ Generated automatically by [`scripts/generate-third-party-notices.mjs`](./script
 
 > Every version, license identifier, author, and source URL below is read directly from installed package metadata on disk. Nothing is fabricated or manually guessed.
 
-- **Generated:** 2026-12-30
+- **Generated:** 2026-12-31
 - **Direct packages documented:** **47** (9 `server/` + 22 `web/` + 2 `desktop/` + 14 `site/`)
 - **Locked dependency tree entries:** 88 (`server/`) · 358 (`web/`) · 320 (`desktop/`) · 210 (`site/`)
 - **Regenerate:** `node scripts/generate-third-party-notices.mjs`

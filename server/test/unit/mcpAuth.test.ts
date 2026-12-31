@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { AuthDb } from '../../src/authDb.js';
+import { AuthDb } from '../../src/auth/authDb.js';
 
 test('AuthDb issues, rotates, verifies, and revokes hashed per-user MCP tokens', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gateloom-mcp-auth-'));

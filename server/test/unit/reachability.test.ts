@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { analyzeDependencyReachability, normalizePackageName } from '../../src/scanner/reachability.js';
+import { analyzeDependencyReachability, normalizePackageName } from '../../src/scanner/sast/reachability.js';
 import type { Finding } from '../../src/types.js';
 
 function cve(pkg: string, version: string, ecosystem = 'npm'): Finding {

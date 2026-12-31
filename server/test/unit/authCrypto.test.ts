@@ -10,7 +10,7 @@ import {
   isConfiguredAdminEmail,
   verifyPasswordScrypt,
   verifyTotp,
-} from '../../src/authCrypto.js';
+} from '../../src/auth/authCrypto.js';
 
 test('scrypt password hashing verifies valid passwords and rejects invalid ones', () => {
   const hash = hashPasswordScrypt('SuperStrongPassphrase!2026');

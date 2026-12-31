@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AGENT_TOOL_SCHEMAS, execAgentTool } from '../../src/composer/agentTools.js';
-import { RunStore } from '../../src/store.js';
+import { RunStore } from '../../src/core/store.js';
 import { resolveProviderConfig } from '../../src/config.js';
 
 test('AGENT_TOOL_SCHEMAS includes all 3 direct GitHub App tools', () => {

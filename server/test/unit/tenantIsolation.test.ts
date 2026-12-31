@@ -7,7 +7,7 @@ import { fakeRun } from '../fixtures/runs.js';
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gateloom-tenant-'));
 process.chdir(tmpRoot);
-const { resolveTenantId, RunStore } = await import('../../src/store.js');
+const { resolveTenantId, RunStore } = await import('../../src/core/store.js');
 
 test('resolveTenantId validates safe identifiers and defaults invalid input', () => {
   assert.equal(resolveTenantId('org-alpha_1.prod'), 'org-alpha_1.prod');

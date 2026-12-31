@@ -37,7 +37,7 @@ test('MCP tools: scan_local stamps sessionId and get_scan round-trips', async ()
     assert.ok(listed.some((s) => s.id === summary.scanId));
   } finally {
     if (scanId) {
-      const { RunStore } = await import('../../src/store.js');
+      const { RunStore } = await import('../../src/core/store.js');
       new RunStore().remove(scanId);
     }
     fs.rmSync(dir, { recursive: true, force: true });

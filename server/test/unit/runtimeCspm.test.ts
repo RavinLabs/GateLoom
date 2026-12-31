@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { matchesExposedSignature, runRuntimeSurfaceProbe } from '../../src/scanner/runtimeCspm.js';
+import { matchesExposedSignature, runRuntimeSurfaceProbe } from '../../src/scanner/posture/runtimeCspm.js';
 
 test('runRuntimeSurfaceProbe blocks loopback/private targets via SSRF guard', async () => {
   await assert.rejects(() => runRuntimeSurfaceProbe('http://127.0.0.1:8787'), /SSRF/i);

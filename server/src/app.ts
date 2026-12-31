@@ -3,20 +3,20 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collectConfigFiles } from './cli/collect.js';
+import { collectConfigFiles } from './cli/commands/collect.js';
 import { buildProviderConfigOverride, resolveProviderConfig } from './config.js';
-import { liveClientCount, subscribeEvents } from './events.js';
-import { fetchGitHubRepoSnapshot } from './github.js';
-import type { RepoCoverageSummary } from './scanner/appSecurityCode.js';
-import { GitHubApiError, listUserRepos, validateGitHubToken } from './githubApi.js';
+import { liveClientCount, subscribeEvents } from './core/events.js';
+import { fetchGitHubRepoSnapshot } from './github/github.js';
+import type { RepoCoverageSummary } from './scanner/sast/appSecurityCode.js';
+import { GitHubApiError, listUserRepos, validateGitHubToken } from './github/githubApi.js';
 import { runComposerAgentLoop, SYSTEM_PROMPT } from './composer/agentLoop.js';
 import { AGENT_TOOL_SCHEMAS } from './composer/agentTools.js';
 import { resolvePermission, type ApprovalMode, type PermissionDecision } from './composer/permissions.js';
 import { resolveUserQuestion, type UserQuestionAnswer } from './composer/userQuestions.js';
 import { executeComposerMessage } from './composer/service.js';
-import { getGhToken } from './ghCli.js';
-import { AuthDb } from './authDb.js';
-import { resolveUserGitHubAppToken } from './githubApp.js';
+import { getGhToken } from './github/ghCli.js';
+import { AuthDb } from './auth/authDb.js';
+import { resolveUserGitHubAppToken } from './github/githubApp.js';
 import { extractSessionToken, isAuthRequired, registerAuthRoutes } from './routes/auth.js';
 import { registerGitHubAppRoutes } from './routes/githubApp.js';
 import { registerIntegrationRoutes } from './routes/integrations.js';
@@ -31,12 +31,12 @@ import {
   createSecurityHeadersMiddleware,
   createStructuredLoggerMiddleware,
   isAllowedOrigin,
-} from './middleware.js';
-import { isPayloadEncryptionEnabled } from './payloadCrypto.js';
-import { checkAndConsumeScanQuota, getQuotaSnapshot, recordTokenUsage } from './quotas.js';
+} from './core/middleware.js';
+import { isPayloadEncryptionEnabled } from './auth/payloadCrypto.js';
+import { checkAndConsumeScanQuota, getQuotaSnapshot, recordTokenUsage } from './auth/quotas.js';
 import type { ProviderConfig } from './config.js';
-import { executeScanPipeline, HONEST_DISCLAIMER } from './pipeline.js';
-import { planScanLimit, resolveTenantId, RunStore } from './store.js';
+import { executeScanPipeline, HONEST_DISCLAIMER } from './core/pipeline.js';
+import { planScanLimit, resolveTenantId, RunStore } from './core/store.js';
 import type { ScannedFileInput } from './types.js';
 export const app = express();
 app.disable('x-powered-by');

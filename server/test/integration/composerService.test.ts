@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { resolveProviderConfig } from '../../src/config.js';
 import { executeComposerMessage } from '../../src/composer/service.js';
-import { RunStore } from '../../src/store.js';
+import { RunStore } from '../../src/core/store.js';
 import { CROSS_FILE_LEAK_FILES } from '../fixtures/configs.js';
 
 test('composer service: scan_local cross-file fixture, then explain/history/show intents', async () => {

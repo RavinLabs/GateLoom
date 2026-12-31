@@ -1,5 +1,5 @@
 import type { ProviderConfig } from '../config.js';
-import type { RunStore } from '../store.js';
+import type { RunStore } from '../core/store.js';
 import type { ScanRun } from '../types.js';
 import { AGENT_TOOL_SCHEMAS, execAgentTool, type WorkspaceContext } from './agentTools.js';
 import type { ComposerFileChange } from './fileDiff.js';
@@ -30,7 +30,7 @@ import {
   getLearnedRuntimeLimit,
   parseRuntimeContextLimitFromError,
   recordLearnedRuntimeLimit,
-} from '../modelMetadataCatalog.js';
+} from '../llm/modelMetadataCatalog.js';
 import { requestPermission, shouldRequestPermission, type ApprovalMode, type PermissionRequestEvent } from './permissions.js';
 import { requestUserQuestion, type QuestionRequestEvent } from './userQuestions.js';
 

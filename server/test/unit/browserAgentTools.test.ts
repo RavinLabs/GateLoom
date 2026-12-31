@@ -3,8 +3,8 @@ import test from 'node:test';
 import type { Response } from 'express';
 import { AGENT_TOOL_SCHEMAS, execAgentTool } from '../../src/composer/agentTools.js';
 import { resolveProviderConfig } from '../../src/config.js';
-import { subscribeEvents } from '../../src/events.js';
-import { RunStore } from '../../src/store.js';
+import { subscribeEvents } from '../../src/core/events.js';
+import { RunStore } from '../../src/core/store.js';
 
 test('AGENT_TOOL_SCHEMAS exposes all 7 GateLoom Secure Browser tools', () => {
   const names = new Set(AGENT_TOOL_SCHEMAS.map((t) => t.function.name));

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { runComposerAgentLoop } from '../../src/composer/agentLoop.js';
 import { executeComposerMessage } from '../../src/composer/service.js';
 import type { ProviderConfig } from '../../src/config.js';
-import type { RunStore } from '../../src/store.js';
+import type { RunStore } from '../../src/core/store.js';
 
 function fakeStore(): RunStore {
   return {

@@ -2,16 +2,16 @@ import { exec, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { collectConfigFiles, collectSastSourceFiles } from '../cli/collect.js';
-import { analyzeDependencyReachability } from '../scanner/reachability.js';
-import { analyzeSupplyChainBehavior } from '../scanner/supplyChainBehavior.js';
-import { runPolyglotSastScan } from '../scanner/polyglotSast.js';
-import { runCustomRulesScan } from '../scanner/customRules.js';
-import { analyzeCiRunnerHardening } from '../scanner/ciHardening.js';
-import { inspectNpmTarball } from '../scanner/tarballInspector.js';
+import { collectConfigFiles, collectSastSourceFiles } from '../cli/commands/collect.js';
+import { analyzeDependencyReachability } from '../scanner/sast/reachability.js';
+import { analyzeSupplyChainBehavior } from '../scanner/supply-chain/supplyChainBehavior.js';
+import { runPolyglotSastScan } from '../scanner/sast/polyglotSast.js';
+import { runCustomRulesScan } from '../scanner/sast/customRules.js';
+import { analyzeCiRunnerHardening } from '../scanner/ci-containers/ciHardening.js';
+import { inspectNpmTarball } from '../scanner/supply-chain/tarballInspector.js';
 import type { ProviderConfig } from '../config.js';
-import { getGhToken } from '../ghCli.js';
-import { scanUrlWithOptionalPlaywright, validatePublicHttpUrl } from '../browserScanner.js';
+import { getGhToken } from '../github/ghCli.js';
+import { scanUrlWithOptionalPlaywright, validatePublicHttpUrl } from '../browser/browserScanner.js';
 import {
   capturePublicPageScreenshot,
   crawlPublicSite,
@@ -21,9 +21,9 @@ import {
   runPlaywrightInteractions,
   searchPublicWeb,
   type BrowserActionStep,
-} from '../browserActions.js';
-import { runPullRequestGate, type PrGateFailSeverity } from '../githubPrGate.js';
-import { broadcastEvent } from '../events.js';
+} from '../browser/browserActions.js';
+import { runPullRequestGate, type PrGateFailSeverity } from '../github/githubPrGate.js';
+import { broadcastEvent } from '../core/events.js';
 import { isLevel2BrowserEnabled } from '../routes/browser.js';
 import {
   createGitHubPullRequestFromPatches,
@@ -32,8 +32,8 @@ import {
   getInstallationAccessToken,
   isSecretRepoPath,
   listInstallationRepos,
-} from '../githubApp.js';
-import { fetchGitHubRepoSnapshot } from '../github.js';
+} from '../github/githubApp.js';
+import { fetchGitHubRepoSnapshot } from '../github/github.js';
 import {
   commentOnPullRequest,
   commitRepoFile,
@@ -43,17 +43,17 @@ import {
   listRepoBranches,
   parseOwnerRepo,
   searchRepoCode,
-} from '../githubPowerOps.js';
-import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
-import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/repoPosture.js';
-import { buildSarifReport } from '../scanner/sarif.js';
-import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
-import { scanContainerImage } from '../scanner/containerImageScan.js';
-import { runAstSastScan } from '../scanner/astSast.js';
-import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun } from '../githubOpsApi.js';
-import { executeScanPipeline } from '../pipeline.js';
-import { ComposerSessionsDb } from '../composerSessionsDb.js';
-import type { RunStore } from '../store.js';
+} from '../github/githubPowerOps.js';
+import { runOsvLockfileAudit } from '../scanner/supply-chain/osvAudit.js';
+import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/posture/repoPosture.js';
+import { buildSarifReport } from '../scanner/posture/sarif.js';
+import { runRuntimeSurfaceProbe } from '../scanner/posture/runtimeCspm.js';
+import { scanContainerImage } from '../scanner/ci-containers/containerImageScan.js';
+import { runAstSastScan } from '../scanner/sast/astSast.js';
+import { dispatchWorkflow, listPullRequests, listWorkflowRuns, rerunWorkflowRun } from '../github/githubOpsApi.js';
+import { executeScanPipeline } from '../core/pipeline.js';
+import { ComposerSessionsDb } from '../core/composerSessionsDb.js';
+import type { RunStore } from '../core/store.js';
 import { computeComposerFileChange, type ComposerFileChange } from './fileDiff.js';
 
 const chatSessionsDb = new ComposerSessionsDb();

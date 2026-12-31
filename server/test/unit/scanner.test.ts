@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { verifyAuditChain } from '../../src/audit.js';
-import { DEMO_PRESETS } from '../../src/demos.js';
-import { parseGitHubRepoUrl } from '../../src/github.js';
-import { executeScanPipeline } from '../../src/pipeline.js';
+import { verifyAuditChain } from '../../src/core/audit.js';
+import { DEMO_PRESETS } from '../../src/core/demos.js';
+import { parseGitHubRepoUrl } from '../../src/github/github.js';
+import { executeScanPipeline } from '../../src/core/pipeline.js';
 import { scanFile } from '../../src/scanner/index.js';
 
 test('yaml AST LineCounter produces exact line numbers for workflow findings', () => {

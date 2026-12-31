@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isValidCliCallbackUrl } from '../../src/cli/browserLogin.js';
+import { isValidCliCallbackUrl } from '../../src/cli/auth/browserLogin.js';
 
 test('isValidCliCallbackUrl allows only http://127.0.0.1:<port>/callback', () => {
   assert.equal(isValidCliCallbackUrl('http://127.0.0.1:43210/callback'), true);

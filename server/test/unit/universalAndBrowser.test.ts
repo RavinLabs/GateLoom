@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { classifyFileKind, categoryForKind, isScannableConfigPath } from '../../src/scanner/categories.js';
 import { scanUniversalFile } from '../../src/scanner/universal.js';
-import { isPrivateOrBlockedHost, validatePublicHttpUrl } from '../../src/browserScanner.js';
+import { isPrivateOrBlockedHost, validatePublicHttpUrl } from '../../src/browser/browserScanner.js';
 import {
   INSECURE_GITLAB_CI,
   INSECURE_K8S,

@@ -1,0 +1,113 @@
+# GateLoom full engineering-standard pre-commit & pre-push configuration
+# Setup once:
+#   pre-commit install --hook-type pre-commit --hook-type pre-push
+# Run manually:
+#   pre-commit run --all-files
+#   pre-commit run --hook-stage pre-push --all-files
+
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+default_language_version:
+  node: system
+
+repos:
+  # ── 1. General file, syntax & secret hygiene ──────────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-symlinks
+      - id: check-yaml
+        args: ['--allow-multiple-documents']
+        exclude: ^\.github/workflows/
+      - id: check-json
+        exclude: tsconfig.*\.json$
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ['--maxkb=2048']
+        exclude: ^site/public/media/
+      - id: end-of-file-fixer
+        exclude: \.(svg|png|jpg|jpeg|webp|webm|ico|bmp)$
+      - id: trailing-whitespace
+        exclude: \.(md|svg|png|jpg|jpeg|webp|webm|ico|bmp)$
+
+  # ── 2. GateLoom security, build, test & release gates ─────────────────────
+  - repo: local
+    hooks:
+      - id: gateloom-block-secrets-and-db
+        name: Block secrets, keys, .env, and SQLite databases
+        language: fail
+        entry: Refuse to commit secret, key, or database files (.env, .pem, .key, .p12, .pfx, .db, SSH keys).
+        files: (^|/)(\.env(\..+)?|.*\.pem|.*\.key|.*\.p12|.*\.pfx|id_rsa|id_ed25519|.*\.db|.*\.db-wal|.*\.db-shm)$
+        exclude: \.env\.example$
+
+      - id: gateloom-block-artifacts
+        name: Block build/cache artifacts (dist, node_modules, __pycache__, tmp)
+        language: fail
+        entry: Refuse to commit build or cache artifacts (dist/, node_modules/, __pycache__/, .pytest_cache/, tmp/).
+        files: (^|/)(node_modules|dist|__pycache__|\.pytest_cache|tmp)/
+
+      - id: gateloom-scripts-check
+        name: Validate .mjs script syntax (node --check)
+        language: system
+        entry: node --check
+        files: ^scripts/.*\.mjs$
+
+      - id: gateloom-server-build
+        name: Server TypeScript build (npm --prefix server run build)
+        language: system
+        entry: npm --prefix server run build
+        pass_filenames: false
+        files: ^server/(src|tsconfig\.json|package\.json)
+
+      - id: gateloom-web-build
+        name: Web typecheck & production build (npm --prefix web run build)
+        language: system
+        entry: npm --prefix web run build
+        pass_filenames: false
+        files: ^web/(src|tsconfig.*\.json|vite\.config\.ts|package\.json)
+
+      - id: gateloom-web-test
+        name: Web unit & component tests (npm --prefix web test)
+        language: system
+        entry: npm --prefix web test
+        pass_filenames: false
+        files: ^web/(src|test|vite\.config\.ts|package\.json)
+
+      - id: gateloom-site-build
+        name: Site typecheck & production build (npm --prefix site run build)
+        language: system
+        entry: npm --prefix site run build
+        pass_filenames: false
+        files: ^site/(src|tsconfig.*\.json|vite\.config\.ts|package\.json)
+
+      - id: gateloom-site-test
+        name: Site unit tests (npm --prefix site test)
+        language: system
+        entry: npm --prefix site test
+        pass_filenames: false
+        files: ^site/(src|vite\.config\.ts|package\.json)
+
+      - id: gateloom-desktop-test
+        name: Desktop packaging & updater tests (npm --prefix desktop test)
+        language: system
+        entry: npm --prefix desktop test
+        pass_filenames: false
+        files: ^desktop/
+
+      - id: gateloom-notices-reminder
+        name: Keep THIRD_PARTY_NOTICES.md synced on dependency changes
+        language: system
+        entry: node scripts/generate-third-party-notices.mjs
+        pass_filenames: false
+        files: ^(server|web|desktop|site)/package(-lock)?\.json$
+
+      # Heavy full backend suite runs on pre-push so commits stay fast
+      - id: gateloom-server-test
+        name: Full server test suite (npm --prefix server test)
+        language: system
+        entry: npm --prefix server test
+        pass_filenames: false
+        stages: [pre-push]
+        files: ^server/(src|test|tsconfig\.json|package\.json)

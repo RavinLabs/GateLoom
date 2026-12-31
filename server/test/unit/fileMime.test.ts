@@ -7,7 +7,7 @@ import {
   looksBinaryBuffer,
   MAX_PREVIEW_BINARY_BYTES,
   MAX_PREVIEW_TEXT_BYTES,
-} from '../../src/fileMime.js';
+} from '../../src/core/fileMime.js';
 
 test('getFileExt extracts lowercase extension from POSIX and Windows paths', () => {
   assert.equal(getFileExt('docs/GUIDE.MD'), 'md');

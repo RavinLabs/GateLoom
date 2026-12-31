@@ -7,7 +7,7 @@ import {
   listRepoBranches,
   parseOwnerRepo,
   searchRepoCode,
-} from '../../src/githubPowerOps.js';
+} from '../../src/github/githubPowerOps.js';
 import { shouldRequestPermission } from '../../src/composer/permissions.js';
 
 test('parseOwnerRepo accepts HTTPS URLs, .git suffix, and owner/repo slugs', () => {

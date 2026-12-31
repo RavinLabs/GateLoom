@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveProviderConfig } from '../../src/config.js';
 import { enrichChainExplanations, createOpenAiCompatibleProvider, type LlmProvider } from '../../src/providers/index.js';
-import { parseOwnerRepo } from '../../src/githubOpsApi.js';
-import { renderScanSummary } from '../../src/cli/render.js';
+import { parseOwnerRepo } from '../../src/github/githubOpsApi.js';
+import { renderScanSummary } from '../../src/cli/commands/render.js';
 import { fakeRun } from '../fixtures/runs.js';
 
 function chainFixture() {

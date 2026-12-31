@@ -8,7 +8,7 @@ import { fakeRun } from '../fixtures/runs.js';
 // Isolate the JSON store into a temp cwd BEFORE importing the module (it resolves data/ from cwd at load).
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gateloom-store-'));
 process.chdir(tmpRoot);
-const { RunStore } = await import('../../src/store.js');
+const { RunStore } = await import('../../src/core/store.js');
 
 test('RunStore save/list/get/remove/clear round-trip', async () => {
   const store = new RunStore();

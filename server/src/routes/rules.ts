@@ -1,5 +1,5 @@
 import type { Express } from 'express';
-import { runCustomRulesScan } from '../scanner/customRules.js';
+import { runCustomRulesScan } from '../scanner/sast/customRules.js';
 import type { ScannedFileInput } from '../types.js';
 
 export const DEFAULT_RULES_TEMPLATE = `version: 1

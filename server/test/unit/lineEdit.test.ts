@@ -10,7 +10,7 @@ import {
   sanitizePaste,
   wordJumpLeft,
   wordJumpRight,
-} from '../../src/cli/lineEdit.js';
+} from '../../src/cli/tui/lineEdit.js';
 
 test('insert/backspace/delete operate at cursor in code points', () => {
   assert.deepEqual(insertAtCursor('ac', 1, 'b'), { input: 'abc', cursor: 2 });

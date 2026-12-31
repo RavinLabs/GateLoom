@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compareSemver, parseSha256Sums, pickCliReleaseAsset, renderProgressBar } from '../../src/cli/update.js';
+import { compareSemver, parseSha256Sums, pickCliReleaseAsset, renderProgressBar } from '../../src/cli/commands/update.js';
 
 test('cli update compares semver accurately', () => {
   assert.equal(compareSemver('v1.2.0', '1.1.9'), 1);

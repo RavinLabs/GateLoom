@@ -10,13 +10,13 @@ import {
   hashPasswordScrypt,
   verifyPasswordScrypt,
   verifyTotpStep,
-} from '../../src/authCrypto.js';
+} from '../../src/auth/authCrypto.js';
 import { buildProviderConfigOverride, resolveProviderConfig } from '../../src/config.js';
-import { broadcastEvent, subscribeEvents } from '../../src/events.js';
-import { discoverModels } from '../../src/llmDiscovery.js';
-import { createSecurityHeadersMiddleware } from '../../src/middleware.js';
-import { decryptPayload, encryptPayload, isPayloadEncryptionEnabled } from '../../src/payloadCrypto.js';
-import { checkAndConsumeScanQuota, getPlanQuota, getQuotaSnapshot, recordTokenUsage, resetQuotaBuckets } from '../../src/quotas.js';
+import { broadcastEvent, subscribeEvents } from '../../src/core/events.js';
+import { discoverModels } from '../../src/llm/llmDiscovery.js';
+import { createSecurityHeadersMiddleware } from '../../src/core/middleware.js';
+import { decryptPayload, encryptPayload, isPayloadEncryptionEnabled } from '../../src/auth/payloadCrypto.js';
+import { checkAndConsumeScanQuota, getPlanQuota, getQuotaSnapshot, recordTokenUsage, resetQuotaBuckets } from '../../src/auth/quotas.js';
 import { fakeRun } from '../fixtures/runs.js';
 
 test('payloadCrypto: AES-256-GCM round-trip, tamper rejection, and plaintext backwards compatibility', () => {
@@ -188,7 +188,7 @@ test('store: persists encrypted payload + fast summary_json column when GATELOOM
   process.env.GATELOOM_DATA_KEY = 'store-test-aes-gcm-key-value-256';
   process.env.GATELOOM_DATA_DIR = tmpDir;
   try {
-    const { RunStore } = await import('../../src/store.js');
+    const { RunStore } = await import('../../src/core/store.js');
     const store = new RunStore();
     store.save(fakeRun({ id: 'enc-1' }), 'tenant-enc');
     const list = store.list('tenant-enc');

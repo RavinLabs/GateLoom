@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { collectConfigFiles } from '../../src/cli/collect.js';
+import { collectConfigFiles } from '../../src/cli/commands/collect.js';
 import {
   INSECURE_COMPOSE,
   INSECURE_DOCKERFILE,

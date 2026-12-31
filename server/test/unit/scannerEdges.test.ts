@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { scanDockerfile } from '../../src/scanner/dockerfile.js';
-import { scanCompose } from '../../src/scanner/compose.js';
-import { scanWorkflow } from '../../src/scanner/workflow.js';
+import { scanDockerfile } from '../../src/scanner/ci-containers/dockerfile.js';
+import { scanCompose } from '../../src/scanner/ci-containers/compose.js';
+import { scanWorkflow } from '../../src/scanner/ci-containers/workflow.js';
 
 test('scanDockerfile flags DF-004 remote ADD URL and rejects Dockerfile without FROM', () => {
   const remoteAdd = scanDockerfile('Dockerfile', [

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { globToRegex, parseCustomRulesYaml, runCustomRulesScan } from '../../src/scanner/customRules.js';
+import { globToRegex, parseCustomRulesYaml, runCustomRulesScan } from '../../src/scanner/sast/customRules.js';
 
 test('globToRegex matches wildcards and nested paths cleanly', () => {
   assert.ok(globToRegex('*.ts').test('src/app.ts'));

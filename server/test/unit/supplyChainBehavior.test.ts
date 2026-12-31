@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { analyzeSupplyChainBehavior, detectTyposquat } from '../../src/scanner/supplyChainBehavior.js';
+import { analyzeSupplyChainBehavior, detectTyposquat } from '../../src/scanner/supply-chain/supplyChainBehavior.js';
 
 test('detectTyposquat catches close misspellings and ignores exact popular packages', () => {
   assert.equal(detectTyposquat('lodahs', 'npm'), 'lodash');

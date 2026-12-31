@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runComposerAgentLoop, type AgentStreamEvent } from '../../src/composer/agentLoop.js';
-import { RunStore } from '../../src/store.js';
+import { RunStore } from '../../src/core/store.js';
 
 const MOCK_PROVIDER = {
   mode: 'live_llm' as const,

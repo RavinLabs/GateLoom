@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import { ToolRegistry } from '../../src/tools/registry.js';
 import { createOpenAiCompatibleProvider } from '../../src/providers/index.js';
 import { resolveProviderConfig } from '../../src/config.js';
-import { discoverModels, LlmDiscoveryError } from '../../src/llmDiscovery.js';
-import { listPullRequests } from '../../src/githubOpsApi.js';
-import { GitHubApiError } from '../../src/githubApi.js';
+import { discoverModels, LlmDiscoveryError } from '../../src/llm/llmDiscovery.js';
+import { listPullRequests } from '../../src/github/githubOpsApi.js';
+import { GitHubApiError } from '../../src/github/githubApi.js';
 
 test('ToolRegistry: register/get/has/names and duplicate/unknown errors', async () => {
   const registry = new ToolRegistry();

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseIntentDeterministic } from '../../src/composer/parse.js';
-import { parseGhAuthStatus } from '../../src/ghCli.js';
+import { parseGhAuthStatus } from '../../src/github/ghCli.js';
 
 test('parser: scan a GitHub URL', () => {
   const intent = parseIntentDeterministic('scan https://github.com/owner/repo please');

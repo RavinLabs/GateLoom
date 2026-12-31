@@ -1,4 +1,4 @@
-import { isPrivateOrBlockedHost } from './browserScanner.js';
+import { isPrivateOrBlockedHost } from './browser/browserScanner.js';
 
 /**
  * Explicit configuration resolution.

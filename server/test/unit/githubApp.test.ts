@@ -6,7 +6,7 @@ import {
   isSecretRepoPath,
   signGitHubAppJwt,
   verifyGitHubWebhookSignature,
-} from '../../src/githubApp.js';
+} from '../../src/github/githubApp.js';
 
 test('signGitHubAppJwt produces a valid RS256 JWT verifiable with public key', () => {
   const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });

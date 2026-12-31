@@ -1,7 +1,7 @@
 import './env.js';
 import { app } from './app.js';
 import { resolveProviderConfig, resolveServerConfig } from './config.js';
-import { startAutoCatalogSync } from './modelMetadataCatalog.js';
+import { startAutoCatalogSync } from './llm/modelMetadataCatalog.js';
 const { port } = resolveServerConfig();
 const server = app.listen(port, '0.0.0.0', () => {
   startAutoCatalogSync();

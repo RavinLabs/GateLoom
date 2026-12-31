@@ -4,8 +4,8 @@ import { PassThrough } from 'node:stream';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { runChatTui } from '../../src/cli/tui.js';
-import type { RunStore } from '../../src/store.js';
+import { runChatTui } from '../../src/cli/tui/tui.js';
+import type { RunStore } from '../../src/core/store.js';
 
 function fakeStore(): RunStore {
   return {

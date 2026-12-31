@@ -1,6 +1,6 @@
 import type { Express, Request } from 'express';
-import type { AuthDb } from '../authDb.js';
-import { broadcastEvent } from '../events.js';
+import type { AuthDb } from '../auth/authDb.js';
+import { broadcastEvent } from '../core/events.js';
 import {
   createGitHubPullRequestFromPatches,
   fetchGitHubRepoFilePayload,
@@ -13,7 +13,7 @@ import {
   listInstallationRepos,
   verifyGitHubWebhookSignature,
   type GitHubAppRepo,
-} from '../githubApp.js';
+} from '../github/githubApp.js';
 import { extractSessionToken } from './auth.js';
 
 interface RawBodyRequest extends Request {
@@ -296,7 +296,7 @@ export function registerGitHubAppRoutes(app: Express, authDb: AuthDb): void {
       if (owner && repo && prNumber > 0) {
         void (async () => {
           try {
-            const { runPullRequestGate } = await import('../githubPrGate.js');
+            const { runPullRequestGate } = await import('../github/githubPrGate.js');
             const token = await getInstallationAccessToken(installationId);
             const result = await runPullRequestGate({ owner, repo, prNumber, headSha, token });
             broadcastEvent('workspace:changed', { reason: 'pr_gate', repo: repoSlug, prNumber, scanId: result.scanId });
@@ -320,10 +320,10 @@ export function registerGitHubAppRoutes(app: Express, authDb: AuthDb): void {
       const repoUrl = payload.repository?.html_url || `https://github.com/${repoSlug}`;
       void (async () => {
         try {
-          const { fetchGitHubRepoSnapshot } = await import('../github.js');
-          const { executeScanPipeline } = await import('../pipeline.js');
+          const { fetchGitHubRepoSnapshot } = await import('../github/github.js');
+          const { executeScanPipeline } = await import('../core/pipeline.js');
           const { resolveProviderConfig } = await import('../config.js');
-          const { RunStore } = await import('../store.js');
+          const { RunStore } = await import('../core/store.js');
           const token = await getInstallationAccessToken(installationId);
           const snapshot = await fetchGitHubRepoSnapshot(repoUrl, token);
           const run = await executeScanPipeline('github', repoUrl, snapshot.files, resolveProviderConfig(), {

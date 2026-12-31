@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { extractTextFilesFromTarBuffer } from '../../src/scanner/tarballInspector.js';
+import { extractTextFilesFromTarBuffer } from '../../src/scanner/supply-chain/tarballInspector.js';
 
 function makeTarEntry(name: string, content: string): Buffer {
   const header = Buffer.alloc(512, 0);

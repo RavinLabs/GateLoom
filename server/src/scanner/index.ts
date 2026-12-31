@@ -1,8 +1,8 @@
 import type { FileKind, Finding, ScannedFile } from '../types.js';
 import { detectFileKind } from './shared.js';
-import { scanCompose } from './compose.js';
-import { scanDockerfile } from './dockerfile.js';
-import { scanWorkflow } from './workflow.js';
+import { scanCompose } from './ci-containers/compose.js';
+import { scanDockerfile } from './ci-containers/dockerfile.js';
+import { scanWorkflow } from './ci-containers/workflow.js';
 import { scanUniversalFile } from './universal.js';
 export { detectFileKind };
 export interface ScanFileResult {

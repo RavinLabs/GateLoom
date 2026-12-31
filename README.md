@@ -7,20 +7,20 @@
   <img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React_Flow-12-22d3ee?style=for-the-badge" alt="React Flow" />
-  <img src="https://img.shields.io/badge/tests-251%20server%20%2B%2091%20web%20%2B%204%20desktop%20%2B%204%20site-10b981?style=for-the-badge" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/tests-294%20server%20%2B%20106%20web%20%2B%208%20desktop%20%2B%2013%20site-10b981?style=for-the-badge" alt="Tests Passing" />
   <img src="https://img.shields.io/badge/execution-static_only-f59e0b?style=for-the-badge" alt="Static Only" />
 </p>
 
 <p align="center">
   <strong>Universal cross-file DevSecOps &amp; cloud-native security verifier — built fresh for the Zyrelyx Global AI Hackathon.</strong><br/>
-  Scans 8 configuration categories in memory with adaptive full-tree discovery (up to 60 files, parallel fetch, 2 MB lockfiles), 6-lockfile paginated <strong>OSV.dev</strong> CVE auditing, TypeScript AST taint SAST, container image scanning, runtime/CSPM probing, SARIF 2.1.0 export, app-security code &amp; governance posture checks (<code>GOV-NO-CI</code>, <code>GOV-NO-CODEOWNERS</code>), persistent SQLite GitHub repo caching, deterministic patch re-verification, SHA-256 audit receipts, and real-time <strong>OpenUI Lang</strong> dashboards (28 components). See <a href="./docs/BENCHMARKS.md"><strong><code>docs/BENCHMARKS.md</code></strong></a> (<code>2.19–3.55 ms</code> API · <code>75%</code> CVE noise cut · <code>62</code> Trivy CVEs in <code>1.07 s</code>), <a href="./docs/MULTI_AGENT_COMPOSER.md"><strong><code>docs/MULTI_AGENT_COMPOSER.md</code></strong></a> (<code>49</code> tools · nested parallel subagents + parallel tools · <code>2.8×</code> speedup · unified diffs &amp; <code>[Review]</code> drawer), <a href="./docs/POWER_USER_SECURITY_SUITE.md"><code>docs/POWER_USER_SECURITY_SUITE.md</code></a>, <a href="./docs/UNIVERSAL_SCANNERS.md"><code>docs/UNIVERSAL_SCANNERS.md</code></a>, <a href="./docs/OPENUI_LANG.md"><code>docs/OPENUI_LANG.md</code></a>, <a href="./docs/BROWSER_AND_PREVIEW.md"><code>docs/BROWSER_AND_PREVIEW.md</code></a>, and <a href="./docs/COMPOSER_AND_WORKSPACE.md"><code>docs/COMPOSER_AND_WORKSPACE.md</code></a>.
+  Scans 8 configuration categories in memory with adaptive full-tree discovery (up to 60 files, parallel fetch, 2 MB lockfiles), 6-lockfile paginated <strong>OSV.dev</strong> CVE auditing, TypeScript AST taint SAST, container image scanning, runtime/CSPM probing, SARIF 2.1.0 export, app-security code &amp; governance posture checks (<code>GOV-NO-CI</code>, <code>GOV-NO-CODEOWNERS</code>), persistent SQLite GitHub repo caching, deterministic patch re-verification, SHA-256 audit receipts, and real-time <strong>OpenUI Lang</strong> dashboards (28 components). See <a href="./docs/BENCHMARKS.md"><strong><code>docs/BENCHMARKS.md</code></strong></a> (<code>2.19–3.55 ms</code> API · <code>75%</code> CVE noise cut · <code>62</code> Trivy CVEs in <code>1.07 s</code>), <a href="./docs/MULTI_AGENT_COMPOSER.md"><strong><code>docs/MULTI_AGENT_COMPOSER.md</code></strong></a> (<code>54</code> tools · nested parallel subagents + parallel tools · <code>2.8×</code> speedup · unified diffs &amp; <code>[Review]</code> drawer), <a href="./docs/POWER_USER_SECURITY_SUITE.md"><code>docs/POWER_USER_SECURITY_SUITE.md</code></a>, <a href="./docs/UNIVERSAL_SCANNERS.md"><code>docs/UNIVERSAL_SCANNERS.md</code></a>, <a href="./docs/OPENUI_LANG.md"><code>docs/OPENUI_LANG.md</code></a>, <a href="./docs/BROWSER_AND_PREVIEW.md"><code>docs/BROWSER_AND_PREVIEW.md</code></a>, and <a href="./docs/COMPOSER_AND_WORKSPACE.md"><code>docs/COMPOSER_AND_WORKSPACE.md</code></a>.
 </p>
 
 ---
 
 ## Project Website
 
-The standalone product site is in [`site/`](./site/README.md) (live at [gateloom.averqel.com](https://gateloom.averqel.com)). It includes a real recorded `1600×900` chaptered product walkthrough video (`Overview`, `Full Access & 47 Tools`, live OpenUI Lang triage, `inspect_tarball`, runtime probe, and `Trajectory & Trace`), plus home, features, architecture, docs, FAQ, download, and about pages. The download view reads the current public GitHub release assets, and the feedback form opens a prefilled GitHub issue draft. The static site does not store form submissions.
+The standalone product site is in [`site/`](./site/README.md) (live at [gateloom.averqel.com](https://gateloom.averqel.com)). It includes a real **100% live `1920×1080` chaptered walkthrough video** (`2x` default speed, with `2.5x`/`3x` playback options) covering Overview, Blast-Radius Graph, Findings + `ci.yml` preview, Verified Diff, Audit Trail, Files & Scan Runs, live 4-subagent swarm, live coding self-fix (`+5 -1`), `/compact`, Terminal `doctor`, and `Trajectory & Trace`. The **`/download`** page auto-detects OS/architecture (`Linux` `.deb`/`.rpm`/`.AppImage`, `Windows` `.exe`, `macOS` `.dmg`/`.zip`, `x64`/`ARM64`) to highlight the recommended build while listing every published GitHub release asset. The feedback form opens a prefilled GitHub issue draft and stores no submissions.
 
 ```bash
 cd site
@@ -105,11 +105,12 @@ Modern pipelines split truth across **independent configuration systems** that n
 
 | Check | Command | Result |
 | :--- | :--- | :--- |
-| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **245+ passed** (`0` failures, deterministic `--test-concurrency=1` — includes `composerSubagents.test.ts` [parallel execution, max 6 clamp, failure isolation, recursion guard, abort propagation], `compactionEngine.test.ts` [75–98% threshold, progressive shrinking, tool_call pairing, `<subagents>` checkpoints, overflow detection], `browserHeadless.test.ts` [DuckDuckGo search parsing, SSRF guards, zero-base64 agent mode], `authDb.test.ts`, `mcpAuth.test.ts`, `browserLogin.test.ts`, SQLite multi-tenant `RunStore`, `middleware.ts`, `workspaceGuardrail`, uncapped SSE agent loop, `54` Composer tools [`53` worker tools + `gateloom_spawn_subagents`], `26` MCP tools, interactive permissions, `osvAudit`, `appSecurityCode`, `sarif`, `githubPowerOps`, `prGate`, `reachability`, `supplyChainBehavior`, `polyglotSast`, `customRules`, `ciHardening`, `runtimeCspm`, `containerImageScan`, `astSast`, OS keychain, TUI & E2E CLI/server) |
+| **Server Unit, Integration & E2E Tests** | `cd server && npm test` | **294 / 294 passed** (`0` failures with clean `GATELOOM_DATA_DIR`, deterministic `--test-concurrency=1` — covers `54` Composer tools [`53` worker tools + `gateloom_spawn_subagents`], `26` MCP tools, parallel subagents, OpenCode-style compaction, disk spill store, Anthropic SSE, headless web tools, `models.dev` catalog sync, SQLite multi-tenant `RunStore`, `enc:v2:` encryption, `middleware`, `osvAudit`, `appSecurityCode`, `sarif`, `githubPowerOps`, `prGate`, `reachability`, `supplyChainBehavior`, `polyglotSast`, `customRules`, `ciHardening`, `runtimeCspm`, `containerImageScan`, `astSast`, OS keychain, TUI & E2E CLI/server) |
 | **Playwright Headless Chromium E2E** | `python3 scripts/e2e-playwright.py <url>` | **All checks passed** (`X-Request-Id`, foreign-origin `403`, Composer `GitHub ↔ Local` toggle, lazy-loaded Settings, Overview navigation, split `AuroraCanvas` login screen, `0` console/page errors) |
-| **Web Unit & Component Tests** | `cd web && npm test` | **90 / 90 passed** across `21` test files (`3.21s`, `0` failures; includes `401` `fetchScans()` regression guard, `McpPanel`, `useLiveEvents`, Markdown streaming renderer, interleaved parts timeline, React Testing Library + jsdom) |
-| **Desktop Packaging & IPC Smoke Tests** | `cd desktop && npm test` | **4 / 4 passed** (`package.json`, assets, BMPs, `installer.nsh`, IPC channels & Electron isolation) |
-| **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded (`2.29s`, 0 errors) |
+| **Web Unit & Component Tests** | `cd web && npm test` | **106 / 106 passed** across `22` test files (`3.29s`, `0` failures; includes `messageExport`, `openUiOutput`, `composerQueue`, `composerQuestionCard`, `contextStats`, `rightSidebarTabs`, `rsBrowserTab`, `modelCatalog`, `adminPanel`, React Testing Library + jsdom) |
+| **Desktop Packaging & Updater Tests** | `cd desktop && npm test` | **8 / 8 passed** (`package.json`, assets, BMPs, `installer.nsh`, IPC channels, Electron isolation, semver compare, SHA-256 sums, asset picker) |
+| **Site Unit Tests & Production Build** | `cd site && npm test && npm run build` | **13 / 13 passed** (`github.test.ts`, `downloads.test.ts` — auto OS/arch detection & grouping) + `tsc --noEmit && vite build` clean |
+| **Frontend Production Build** | `cd web && npm run build` | **`tsc --noEmit && vite build`** succeeded (`10.67s`, 0 errors) |
 | **Electron Desktop Package (Linux x64)** | `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --linux AppImage --x64` | **`GateLoom-0.1.0-linux-x86_64.AppImage` (`114 MB`)** built cleanly; unsigned Linux/Windows/macOS (`x64` & `arm64`) CI matrix in `.github/workflows/desktop-release.yml` |
 | **Third-Party Dependency Audit** | `node scripts/generate-third-party-notices.mjs` | **47 direct packages** (`9 server + 22 web + 2 desktop + 14 site`), lock entries `88 / 358 / 320 / 210` (auto-generated from installed `package.json` metadata) |
 | **Docker Production Container** | `docker build -t gateloom .` · `GET /api/health` | **Built cleanly (`33s`)**, live smoke test `HTTP 200` (`version: 0.15.0`, `storageBackend: "sqlite"`, non-root `gateloom` user, writable `/app/data`) |
@@ -121,7 +122,7 @@ Modern pipelines split truth across **independent configuration systems** that n
 
 ```bash
 cd "server"
-npm install && npm test        # Compiles TypeScript & runs all 154 automated server tests
+npm install && npm test        # Compiles TypeScript & runs all 294 automated server tests
 npm run start:local            # Serves API + built React UI on http://localhost:8787 (with local folder browsing enabled)
 ```
 
@@ -154,7 +155,7 @@ One Node codebase, no shell-specific scripts. Local mode runs the full pipeline 
 cd server && npm install && npm run gate -- --help
 node dist/src/cli/index.js scan <path|https://github.com/owner/repo> [--json] [--tui] [--server <url>]
 node dist/src/cli/index.js header-scan <url> | runtime-probe <url> | image-scan <image> | sast <path>
-node dist/src/cli/index.js history | show <id> | export <diff|audit|sarif> <id> -o out | doctor | login | logout | serve
+node dist/src/cli/index.js history | show <id> | export <diff|audit|sarif> <id> -o out | doctor | login | logout | update | serve
 node dist/src/cli/index.js --version
 node dist/src/cli/index.js tui        # interactive multi-tab terminal TUI with mouse support, 31 providers, live /models discovery, @file context & compact centered prompt card
 ```
@@ -171,7 +172,7 @@ See [server/src/cli/README.md](./server/src/cli/README.md).
 - **Universal File Preview (Right Sidebar):** lazy-loaded viewers for **Markdown + live Mermaid diagrams**, **SVG**, **images** (zoom + checkerboard), **PDF**, **Excel/CSV** (multi-sheet), **DOCX**, **PPTX** (slides + notes), **JSON**, and **code** with finding-line highlights.
 - **8-Category Universal Scanner:** covers CI/CD (GitHub Actions, GitLab, Azure, Jenkins, CircleCI, Bitbucket), Containers/Compose, Kubernetes/Helm, IaC/Terraform, Serverless/Edge, Package/Supply Chain, Secrets & Headers, and Repo Governance (`MAX_FILES = 60`, parallel fetch, `2 MB` lockfiles, 6-lockfile paginated OSV.dev CVE auditing). See [docs/UNIVERSAL_SCANNERS.md](./docs/UNIVERSAL_SCANNERS.md) and [docs/POWER_USER_SECURITY_SUITE.md](./docs/POWER_USER_SECURITY_SUITE.md).
 - **MCP Server (26 tools) & Composer (54 tools):** (`cd server && npm run build && npm run mcp`) exposing `26` tools over local `stdio` or authenticated Streamable HTTP `/mcp` — secured with **per-user SHA-256 hashed MCP tokens (`gl_mcp_...`, 90-day expiry, instant rotate/revoke, strict `tenant_id` isolation)** generated in **Settings → Integrations**. Live hosted endpoint: `https://gateloom.averqel.com/mcp` (`auth: "bearer-required"`, returns `401` without a valid token). Includes scanning, **direct GitHub file commits (`gateloom_github_commit_file`, works on empty repos)**, **headless web search/fetch/crawl (`gateloom_web_search`, `gateloom_web_fetch`, `gateloom_web_crawl` — zero base64 in agent mode)**, **OpenCode-style in-loop compaction (`gateloom_compact_context`, 75–98% auto-threshold, overflow retry, expandable UI divider)**, **disk spill storage (`toolOutput.ts`, 7-day TTL)**, **direct Anthropic `/v1/messages` SSE streaming**, OSV.dev auditing, **AST dependency reachability (`gateloom_reachability_audit`)**, **supply-chain behavioral analysis (`gateloom_supply_chain_behavior`)**, **live static npm tarball inspection (`gateloom_inspect_tarball`)**, **polyglot SAST (`gateloom_polyglot_sast`)**, **custom `.gateloom/rules.yml` org policy DSL (`gateloom_custom_rules` + Web Rule Editor)**, **CI runner hardening & egress generator (`gateloom_ci_harden`)**, repo posture, SARIF 2.1.0 export, **Unified One-Pass PR Gate Check Runs (`gateloom_github_pr_gate`)**, PR review/comment, branch/search/auto-bump PRs, runtime/CSPM probe, container image scan, and TypeScript AST taint SAST. See [docs/MCP_SERVER.md](./docs/MCP_SERVER.md), [server/src/mcp/README.md](./server/src/mcp/README.md), [docs/GITHUB_PR_GATE.md](./docs/GITHUB_PR_GATE.md), [docs/DEPENDENCY_REACHABILITY.md](./docs/DEPENDENCY_REACHABILITY.md), [docs/SUPPLY_CHAIN_AND_POLYGLOT_SAST.md](./docs/SUPPLY_CHAIN_AND_POLYGLOT_SAST.md), and [docs/CUSTOM_RULES_AND_CI_HARDENING.md](./docs/CUSTOM_RULES_AND_CI_HARDENING.md).
-- **Authoritative Model Metadata & Runtime Limits (`models.dev`):** `server/src/modelMetadataCatalog.ts` syncs `https://models.dev/api.json` (`330+` providers, `10,900+` models, 6h cache, `GET /api/llm/catalog/status`, `POST /api/llm/catalog/refresh`) and learns exact provider-enforced serving limits from HTTP overflow errors (`400`/`413`/`422`) with strict precedence: `provider-reported` > `runtime-learned` > `catalog` > `undisclosed`.
+- **Authoritative Model Metadata & Runtime Limits (`models.dev`):** `server/src/llm/modelMetadataCatalog.ts` syncs `https://models.dev/api.json` (`330+` providers, `10,900+` models, 6h background cache, `GET /api/llm/catalog/status`, `POST /api/llm/catalog/refresh`) and learns exact provider-enforced serving limits from HTTP overflow errors (`400`/`413`/`422`) with strict precedence: `provider-reported` > `runtime-learned` > `catalog` > `undisclosed`.
 - **Server Security Hygiene:** `server/` upgraded to `diff@10.0.1` (`npm audit --audit-level=low` → **`0 vulnerabilities`**), `.github/CODEOWNERS` configured, and `X-Powered-By` disabled.
 
 ---
@@ -266,24 +267,34 @@ Gateloom/
 ├── scripts/                   # third-party notices generator
 ├── server/
 │   ├── src/
+│   │   ├── index.ts / app.ts / env.ts / config.ts / types.ts
+│   │   ├── auth/              # authCrypto, authDb, payloadCrypto (enc:v2:), quotas
+│   │   ├── browser/           # browserScanner (SSRF-safe headers), browserActions (headless)
+│   │   ├── github/            # github, githubApp, githubApi, githubOpsApi, githubPowerOps, githubPrGate, ghCli
+│   │   ├── llm/               # llmDiscovery, modelMetadataCatalog (models.dev sync + learned limits)
+│   │   ├── core/              # pipeline, store, composerSessionsDb, audit, events, middleware, workspaceRegistry, fileMime, demos
 │   │   ├── agents/            # supervisor/subagent runner + bounded concurrency
-│   │   ├── cli/               # gateloom CLI + full-screen chat TUI (settings, sessions, apply/undo)
-│   │   ├── composer/          # natural-language intent parsing + execution
+│   │   ├── cli/               # index.ts + auth/ + commands/ (incl. update.ts) + tui/
+│   │   ├── composer/          # autonomous SSE agent (54 tools), subagents, OpenUI Lang, compaction, spill store, Anthropic SSE
 │   │   ├── graph/             # cross-file chains + blast-radius graph builder
-│   │   ├── mcp/               # MCP server (stdio + shared protocol handler)
+│   │   ├── mcp/               # MCP server (stdio + Streamable HTTP /mcp)
 │   │   ├── patcher/           # deterministic patchers + 2-attempt verify loop
 │   │   ├── providers/         # LLM provider layer (OpenAI-compatible + deterministic fallback)
-│   │   ├── routes/            # integration routes (gh, LLM discovery, remote MCP HTTP)
-│   │   ├── scanner/           # deterministic rules: workflow / Dockerfile / compose
-│   │   ├── tools/             # typed tool registry used by the pipeline
-│   │   ├── app.ts / pipeline.ts / config.ts / store.ts / audit.ts / github.ts / githubApi.ts / ghCli.ts / llmDiscovery.ts
-│   │   └── types.ts
-│   └── test/                  # node:test suites (rules, patcher, providers, CLI, MCP, sessions, TUI)
+│   │   ├── routes/            # auth, githubApp, integrations, workspace, browser, composerSessions
+│   │   ├── scanner/           # index/shared/categories/universal + ci-containers/ + sast/ + supply-chain/ + posture/
+│   │   └── tools/             # typed tool registry used by the pipeline
+│   └── test/                  # 294 node:test suites (unit, integration, E2E)
+├── site/                      # standalone marketing site (gateloom.averqel.com) + auto OS/arch Download page
 └── web/
-    └── src/
-        ├── components/        # dashboard views: Overview, Composer (+dock/picker), Findings, Graph, Diff, Audit, History, Settings, Integrations, right sidebar, bottom dock
-        ├── api.ts / apiTypes.ts / settings.ts / modelCatalog.ts / composerSessions.ts / contextStats.ts / rightSidebarUtils.ts
-        └── hooks: useWorkspaceFiles.ts, usePanelResize.ts, useGitHubConnection.ts
+    ├── src/
+    │   ├── App.tsx / main.tsx / desktop.d.ts
+    │   ├── api/               # api.ts, apiTypes.ts, composerSessionsApi.ts
+    │   ├── hooks/             # useComposerQueue, useLiveEvents, usePanelResize, useWorkspaceFiles
+    │   ├── lib/               # composerSessions, contextStats, messageExport, modelCatalog, rightSidebarUtils, settings
+    │   ├── styles/            # styles.css, results.css
+    │   ├── openui/            # @openuidev/react-lang renderer + 28 dark-mode components
+    │   └── components/        # admin/, auth/, composer/, dock/, graph/, layout/, overview/, preview/, security/, settings/, sidebar/, ui/
+    └── test/                  # composer/, sidebar/, overview/, core/, components/ (106 Vitest tests)
 ```
 Every folder carries its own README. Engineering standard (≤250-line files, one responsibility per
 file/folder, build+test gate before commit): [docs/ENGINEERING.md](./docs/ENGINEERING.md).
@@ -298,7 +309,7 @@ file/folder, build+test gate before commit): [docs/ENGINEERING.md](./docs/ENGINE
 | [SECURITY.md](./SECURITY.md) | Implemented security boundaries, honest limitations & reporting policy |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Local dev, test, build & contribution guidelines |
 | [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) | Conduct & integrity standards |
-| [CHANGELOG.md](./CHANGELOG.md) | Release index & per-version notes (`changelog/v0.1.0.md`–`v0.4.0.md` + automated `release.yml`) |
+| [CHANGELOG.md](./CHANGELOG.md) | Release index & per-version notes (`changelog/v0.1.0.md`–`v0.95.0.md` + automated `release.yml`) |
 | [LICENSE](./LICENSE) | Apache License 2.0 |
 | [HACKATHON_RULES.md](./HACKATHON_RULES.md) | Official rules, deadlines, judging weights & compliance checklist |
 | [docs/IDEA_AND_VISION.md](./docs/IDEA_AND_VISION.md) | Problem framing, prior-art positioning & v0.1 honest limits |

@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { applyPatchesToWorkspace, undoAppliedPatches, formatApplyResults } from '../../src/cli/apply.js';
-import { collectConfigFiles } from '../../src/cli/collect.js';
+import { applyPatchesToWorkspace, undoAppliedPatches, formatApplyResults } from '../../src/cli/commands/apply.js';
+import { collectConfigFiles } from '../../src/cli/commands/collect.js';
 import { fakeRun } from '../fixtures/runs.js';
 
 test('apply: traversal path, missing file, and no-patch files are skipped with reasons', () => {

@@ -8,7 +8,7 @@ import {
   parseModelsDevCatalog,
   parseRuntimeContextLimitFromError,
   recordLearnedRuntimeLimit,
-} from '../../src/modelMetadataCatalog.js';
+} from '../../src/llm/modelMetadataCatalog.js';
 
 test('parseModelsDevCatalog extracts context, output, modalities, tools, and reasoning options', () => {
   const snapshot = parseModelsDevCatalog({

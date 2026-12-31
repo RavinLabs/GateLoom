@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { runAstSastScan } from '../../src/scanner/astSast.js';
+import { runAstSastScan } from '../../src/scanner/sast/astSast.js';
 
 test('runAstSastScan traces tainted req.query through variables into SQL, command, fs, and SSRF sinks', () => {
   const code = `

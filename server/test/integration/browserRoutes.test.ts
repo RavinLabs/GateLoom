@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import express from 'express';
-import { AuthDb } from '../../src/authDb.js';
+import { AuthDb } from '../../src/auth/authDb.js';
 import { registerBrowserRoutes, setLevel2BrowserOverride } from '../../src/routes/browser.js';
 
 async function withApp<T>(authDb: AuthDb, fn: (base: string) => Promise<T>): Promise<T> {

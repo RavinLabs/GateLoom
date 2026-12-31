@@ -7,10 +7,10 @@ import {
   remoteHistory,
   remoteScan,
   remoteScanById,
-} from '../../src/cli/client.js';
+} from '../../src/cli/commands/client.js';
 import { executeComposerMessage } from '../../src/composer/service.js';
 import { resolveProviderConfig } from '../../src/config.js';
-import type { RunStore } from '../../src/store.js';
+import type { RunStore } from '../../src/core/store.js';
 import { fakeRun } from '../fixtures/runs.js';
 
 type FetchFn = typeof fetch;

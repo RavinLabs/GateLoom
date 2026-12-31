@@ -5,7 +5,7 @@ import {
   detectKeychainBackend,
   getKeychainSecret,
   setKeychainSecret,
-} from '../../src/cli/keychain.js';
+} from '../../src/cli/auth/keychain.js';
 
 test('keychain helper handles unsupported platform cleanly without throwing', () => {
   assert.equal(detectKeychainBackend('win32'), 'none');

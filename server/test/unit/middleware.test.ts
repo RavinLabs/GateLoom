@@ -9,7 +9,7 @@ import {
   formatRequestLog,
   isAllowedOrigin,
   resolveRequestId,
-} from '../../src/middleware.js';
+} from '../../src/core/middleware.js';
 
 function startTestServer(app: express.Express): Promise<{ url: string; close: () => Promise<void> }> {
   return new Promise((resolve) => {

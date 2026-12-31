@@ -6,9 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import express from 'express';
-import { AuthDb } from '../../src/authDb.js';
+import { AuthDb } from '../../src/auth/authDb.js';
 import { registerAuthRoutes } from '../../src/routes/auth.js';
-import type { RunStore } from '../../src/store.js';
+import type { RunStore } from '../../src/core/store.js';
 import { fakeRun } from '../fixtures/runs.js';
 
 async function withAdminApp<T>(authDb: AuthDb, store: RunStore, fn: (base: string) => Promise<T>): Promise<T> {
@@ -30,7 +30,7 @@ test('admin routes cover overview, system stats, role, revoke-sessions, scan pur
   const prevCwd = process.cwd();
   process.chdir(tmpDir);
   try {
-    const { RunStore } = await import('../../src/store.js');
+    const { RunStore } = await import('../../src/core/store.js');
     const authDb = new AuthDb(path.join(tmpDir, 'data', 'gateloom.db'));
     const store = new RunStore();
 

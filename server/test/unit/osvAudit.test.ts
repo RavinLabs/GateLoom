@@ -8,7 +8,7 @@ import {
   extractPnpmPackages,
   extractPythonRequirements,
   extractYarnPackages,
-} from '../../src/scanner/osvAudit.js';
+} from '../../src/scanner/supply-chain/osvAudit.js';
 
 test('extractNpmPackagesFromLockfile parses lockfileVersion 3 packages', () => {
   const lock = JSON.stringify({

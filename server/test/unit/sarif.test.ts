@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildSarifReport } from '../../src/scanner/sarif.js';
+import { buildSarifReport } from '../../src/scanner/posture/sarif.js';
 import type { ScanRun } from '../../src/types.js';
 
 test('buildSarifReport outputs valid SARIF 2.1.0 with rules and exact locations', () => {

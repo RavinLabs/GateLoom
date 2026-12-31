@@ -5,7 +5,7 @@
 /.github/workflows/ @RavinLabs
 /server/src/authCrypto.ts @RavinLabs
 /server/src/payloadCrypto.ts @RavinLabs
-/server/src/authDb.ts @RavinLabs
+/server/src/auth/authDb.ts @RavinLabs
 /server/src/middleware.ts @RavinLabs
 /server/src/routes/auth.ts @RavinLabs
 /server/src/routes/githubApp.ts @RavinLabs

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isValidImageRef, parseTrivyJson, scanContainerImage } from '../../src/scanner/containerImageScan.js';
+import { isValidImageRef, parseTrivyJson, scanContainerImage } from '../../src/scanner/ci-containers/containerImageScan.js';
 
 test('isValidImageRef accepts normal refs and rejects shell injection flags', () => {
   assert.equal(isValidImageRef('node:22-alpine'), true);

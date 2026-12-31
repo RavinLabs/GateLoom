@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveProviderConfig } from '../../src/config.js';
-import { executeScanPipeline } from '../../src/pipeline.js';
+import { executeScanPipeline } from '../../src/core/pipeline.js';
 import type { ScannedFileInput } from '../../src/types.js';
 
 const FILES: ScannedFileInput[] = [

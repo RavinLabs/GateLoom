@@ -9,15 +9,15 @@ import {
   loadTuiSessionById,
   newTuiSession,
   saveTuiSession,
-} from '../../src/cli/sessionStore.js';
-import { loadCliSettings } from '../../src/cli/settings.js';
+} from '../../src/cli/commands/sessionStore.js';
+import { loadCliSettings } from '../../src/cli/commands/settings.js';
 import {
   buildSessionsOverlay,
   buildSettingsOverlay,
   filterSettingsFields,
   matchSlashCommands,
-} from '../../src/cli/tuiMenus.js';
-import { handleSettingsKey } from '../../src/cli/tuiSettingsKeys.js';
+} from '../../src/cli/tui/tuiMenus.js';
+import { handleSettingsKey } from '../../src/cli/tui/tuiSettingsKeys.js';
 
 test('sessionStore saves, lists newest-first, reloads by id, rejects traversal, and deletes', async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gateloom-sess-'));

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseGhAuthStatus, parseGhRepoList } from '../../src/ghCli.js';
+import { parseGhAuthStatus, parseGhRepoList } from '../../src/github/ghCli.js';
 
 test('parseGhAuthStatus parses authenticated, unauthenticated, and non-zero exit outputs', () => {
   const ok = parseGhAuthStatus(

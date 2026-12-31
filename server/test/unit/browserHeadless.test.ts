@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { crawlPublicSite, fetchCleanWebPage, parseDuckDuckGoHtml, searchPublicWeb } from '../../src/browserActions.js';
+import { crawlPublicSite, fetchCleanWebPage, parseDuckDuckGoHtml, searchPublicWeb } from '../../src/browser/browserActions.js';
 import { AGENT_TOOL_SCHEMAS } from '../../src/composer/agentTools.js';
 
 test('parseDuckDuckGoHtml extracts titles, unwraps uddg redirect URLs, and cleans snippets', () => {

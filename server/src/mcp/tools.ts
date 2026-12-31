@@ -1,7 +1,7 @@
-import { scanUrlSecurityHeaders } from '../browserScanner.js';
-import { collectConfigFiles } from '../cli/collect.js';
+import { scanUrlSecurityHeaders } from '../browser/browserScanner.js';
+import { collectConfigFiles } from '../cli/commands/collect.js';
 import { resolveProviderConfig } from '../config.js';
-import { getGhToken } from '../ghCli.js';
+import { getGhToken } from '../github/ghCli.js';
 import {
   commentOnPullRequest,
   createOsvBumpPullRequest,
@@ -10,24 +10,24 @@ import {
   listRepoBranches,
   parseOwnerRepo,
   searchRepoCode,
-} from '../githubPowerOps.js';
-import { fetchGitHubRepoSnapshot } from '../github.js';
-import { executeScanPipeline } from '../pipeline.js';
-import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
-import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/repoPosture.js';
-import { collectSastSourceFiles } from '../cli/collect.js';
-import { analyzeDependencyReachability } from '../scanner/reachability.js';
-import { analyzeSupplyChainBehavior } from '../scanner/supplyChainBehavior.js';
-import { runPolyglotSastScan } from '../scanner/polyglotSast.js';
-import { runCustomRulesScan } from '../scanner/customRules.js';
-import { analyzeCiRunnerHardening } from '../scanner/ciHardening.js';
-import { inspectNpmTarball } from '../scanner/tarballInspector.js';
-import { runPullRequestGate, type PrGateFailSeverity } from '../githubPrGate.js';
-import { buildSarifReport } from '../scanner/sarif.js';
-import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
-import { scanContainerImage } from '../scanner/containerImageScan.js';
-import { runAstSastScan } from '../scanner/astSast.js';
-import { RunStore } from '../store.js';
+} from '../github/githubPowerOps.js';
+import { fetchGitHubRepoSnapshot } from '../github/github.js';
+import { executeScanPipeline } from '../core/pipeline.js';
+import { runOsvLockfileAudit } from '../scanner/supply-chain/osvAudit.js';
+import { fetchGitHubRepoPosture, postureSnapshotToFindings } from '../scanner/posture/repoPosture.js';
+import { collectSastSourceFiles } from '../cli/commands/collect.js';
+import { analyzeDependencyReachability } from '../scanner/sast/reachability.js';
+import { analyzeSupplyChainBehavior } from '../scanner/supply-chain/supplyChainBehavior.js';
+import { runPolyglotSastScan } from '../scanner/sast/polyglotSast.js';
+import { runCustomRulesScan } from '../scanner/sast/customRules.js';
+import { analyzeCiRunnerHardening } from '../scanner/ci-containers/ciHardening.js';
+import { inspectNpmTarball } from '../scanner/supply-chain/tarballInspector.js';
+import { runPullRequestGate, type PrGateFailSeverity } from '../github/githubPrGate.js';
+import { buildSarifReport } from '../scanner/posture/sarif.js';
+import { runRuntimeSurfaceProbe } from '../scanner/posture/runtimeCspm.js';
+import { scanContainerImage } from '../scanner/ci-containers/containerImageScan.js';
+import { runAstSastScan } from '../scanner/sast/astSast.js';
+import { RunStore } from '../core/store.js';
 import type { ScanRun, ScannedFileInput } from '../types.js';
 const store = new RunStore();
 export interface McpToolDefinition {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildPostureFindings, scanAppSecurityFiles } from '../../src/scanner/appSecurityCode.js';
-import { postureSnapshotToFindings } from '../../src/scanner/repoPosture.js';
+import { buildPostureFindings, scanAppSecurityFiles } from '../../src/scanner/sast/appSecurityCode.js';
+import { postureSnapshotToFindings } from '../../src/scanner/posture/repoPosture.js';
 
 test('scanAppSecurityFiles flags TLS disable, eval, wildcard CORS, and redacts secrets', () => {
   const fakeSecret = 'sk-1234567890abcdef1234567890';

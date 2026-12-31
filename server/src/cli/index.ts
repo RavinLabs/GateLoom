@@ -4,33 +4,33 @@ import '../env.js';
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { scanUrlSecurityHeaders } from '../browserScanner.js';
+import { scanUrlSecurityHeaders } from '../browser/browserScanner.js';
 import { resolveProviderConfig } from '../config.js';
-import { fetchGitHubRepoSnapshot } from '../github.js';
-import type { RepoCoverageSummary } from '../scanner/appSecurityCode.js';
-import { buildSarifReport } from '../scanner/sarif.js';
-import { runRuntimeSurfaceProbe } from '../scanner/runtimeCspm.js';
-import { scanContainerImage } from '../scanner/containerImageScan.js';
-import { parseOwnerRepo } from '../githubPowerOps.js';
-import { runPullRequestGate } from '../githubPrGate.js';
-import { runOsvLockfileAudit } from '../scanner/osvAudit.js';
-import { analyzeDependencyReachability } from '../scanner/reachability.js';
-import { analyzeSupplyChainBehavior } from '../scanner/supplyChainBehavior.js';
-import { runPolyglotSastScan } from '../scanner/polyglotSast.js';
-import { runCustomRulesScan } from '../scanner/customRules.js';
-import { analyzeCiRunnerHardening } from '../scanner/ciHardening.js';
-import { inspectNpmTarball } from '../scanner/tarballInspector.js';
-import { runAstSastScan } from '../scanner/astSast.js';
-import { getGhStatus, getGhToken } from '../ghCli.js';
-import { executeScanPipeline } from '../pipeline.js';
-import { RunStore } from '../store.js';
+import { fetchGitHubRepoSnapshot } from '../github/github.js';
+import type { RepoCoverageSummary } from '../scanner/sast/appSecurityCode.js';
+import { buildSarifReport } from '../scanner/posture/sarif.js';
+import { runRuntimeSurfaceProbe } from '../scanner/posture/runtimeCspm.js';
+import { scanContainerImage } from '../scanner/ci-containers/containerImageScan.js';
+import { parseOwnerRepo } from '../github/githubPowerOps.js';
+import { runPullRequestGate } from '../github/githubPrGate.js';
+import { runOsvLockfileAudit } from '../scanner/supply-chain/osvAudit.js';
+import { analyzeDependencyReachability } from '../scanner/sast/reachability.js';
+import { analyzeSupplyChainBehavior } from '../scanner/supply-chain/supplyChainBehavior.js';
+import { runPolyglotSastScan } from '../scanner/sast/polyglotSast.js';
+import { runCustomRulesScan } from '../scanner/sast/customRules.js';
+import { analyzeCiRunnerHardening } from '../scanner/ci-containers/ciHardening.js';
+import { inspectNpmTarball } from '../scanner/supply-chain/tarballInspector.js';
+import { runAstSastScan } from '../scanner/sast/astSast.js';
+import { getGhStatus, getGhToken } from '../github/ghCli.js';
+import { executeScanPipeline } from '../core/pipeline.js';
+import { RunStore } from '../core/store.js';
 import type { ScannedFileInput, ScanRun } from '../types.js';
 import { app } from '../app.js';
-import { CliUsageError, defaultServerUrl, parseArgs, USAGE, type CliArgs } from './args.js';
-import { collectConfigFiles, collectSastSourceFiles } from './collect.js';
-import { applyPatchesToWorkspace, formatApplyResults, undoAppliedPatches } from './apply.js';
-import { clearCliAuth, saveCliAuth } from './auth.js';
-import { performBrowserLogin } from './browserLogin.js';
+import { CliUsageError, defaultServerUrl, parseArgs, USAGE, type CliArgs } from './commands/args.js';
+import { collectConfigFiles, collectSastSourceFiles } from './commands/collect.js';
+import { applyPatchesToWorkspace, formatApplyResults, undoAppliedPatches } from './commands/apply.js';
+import { clearCliAuth, saveCliAuth } from './auth/auth.js';
+import { performBrowserLogin } from './auth/browserLogin.js';
 import {
   CliClientError,
   fetchHealth,
@@ -38,9 +38,9 @@ import {
   remoteHistory,
   remoteScan,
   remoteScanById,
-} from './client.js';
-import { hasHighSeverity, renderScanSummary } from './render.js';
-import { runChatTui } from './tui.js';
+} from './commands/client.js';
+import { hasHighSeverity, renderScanSummary } from './commands/render.js';
+import { runChatTui } from './tui/tui.js';
 function readCliVersion(): string {
   try {
     const pkg = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')) as { version?: string };
@@ -522,7 +522,7 @@ async function main(): Promise<number> {
         return 0;
       }
       case 'update': {
-        const { runTerminalUpdate } = await import('./update.js');
+        const { runTerminalUpdate } = await import('./commands/update.js');
         const summary = await runTerminalUpdate((line) => {
           process.stdout.write(`${line}\n`);
         });

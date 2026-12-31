@@ -1,7 +1,7 @@
 /* Browser & Live URL Security Header Scanner routes (Level 1 default + Super Admin Level 2 toggle). */
 import type { Express } from 'express';
-import type { AuthDb } from '../authDb.js';
-import { scanUrlWithOptionalPlaywright } from '../browserScanner.js';
+import type { AuthDb } from '../auth/authDb.js';
+import { scanUrlWithOptionalPlaywright } from '../browser/browserScanner.js';
 import { extractSessionToken } from './auth.js';
 
 let runtimeLevel2Override: boolean | null = null;

@@ -8,29 +8,29 @@ import {
   runScan,
   type ScanListItem,
   type ScanRun,
-} from './api.ts';
-import { OverviewPanel } from './components/OverviewPanel.tsx';
-import { OverviewEmptyDashboard } from './components/OverviewEmptyDashboard.tsx';
-import { AuditPanel } from './components/AuditPanel.tsx';
-import { BottomDock } from './components/BottomDock.tsx';
-const ComposerPanel = lazy(() => import('./components/ComposerPanel.tsx').then((m) => ({ default: m.ComposerPanel })));
-const BlastRadiusGraph = lazy(() => import('./components/BlastRadiusGraph.tsx').then((m) => ({ default: m.BlastRadiusGraph })));
-import { ChainList } from './components/ChainList.tsx';
-import { DiffPanel } from './components/DiffPanel.tsx';
-import { FindingsList } from './components/FindingsList.tsx';
-import { GlobalTooltip } from './components/GlobalTooltip.tsx';
-import { HistoryPanel } from './components/HistoryPanel.tsx';
-import { TitleBar } from './components/TitleBar.tsx';
-import { WelcomeAuthScreen } from './components/WelcomeAuthScreen.tsx';
-import { RightSidebar } from './components/RightSidebar.tsx';
-const McpPanel = lazy(() => import('./components/McpPanel.tsx').then((m) => ({ default: m.McpPanel })));
-const SettingsPanel = lazy(() => import('./components/SettingsPanel.tsx').then((m) => ({ default: m.SettingsPanel })));
-const AdminPanel = lazy(() => import('./components/AdminPanel.tsx').then((m) => ({ default: m.AdminPanel })));
-import { Sidebar, type AppView } from './components/Sidebar.tsx';
-import type { RsTab } from './rightSidebarUtils.ts';
-import { useLiveEvents } from './useLiveEvents.ts';
-import type { ComposerContextState } from './apiTypes.ts';
-import { inferModelContextBudget } from './contextStats.ts';
+} from './api/api.ts';
+import { OverviewPanel } from './components/overview/OverviewPanel.tsx';
+import { OverviewEmptyDashboard } from './components/overview/OverviewEmptyDashboard.tsx';
+import { AuditPanel } from './components/security/AuditPanel.tsx';
+import { BottomDock } from './components/dock/BottomDock.tsx';
+const ComposerPanel = lazy(() => import('./components/composer/ComposerPanel.tsx').then((m) => ({ default: m.ComposerPanel })));
+const BlastRadiusGraph = lazy(() => import('./components/graph/BlastRadiusGraph.tsx').then((m) => ({ default: m.BlastRadiusGraph })));
+import { ChainList } from './components/security/ChainList.tsx';
+import { DiffPanel } from './components/security/DiffPanel.tsx';
+import { FindingsList } from './components/security/FindingsList.tsx';
+import { GlobalTooltip } from './components/ui/GlobalTooltip.tsx';
+import { HistoryPanel } from './components/security/HistoryPanel.tsx';
+import { TitleBar } from './components/layout/TitleBar.tsx';
+import { WelcomeAuthScreen } from './components/auth/WelcomeAuthScreen.tsx';
+import { RightSidebar } from './components/sidebar/RightSidebar.tsx';
+const McpPanel = lazy(() => import('./components/settings/McpPanel.tsx').then((m) => ({ default: m.McpPanel })));
+const SettingsPanel = lazy(() => import('./components/settings/SettingsPanel.tsx').then((m) => ({ default: m.SettingsPanel })));
+const AdminPanel = lazy(() => import('./components/admin/AdminPanel.tsx').then((m) => ({ default: m.AdminPanel })));
+import { Sidebar, type AppView } from './components/layout/Sidebar.tsx';
+import type { RsTab } from './lib/rightSidebarUtils.ts';
+import { useLiveEvents } from './hooks/useLiveEvents.ts';
+import type { ComposerContextState } from './api/apiTypes.ts';
+import { inferModelContextBudget } from './lib/contextStats.ts';
 import {
   buildLlmOverride,
   clearSavedSettings,
@@ -40,7 +40,7 @@ import {
   saveSettings,
   DEFAULT_SETTINGS,
   type GateLoomSettings,
-} from './settings.ts';
+} from './lib/settings.ts';
 function clearAuthQueryParam() {
   try {
     const url = new URL(window.location.href);
@@ -127,7 +127,7 @@ export default function App() {
   const [resizing, setResizing] = useState(false);
   const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [requestedRsTab, setRequestedRsTab] = useState<RsTab | null>(null);
-  const [composerTraceMsgs, setComposerTraceMsgs] = useState<Array<import('./components/ComposerMessage.tsx').ComposerMsg>>([]);
+  const [composerTraceMsgs, setComposerTraceMsgs] = useState<Array<import('./components/composer/ComposerMessage.tsx').ComposerMsg>>([]);
   const [composerContext, setComposerContext] = useState<ComposerContextState | null>(null);
   const [sessionSyncTick, setSessionSyncTick] = useState(0);
   const [settings, setSettings] = useState<GateLoomSettings>(() => loadSettings());

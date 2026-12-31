@@ -2,9 +2,9 @@ import type { Express } from 'express';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { getGhStatus } from '../ghCli.js';
-import { WorkspaceRegistry } from '../workspaceRegistry.js';
-import { guessMimeType, isBinaryPreviewExt, looksBinaryBuffer, MAX_PREVIEW_BINARY_BYTES, MAX_PREVIEW_TEXT_BYTES } from '../fileMime.js';
+import { getGhStatus } from '../github/ghCli.js';
+import { WorkspaceRegistry } from '../core/workspaceRegistry.js';
+import { guessMimeType, isBinaryPreviewExt, looksBinaryBuffer, MAX_PREVIEW_BINARY_BYTES, MAX_PREVIEW_TEXT_BYTES } from '../core/fileMime.js';
 
 /** Extracts `owner/repo` from HTTPS or SSH GitHub remote URLs. */
 export function parseGitHubSlug(remoteUrl: string): string | null {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseGhRepoList } from '../../src/ghCli.js';
+import { parseGhRepoList } from '../../src/github/ghCli.js';
 import { handleMcpRpc } from '../../src/mcp/protocol.js';
 
 test('handleMcpRpc: initialize returns gateloom serverInfo', async () => {

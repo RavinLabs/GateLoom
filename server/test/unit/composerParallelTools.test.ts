@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runComposerAgentLoop } from '../../src/composer/agentLoop.js';
-import { RunStore } from '../../src/store.js';
+import { RunStore } from '../../src/core/store.js';
 
 test('runComposerAgentLoop runs independent tools in parallel and preserves result ordering', async () => {
   const originalFetch = globalThis.fetch;

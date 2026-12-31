@@ -3,7 +3,7 @@ import test from 'node:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { RunStore } from '../../src/store.js';
+import { RunStore } from '../../src/core/store.js';
 import { runComposerAgentLoop, type AgentStreamEvent } from '../../src/composer/agentLoop.js';
 
 function makeTempStore() {

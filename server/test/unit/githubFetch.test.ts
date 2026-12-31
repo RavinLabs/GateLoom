@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fetchGitHubConfigs } from '../../src/github.js';
-import { validateGitHubToken, listUserRepos, GitHubApiError } from '../../src/githubApi.js';
-import { getGhToken, listGhRepos, startGhLogin } from '../../src/ghCli.js';
+import { fetchGitHubConfigs } from '../../src/github/github.js';
+import { validateGitHubToken, listUserRepos, GitHubApiError } from '../../src/github/githubApi.js';
+import { getGhToken, listGhRepos, startGhLogin } from '../../src/github/ghCli.js';
 import { resolveProviderConfig, buildProviderConfigOverride, ConfigError } from '../../src/config.js';
 
 type FetchFn = typeof fetch;
@@ -99,7 +99,7 @@ test('validateGitHubToken + listUserRepos: success mapping and 401/empty errors'
 test('ghFetchJson maps malformed JSON bodies to GitHubApiError with status preserved', async () => {
   const restore = stubFetch(() => new Response('this is not json', { status: 200 }));
   try {
-    const { listPullRequests } = await import('../../src/githubOpsApi.js');
+    const { listPullRequests } = await import('../../src/github/githubOpsApi.js');
     await assert.rejects(listPullRequests('tok', 'o/r'), (err: unknown) => {
       assert.ok(err instanceof GitHubApiError);
       assert.equal((err as GitHubApiError).status, 200);
@@ -115,7 +115,7 @@ test('ghCli with PATH emptied: status unavailable, login start refuses, token nu
   const prevPath = process.env.PATH;
   process.env.PATH = '';
   try {
-    const { getGhStatus } = await import('../../src/ghCli.js');
+    const { getGhStatus } = await import('../../src/github/ghCli.js');
     const status = getGhStatus();
     assert.equal(status.available, false);
     const login = await startGhLogin();

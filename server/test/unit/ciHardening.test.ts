@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { analyzeCiRunnerHardening } from '../../src/scanner/ciHardening.js';
+import { analyzeCiRunnerHardening } from '../../src/scanner/ci-containers/ciHardening.js';
 
 test('analyzeCiRunnerHardening flags missing egress policy, persist-credentials, timeout, remote exec, and env injection', () => {
   const report = analyzeCiRunnerHardening([

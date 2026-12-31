@@ -6,7 +6,7 @@ import {
   parseChangedLinesFromDiff,
   postGitHubCheckRun,
   upsertStickyPrComment,
-} from '../../src/githubPrGate.js';
+} from '../../src/github/githubPrGate.js';
 import type { ScanRun } from '../../src/types.js';
 
 function makeRun(overrides: Partial<ScanRun> = {}): ScanRun {

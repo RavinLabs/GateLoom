@@ -1,4 +1,4 @@
-import type { AuditLog } from '../audit.js';
+import type { AuditLog } from '../core/audit.js';
 import type { AgentRecord } from '../types.js';
 /**
  * Subagent runner used by the supervisor.

@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from 'express';
-import { ComposerSessionsDb } from '../composerSessionsDb.js';
-import { broadcastEvent } from '../events.js';
+import { ComposerSessionsDb } from '../core/composerSessionsDb.js';
+import { broadcastEvent } from '../core/events.js';
 
 export function registerComposerSessionRoutes(
   app: Express,

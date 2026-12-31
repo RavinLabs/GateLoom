@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { AuthDb, hashToken } from '../../src/authDb.js';
-import { hashOtpCode } from '../../src/authCrypto.js';
+import { AuthDb, hashToken } from '../../src/auth/authDb.js';
+import { hashOtpCode } from '../../src/auth/authCrypto.js';
 
 test('AuthDb decouples GitHub from super_admin, verifies email OTPs, enforces lockout & deletes accounts', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gateloom-auth-'));

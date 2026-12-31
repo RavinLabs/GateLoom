@@ -7,10 +7,10 @@ import {
   isConfiguredAdminEmail,
   verifyPasswordScrypt,
   verifyTotpStep,
-} from '../authCrypto.js';
-import { AuthDb, type AuthUser, type ClientKind } from '../authDb.js';
-import { findUserAppInstallations, getGitHubAppConfig } from '../githubApp.js';
-import type { RunStore } from '../store.js';
+} from '../auth/authCrypto.js';
+import { AuthDb, type AuthUser, type ClientKind } from '../auth/authDb.js';
+import { findUserAppInstallations, getGitHubAppConfig } from '../github/githubApp.js';
+import type { RunStore } from '../core/store.js';
 
 const SESSION_COOKIE = 'gl_session';
 const HOST_SESSION_COOKIE = '__Host-gl_session';

@@ -3,10 +3,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { parseArgs } from '../../src/cli/args.js';
-import { loadCliSettings, providerConfigFromCliSettings, saveCliSettings, slotModel } from '../../src/cli/settings.js';
-import { loadTuiSession, saveTuiSession, newTuiSession } from '../../src/cli/sessionStore.js';
-import { renderTui } from '../../src/cli/tuiRender.js';
+import { parseArgs } from '../../src/cli/commands/args.js';
+import { loadCliSettings, providerConfigFromCliSettings, saveCliSettings, slotModel } from '../../src/cli/commands/settings.js';
+import { loadTuiSession, saveTuiSession, newTuiSession } from '../../src/cli/commands/sessionStore.js';
+import { renderTui } from '../../src/cli/tui/tuiRender.js';
 
 test('parseArgs: bare --tui and tui command', () => {
   assert.equal(parseArgs(['--tui']).command, 'tui');

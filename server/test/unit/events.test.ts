@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
 import type { Response } from 'express';
-import { broadcastEvent, liveClientCount, subscribeEvents } from '../../src/events.js';
+import { broadcastEvent, liveClientCount, subscribeEvents } from '../../src/core/events.js';
 
 function fakeRes(shouldThrow = false) {
   const emitter = new EventEmitter();

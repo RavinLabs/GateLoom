@@ -1,8 +1,8 @@
 import type { Express, Request } from 'express';
-import type { AuthDb } from '../authDb.js';
+import type { AuthDb } from '../auth/authDb.js';
 import type { ProviderConfig } from '../config.js';
-import { getGhStatus, getGhToken, listGhRepos, startGhLogin } from '../ghCli.js';
-import { GitHubApiError } from '../githubApi.js';
+import { getGhStatus, getGhToken, listGhRepos, startGhLogin } from '../github/ghCli.js';
+import { GitHubApiError } from '../github/githubApi.js';
 import {
   dispatchWorkflow,
   fetchGitHubActivity,
@@ -11,9 +11,9 @@ import {
   listWorkflowRuns,
   listWorkflows,
   rerunWorkflowRun,
-} from '../githubOpsApi.js';
-import { LlmDiscoveryError, discoverModels, resolveApiKeyForBaseUrl, testProviderConnection } from '../llmDiscovery.js';
-import { getCatalogStatus, getModelsDevCatalog } from '../modelMetadataCatalog.js';
+} from '../github/githubOpsApi.js';
+import { LlmDiscoveryError, discoverModels, resolveApiKeyForBaseUrl, testProviderConnection } from '../llm/llmDiscovery.js';
+import { getCatalogStatus, getModelsDevCatalog } from '../llm/modelMetadataCatalog.js';
 import { handleMcpRpc, type RpcRequest } from '../mcp/protocol.js';
 function isHostGhAllowed(): boolean {
   return process.env.GATELOOM_REQUIRE_AUTH !== '1';

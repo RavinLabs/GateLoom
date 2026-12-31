@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { runPolyglotSastScan } from '../../src/scanner/polyglotSast.js';
+import { runPolyglotSastScan } from '../../src/scanner/sast/polyglotSast.js';
 
 test('runPolyglotSastScan detects Python, Go, Java, Rust, and C/C++ risks while skipping comments', () => {
   const report = runPolyglotSastScan([

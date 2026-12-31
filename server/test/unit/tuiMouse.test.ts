@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hitTestPromptMeta, hitTestStatusBar, hitTestTabBar, parseSgrMouseEvents } from '../../src/cli/tuiMouse.js';
+import { hitTestPromptMeta, hitTestStatusBar, hitTestTabBar, parseSgrMouseEvents } from '../../src/cli/tui/tuiMouse.js';
 
 test('parseSgrMouseEvents parses click press, release, and scroll wheel', () => {
   const evs = parseSgrMouseEvents('\x1b[<0;28;1M\x1b[<0;28;1m\x1b[<64;10;10M');

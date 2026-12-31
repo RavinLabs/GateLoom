@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { execAgentTool } from '../../src/composer/agentTools.js';
 import { parseGitHubSlug } from '../../src/routes/workspace.js';
 import type { ProviderConfig } from '../../src/config.js';
-import type { RunStore } from '../../src/store.js';
+import type { RunStore } from '../../src/core/store.js';
 
 const detCfg: ProviderConfig = {
   mode: 'deterministic_fallback',
