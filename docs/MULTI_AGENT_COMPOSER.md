@@ -1,4 +1,4 @@
-# Multi-Agent Composer & Nested Parallel Subagents (`v0.87.0`)
+# Multi-Agent Composer & Nested Parallel Subagents (`v0.88.1`)
 
 GateLoom Composer runs an **uncapped, autonomous multi-agent loop** with **OpenCode-style in-loop compaction** shared identically across the **Web app (`/app/composer`)**, **Electron desktop**, and **interactive terminal TUI**.
 
@@ -39,12 +39,13 @@ Main Composer Agent (agent-main-<id>, depth=0, 54 tools, tool_choice: auto)
 | **LLM-Decided Delegation** | `tool_choice: 'auto'` keeps `gateloom_spawn_subagents` available on every round of `depth === 0`. The model works alone on simple tasks and delegates 1–6 specialists mid-task whenever needed. |
 | **Nested Parallel Execution** | Both the **main agent** AND **every subagent** run independent tool calls concurrently via `Promise.allSettled`. Mutating/interactive tools (`workspace_write_file`, `gateloom_update_steps`, `gateloom_ask_user`, permission-gated calls) stay serialized safely. |
 | **Exact Message Ordering** | `slotResults[]` appends tool call records and OpenAI-compatible `role: 'tool'` messages in the original `tool_call_id` order even when parallel calls finish out of order. |
-| **Full Tool Access** | Every child subagent receives all **48 worker tools** (only `gateloom_spawn_subagents` is omitted at `depth >= 1`). |
+| **Full Tool Access** | Every child subagent receives all **53 worker tools** (only `gateloom_spawn_subagents` is omitted at `depth >= 1`). |
 | **Pure Factual Subagent Reports** | Subagents use `BASE_AGENT_PROMPT` (without OpenUI Lang instructions) so they return concise, factual Markdown grounded in actual tool outputs — rendered inside a collapsed, formatted **`Report to main agent`** tile. |
 | **Nested Collapsible UI Tree** | Consecutive subagents group under one collapsible **`gateloom_spawn_subagents`** tile showing total wall-clock time until the last child completes, while each child keeps its own timestamp and true interleaved **`Thinking → Tool → Thinking → Tool`** timeline (`subagent.parts`). |
 | **Live Checklist, Diffs & Terminal** | `gateloom_update_steps` drives an LLM-generated task checklist card (auto-completing leftover `in_progress` steps on finish). `workspace_write_file` computes minimal unified diffs (`+N -M`) with an inline **`[Review]`** drawer. `workspace_run_command` renders a rich terminal header (`cwd $`, syntax highlight, `exit N` pill). |
 | **Accessibility & Zero Jitter** | Collapsible regions use HTML `inert` (no `aria-hidden` focus warnings), and **`Agents working…`** is pinned in a fixed `24px` docked slot above the Composer input. |
-| **Smart Loop Guard** | Tracks canonical `tool:args` signature per round; stops cleanly after **3 consecutive identical rounds** and reports completed tool calls instead of spinning forever. |
+| **Smart Loop Guard** | Tracks canonical `tool:args` signatures in a `seenRoundSigs` Map; stops cleanly if any signature repeats **3 times** (catches both consecutive and `A→B→A→B` oscillations) and reports completed tool calls instead of spinning forever. |
+| **Honest Model Metadata & Runtime Learning** | `server/src/modelMetadataCatalog.ts` syncs `https://models.dev/api.json` (330+ providers, 10,900+ models, 6h cache) and learns exact serving limits from HTTP overflow errors with strict precedence: `provider-reported` > `runtime-learned` > `catalog` > `undisclosed`. |
 | **Failure Isolation & Abort** | `Promise.allSettled` isolates a failing child so sibling subagents still finish and report back. Aborting `deps.signal` cancels the entire swarm cleanly. |
 | **Unique Trace Fingerprints** | Main turn emits `agent-main-<rand>` (`agent_start`); children emit `${agentId}:sub-${idx + 1}` (`parentAgentId: agentId`). Persisted inside SQLite `composer_sessions` and rendered live in `BottomDock` → `Trajectory` & `Trace`. |
 
