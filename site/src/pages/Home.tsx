@@ -68,7 +68,7 @@ const surfaces = [
   {
     icon: Code2,
     title: 'Web dashboard',
-    body: 'Review scans, findings, blast-radius graphs, 48-tool Composer with up to 6 parallel subagents, animated Thinking banner, and live Trajectory & Trace.',
+    body: 'Review scans, findings, blast-radius graphs, 54-tool Composer with up to 6 parallel subagents, animated Thinking banner, and live Trajectory & Trace.',
   },
   {
     icon: Layers3,
@@ -238,6 +238,65 @@ export function Home() {
                 See real benchmarks <ArrowRight size={15} />
               </Link>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="get-started" className="section-band section-muted">
+        <div className="container-site">
+          <div className="section-header">
+            <span className="kicker">Install &amp; run in 60 seconds</span>
+            <h2>Start on the web, desktop, or terminal.</h2>
+            <p>
+              Use the hosted app immediately with GitHub OAuth, download a native installer for your OS, or run the CLI/TUI from GitHub.
+            </p>
+          </div>
+          <div className="grid gap-5 lg:grid-cols-3">
+            <article className="reveal card flex flex-col p-6 sm:p-7">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
+                1 · Web App (Zero Install)
+              </span>
+              <h3 className="mt-3 text-lg font-semibold text-text">Sign in &amp; scan any repo</h3>
+              <ol className="mt-3 space-y-2 text-sm leading-6 text-muted">
+                <li>1. Open <strong className="text-text">gateloom.averqel.com/app</strong>.</li>
+                <li>2. Sign in with <strong className="text-text">GitHub OAuth</strong>.</li>
+                <li>3. Connect repos via <code className="text-xs text-accent">gateloom-security</code> and launch a scan or Composer.</li>
+              </ol>
+              <a
+                className="btn btn-primary mt-6 w-full justify-center"
+                href="https://gateloom.averqel.com/app"
+              >
+                Open Web App <ArrowRight size={15} />
+              </a>
+            </article>
+
+            <article className="reveal reveal-delay-1 card flex flex-col p-6 sm:p-7">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-green">
+                2 · Desktop App
+              </span>
+              <h3 className="mt-3 text-lg font-semibold text-text">Native installers for every OS</h3>
+              <ul className="mt-3 space-y-2 text-sm leading-6 text-muted">
+                <li><strong className="text-text">Linux:</strong> <code>.deb</code>, <code>.rpm</code>, <code>.AppImage</code> (x64 &amp; ARM64)</li>
+                <li><strong className="text-text">Windows:</strong> <code>.exe</code> NSIS installer (x64 &amp; ARM64)</li>
+                <li><strong className="text-text">macOS:</strong> <code>.dmg</code> &amp; <code>.zip</code> (Apple Silicon &amp; Intel)</li>
+              </ul>
+              <Link className="btn btn-outline mt-6 w-full justify-center" to="/download">
+                Download for your PC <ArrowRight size={15} />
+              </Link>
+            </article>
+
+            <article className="reveal reveal-delay-2 card flex flex-col p-6 sm:p-7">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-amber">
+                3 · CLI &amp; Interactive TUI
+              </span>
+              <h3 className="mt-3 text-lg font-semibold text-text">Run from GitHub (Node 22+)</h3>
+              <pre className="mt-3 overflow-x-auto rounded-xl border border-white/[0.07] bg-bg/80 p-3 font-mono text-[11px] leading-6 text-text/90">
+                <code>{`git clone ${repoUrl}.git\ncd GateLoom/server && npm ci && npm run build\nnode dist/src/cli/index.js tui`}</code>
+              </pre>
+              <Link className="btn btn-ghost mt-6 w-full justify-center" to="/docs">
+                Full CLI &amp; MCP docs <ArrowRight size={15} />
+              </Link>
+            </article>
           </div>
         </div>
       </section>

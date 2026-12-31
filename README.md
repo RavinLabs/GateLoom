@@ -118,52 +118,99 @@ Modern pipelines split truth across **independent configuration systems** that n
 
 ---
 
-## 🚀 Quick Start (No Docker Required)
+## 🚀 Installation & Getting Started
 
+Pick whichever way you want to run GateLoom — **hosted Web app**, **packaged Desktop installers** (Windows / Linux / macOS from GitHub Releases), **CLI & interactive TUI**, or **self-hosted from source / Docker**.
+
+### 1. Web App (Fastest — Zero Install)
+
+1. Open **[https://gateloom.averqel.com/app](https://gateloom.averqel.com/app)**.
+2. Click **Sign in with GitHub** (GitHub OAuth — raw OAuth tokens are discarded after profile read; sessions use `HttpOnly` `__Host-` cookies).
+3. Connect one or more repositories via the **`gateloom-security` GitHub App** (1-hour installation tokens, zero cloning, zero permanent source storage).
+4. Click **Scan** on any repo (or open **Composer**) to inspect **Overview**, **Findings**, **Blast-Radius Graph**, **Verified Diff**, **Audit Trail**, **Terminal**, **Trajectory**, and **Trace**.
+
+---
+
+### 2. Desktop App — Download from GitHub Releases (Windows · Linux · macOS)
+
+Download the prebuilt installer from **[gateloom.averqel.com/download](https://gateloom.averqel.com/download)** (auto-detects your OS & architecture) or directly from **[GitHub Releases](https://github.com/RavinLabs/GateLoom/releases)**:
+
+| OS | Architecture | Package | How to Install & Run |
+| :--- | :--- | :--- | :--- |
+| **Linux (Ubuntu / Debian / Mint)** | `x64` / `ARM64` | `GateLoom-*-linux-amd64.deb` / `arm64.deb` | `sudo dpkg -i GateLoom-*.deb && gateloom` |
+| **Linux (Fedora / RHEL / openSUSE)** | `x64` / `ARM64` | `GateLoom-*-linux-x86_64.rpm` / `aarch64.rpm` | `sudo dnf install ./GateLoom-*.rpm` |
+| **Linux (Universal / Portable)** | `x64` / `ARM64` | `GateLoom-*-linux-x86_64.AppImage` / `arm64.AppImage` | `chmod +x GateLoom-*.AppImage && ./GateLoom-*.AppImage` |
+| **Windows 10/11** | `x64` / `ARM64` | `GateLoom-*-win-x64.exe` / `arm64.exe` | Double-click installer (supports per-user or all-users install) |
+| **macOS (Apple Silicon / Intel)** | `ARM64` / `x64` | `GateLoom-*-mac-arm64.dmg` / `x64.dmg` (or `.zip`) | Open `.dmg`, drag **GateLoom** to **Applications**, and launch |
+
+- **Verify SHA-256 integrity** against `SHA256SUMS-desktop.txt` from the same release:
+  ```bash
+  # Linux / macOS
+  sha256sum -c --ignore-missing SHA256SUMS-desktop.txt
+
+  # Windows PowerShell
+  Get-FileHash .\GateLoom-*-win-x64.exe -Algorithm SHA256
+  ```
+- **In-app auto-updater:** Detects your exact installed format (`.exe`, `.deb`, `.rpm`, `.AppImage`, `.dmg`), verifies `SHA256SUMS-desktop.txt`, reuses cached temp downloads, and updates via the **TitleBar download icon** or **Settings → Updates** with native OS permission prompts.
+- **Background tray mode:** Closing the window hides GateLoom to the system tray so SSE streams and MCP `/mcp` keep running (`Quit GateLoom Completely` exits cleanly).
+- **Note:** The Electron desktop installer is GUI-only and does not bundle the CLI/TUI binary — install the CLI/TUI separately below.
+
+---
+
+### 3. CLI & Interactive TUI (Windows · Linux · macOS — Node.js 22+)
+
+**Option A — From a GitHub Release bundle (no full git clone):**
 ```bash
-cd "server"
-npm install && npm test        # Compiles TypeScript & runs all 294 automated server tests
-npm run start:local            # Serves API + built React UI on http://localhost:8787 (with local folder browsing enabled)
+# Download gateloom-vX.Y.Z-bundle.tar.gz (or .zip) from GitHub Releases, then:
+tar -xzf gateloom-v*-bundle.tar.gz
+cd gateloom-v*-bundle/server
+npm ci --omit=dev
+node dist/src/cli/index.js --help
 ```
 
-### Electron Desktop App (No Browser Needed)
+**Option B — From GitHub source:**
 ```bash
-cd desktop
-npm install
-npm start                      # Launches standalone GateLoom window + embedded server + system tray
+git clone https://github.com/RavinLabs/GateLoom.git
+cd GateLoom/server
+npm ci && npm run build
+node dist/src/cli/index.js --help
 ```
-- **Background tray mode:** closing the window hides GateLoom to the system tray so SSE streams, MCP `/mcp`, and background work continue uninterrupted (`Quit GateLoom Completely` exits cleanly).
-- **Unsigned cross-OS packaging (`x64` & `arm64`):** Linux (`.deb`, `.rpm`, `.AppImage`), Windows (`.exe` NSIS + portable), macOS (`.dmg`, `.zip`) via [desktop/README.md](./desktop/README.md) and [`.github/workflows/desktop-release.yml`](./.github/workflows/desktop-release.yml).
-- **Separate CLI/TUI install:** The Electron desktop installer is GUI-only and does **not** bundle or install the `gateloom` CLI/TUI. Install CLI + TUI separately via `server/` (see below).
 
-*(Rebuild frontend after edits: `cd web && npm install && npm run build`.)*
+**Run CLI & TUI commands (works in bash, PowerShell, and cmd):**
+```bash
+node dist/src/cli/index.js scan <path|https://github.com/owner/repo> [--json] [--tui] [--server <url>]
+node dist/src/cli/index.js header-scan <url> | runtime-probe <url> | image-scan <image> | sast <path>
+node dist/src/cli/index.js history | show <id> | export <diff|audit|sarif> <id> -o out
+node dist/src/cli/index.js doctor | login | logout | update | serve
+node dist/src/cli/index.js --version
+node dist/src/cli/index.js tui        # interactive multi-tab terminal TUI (also supports /update & /compact)
+```
 
-### Optional: Docker Single-Container / Cloud Deploy (`render.yaml`)
+Exit codes: `0` ok · `1` open critical/high findings or runtime error · `2` usage error.
+`--json` makes every command scriptable; `--tui` opens the full-screen terminal UI with **top session tabs** (`Ctrl+N` / `/new`, `Ctrl+W` / `/close`, `Alt+1–9`), **SGR mouse clicking & scrolling**, **31+ LLM providers** (`/provider`), **live model discovery** (`/models`), **thinking effort** (`/thinking`), **in-loop compaction** (`/compact`), **in-terminal updater** (`/update`), and **settings overlay** (`Ctrl+,`).
+See [server/src/cli/README.md](./server/src/cli/README.md).
+
+---
+
+### 4. Run Full App Locally from Source (Server + Web + Desktop)
+
+```bash
+git clone https://github.com/RavinLabs/GateLoom.git
+cd GateLoom
+npm --prefix server ci && npm --prefix server run build
+npm --prefix web ci && npm --prefix web run build
+npm --prefix server run start:local    # API + built React UI at http://localhost:8787
+```
+
+*(Optional Electron wrapper from source: `cd desktop && npm ci && npm start`.)*
+
+### 5. Optional: Docker Single-Container / Cloud Deploy (`render.yaml`)
 ```bash
 docker build -t gateloom .
 docker run -d -p 8787:8787 -v ./data:/app/data gateloom
 ```
 - Sets `GATELOOM_DATA_DIR=/app/data` with a non-root `gateloom` user and persistent SQLite storage (`gateloom.db`, WAL mode).
 - For one-click Render deployment with a persistent `1 GB` disk and safe hosted defaults (`GATELOOM_ALLOW_LOCAL_PATHS` unset), see [render.yaml](./render.yaml).
-
-### CLI & TUI (Windows + Linux — cmd / PowerShell / bash)
-
-One Node codebase, no shell-specific scripts. Local mode runs the full pipeline in-process;
-`--server <url>` (or `GATELOOM_URL`) connects to a running GateLoom server instead.
-
-```bash
-cd server && npm install && npm run gate -- --help
-node dist/src/cli/index.js scan <path|https://github.com/owner/repo> [--json] [--tui] [--server <url>]
-node dist/src/cli/index.js header-scan <url> | runtime-probe <url> | image-scan <image> | sast <path>
-node dist/src/cli/index.js history | show <id> | export <diff|audit|sarif> <id> -o out | doctor | login | logout | update | serve
-node dist/src/cli/index.js --version
-node dist/src/cli/index.js tui        # interactive multi-tab terminal TUI with mouse support, 31 providers, live /models discovery, @file context & compact centered prompt card
-```
-
-Exit codes: `0` ok · `1` open critical/high findings or runtime error · `2` usage error.
-`--json` makes every command scriptable by other tools; `--tui` opens the interactive
-full-screen terminal UI with **top session tabs** (`Ctrl+N` / `/new`, `Ctrl+W` / `/close`, `Alt+1–9`), **SGR mouse clicking & scrolling** (`PassThrough`-filtered before `readline` so raw sequences never leak), **31 LLM providers** (`/provider`), **live model discovery** (`/models`), **thinking effort** (`/thinking`), **settings overlay** (`Ctrl+,`), and zero hardcoded default models.
-See [server/src/cli/README.md](./server/src/cli/README.md).
 
 ### GitHub App, MCP Server, Secure Browser & Universal Preview
 
