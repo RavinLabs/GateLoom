@@ -97,3 +97,28 @@ test('inferCatalogProvider maps major provider endpoints cleanly', () => {
   assert.equal(inferCatalogProvider('https://api.x.ai/v1'), 'xai');
   assert.equal(inferCatalogProvider('https://openrouter.ai/api/v1'), 'openrouter');
 });
+
+test('lookupCatalogEntry strips dated snapshot suffixes like -20250514 to match models.dev', () => {
+  const snapshot = parseModelsDevCatalog({
+    opencode: {
+      models: {
+        'claude-sonnet-4': {
+          id: 'claude-sonnet-4',
+          reasoning: true,
+          tool_call: true,
+          limit: { context: 200_000, output: 64_000 },
+        },
+      },
+    },
+  });
+  const enriched = enrichDiscoveredModel(
+    'https://api.anthropic.com/v1',
+    { id: 'claude-sonnet-4-20250514' },
+    snapshot,
+  );
+  assert.equal(enriched.contextWindowTokens, 200_000);
+  assert.equal(enriched.contextWindowSource, 'catalog');
+  assert.equal(enriched.maxOutputTokens, 64_000);
+  assert.equal(enriched.reasoning?.enabled, true);
+  assert.equal(enriched.tools, true);
+});

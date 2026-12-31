@@ -273,6 +273,28 @@ export async function getModelsDevCatalog(forceRefresh = false): Promise<Catalog
   return inflightFetch;
 }
 
+function candidateModelKeys(modelId: string): string[] {
+  const mNorm = normModel(modelId);
+  const bare = mNorm.includes('/') ? mNorm.split('/').pop()! : mNorm;
+  const out: string[] = [];
+  const push = (k: string) => {
+    if (k && !out.includes(k)) out.push(k);
+  };
+  push(mNorm);
+  push(bare);
+  // Strip dated snapshot suffixes (e.g. -20250514, -2025-05-14, @20250514, -latest) so older snapshots still match models.dev.
+  for (const base of [mNorm, bare]) {
+    const stripped = base.replace(/(?:@|[-_])(?:\d{8}|\d{4}-\d{2}-\d{2}|latest)$/i, '');
+    if (stripped !== base) {
+      push(stripped);
+      push(`${stripped}-0`);
+    }
+    const noZero = stripped.replace(/-0$/, '');
+    if (noZero !== stripped) push(noZero);
+  }
+  return out;
+}
+
 export function lookupCatalogEntry(
   catalog: CatalogSnapshot | null | undefined,
   baseUrl: string,
@@ -280,13 +302,18 @@ export function lookupCatalogEntry(
 ): CatalogModelEntry | undefined {
   if (!catalog) return undefined;
   const provider = inferCatalogProvider(baseUrl);
-  const mNorm = normModel(modelId);
-  const bare = mNorm.includes('/') ? mNorm.split('/').pop()! : mNorm;
+  const keys = candidateModelKeys(modelId);
   if (provider) {
-    const exact = catalog.byProviderModel.get(`${provider}|${mNorm}`) ?? catalog.byProviderModel.get(`${provider}|${bare}`);
-    if (exact) return exact;
+    for (const key of keys) {
+      const exact = catalog.byProviderModel.get(`${provider}|${key}`);
+      if (exact) return exact;
+    }
   }
-  return catalog.byModelId.get(mNorm) ?? catalog.byModelId.get(bare);
+  for (const key of keys) {
+    const found = catalog.byModelId.get(key);
+    if (found) return found;
+  }
+  return undefined;
 }
 
 /**
