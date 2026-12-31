@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.90.1`** | 2026-12-31 | fix(llm): match dated model snapshot IDs (e.g. -20250514) against models.dev catalog | [v0.90.1.md](./v0.90.1.md) |
 | **`v0.90.0`** | 2026-12-31 | feat(llm): persist learned runtime limits, auto-sync models.dev on boot, and stream llm: | [v0.90.0.md](./v0.90.0.md) |
 | **`v0.89.1`** | 2026-12-31 | docs: sync README, composer docs, and landing page to v0.88.1 (models.dev catalog, runti | [v0.89.1.md](./v0.89.1.md) |
 | **`v0.89.0`** | 2026-12-31 | feat(llm): add cached models.dev metadata catalog and runtime serving-limit learning | [v0.89.0.md](./v0.89.0.md) |
