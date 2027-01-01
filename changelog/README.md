@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.95.8`** | 2027-01-01 | fix(ci): pass -R repo flag to gh release download in desktop smoke tests | [v0.95.8.md](./v0.95.8.md) |
 | **`v0.95.7`** | 2027-01-01 | chore(desktop): set AppStream display name to GateLoom Desktop | [v0.95.7.md](./v0.95.7.md) |
 | **`v0.95.6`** | 2027-01-01 | ci(desktop): add cross-platform smoke-test workflow for Linux, Windows & macOS releases | [v0.95.6.md](./v0.95.6.md) |
 | **`v0.95.5`** | 2027-01-01 | fix(desktop): package updater.cjs in app.asar so packaged app launches | [v0.95.5.md](./v0.95.5.md) |
