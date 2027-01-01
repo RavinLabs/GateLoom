@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.95.6](./changelog/v0.95.6.md)** (2027-01-01) — ci(desktop): add cross-platform smoke-test workflow for Linux, Windows & macOS releases
 - **[v0.95.5](./changelog/v0.95.5.md)** (2027-01-01) — fix(desktop): package updater.cjs in app.asar so packaged app launches
 - **[v0.95.4](./changelog/v0.95.4.md)** (2027-01-01) — chore(gitignore): ignore local YouTube video thumbnails
 - **[v0.95.3](./changelog/v0.95.3.md)** (2027-01-01) — chore(assets): organize media docs, harden .gitignore/.dockerignore for heavy binaries
