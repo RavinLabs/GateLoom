@@ -27,6 +27,7 @@ assets/**/*.wav
 assets/**/*.mp3
 assets/devpost/archive/
 assets/music-samples/
+assets/youtube/*thumbnail*.jpg
 
 # Local release / submission archives & installers
 *.zip
