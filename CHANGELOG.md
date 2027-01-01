@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.95.3](./changelog/v0.95.3.md)** (2027-01-01) — chore(assets): organize media docs, harden .gitignore/.dockerignore for heavy binaries
 - **[v0.95.2](./changelog/v0.95.2.md)** (2026-12-31) — docs,site: add end-to-end Web/Desktop/CLI/TUI install guide and Home getting-started sec
 - **[v0.95.1](./changelog/v0.95.1.md)** (2026-12-31) — refactor: organize web/src, web/test, server/src, cli, and scanner with READMEs, sync do
 - **[v0.95.0](./changelog/v0.95.0.md)** (2026-12-31) — feat(site): publish 100% live 1080p v9 product demo video
