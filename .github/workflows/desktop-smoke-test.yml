@@ -57,9 +57,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.resolve-tag.outputs.tag }}
+          REPO: ${{ github.repository }}
         run: |
           mkdir -p release-assets
-          gh release download "$TAG" -D release-assets \
+          gh release download "$TAG" -R "$REPO" -D release-assets \
             -p 'GateLoom-*' \
             -p 'SHA256SUMS-desktop.txt'
           ls -lh release-assets
@@ -126,9 +127,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.resolve-tag.outputs.tag }}
+          REPO: ${{ github.repository }}
         run: |
           mkdir -p dl
-          gh release download "$TAG" -D dl -p 'GateLoom-*-linux-amd64.deb'
+          gh release download "$TAG" -R "$REPO" -D dl -p 'GateLoom-*-linux-amd64.deb'
           ls -lh dl
 
       - name: Install .deb and verify app.asar & bundled resources
@@ -302,9 +304,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.resolve-tag.outputs.tag }}
+          REPO: ${{ github.repository }}
         run: |
           mkdir -p dl
-          gh release download "$TAG" -D dl -p 'GateLoom-*-mac-arm64.dmg'
+          gh release download "$TAG" -R "$REPO" -D dl -p 'GateLoom-*-mac-arm64.dmg'
           ls -lh dl
 
       - name: Mount .dmg, verify app.asar & launch GateLoom.app
