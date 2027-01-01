@@ -1,0 +1,366 @@
+name: Desktop Cross-Platform Smoke Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to verify (leave blank for latest v* release)'
+        required: false
+        type: string
+  workflow_run:
+    workflows: ['Build Desktop Apps (Unsigned)']
+    types: [completed]
+
+permissions:
+  contents: read
+
+env:
+  GIT_DEFAULT_HASH: sha256
+
+jobs:
+  resolve-tag:
+    name: Resolve release tag
+    runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    outputs:
+      tag: ${{ steps.get.outputs.tag }}
+    steps:
+      - name: Checkout tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pick tag
+        id: get
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "${{ github.event.inputs.tag }}" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="$(gh release view --json tagName --jq .tagName 2>/dev/null || git tag -l 'v*' --sort=-v:refname | head -n 1)"
+          fi
+          if [ -z "$TAG" ]; then
+            echo "No release tag found." >&2
+            exit 1
+          fi
+          echo "Verifying desktop release tag: $TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  verify-release-assets:
+    name: Verify all platform assets & SHA-256
+    needs: resolve-tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download release desktop assets & checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.resolve-tag.outputs.tag }}
+        run: |
+          mkdir -p release-assets
+          gh release download "$TAG" -D release-assets \
+            -p 'GateLoom-*' \
+            -p 'SHA256SUMS-desktop.txt'
+          ls -lh release-assets
+
+      - name: Verify SHA-256 checksums for every desktop installer
+        run: |
+          cd release-assets
+          sha256sum -c SHA256SUMS-desktop.txt
+
+      - name: Assert all expected OS & arch installers are present
+        run: |
+          cd release-assets
+          VER="${{ needs.resolve-tag.outputs.tag }}"
+          VER="${VER#v}"
+          EXPECTED=(
+            "GateLoom-${VER}-linux-amd64.deb"
+            "GateLoom-${VER}-linux-arm64.deb"
+            "GateLoom-${VER}-linux-x86_64.rpm"
+            "GateLoom-${VER}-linux-aarch64.rpm"
+            "GateLoom-${VER}-linux-x86_64.AppImage"
+            "GateLoom-${VER}-linux-arm64.AppImage"
+            "GateLoom-${VER}-win-x64.exe"
+            "GateLoom-${VER}-win-arm64.exe"
+            "GateLoom-${VER}-mac-x64.dmg"
+            "GateLoom-${VER}-mac-arm64.dmg"
+          )
+          MISSING=0
+          for f in "${EXPECTED[@]}"; do
+            if [ ! -s "$f" ]; then
+              echo "::error::Missing or empty desktop asset: $f"
+              MISSING=1
+            else
+              echo "OK: $f ($(stat -c%s "$f") bytes)"
+            fi
+          done
+          if [ "$MISSING" -ne 0 ]; then
+            exit 1
+          fi
+
+  smoke-linux:
+    name: Smoke test Linux x64 (.deb install + launch)
+    needs: [resolve-tag, verify-release-assets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run desktop unit & packaging contract tests
+        run: |
+          node --check desktop/main.cjs
+          node --check desktop/preload.cjs
+          node --check desktop/updater.cjs
+          npm --prefix desktop test
+
+      - name: Download published Linux x64 .deb
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.resolve-tag.outputs.tag }}
+        run: |
+          mkdir -p dl
+          gh release download "$TAG" -D dl -p 'GateLoom-*-linux-amd64.deb'
+          ls -lh dl
+
+      - name: Install .deb and verify app.asar & bundled resources
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+          sudo dpkg -i dl/GateLoom-*-linux-amd64.deb || sudo apt-get install -f -y
+          test -x /opt/GateLoom/gateloom-desktop
+          test -f /opt/GateLoom/resources/app.asar
+          test -f /opt/GateLoom/resources/server/dist/src/index.js
+          test -f /opt/GateLoom/resources/web/dist/index.html
+          LIST="$(npx --yes @electron/asar list /opt/GateLoom/resources/app.asar)"
+          echo "$LIST" | head -n 30
+          for req in /main.cjs /preload.cjs /updater.cjs /package.json; do
+            echo "$LIST" | grep -qx "$req" || { echo "::error::Missing $req inside app.asar"; exit 1; }
+          done
+
+      - name: Launch installed Electron app and verify /api/health & UI
+        run: |
+          set -euo pipefail
+          PROFILE="$(mktemp -d)"
+          LOG="/tmp/gateloom-linux-smoke.log"
+          env -u ELECTRON_RUN_AS_NODE xvfb-run -a /opt/GateLoom/gateloom-desktop \
+            --no-sandbox --disable-gpu --user-data-dir="$PROFILE" >"$LOG" 2>&1 &
+          APP_PID=$!
+          trap 'kill "$APP_PID" 2>/dev/null || true; rm -rf "$PROFILE"' EXIT
+
+          OK=0
+          for i in $(seq 1 45); do
+            if grep -qE "Uncaught Exception|Cannot find module" "$LOG"; then
+              echo "::error::Electron main process crashed!"
+              cat "$LOG"
+              exit 1
+            fi
+            if curl -fsS http://127.0.0.1:8787/api/health >/dev/null 2>&1; then
+              OK=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$OK" -ne 1 ]; then
+            echo "::error::GateLoom desktop did not respond on http://127.0.0.1:8787/api/health within 45s"
+            cat "$LOG"
+            exit 1
+          fi
+
+          HEALTH="$(curl -fsS http://127.0.0.1:8787/api/health)"
+          UI_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/)"
+          echo "Linux health: $HEALTH"
+          echo "Linux UI HTTP: $UI_CODE"
+          test "$UI_CODE" = "200"
+
+  smoke-windows:
+    name: Smoke test Windows x64 (package + launch)
+    needs: [resolve-tag, verify-release-assets]
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run desktop unit & packaging contract tests
+        shell: bash
+        run: |
+          node --check desktop/main.cjs
+          node --check desktop/preload.cjs
+          node --check desktop/updater.cjs
+          npm --prefix desktop test
+
+      - name: Build server, web & unpacked Windows x64 app
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm --prefix server ci && npm --prefix server run build
+          npm --prefix web ci && npm --prefix web run build
+          npm --prefix desktop ci
+          cd desktop && npx electron-builder --dir --win --x64
+
+      - name: Verify Windows app.asar contents
+        shell: bash
+        run: |
+          ASAR="desktop/dist/win-unpacked/resources/app.asar"
+          test -f "$ASAR"
+          test -f "desktop/dist/win-unpacked/resources/server/dist/src/index.js"
+          test -f "desktop/dist/win-unpacked/resources/web/dist/index.html"
+          LIST="$(npx --yes @electron/asar list "$ASAR")"
+          for req in /main.cjs /preload.cjs /updater.cjs /package.json; do
+            echo "$LIST" | grep -qx "$req" || { echo "::error::Missing $req inside Windows app.asar"; exit 1; }
+          done
+          echo "Windows app.asar verified."
+
+      - name: Launch unpacked GateLoom.exe and verify /api/health & UI
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "desktop\dist\win-unpacked\GateLoom.exe"
+          $profile = Join-Path $env:RUNNER_TEMP "gl-win-profile"
+          $outLog = Join-Path $env:RUNNER_TEMP "gl-win-out.log"
+          $errLog = Join-Path $env:RUNNER_TEMP "gl-win-err.log"
+          New-Item -ItemType Directory -Force -Path $profile | Out-Null
+          Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
+
+          $proc = Start-Process -FilePath $exe -ArgumentList "--user-data-dir=$profile" -PassThru -RedirectStandardOutput $outLog -RedirectStandardError $errLog
+          try {
+            $ok = $false
+            for ($i = 0; $i -lt 60; $i++) {
+              if ($proc.HasExited) {
+                Write-Error "GateLoom.exe exited early with code $($proc.ExitCode)"
+                if (Test-Path $errLog) { Get-Content $errLog }
+                if (Test-Path $outLog) { Get-Content $outLog }
+                exit 1
+              }
+              try {
+                $r = Invoke-WebRequest -Uri "http://127.0.0.1:8787/api/health" -TimeoutSec 2 -UseBasicParsing
+                if ($r.StatusCode -eq 200) {
+                  Write-Host "Windows health: $($r.Content)"
+                  $ok = $true
+                  break
+                }
+              } catch {}
+              Start-Sleep -Seconds 1
+            }
+            if (-not $ok) {
+              if (Test-Path $errLog) { Get-Content $errLog }
+              if (Test-Path $outLog) { Get-Content $outLog }
+              Write-Error "GateLoom.exe did not respond on http://127.0.0.1:8787/api/health within 60s"
+              exit 1
+            }
+            $ui = Invoke-WebRequest -Uri "http://127.0.0.1:8787/" -TimeoutSec 5 -UseBasicParsing
+            Write-Host "Windows UI HTTP: $($ui.StatusCode)"
+            if ($ui.StatusCode -ne 200) { exit 1 }
+          } finally {
+            if ($proc -and -not $proc.HasExited) {
+              Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            }
+            Remove-Item -Recurse -Force $profile -ErrorAction SilentlyContinue
+          }
+
+  smoke-macos:
+    name: Smoke test macOS arm64 (.dmg mount + launch)
+    needs: [resolve-tag, verify-release-assets]
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run desktop unit & packaging contract tests
+        run: |
+          node --check desktop/main.cjs
+          node --check desktop/preload.cjs
+          node --check desktop/updater.cjs
+          npm --prefix desktop test
+
+      - name: Download published macOS arm64 .dmg
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.resolve-tag.outputs.tag }}
+        run: |
+          mkdir -p dl
+          gh release download "$TAG" -D dl -p 'GateLoom-*-mac-arm64.dmg'
+          ls -lh dl
+
+      - name: Mount .dmg, verify app.asar & launch GateLoom.app
+        run: |
+          set -euo pipefail
+          DMG="$(ls dl/GateLoom-*-mac-arm64.dmg | head -n 1)"
+          MOUNT="/tmp/gateloom-dmg-mount"
+          mkdir -p "$MOUNT"
+          hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$MOUNT"
+          PROFILE="$(mktemp -d)"
+          LOG="/tmp/gateloom-mac-smoke.log"
+          APP_PID=""
+          cleanup() {
+            if [ -n "$APP_PID" ]; then kill "$APP_PID" 2>/dev/null || true; fi
+            hdiutil detach "$MOUNT" -force 2>/dev/null || true
+            rm -rf "$PROFILE"
+          }
+          trap cleanup EXIT
+
+          APP="$MOUNT/GateLoom.app"
+          test -d "$APP"
+          ASAR="$APP/Contents/Resources/app.asar"
+          test -f "$ASAR"
+          test -f "$APP/Contents/Resources/server/dist/src/index.js"
+          test -f "$APP/Contents/Resources/web/dist/index.html"
+          LIST="$(npx --yes @electron/asar list "$ASAR")"
+          for req in /main.cjs /preload.cjs /updater.cjs /package.json; do
+            echo "$LIST" | grep -qx "$req" || { echo "::error::Missing $req inside macOS app.asar"; exit 1; }
+          done
+
+          env -u ELECTRON_RUN_AS_NODE "$APP/Contents/MacOS/GateLoom" \
+            --user-data-dir="$PROFILE" >"$LOG" 2>&1 &
+          APP_PID=$!
+
+          OK=0
+          for i in $(seq 1 60); do
+            if grep -qE "Uncaught Exception|Cannot find module" "$LOG"; then
+              echo "::error::macOS Electron main process crashed!"
+              cat "$LOG"
+              exit 1
+            fi
+            if curl -fsS http://127.0.0.1:8787/api/health >/dev/null 2>&1; then
+              OK=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$OK" -ne 1 ]; then
+            echo "::error::macOS GateLoom.app did not respond on http://127.0.0.1:8787/api/health within 60s"
+            cat "$LOG"
+            exit 1
+          fi
+
+          HEALTH="$(curl -fsS http://127.0.0.1:8787/api/health)"
+          UI_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/)"
+          echo "macOS health: $HEALTH"
+          echo "macOS UI HTTP: $UI_CODE"
+          test "$UI_CODE" = "200"
