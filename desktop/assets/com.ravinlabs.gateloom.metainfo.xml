@@ -3,7 +3,7 @@
   <id>com.ravinlabs.gateloom</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>Apache-2.0</project_license>
-  <name>GateLoom</name>
+  <name>GateLoom Desktop</name>
   <summary>Cross-file CI/CD and container risk verification</summary>
   <developer id="com.ravinlabs">
     <name>RavinLabs</name>
