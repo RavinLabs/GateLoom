@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.95.4`** | 2027-01-01 | chore(gitignore): ignore local YouTube video thumbnails | [v0.95.4.md](./v0.95.4.md) |
 | **`v0.95.3`** | 2027-01-01 | chore(assets): organize media docs, harden .gitignore/.dockerignore for heavy binaries | [v0.95.3.md](./v0.95.3.md) |
 | **`v0.95.2`** | 2026-12-31 | docs,site: add end-to-end Web/Desktop/CLI/TUI install guide and Home getting-started sec | [v0.95.2.md](./v0.95.2.md) |
 | **`v0.95.1`** | 2026-12-31 | refactor: organize web/src, web/test, server/src, cli, and scanner with READMEs, sync do | [v0.95.1.md](./v0.95.1.md) |
