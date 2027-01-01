@@ -10,3 +10,29 @@ data/
 *.db-shm
 *.log
 .DS_Store
+
+# Python / temp / build caches
+__pycache__/
+.pytest_cache/
+tmp/
+*.tmp
+
+# Heavy local media assets (host on YouTube / LinkedIn / GitHub Releases)
+assets/**/*.mp4
+assets/**/*.mov
+assets/**/*.mkv
+assets/**/*.avi
+assets/**/*.webm
+assets/**/*.wav
+assets/**/*.mp3
+assets/devpost/archive/
+assets/music-samples/
+
+# Local release / submission archives & installers
+*.zip
+*.tar.gz
+*.AppImage
+*.deb
+*.rpm
+*.exe
+*.dmg

@@ -11,3 +11,24 @@ coverage
 *.log
 .DS_Store
 .git
+
+# Python / temp / local artifacts
+**/__pycache__
+**/.pytest_cache
+tmp
+*.tmp
+
+# Non-runtime marketing & media assets
+assets/videos
+assets/music-samples
+assets/devpost
+assets/youtube
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.wav
+*.mp3
+*.srt
+*.zip
+*.tar.gz

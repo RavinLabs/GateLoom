@@ -308,7 +308,7 @@ docker run -d -p 8787:8787 -v ./data:/app/data gateloom
 Gateloom/
 ├── AGENTS.md                  # standing orders (git protocol, standards, read-only references)
 ├── README.md / CHANGELOG.md / LICENSE / SECURITY.md / CONTRIBUTING.md
-├── assets/                    # brand SVGs (logo, banner, architecture illustration)
+├── assets/                    # brand SVGs (logo, banner, architecture) + devpost/, youtube/, videos/ (SRT/docs)
 ├── desktop/                   # Electron shell (main.cjs, preload.cjs, packaging config)
 ├── docs/                      # architecture, requirements, plans, engineering standards
 ├── scripts/                   # third-party notices generator
