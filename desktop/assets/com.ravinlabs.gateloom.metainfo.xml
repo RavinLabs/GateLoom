@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.ravinlabs.gateloom</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <name>GateLoom</name>
+  <summary>Cross-file CI/CD and container risk verification</summary>
+  <developer id="com.ravinlabs">
+    <name>RavinLabs</name>
+  </developer>
+  <description>
+    <p>
+      GateLoom connects GitHub Actions workflows, Dockerfiles, Compose files,
+      and runtime configuration to trace cross-file CI/CD and container risks
+      with verified patches and immutable SHA-256 audit receipts.
+    </p>
+  </description>
+  <launchable type="desktop-id">gateloom.desktop</launchable>
+  <url type="homepage">https://gateloom.averqel.com</url>
+  <url type="vcs-browser">https://github.com/RavinLabs/GateLoom</url>
+  <url type="bugtracker">https://github.com/RavinLabs/GateLoom/issues</url>
+  <categories>
+    <category>Development</category>
+    <category>Security</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+</component>

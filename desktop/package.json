@@ -80,10 +80,16 @@
       }
     },
     "deb": {
-      "depends": ["libgtk-3-0", "libnotify4", "libnss3", "libxss1", "libxtst6", "xdg-utils", "libatspi2.0-0", "libuuid1"]
+      "depends": ["libgtk-3-0", "libnotify4", "libnss3", "libxss1", "libxtst6", "xdg-utils", "libatspi2.0-0", "libuuid1"],
+      "fpm": [
+        "assets/com.ravinlabs.gateloom.metainfo.xml=/usr/share/metainfo/com.ravinlabs.gateloom.metainfo.xml"
+      ]
     },
     "rpm": {
-      "depends": ["gtk3", "libnotify", "nss", "libXScrnSaver", "libXtst", "xdg-utils", "at-spi2-core", "libuuid"]
+      "depends": ["gtk3", "libnotify", "nss", "libXScrnSaver", "libXtst", "xdg-utils", "at-spi2-core", "libuuid"],
+      "fpm": [
+        "assets/com.ravinlabs.gateloom.metainfo.xml=/usr/share/metainfo/com.ravinlabs.gateloom.metainfo.xml"
+      ]
     },
     "win": {
       "icon": "assets/icon.ico",

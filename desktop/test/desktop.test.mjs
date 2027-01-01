@@ -43,6 +43,7 @@ test('all referenced desktop assets and installer scripts exist and are non-empt
     'preload.cjs',
     'assets/icon.png',
     'assets/icon.ico',
+    'assets/com.ravinlabs.gateloom.metainfo.xml',
     'assets/installerSidebar.bmp',
     'assets/installerHeader.bmp',
     'scripts/installer.nsh',
