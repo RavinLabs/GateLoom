@@ -23,6 +23,20 @@ test('desktop package.json defines valid NSIS, Linux, macOS config decoupled fro
   assert.ok(!pkg.build.extraResources.some((r) => r.from === 'bin'), 'bin must not be bundled in desktop');
 });
 
+test('every local module required by main/preload/updater is packaged into app.asar', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const packaged = new Set(pkg.build.files);
+  const sources = ['main.cjs', 'preload.cjs', 'updater.cjs'];
+  for (const src of sources) {
+    assert.ok(packaged.has(src), `${src} must be listed in build.files`);
+    const code = fs.readFileSync(path.join(root, src), 'utf8');
+    for (const [, rel] of code.matchAll(/require\(\s*['"]\.\/([^'"]+)['"]\s*\)/g)) {
+      assert.ok(packaged.has(rel), `${src} requires ./${rel} but build.files does not package it`);
+      assert.ok(fs.existsSync(path.join(root, rel)), `./${rel} required by ${src} does not exist`);
+    }
+  }
+});
+
 test('all referenced desktop assets and installer scripts exist and are non-empty', () => {
   const required = [
     'main.cjs',
