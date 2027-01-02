@@ -5,6 +5,7 @@ Versioned release notes for **GateLoom**, organized one markdown file per milest
 | Version | Date | Summary | File |
 | :--- | :--- | :--- | :--- |
 | **`Unreleased`** | — | Pending changes for next release | [UNRELEASED.md](./UNRELEASED.md) |
+| **`v0.95.10`** | 2027-01-02 | fix(desktop): render rounded-square window corners when unmaximized on Linux | [v0.95.10.md](./v0.95.10.md) |
 | **`v0.95.9`** | 2027-01-02 | fix(desktop): show hidden tray window on second-instance relaunch | [v0.95.9.md](./v0.95.9.md) |
 | **`v0.95.8`** | 2027-01-01 | fix(ci): pass -R repo flag to gh release download in desktop smoke tests | [v0.95.8.md](./v0.95.8.md) |
 | **`v0.95.7`** | 2027-01-01 | chore(desktop): set AppStream display name to GateLoom Desktop | [v0.95.7.md](./v0.95.7.md) |
