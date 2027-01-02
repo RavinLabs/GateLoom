@@ -3,6 +3,7 @@
 All notable changes to **GateLoom** are tracked one file per version inside [`changelog/`](./changelog/).
 
 - **[Unreleased](./changelog/UNRELEASED.md)** — In progress on `main`
+- **[v0.95.9](./changelog/v0.95.9.md)** (2027-01-02) — fix(desktop): show hidden tray window on second-instance relaunch
 - **[v0.95.8](./changelog/v0.95.8.md)** (2027-01-01) — fix(ci): pass -R repo flag to gh release download in desktop smoke tests
 - **[v0.95.7](./changelog/v0.95.7.md)** (2027-01-01) — chore(desktop): set AppStream display name to GateLoom Desktop
 - **[v0.95.6](./changelog/v0.95.6.md)** (2027-01-01) — ci(desktop): add cross-platform smoke-test workflow for Linux, Windows & macOS releases
