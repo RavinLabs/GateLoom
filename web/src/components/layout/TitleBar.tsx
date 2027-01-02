@@ -13,16 +13,25 @@ export function TitleBar() {
   useEffect(() => {
     if (!bridge?.isDesktop) return;
     document.documentElement.style.setProperty('--titlebar-h', '34px');
+    document.documentElement.dataset.desktop = '1';
+    document.documentElement.dataset.maximized = '0';
     void bridge.isWindowMaximized?.().then(setMaximized).catch(() => {});
     const off = bridge.onWindowMaximized?.(setMaximized);
     void bridge.updater?.getState().then(setUpd).catch(() => {});
     const offUpd = bridge.updater?.onState(setUpd);
     return () => {
       document.documentElement.style.removeProperty('--titlebar-h');
+      delete document.documentElement.dataset.desktop;
+      delete document.documentElement.dataset.maximized;
       off?.();
       offUpd?.();
     };
   }, [bridge]);
+
+  useEffect(() => {
+    if (!bridge?.isDesktop) return;
+    document.documentElement.dataset.maximized = maximized ? '1' : '0';
+  }, [bridge, maximized]);
 
   if (!bridge?.isDesktop) return null;
 

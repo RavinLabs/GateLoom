@@ -284,12 +284,14 @@ function loadingHtml() {
 }
 
 async function createWindow() {
+  const isLinux = process.platform === 'linux';
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
     minWidth: 960,
     minHeight: 620,
-    backgroundColor: '#090b0f',
+    backgroundColor: isLinux ? '#00000000' : '#090b0f',
+    transparent: isLinux,
     title: 'GateLoom',
     frame: false,
     roundedCorners: true,
